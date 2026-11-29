@@ -35,7 +35,7 @@
   "content/docs/(framework)/[framework]/integrations/graphql/headless.mdx": "8d9d862769e25140f208c5331b2daa9ad62ce1ac7a482c77a531ed7fc4817af0",
   "content/docs/(framework)/[framework]/integrations/graphql/index.mdx": "b5cb30e961ffd92546b66070c9a696c9064a0551693530e65203cc724cb88411",
   "content/docs/(framework)/[framework]/integrations/graphql/server.mdx": "d8cb4c09954c2e3986a356e74ab9a8428e8422f7bee1a6d30f912373a6a98912",
-  "content/docs/(framework)/[framework]/integrations/llms.mdx": "622ce7ab1327d364709410bb94a58f5178169aaad630dabe0e51620e9e1453b9",
+  "content/docs/(framework)/[framework]/integrations/llms.mdx": "06baeb460752ff613f15bfc1b1d7dbac56c8d4388e570d64a5c2a572f616ff1a",
   "content/docs/(framework)/[framework]/integrations/og/index.mdx": "b79f684d0cc450bad130ea1a2a15d06cc6a4c66e1a59546f9e344db975956bef",
   "content/docs/(framework)/[framework]/integrations/og/next.mdx": "755754e28ac3913c55014edcc7cb369337d706ba2ce20f0abd27766f7c6d626b",
   "content/docs/(framework)/[framework]/integrations/og/takumi.mdx": "5bb9e75da1f315ee93197ecdec127d9673e65729c8aa686e4e58c7da67e546ee",
