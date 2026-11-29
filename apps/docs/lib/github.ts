@@ -95,16 +95,21 @@ export async function onBlockFeedbackAction(feedback: BlockFeedback): Promise<Ac
   );
 }
 
-async function createDiscussionThread(pageId: string, body: string) {
+/** add the feedback to the discussion of its subject, like a page */
+export async function createDiscussionThread(
+  subject: string,
+  body: string,
+  categoryName = DocsCategory,
+): Promise<ActionResponse> {
   const octokit = await getOctokit();
   const destination = await getFeedbackDestination();
   const category = destination.discussionCategories.nodes.find(
-    (category) => category.name === DocsCategory,
+    (category) => category.name === categoryName,
   );
 
-  if (!category) throw new Error(`Please create a "${DocsCategory}" category in GitHub Discussion`);
+  if (!category) throw new Error(`Please create a "${categoryName}" category in GitHub Discussion`);
 
-  const title = `Feedback for ${pageId}`;
+  const title = `Feedback for ${subject}`;
   const queryResult: {
     search: {
       nodes: { id: string; title: string; url: string }[];
