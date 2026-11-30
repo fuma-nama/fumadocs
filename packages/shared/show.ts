@@ -10,10 +10,13 @@ export type JsxAttributes = (
   | { type: 'mdxJsxExpressionAttribute'; value: string }
 )[];
 
-/** the condition of a branch of `<show>`, code checked when rendering */
+/**
+ * The condition of a branch of `<show>`, code checked when rendering. Plugins that run before `remarkShow` see the
+ * element as `<show>`.
+ */
 export function showCondition(node: object): string | undefined {
   const { name, attributes } = node as { name?: unknown; attributes?: unknown };
-  if (name !== showElement) return;
+  if (name !== showElement && name !== 'show') return;
   for (const attr of attributes as JsxAttributes)
     if (attr.type === 'mdxJsxAttribute' && attr.name === 'when' && typeof attr.value === 'object')
       return attr.value?.value;
