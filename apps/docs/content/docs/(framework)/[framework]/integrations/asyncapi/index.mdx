@@ -3,6 +3,12 @@ title: AsyncAPI
 description: Generating docs for AsyncAPI schema.
 ---
 
+Generate API reference pages from AsyncAPI documents, with a playground for WebSocket and Server-Sent Events. See the [demo](/docs/asyncapi).
+
+<Callout title="AsyncAPI 3 only">
+  Convert AsyncAPI 2 documents with `npx @asyncapi/cli convert`.
+</Callout>
+
 ## Setup
 
 Install the required packages.
@@ -533,25 +539,3 @@ npm run types:check
 </Callout>
 
 To write MDX files into your content directory instead, see [MDX Files](/docs/integrations/asyncapi/generate-files#mdx-files).
-
-## Features
-
-The official AsyncAPI integration supports AsyncAPI 3:
-
-- The direction of messages for readers, the server and channel address of operations
-- Messages with their payload and header schemas, including Avro, Protobuf and RAML schemas
-- Message examples, from the document or generated from schemas
-- Request and reply, correlation IDs
-- Security schemes, including OAuth 2.0 flows and SASL mechanisms
-- Protocol details from bindings, for the selected server
-- A playground for WebSocket, Server-Sent Events and custom transports, with text and binary messages
-- Code samples in JavaScript and Python, for WebSocket, MQTT, Kafka, AMQP and NATS
-- TypeScript definitions of payloads and headers
-- Markdown of pages for LLMs
-- Traits
-
-AsyncAPI 2 documents can be converted with `npx @asyncapi/cli convert`.
-
-### Demo
-
-See the [AsyncAPI example](/docs/asyncapi).

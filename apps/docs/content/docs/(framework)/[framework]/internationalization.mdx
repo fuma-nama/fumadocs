@@ -8,89 +8,57 @@ export const frontmatter = {
   description: `Support multiple languages in your ${frameworkName(props.framework)} docs.`,
 };
 
-<Callout title="Fumadocs CLI">
+Fumadocs serves your docs and its UI in multiple languages. The rest of your app can use any i18n library.
 
-`npx @fumadocs/cli init --i18n` sets up a new docs with i18n, or configure it manually below.
+To set up Fumadocs with i18n on an app, run:
 
-</Callout>
+```package-install
+npx @fumadocs/cli init --i18n
+```
 
-## Overview
-
-Configure i18n routing on both {frameworkName(props.framework)} and Fumadocs.
-
-Fumadocs handles i18n for the docs content and sidebar. Internationalize the rest of your app with your own i18n setup.
-
-<show when={props.framework === 'next'}>
-
-You can also use libraries like [next-intl](https://github.com/amannn/next-intl) with Fumadocs. To learn the basics, see [i18n in Next.js](https://nextjs.org/docs/app/building-your-application/routing/internationalization).
-
-</show>
+To add i18n to an existing Fumadocs setup, follow the steps below.
 
 ## Setup
 
-Define the i18n config in a file. This guide imports it as `@/lib/i18n`.
+### Define Languages [step]
 
-<show when={props.framework === 'next'}>
+<show when={props.framework !== 'waku'}>
 
-<include cwd meta='title="lib/i18n.ts"'>
-  ../../examples/i18n/lib/i18n.ts
-</include>
-
-</show>
-
-<show when={props.framework === 'react-router'}>
-
-```ts title="app/lib/i18n.ts"
+```ts title="lib/i18n.ts"
 import { defineI18n } from 'fumadocs-core/i18n';
 
 export const i18n = defineI18n({
   defaultLanguage: 'en',
-  languages: ['cn', 'en'],
+  languages: ['en', 'cn'],
+  // serve the default language without a prefix, like `/docs` instead of `/en/docs`
+  hideLocale: 'default-locale',
 });
 ```
 
 </show>
 
-<show when={props.framework === 'tanstack-start' || props.framework === 'waku' || props.framework === 'astro'}>
+<show when={props.framework === 'waku'}>
 
-```ts title="src/lib/i18n.ts"
+```ts title="lib/i18n.ts"
 import { defineI18n } from 'fumadocs-core/i18n';
 
 export const i18n = defineI18n({
   defaultLanguage: 'en',
-  languages: ['cn', 'en'],
+  languages: ['en', 'cn'],
 });
 ```
 
-</show>
-
-> See [available options](/docs/headless/internationalization/config) for i18n config.
-
-<show when={props.framework === 'next'}>
-
-### Middleware
-
-Create a middleware that redirects users to the appropriate locale.
-
-<include cwd meta='title="proxy.ts"'>
-  ../../examples/i18n/proxy.ts
-</include>
-
-<Callout title="Using your own middleware?">
-
-The default middleware is optional. You can also use your own middleware, or the one of an i18n library.
-
-Make sure its behaviour aligns with the [`hideLocale`](/docs/headless/internationalization/config#hide-locale-prefix) option you set in your i18n config.
-
-</Callout>
+Waku has no optional route segments, so every URL has a locale prefix, like `/en/docs`.
 
 </show>
 
-### Routing
+See [Configuration](/docs/headless/internationalization/config) for other options, like the fallback language.
+
+### Add a Locale Segment [step]
 
 <show when={props.framework === 'next'}>
 
-Create a `/app/[lang]` folder, and move your pages and layouts into it, except route handlers.
+Move your pages and layouts into `app/[lang]`. Route handlers stay outside:
 
 <Files>
   <Folder name="app" defaultOpen>
@@ -98,69 +66,60 @@ Create a `/app/[lang]` folder, and move your pages and layouts into it, except r
     <Folder name="[lang]" defaultOpen>
       <File name="layout.tsx" />
       <File name="(home)/page.tsx" />
-      <File name="..." />
+      <File name="docs/[[...slug]]/page.tsx" />
     </Folder>
   </Folder>
 </Files>
 
-<Callout title="Common Mistake" type="error">
-  Did you accidentally find your styles lost? Make sure the import path to `global.css` is still
-  correct!
-</Callout>
+Update the relative imports of the moved files, like the import of `global.css`.
+
+#### Proxy [#middleware]
+
+Add a proxy to redirect or rewrite requests without a locale, following `hideLocale`:
+
+```ts title="proxy.ts"
+import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware';
+import { i18n } from '@/lib/i18n';
+
+export default createI18nMiddleware(i18n);
+
+export const config = {
+  // skip `/api` and Next.js internals, add the files of `public` here too
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+};
+```
+
+You can use another proxy, like one from an i18n library, if it handles `hideLocale` the same way. With `output: 'export'`, the proxy doesn't run, so remove `hideLocale` to keep the locale in every URL.
 
 </show>
 
 <show when={props.framework === 'react-router'}>
 
-Add a `:lang` prefix to your pages:
+Add an optional `:lang?` segment to your pages:
 
 ```ts title="app/routes.ts"
-import { index, route, type RouteConfig } from '@react-router/dev/routes'; // [!code --]
-import { route, type RouteConfig } from '@react-router/dev/routes'; // [!code ++]
+import { route, type RouteConfig } from '@react-router/dev/routes';
 
 export default [
-  index('routes/home.tsx'), // [!code --]
-  route('docs/*', 'routes/docs.tsx'), // [!code --]
-  // [!code ++:2]
-  route(':lang', 'routes/home.tsx'),
-  route(':lang/docs/*', 'routes/docs.tsx'),
-  route('api/search', 'routes/search.ts'),
-] satisfies RouteConfig;
-```
-
-To serve the default language without a prefix (e.g. `/docs`), make the parameter optional and enable `hideLocale`:
-
-```ts tab="app/routes.ts"
-export default [
-  // [!code highlight:2]
   route(':lang?', 'routes/home.tsx'),
   route(':lang?/docs/*', 'routes/docs.tsx'),
   route('api/search', 'routes/search.ts'),
 ] satisfies RouteConfig;
 ```
 
-```ts tab="app/lib/i18n.ts"
-export const i18n = defineI18n({
-  defaultLanguage: 'en',
-  languages: ['cn', 'en'],
-  hideLocale: 'default-locale', // [!code ++]
-});
-```
-
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
 
-Create a `$lang` directory under `routes`, and move all pages into it.
+Move your pages into an optional `{-$lang}` segment. Route handlers stay outside:
 
 <Files>
   <Folder name="src/routes" defaultOpen>
-    <Folder name="$lang" defaultOpen>
+    <File name="__root.tsx" />
+    <File name="api/search.ts" />
+    <Folder name="{-$lang}" defaultOpen>
       <File name="index.tsx" />
       <File name="docs/$.tsx" />
-    </Folder>
-    <Folder name="api" defaultOpen>
-      <File name="search.ts" />
     </Folder>
   </Folder>
 </Files>
@@ -169,18 +128,15 @@ Create a `$lang` directory under `routes`, and move all pages into it.
 
 <show when={props.framework === 'waku'}>
 
-Add a `[lang]` prefix to all your pages.
+Move your pages into a `[lang]` segment:
 
 <Files>
   <Folder name="src/pages" defaultOpen>
+    <File name="_layout.tsx" />
+    <File name="_api/api/search.ts" />
     <Folder name="[lang]" defaultOpen>
-      <File name="(home)/_layout.tsx" />
-      <File name="(home)/index.tsx" />
-      <File name="docs/_layout.tsx" />
+      <File name="index.tsx" />
       <File name="docs/[...slugs].tsx" />
-    </Folder>
-    <Folder name="_api" defaultOpen>
-      <File name="api/search.ts" />
     </Folder>
   </Folder>
 </Files>
@@ -189,92 +145,102 @@ Add a `[lang]` prefix to all your pages.
 
 <show when={props.framework === 'astro'}>
 
-Add a `[...lang]` prefix to your pages. The rest parameter lets the default language have no prefix (e.g. `/docs`).
+Move your pages into a `[...lang]` segment. The rest parameter is empty for the default language:
 
 <Files>
   <Folder name="src/pages" defaultOpen>
+    <File name="api/search.ts" />
     <Folder name="[...lang]" defaultOpen>
       <File name="index.astro" />
-      <Folder name="docs" defaultOpen>
-        <File name="[...slug].astro" />
-      </Folder>
-    </Folder>
-    <Folder name="api" defaultOpen>
-      <File name="search.ts" />
+      <File name="docs/[...slug].astro" />
     </Folder>
   </Folder>
 </Files>
 
-Enable `hideLocale`, so the URLs generated by Fumadocs match these routes:
-
-```ts title="src/lib/i18n.ts"
-export const i18n = defineI18n({
-  defaultLanguage: 'en',
-  languages: ['cn', 'en'],
-  hideLocale: 'default-locale', // [!code ++]
-});
-```
-
 </show>
 
-### Translations
+### Translate the UI [step] [#translations]
 
-Define your translations in `lib/layout.shared.tsx`. See [Translations](/docs/ui/translations) for more details, including the official language packs.
+Define the UI translations next to your layout options, and take the locale in `baseOptions()`:
 
-You can also add a `locale` parameter to `baseOptions()` for localized layout options:
-
-<show when={props.framework === 'next'}>
+<show when={props.framework === 'next' || props.framework === 'waku'}>
 
 ```tsx title="lib/layout.shared.tsx"
-// [!code ++:2]
 import { i18n } from '@/lib/i18n';
 import { uiTranslations } from 'fumadocs-ui/i18n';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 
-// [!code ++:11]
 export const translations = i18n
   .translations()
   .extend(uiTranslations())
   .add({
-    en: {
-      displayName: 'English',
-    },
     cn: {
-      displayName: 'Chinese',
+      // the name in the language switch
+      displayName: '中文',
+      'Search(search trigger)': '搜尋文檔',
     },
   });
 
-export function baseOptions(): BaseLayoutProps { // [!code --]
-export function baseOptions(locale: string): BaseLayoutProps { // [!code ++]
+export function baseOptions(locale: string): BaseLayoutProps {
   return {
-    // different props based on `locale`
+    nav: {
+      title: 'My App',
+      url: `/${locale}`,
+    },
   };
 }
 ```
 
-Pass translations to `<RootProvider />`:
+</show>
+
+<show when={props.framework !== 'next' && props.framework !== 'waku'}>
+
+```tsx title="lib/layout.shared.tsx"
+import { i18n } from '@/lib/i18n';
+import { uiTranslations } from 'fumadocs-ui/i18n';
+import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+
+export const translations = i18n
+  .translations()
+  .extend(uiTranslations())
+  .add({
+    cn: {
+      // the name in the language switch
+      displayName: '中文',
+      'Search(search trigger)': '搜尋文檔',
+    },
+  });
+
+export function baseOptions(locale: string = i18n.defaultLanguage): BaseLayoutProps {
+  return {
+    nav: {
+      title: 'My App',
+      url: locale === i18n.defaultLanguage ? '/' : `/${locale}`,
+    },
+  };
+}
+```
+
+</show>
+
+A [language pack](/docs/ui/translations#language-packs) translates the whole UI at once.
+
+Pass the translations to `<RootProvider />`:
+
+<show when={props.framework === 'next'}>
 
 ```tsx title="app/[lang]/layout.tsx"
 import { RootProvider } from 'fumadocs-ui/provider/next';
-// [!code ++:2]
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { translations } from '@/lib/layout.shared';
 
-export default function Layout({ children }: LayoutProps<'/'>) { // [!code --]
-// [!code ++:2]
 export default async function Layout({ params, children }: LayoutProps<'/[lang]'>) {
   const { lang } = await params;
 
   return (
-    // [!code highlight]
     <html lang={lang} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
-        <RootProvider
-          // [!code ++]
-          i18n={i18nProvider(translations, lang)}
-        >
-          {children}
-        </RootProvider>
+        <RootProvider i18n={i18nProvider(translations, lang)}>{children}</RootProvider>
       </body>
     </html>
   );
@@ -285,67 +251,22 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
 
 <show when={props.framework === 'react-router'}>
 
-```tsx title="app/lib/layout.shared.tsx"
-// [!code ++:2]
-import { i18n } from '@/lib/i18n';
-import { uiTranslations } from 'fumadocs-ui/i18n';
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-
-// [!code ++:11]
-export const translations = i18n
-  .translations()
-  .extend(uiTranslations())
-  .add({
-    en: {
-      displayName: 'English',
-    },
-    cn: {
-      displayName: 'Chinese',
-    },
-  });
-
-export function baseOptions(): BaseLayoutProps { // [!code --]
-export function baseOptions(locale: string = i18n.defaultLanguage): BaseLayoutProps { // [!code ++]
-  return {
-    // different props based on `locale`
-  };
-}
-```
-
-Pass translations to `<RootProvider />`:
-
 ```tsx title="app/root.tsx"
-import {
-  isRouteErrorResponse,
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-  useParams, // [!code ++]
-} from 'react-router';
+import { useParams } from 'react-router';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
-// [!code ++:3]
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { i18n } from '@/lib/i18n';
 import { translations } from '@/lib/layout.shared';
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { lang = i18n.defaultLanguage } = useParams(); // [!code ++]
+  const { lang = i18n.defaultLanguage } = useParams();
 
   return (
-    // [!code highlight]
     <html lang={lang} suppressHydrationWarning>
       <head>{/* ... */}</head>
       <body className="flex flex-col min-h-screen">
-        <RootProvider
-          // [!code ++]
-          i18n={i18nProvider(translations, lang)}
-        >
-          {children}
-        </RootProvider>
-        <ScrollRestoration />
-        <Scripts />
+        <RootProvider i18n={i18nProvider(translations, lang)}>{children}</RootProvider>
+        {/* ... */}
       </body>
     </html>
   );
@@ -356,60 +277,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 <show when={props.framework === 'tanstack-start'}>
 
-```tsx title="src/lib/layout.shared.tsx"
-// [!code ++:2]
-import { i18n } from '@/lib/i18n';
-import { uiTranslations } from 'fumadocs-ui/i18n';
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-
-// [!code ++:11]
-export const translations = i18n
-  .translations()
-  .extend(uiTranslations())
-  .add({
-    en: {
-      displayName: 'English',
-    },
-    cn: {
-      displayName: 'Chinese',
-    },
-  });
-
-export function baseOptions(): BaseLayoutProps { // [!code --]
-export function baseOptions(locale: string): BaseLayoutProps { // [!code ++]
-  return {
-    // different props based on `locale`
-  };
-}
-```
-
-Pass translations to `<RootProvider />`:
-
 ```tsx title="src/routes/__root.tsx"
-import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'; // [!code --]
-import { createRootRoute, HeadContent, Outlet, Scripts, useParams } from '@tanstack/react-router'; // [!code ++]
+import { HeadContent, Outlet, Scripts, useParams } from '@tanstack/react-router';
 import { RootProvider } from 'fumadocs-ui/provider/tanstack';
-// [!code ++:3]
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { i18n } from '@/lib/i18n';
 import { translations } from '@/lib/layout.shared';
 
-// ...
-
 function RootComponent() {
-  const { lang = i18n.defaultLanguage } = useParams({ strict: false }); // [!code ++]
+  const { lang = i18n.defaultLanguage } = useParams({ strict: false });
 
   return (
-    // [!code highlight]
     <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body className="flex flex-col min-h-screen">
-        <RootProvider
-          // [!code ++]
-          i18n={i18nProvider(translations, lang)}
-        >
+        <RootProvider i18n={i18nProvider(translations, lang)}>
           <Outlet />
         </RootProvider>
         <Scripts />
@@ -423,54 +307,20 @@ function RootComponent() {
 
 <show when={props.framework === 'waku'}>
 
-```tsx title="src/lib/layout.shared.tsx"
-// [!code ++:2]
-import { i18n } from '@/lib/i18n';
-import { uiTranslations } from 'fumadocs-ui/i18n';
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-
-// [!code ++:11]
-export const translations = i18n
-  .translations()
-  .extend(uiTranslations())
-  .add({
-    en: {
-      displayName: 'English',
-    },
-    cn: {
-      displayName: 'Chinese',
-    },
-  });
-
-export function baseOptions(): BaseLayoutProps { // [!code --]
-export function baseOptions(locale: string): BaseLayoutProps { // [!code ++]
-  return {
-    nav: {
-      title: 'My App',
-      url: `/${locale}`, // [!code ++]
-    },
-  };
-}
-```
-
-Pass translations to `<RootProvider />`:
-
 ```tsx title="src/components/provider.tsx"
 'use client';
 import type { ReactNode } from 'react';
-import { RootProvider } from 'fumadocs-ui/provider/waku';
-// [!code ++:4]
-import { i18nProvider } from 'fumadocs-ui/i18n';
 import { useRouter } from 'waku/router/client';
+import { RootProvider } from 'fumadocs-ui/provider/waku';
+import { i18nProvider } from 'fumadocs-ui/i18n';
 import { i18n } from '@/lib/i18n';
 import { translations } from '@/lib/layout.shared';
 
 export function Provider({ children }: { children: ReactNode }) {
-  // the first segment of path [!code ++:2]
+  // the first segment of the path
   const lang = useRouter().path.split('/')[1] || i18n.defaultLanguage;
 
-  return <RootProvider>{children}</RootProvider>; // [!code --]
-  return <RootProvider i18n={i18nProvider(translations, lang)}>{children}</RootProvider>; // [!code ++]
+  return <RootProvider i18n={i18nProvider(translations, lang)}>{children}</RootProvider>;
 }
 ```
 
@@ -478,35 +328,12 @@ export function Provider({ children }: { children: ReactNode }) {
 
 <show when={props.framework === 'astro'}>
 
-```tsx title="src/lib/layout.shared.tsx"
-// [!code ++:2]
-import { i18n } from '@/lib/i18n';
-import { uiTranslations } from 'fumadocs-ui/i18n';
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-
-// [!code ++:3]
-export const translations = i18n
-  .translations()
-  .extend(uiTranslations());
-
-export function baseOptions(): BaseLayoutProps { // [!code --]
-export function baseOptions(locale: string): BaseLayoutProps { // [!code ++]
-  return {
-    nav: {
-      title: 'My App',
-      url: locale === i18n.defaultLanguage ? '/' : `/${locale}`, // [!code ++]
-    },
-  };
-}
-```
-
-Pass translations to `<Provider />`. The MDX content is an island of its own, so it needs a provider too:
+The MDX content is a React island of its own, so it needs a provider too. The `wrapper` of your MDX components receives the props of `<Content />`:
 
 ```tsx tab="src/components/provider.tsx"
 import { navigate } from 'astro:transitions/client';
 import type { ReactNode } from 'react';
 import { RootProvider } from 'fumadocs-ui/provider/astro';
-// [!code ++:2]
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { translations } from '@/lib/layout.shared';
 import SearchDialog from '@/components/search';
@@ -524,8 +351,7 @@ export function Provider({ lang, pathname, params, children }: ProviderProps) {
       pathname={pathname}
       params={params}
       navigate={navigate}
-      // [!code ++]
-      i18n={i18nProvider(translations, lang)}
+      i18n={i18nProvider(translations, lang)} // [!code ++]
       search={{ SearchDialog }}
     >
       {children}
@@ -533,10 +359,7 @@ export function Provider({ lang, pathname, params, children }: ProviderProps) {
   );
 }
 
-// [!code ++:16]
-/**
- * For the MDX content, which is an island of its own.
- */
+// [!code ++:14]
 export function ContentProvider({ lang, pathname, params, children }: ProviderProps) {
   return (
     <RootProvider
@@ -554,19 +377,8 @@ export function ContentProvider({ lang, pathname, params, children }: ProviderPr
 ```
 
 ```tsx tab="src/components/mdx.tsx"
-import defaultMdxComponents from 'fumadocs-ui/mdx';
-import { DocsBody } from 'fumadocs-ui/layouts/docs/page';
-import type { MDXComponents } from 'mdx/types';
-import { ContentProvider, type ProviderProps } from '@/components/provider'; // [!code ++]
+import { ContentProvider, type ProviderProps } from '@/components/provider';
 
-export function getMDXComponents(components?: MDXComponents) {
-  return {
-    ...defaultMdxComponents,
-    ...components,
-  } satisfies MDXComponents;
-}
-
-// for the Fumadocs integration, `wrapper` receives the props of `<Content />`
 export default getMDXComponents({
   wrapper: DocsBody, // [!code --]
   // [!code ++:5]
@@ -580,56 +392,40 @@ export default getMDXComponents({
 
 </show>
 
-### Pass Locale
+### Pass the Locale [step]
 
-<show when={props.framework !== 'waku' && props.framework !== 'astro'}>
+Add your i18n config to `loader()`:
 
-Pass the locale to Fumadocs in your pages and layouts.
+```ts title="lib/source.ts"
+import { i18n } from '@/lib/i18n';
 
-</show>
+export const source = loader({
+  i18n, // [!code ++]
+  // ...
+});
+```
 
-<show when={props.framework === 'waku'}>
+<show when={props.framework !== 'waku'}>
 
-Pass the locale to Fumadocs in your pages and layouts. Layouts and pages under `[lang]` receive it as a prop.
-
-</show>
-
-<show when={props.framework === 'astro'}>
-
-Pass the locale to Fumadocs in your source, layouts and pages.
+Then pass the locale of the route to your layouts and pages:
 
 </show>
 
 <show when={props.framework === 'next'}>
 
-```ts tab="lib/source.ts"
-import { i18n } from '@/lib/i18n'; // [!code ++]
-import { loader } from 'fumadocs-core/source';
-
-export const source = loader({
-  i18n, // [!code ++]
-  // other options
-});
-```
-
 ```tsx tab="Home Layout" title="app/[lang]/(home)/layout.tsx"
-export default function Layout({ children }: LayoutProps<'/'>) { // [!code --]
-// [!code ++:2]
 export default async function Layout({ params, children }: LayoutProps<'/[lang]'>) {
   const { lang } = await params;
 
-  return <HomeLayout {...baseOptions(lang)}>{children}</HomeLayout>; // [!code highlight]
+  return <HomeLayout {...baseOptions(lang)}>{children}</HomeLayout>;
 }
 ```
 
 ```tsx tab="Docs Layout" title="app/[lang]/docs/layout.tsx"
-export default function Layout({ children }: LayoutProps<'/docs'>) { // [!code --]
-// [!code ++:2]
 export default async function Layout({ params, children }: LayoutProps<'/[lang]/docs'>) {
   const { lang } = await params;
 
   return (
-    // [!code highlight]
     <DocsLayout {...baseOptions(lang)} tree={source.getPageTree(lang)}>
       {children}
     </DocsLayout>
@@ -638,76 +434,47 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]/
 ```
 
 ```tsx tab="Docs Page" title="app/[lang]/docs/[[...slug]]/page.tsx"
-export default async function Page(props: PageProps<'/docs/[[...slug]]'>) { // [!code --]
-export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) { // [!code ++]
+export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
   const params = await props.params;
-  const page = source.getPage(params.slug); // [!code --]
-  const page = source.getPage(params.slug, params.lang); // [!code ++]
+  // also in `generateMetadata()`
+  const page = source.getPage(params.slug, params.lang);
   if (!page) notFound();
 
   // ...
 }
-```
 
-<Callout title={<>Using another name for <code>lang</code> dynamic segment?</>}>
-
-If you're using another name like `app/[locale]`, you also need to update `generateStaticParams()` in docs page:
-
-```tsx
 export function generateStaticParams() {
-  return source.generateParams(); // [!code --]
-  return source.generateParams('slug', 'locale'); // [!code ++]
+  // for a segment other than `[lang]`, pass its name: `generateParams('slug', 'locale')`
+  return source.generateParams();
 }
 ```
-
-</Callout>
 
 </show>
 
 <show when={props.framework === 'react-router'}>
 
-```ts tab="app/lib/source.ts"
-import { i18n } from '@/lib/i18n'; // [!code ++]
-
-export const source = loader({
-  source: docs.toFumadocsSource(),
-  baseUrl: '/docs',
-  i18n, // [!code ++]
-});
-```
-
 ```tsx tab="Home Page" title="app/routes/home.tsx"
-export default function Home() { // [!code --]
-export default function Home({ params }: Route.ComponentProps) { // [!code ++]
-  return (
-    // [!code highlight]
-    <HomeLayout {...baseOptions(params.lang)}>
-      {/* ... */}
-    </HomeLayout>
-  );
+export default function Home({ params }: Route.ComponentProps) {
+  return <HomeLayout {...baseOptions(params.lang)}>{/* ... */}</HomeLayout>;
 }
 ```
 
 ```tsx tab="Docs Page" title="app/routes/docs.tsx"
 export async function loader({ params }: Route.LoaderArgs) {
   const slugs = params['*'].split('/').filter((v) => v.length > 0);
-  const page = source.getPage(slugs); // [!code --]
-  const page = source.getPage(slugs, params.lang); // [!code ++]
+  const page = source.getPage(slugs, params.lang);
   if (!page) throw new Response('Not found', { status: 404 });
 
   return {
     path: page.path,
-    pageTree: await source.serializePageTree(source.getPageTree()), // [!code --]
-    pageTree: await source.serializePageTree(source.getPageTree(params.lang)), // [!code ++]
+    pageTree: await source.serializePageTree(source.getPageTree(params.lang)),
   };
 }
 
-export default function Page({ loaderData }: Route.ComponentProps) { // [!code --]
-export default function Page({ loaderData, params }: Route.ComponentProps) { // [!code ++]
+export default function Page({ loaderData, params }: Route.ComponentProps) {
   const { path, pageTree } = useFumadocsLoader(loaderData);
 
   return (
-    // [!code highlight]
     <DocsLayout {...baseOptions(params.lang)} tree={pageTree}>
       <Content path={path} />
     </DocsLayout>
@@ -715,79 +482,53 @@ export default function Page({ loaderData, params }: Route.ComponentProps) { // 
 }
 ```
 
-</show>
-
-<show when={props.framework === 'tanstack-start' || props.framework === 'waku'}>
-
-```ts tab="src/lib/source.ts"
-import { i18n } from '@/lib/i18n'; // [!code ++]
-
-export const source = loader({
-  source: docs.toFumadocsSource(),
-  baseUrl: '/docs',
-  i18n, // [!code ++]
-});
-```
+To prerender the docs pages, take their URLs from `source.getPages()` instead of globbing the content files, since `index.cn.mdx` is served at `/cn/docs`.
 
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
 
-```tsx tab="Home Page" title="src/routes/$lang/index.tsx"
-export const Route = createFileRoute('/')({ // [!code --]
-export const Route = createFileRoute('/$lang/')({ // [!code ++]
+```tsx tab="Home Page" title="src/routes/{-$lang}/index.tsx"
+export const Route = createFileRoute('/{-$lang}/')({
   component: Home,
 });
 
 function Home() {
-  const { lang } = Route.useParams(); // [!code ++]
+  const { lang } = Route.useParams();
 
-  return (
-    // [!code highlight]
-    <HomeLayout {...baseOptions(lang)}>
-      {/* ... */}
-    </HomeLayout>
-  );
+  return <HomeLayout {...baseOptions(lang)}>{/* ... */}</HomeLayout>;
 }
 ```
 
-```tsx tab="Docs Page" title="src/routes/$lang/docs/$.tsx"
-export const Route = createFileRoute('/docs/$')({ // [!code --]
-export const Route = createFileRoute('/$lang/docs/$')({ // [!code ++]
+```tsx tab="Docs Page" title="src/routes/{-$lang}/docs/$.tsx"
+export const Route = createFileRoute('/{-$lang}/docs/$')({
   component: Page,
   loader: async ({ params }) => {
-    const slugs = params._splat?.split('/') ?? [];
-    const data = await serverLoader({ data: slugs }); // [!code --]
-    const data = await serverLoader({ data: { slugs, lang: params.lang } }); // [!code ++]
+    const data = await serverLoader({
+      data: { slugs: params._splat?.split('/') ?? [], lang: params.lang },
+    });
     await docs.getPage(data.path)?.preload();
     return data;
   },
 });
 
-const serverLoader = createServerFn({
-  method: 'GET',
-})
-  .validator((slugs: string[]) => slugs) // [!code --]
-  .handler(async ({ data: slugs }) => { // [!code --]
-  .validator((data: { slugs: string[]; lang: string }) => data) // [!code ++]
-  .handler(async ({ data: { slugs, lang } }) => { // [!code ++]
-    const page = source.getPage(slugs); // [!code --]
-    const page = source.getPage(slugs, lang); // [!code ++]
+const serverLoader = createServerFn({ method: 'GET' })
+  .validator((data: { slugs: string[]; lang?: string }) => data)
+  .handler(async ({ data: { slugs, lang } }) => {
+    const page = source.getPage(slugs, lang);
     if (!page) throw notFound();
 
     return {
       path: page.path,
-      pageTree: await source.serializePageTree(source.getPageTree()), // [!code --]
-      pageTree: await source.serializePageTree(source.getPageTree(lang)), // [!code ++]
+      pageTree: await source.serializePageTree(source.getPageTree(lang)),
     };
   });
 
 function Page() {
-  const { lang } = Route.useParams(); // [!code ++]
+  const { lang } = Route.useParams();
   const data = useFumadocsLoader(Route.useLoaderData());
 
   return (
-    // [!code highlight]
     <DocsLayout {...baseOptions(lang)} tree={data.pageTree}>
       <Suspense>
         <Content path={data.path} />
@@ -801,57 +542,37 @@ function Page() {
 
 <show when={props.framework === 'waku'}>
 
-```tsx tab="Home Layout" title="src/pages/[lang]/(home)/_layout.tsx"
-export default function Layout({ children }: { children: ReactNode }) { // [!code --]
-export default function Layout({ lang, children }: { lang: string; children: ReactNode }) { // [!code ++]
-  return <HomeLayout {...baseOptions()}>{children}</HomeLayout>; // [!code --]
-  return <HomeLayout {...baseOptions(lang)}>{children}</HomeLayout>; // [!code ++]
+Then pass the locale to your pages. Waku layouts don't receive it, so render `<HomeLayout />` and `<DocsLayout />` in the pages:
+
+```tsx tab="Home Page" title="src/pages/[lang]/index.tsx"
+export default function Home({ lang }: PageProps<'/[lang]'>) {
+  return <HomeLayout {...baseOptions(lang)}>{/* ... */}</HomeLayout>;
 }
-```
-
-```tsx tab="Home Page" title="src/pages/[lang]/(home)/index.tsx"
-import { i18n } from '@/lib/i18n'; // [!code ++]
-
-// ...
 
 export async function getConfig() {
   return {
     render: 'static',
-    staticPaths: i18n.languages, // [!code ++]
-  };
-}
-```
-
-```tsx tab="Docs Layout" title="src/pages/[lang]/docs/_layout.tsx"
-export default function Layout({ children }: { children: ReactNode }) { // [!code --]
-export default function Layout({ lang, children }: { lang: string; children: ReactNode }) { // [!code ++]
-  return (
-    // [!code highlight]
-    <DocsLayout {...baseOptions(lang)} tree={source.getPageTree(lang)}>
-      {children}
-    </DocsLayout>
-  );
+    staticPaths: i18n.languages,
+  } as const;
 }
 ```
 
 ```tsx tab="Docs Page" title="src/pages/[lang]/docs/[...slugs].tsx"
-export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) { // [!code --]
-export default function Page({ lang, slugs }: PageProps<'/[lang]/docs/[...slugs]'>) { // [!code ++]
-  const page = source.getPage(slugs); // [!code --]
-  const page = source.getPage(slugs, lang); // [!code ++]
+export default function Page({ lang, slugs }: PageProps<'/[lang]/docs/[...slugs]'>) {
+  const page = source.getPage(slugs, lang);
   if (!page) unstable_notFound();
 
-  // ...
+  return (
+    <DocsLayout {...baseOptions(lang)} tree={source.getPageTree(lang)}>
+      {/* ... */}
+    </DocsLayout>
+  );
 }
 
 export async function getConfig() {
-  const pages = source
-    .generateParams()
-    .map((item) => (item.lang ? [item.lang, ...item.slug] : item.slug)); // [!code highlight]
-
   return {
     render: 'static',
-    staticPaths: pages,
+    staticPaths: source.generateParams().map((item) => [item.lang, ...item.slug]),
   } as const;
 }
 ```
@@ -859,47 +580,6 @@ export async function getConfig() {
 </show>
 
 <show when={props.framework === 'astro'}>
-
-```ts tab="src/lib/source.ts"
-import { i18n } from '@/lib/i18n'; // [!code ++]
-
-export const source = loader({
-  source: toFumadocsSource(await getCollection('docs'), await getCollection('meta')),
-  baseUrl: '/docs',
-  i18n, // [!code ++]
-});
-```
-
-```tsx tab="src/components/docs.tsx"
-export function Docs({ tree, title, description, toc, children, ...props }: DocsProps) {
-  const data = useFumadocsLoader({ tree });
-
-  return (
-    <Provider {...props}>
-      {/* [!code highlight] */}
-      <DocsLayout {...baseOptions(props.lang)} tree={data.tree}>
-        {/* ... */}
-      </DocsLayout>
-    </Provider>
-  );
-}
-```
-
-```astro tab="src/layouts/Layout.astro"
----
-interface Props {
-  lang: string; // [!code ++]
-  title: string;
-  description?: string;
-}
-
-const { lang, title, description } = Astro.props;
----
-
-<html lang={lang} transition:animate="none">
-  {/* ... */}
-</html>
-```
 
 ```astro tab="Docs Page" title="src/pages/[...lang]/docs/[...slug].astro"
 ---
@@ -917,6 +597,7 @@ export const getStaticPaths = (() => {
     for (const page of pages) {
       paths.push({
         params: {
+          // the default language has no prefix
           lang: language === i18n.defaultLanguage ? undefined : language,
           slug: decodeURI(page.slugs.join('/')) || undefined,
         },
@@ -971,127 +652,76 @@ const { lang } = Astro.props;
 ---
 
 <Layout lang={lang} title="My App">
-  <a href={lang === i18n.defaultLanguage ? '/docs' : `/${lang}/docs`}>
-    Open Docs
-  </a>
+  <!-- ... -->
 </Layout>
 ```
 
-</show>
+```tsx tab="src/components/docs.tsx"
+export function Docs({ tree, title, description, toc, children, ...props }: DocsProps) {
+  const data = useFumadocsLoader({ tree });
 
-### Search
-
-Configure i18n on your search solution.
-
-- **Built-in Search:** See [Internationalization](/docs/headless/search/orama#internationalization).
-- **Cloud Solutions (e.g. Algolia):** They usually have official support for multilingual.
-
-## Writing Documents
-
-See [i18n routing](/docs/page-conventions#i18n-routing) to learn how to create pages for specific locales.
-
-### Navigation
-
-Fumadocs only handles navigation for its own layouts (e.g. sidebar).
-
-<show when={props.framework === 'next'}>
-
-For other places, use the `useParams` hook to get the locale from the URL, and prepend it to `href`.
-
-```tsx
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-
-const { lang } = useParams();
-
-return <Link href={`/${lang}/another-page`}>This is a link</Link>;
+  return (
+    <Provider {...props}>
+      <DocsLayout {...baseOptions(props.lang)} tree={data.tree}>
+        {/* ... */}
+      </DocsLayout>
+    </Provider>
+  );
+}
 ```
 
-</show>
-
-<show when={props.framework === 'react-router'}>
-
-For other places, use the `useParams` hook to get the locale from the URL.
-
-```tsx
-import { Link, useParams } from 'react-router';
-
-const { lang } = useParams();
-
-<Link to={`/${lang}/about`}>About Us</Link>;
-```
-
-</show>
-
-<show when={props.framework === 'tanstack-start'}>
-
-For other places, use the `useParams` hook to get the locale from the URL.
-
-```tsx
-import { Link, useParams } from '@tanstack/react-router';
-
-const { lang } = useParams({ from: '/$lang/' });
-
-<Link
-  to="/$lang/docs/$"
-  params={{
-    lang,
-    _splat: '',
-  }}
->
-  Open Docs
-</Link>;
-```
-
-</show>
-
-<show when={props.framework === 'waku'}>
-
-For other places, extract the locale from the path and prepend it to links.
-
-```tsx
-import { Link, useRouter } from 'waku/router/client';
-
-const router = useRouter();
-const lang = router.path.split('/')[1];
-
-<Link to={`/${lang}/about`}>About Us</Link>;
-```
-
-</show>
-
-<show when={props.framework === 'astro'}>
-
-For other places, extract the locale from `Astro.params` or the path and prepend it to links.
-
-```astro
+```astro tab="src/layouts/Layout.astro"
 ---
-const { lang } = Astro.params;
+interface Props {
+  lang: string; // [!code ++]
+  title: string;
+  description?: string;
+}
+
+const { lang, title, description } = Astro.props;
 ---
 
-<a href={lang ? `/${lang}/about` : '/about'}>About Us</a>
+<html lang={lang} transition:animate="none">
+  <!-- ... -->
+</html>
 ```
 
 </show>
 
-The [`fumadocs-core/dynamic-link`](/docs/headless/components/link#dynamic-hrefs) component supports dynamic hrefs, so you can use it to prepend the locale prefix in Markdown/MDX content.
+## Translated Pages
 
-<show when={props.framework !== 'astro'}>
+Add the locale to the file name of a page or meta file to translate it:
 
-```mdx title="content.mdx"
+<Files>
+  <Folder name="content/docs" defaultOpen>
+    <File name="meta.json" />
+    <File name="meta.cn.json" />
+    <File name="get-started.mdx" />
+    <File name="get-started.cn.mdx" />
+  </Folder>
+</Files>
+
+A page without a translation falls back to the default language. To group files in a folder per language instead, see [i18n routing](/docs/page-conventions#i18n-routing).
+
+## Links
+
+Fumadocs layouts add the locale to their links.
+
+<show when={props.framework !== 'waku'}>
+
+In your own components and MDX content, `DynamicLink` fills `[lang]` with the locale of the current route:
+
+```tsx
 import { DynamicLink } from 'fumadocs-core/dynamic-link';
 
-<DynamicLink href="/[lang]/another-page">This is a link</DynamicLink>
+// `/cn/docs` on a Chinese page
+<DynamicLink href="/[lang]/docs">Docs</DynamicLink>;
 ```
 
-</show>
+To use it in MDX, add it to your MDX components:
 
-<show when={props.framework === 'astro'}>
-
-Add it to your MDX components, since the MDX content renders them inside its own island:
-
-```tsx title="src/components/mdx.tsx"
-import { DynamicLink } from 'fumadocs-core/dynamic-link'; // [!code ++]
+```tsx title="components/mdx.tsx"
+import { DynamicLink } from 'fumadocs-core/dynamic-link';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -1102,8 +732,40 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-```mdx title="content.mdx"
-<DynamicLink href="/[lang]/another-page">This is a link</DynamicLink>
+</show>
+
+<show when={props.framework === 'astro'}>
+
+In `.astro` files, read the locale from `Astro.params`:
+
+```astro
+---
+// `undefined` for the default language
+const { lang } = Astro.params;
+---
+
+<a href={lang ? `/${lang}/about` : '/about'}>About</a>
 ```
 
 </show>
+
+<show when={props.framework === 'waku'}>
+
+In your own components, read the locale from the path:
+
+```tsx
+'use client';
+import { Link, useRouter } from 'waku/router/client';
+
+export function AboutLink() {
+  const lang = useRouter().path.split('/')[1];
+
+  return <Link to={`/${lang}/about`}>About</Link>;
+}
+```
+
+</show>
+
+## Search
+
+The [built-in search](/docs/headless/search/orama#internationalization) indexes every language with no extra config, and the default search dialog searches the current locale.

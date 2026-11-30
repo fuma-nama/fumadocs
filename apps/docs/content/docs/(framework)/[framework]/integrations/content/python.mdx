@@ -6,45 +6,30 @@ staticParams:
   - framework: waku
 ---
 
-<Callout type="warn" title="Experimental">
-  Support for Python docgen is still experimental, use it with caution.
-</Callout>
+<Callout type="warn">Python support is experimental.</Callout>
 
-## Introduction
-
-`fumadocs-python` documents a Python package from its source code and docstrings. A Python command collects the package into a JSON file, which you can serve directly as a runtime content source, or convert into MDX files.
-
-Every module and class becomes a page, with functions, attributes and parameters rendered by the included components.
+`fumadocs-python` documents a Python package from its source code and docstrings, with a page for each module and class. A Python command collects the package into a JSON file, which you load as a content source or convert into MDX files.
 
 ## Setup
-
-Install the package:
 
 ```package-install
 fumadocs-python shiki
 ```
 
-### Generate JSON
-
-Install the Python command, it collects docs from your Python package:
+Generate the JSON file with the Python command:
 
 ```bash
+# install it in the Python environment of your package
 pip install ./node_modules/fumadocs-python
-```
 
-Generate the JSON file of a package:
-
-```bash
+# writes httpx.json, `--dir` changes the output directory
 fumapy-generate httpx
+
+# parse docstring sections in NumPy or Sphinx style, instead of Google style
+fumapy-generate httpx --docstring-style numpy
 ```
 
-It writes `httpx.json` into the current directory, pass `--dir` to change it.
-
-Docstring sections like `Parameters:` and `Returns:` are parsed as Google style, pass `--docstring-style numpy` or `--docstring-style sphinx` for other styles. Docstrings outside these styles are rendered as Markdown.
-
-### Styles
-
-The components are styled with Tailwind CSS, add the preset:
+Add the styles of its components:
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -54,9 +39,9 @@ The components are styled with Tailwind CSS, add the preset:
 @import 'fumadocs-python/preset.css';
 ```
 
-### Configure Source
+## Content Source
 
-Create a source from the JSON file and pass it to `loader()`:
+Create a source from the JSON file, and pass it to `loader()`:
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -64,19 +49,19 @@ import { createPython } from 'fumadocs-python';
 
 const python = createPython({
   file: './httpx.json',
-  // Pages are grouped in a directory named after the root module, for example `httpx._client.Client` is served at `/docs/httpx/_client/Client`.
-  // Set to "none" to place them at the root of the source instead.
+  // `httpx._client.Client` is served at `/docs/httpx/_client/Client`,
+  // `none` serves it at `/docs/_client/Client`
   groupBy: 'module',
 });
 
 export const source = loader(await python.staticSource(), {
   baseUrl: '/docs',
-  // adds a `module` or `class` badge to generated pages
+  // adds a `module` or `class` badge to pages in the sidebar
   plugins: [python.loaderPlugin()],
 });
 ```
 
-Then load and render a page:
+Compile and render a page:
 
 <show when={props.framework === 'next'}>
 
@@ -90,6 +75,7 @@ export default async function Page({ params }: PageProps<'/docs/[[...slug]]'>) {
   if (!page) notFound();
 
   const data = await page.data.load();
+  // pass MDX components to override the default ones
   const { body, toc } = await data.render();
 
   return (
@@ -116,6 +102,7 @@ export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
   if (!page) unstable_notFound();
 
   const data = await page.data.load();
+  // pass MDX components to override the default ones
   const { body, toc } = await data.render();
 
   return (
@@ -136,32 +123,9 @@ export async function getConfig() {
 
 </show>
 
-### Dynamic Source
+### Compiler Options
 
-`staticSource()` reads the JSON file once. To pick up a regenerated file without restarting, use `dynamicSource()` with `dynamicLoader()` instead:
-
-```ts title="lib/source.ts"
-import { dynamicLoader } from 'fumadocs-core/source';
-import { createPython } from 'fumadocs-python';
-
-const python = createPython({
-  file: './httpx.json',
-});
-
-const pythonLoader = dynamicLoader(python.dynamicSource(), {
-  baseUrl: '/docs',
-});
-
-export function getSource() {
-  return pythonLoader.get();
-}
-```
-
-The file is read again after `pythonLoader.invalidate()`, and `getSource()` returns the same [content loader](/docs/headless/source-api) instance until then.
-
-### Compiler
-
-Source code and docstring examples are highlighted with [Shiki](https://shiki.style), configure it with `rehypeCodeOptions`. You can also pass remark/rehype plugins:
+Docstrings are Markdown, so remark and rehype plugins apply to them:
 
 ```ts title="lib/source.ts"
 import { createPython } from 'fumadocs-python';
@@ -170,6 +134,7 @@ import rehypeKatex from 'rehype-katex';
 
 const python = createPython({
   file: './httpx.json',
+  // Shiki options for code blocks, like source code and docstring examples
   rehypeCodeOptions: {
     themes: {
       light: 'github-light',
@@ -181,18 +146,36 @@ const python = createPython({
 });
 ```
 
-## Generate MDX Files
+### Dynamic Source
 
-You can convert the JSON into MDX files instead, and keep them next to your other content. Links between modules and classes are written into the files, so `baseUrl` must match where the output directory is served:
+`staticSource()` reads the JSON file once. To read a regenerated file without restarting the server, use `dynamicSource()` with `dynamicLoader()`:
+
+```ts title="lib/source.ts"
+import { dynamicLoader } from 'fumadocs-core/source';
+
+const pythonLoader = dynamicLoader(python.dynamicSource(), {
+  baseUrl: '/docs',
+  plugins: [python.loaderPlugin()],
+});
+
+export function getSource() {
+  return pythonLoader.get();
+}
+```
+
+Use `await getSource()` in place of `source`. After you call `pythonLoader.invalidate()`, the next `getSource()` reads the file again.
+
+## MDX Files
+
+To keep the pages next to your other content, convert the JSON into MDX files with a script. Links between pages start with `baseUrl`, so set it to the URL of the output directory:
 
 ```js tab="scripts/generate-docs.mjs"
-import { rimraf } from 'rimraf';
-import * as Python from 'fumadocs-python';
 import * as fs from 'node:fs/promises';
+import * as Python from 'fumadocs-python';
 
 const content = JSON.parse(await fs.readFile('./httpx.json', 'utf-8'));
-// clean previous output
-await rimraf('content/docs/httpx');
+// remove pages of deleted modules
+await fs.rm('content/docs/httpx', { recursive: true, force: true });
 
 await Python.write(Python.convert(content, { baseUrl: '/docs' }), 'content/docs');
 ```

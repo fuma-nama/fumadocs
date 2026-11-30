@@ -1,42 +1,32 @@
 ---
 title: Local Markdown
-description: Content source for local Markdown content.
+description: Load Markdown and MDX files from a folder at runtime.
 ---
 
-## Introduction
-
-`@fumadocs/local-md` is a content source for local Markdown/MDX files. It is bundleless by design, so it works fully at runtime.
-
-Compared to [MDX Remote](/docs/integrations/content/mdx-remote), it handles more of the pipeline (frontmatter, meta files, search indexing) while focused on local files.
+`@fumadocs/local-md` reads Markdown and MDX files from a folder and compiles them at runtime, with frontmatter, meta files and search data like other content sources.
 
 <show when={props.framework !== 'astro'}>
 
-Compared to [Fumadocs MDX](/docs/mdx), it doesn't need a type-gen or bundler to work, but build-time image optimization is disabled.
+Unlike [Fumadocs MDX](/docs/mdx), it doesn't go through the bundler, so:
 
 </show>
 
 <show when={props.framework === 'astro'}>
 
-Compared to Astro content collections, it compiles your content at runtime instead of through the bundler, so build-time image optimization is disabled.
+Unlike Astro content collections, it doesn't go through the bundler, so:
 
 </show>
 
-### Limitations
-
-- No build-time image optimization.
-- No imports/exports in MDX files, but you can pass components when rendering.
+- Images aren't optimized at build time.
+- MDX files can't import modules. Pass components when rendering instead.
 
 ## Setup
-
-Install the package:
 
 ```package-install
 @fumadocs/local-md shiki
 ```
 
-> `shiki` is installed because it has to be externalized by the bundler.
-
-Create a `localMd` instance and connect it to Fumadocs:
+Create the source, and get its [loader](/docs/headless/source-api) from `getSource()`:
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -44,7 +34,6 @@ import { localMd } from '@fumadocs/local-md';
 
 const docs = localMd({
   dir: 'content/docs',
-  // options
 });
 
 const docsLoader = dynamicLoader(docs.dynamicSource(), {
@@ -56,28 +45,9 @@ export async function getSource() {
 }
 ```
 
-### Schema
+### Rendering Pages
 
-You may pass `frontmatterSchema` and `metaSchema` to customize the validation schemas:
-
-```ts title="lib/source.ts"
-import { localMd } from '@fumadocs/local-md';
-import { pageSchema, metaSchema } from 'fumadocs-core/source/schema';
-
-const docs = localMd({
-  dir: 'content/docs',
-  frontmatterSchema: pageSchema.extend({
-    // ...
-  }),
-  metaSchema: metaSchema.extend({
-    // ...
-  }),
-});
-```
-
-## Usage
-
-`getSource()` returns a normal [content loader](/docs/headless/source-api). Each page has `page.data.load()`, which compiles the page and returns a renderer.
+`page.data.load()` compiles a page and returns its renderer.
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
 
@@ -367,32 +337,13 @@ export function Docs({ tree, title, render, ...props }: DocsProps) {
 
 </show>
 
-### Include
-
-[`<include>`](/docs/mdx/include) is enabled by default:
-
-```mdx title="content/docs/page.mdx"
-<include>../shared/note.md</include>
-```
-
-In Markdown files, use the `::include[../shared/note.md]` directive with `remark-directive` configured:
-
-```ts title="lib/source.ts"
-import remarkDirective from 'remark-directive';
-
-const docs = localMd({
-  dir: 'content/docs',
-  mdOptions: { remarkPlugins: [remarkDirective] },
-});
-```
-
 ### Hot Reload
 
-`@fumadocs/local-md` reads files at runtime, so nothing watches them by default.
+During development, a watcher tells the source when content files change.
 
 <show when={props.framework === 'next'}>
 
-During development, run the bundled dev server alongside your app. The dev server watches files in a single process and broadcasts changes over a websocket, so it works when Next.js runs multiple workers.
+Run the `local-md` dev server alongside Next.js, and connect your source to it:
 
 ```json title="package.json"
 {
@@ -402,8 +353,6 @@ During development, run the bundled dev server alongside your app. The dev serve
 }
 ```
 
-Connect the source to the dev server:
-
 ```ts title="lib/source.ts"
 import { watchWithDevServer } from '@fumadocs/local-md/dev/ws';
 
@@ -412,24 +361,23 @@ if (process.env.NODE_ENV === 'development') {
 }
 ```
 
-The command publishes its URL through an environment variable, so no configuration is needed. Pass one explicitly if you run the server yourself, and use `-p` to change the port:
-
-```ts
-void watchWithDevServer(docs, { url: 'ws://127.0.0.1:8000/_fumadocs_local_md' });
-```
-
-This invalidates the source on the server, while Next.js keeps the rendered page in the browser. Render `<DevClient />` in your root layout so the page refreshes too:
+Render `<DevClient />` in your root layout, so the browser refreshes the page too:
 
 ```tsx title="app/layout.tsx"
+import { RootProvider } from 'fumadocs-ui/provider/next';
 import { DevClient } from '@fumadocs/local-md/dev/react-client';
 
-export function RootLayout({ children }) {
+export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <RootProvider>
-      {/* [!code ++] */}
-      <DevClient />
-      {children}
-    </RootProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <RootProvider>
+          {/* [!code ++] */}
+          <DevClient />
+          {children}
+        </RootProvider>
+      </body>
+    </html>
   );
 }
 ```
@@ -438,7 +386,7 @@ export function RootLayout({ children }) {
 
 <show when={props.framework !== 'next'}>
 
-During development, the Vite plugin invalidates the source through Vite's file watcher, with no extra process or port. Add the plugin to your config and connect the source:
+Add the Vite plugin, and connect your source to it:
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
 
@@ -447,6 +395,7 @@ import { defineConfig } from 'vite';
 import { localContentPlugin } from '@fumadocs/local-md/dev/vite';
 
 export default defineConfig({
+  // reloads the browser after content changes, `{ reload: false }` to opt out
   plugins: [localContentPlugin()],
 });
 ```
@@ -461,6 +410,7 @@ import { localContentPlugin } from '@fumadocs/local-md/dev/vite';
 
 export default defineConfig({
   vite: {
+    // reloads the browser after content changes, `{ reload: false }` to opt out
     plugins: [localContentPlugin()],
   },
 });
@@ -476,6 +426,7 @@ import { localContentPlugin } from '@fumadocs/local-md/dev/vite';
 
 export default defineConfig({
   vite: {
+    // reloads the browser after content changes, `{ reload: false }` to opt out
     plugins: [localContentPlugin()],
   },
 });
@@ -491,17 +442,13 @@ if (import.meta.env.DEV) {
 }
 ```
 
-The plugin adds your content directory to Vite's watcher, since content files sit outside the module graph. Because no module is invalidated, the plugin reloads the browser instead. Pass `localContentPlugin({ reload: false })` to handle reloads yourself.
-
 </show>
-
-The source reloads when Markdown or MDX files change, including files they include. To wire up your own watcher, watch `docs.dir` and the files passed to `docs.onDependency()`, then call `docs.invalidateFile(path)` when a file changes.
 
 <show when={props.framework === 'tanstack-start'}>
 
-### Nitro
+### Deploying with Nitro
 
-When you deploy with Nitro, make two changes in the Vite config:
+Nitro needs two changes to bundle your app:
 
 ```ts title="vite.config.ts"
 import { defineConfig } from 'vite';
@@ -523,29 +470,60 @@ export default defineConfig({
 
 </show>
 
-### JavaScript Engine
+## Configuration
 
-MDX files (`*.mdx`) are executed with `new Function`, so they do not work where `eval()` is disallowed (for example, Cloudflare Workers).
-
-Markdown files (`*.md`) render from the syntax tree without `eval()`. A built-in virtual JavaScript engine evaluates JSX generated by plugins. Replace it with `rendererOptions.executor`.
-
-<Callout type="warn">
-
-Do not put untrusted MDX files in `dir`, they run as JavaScript in your app.
-
-</Callout>
-
-### Disable Revalidation
-
-`staticSource()` returns a one-time snapshot with no revalidation. It works with `loader()` instead of `dynamicLoader()`:
+Markdown and MDX files compile with separate plugins, so each format has its own options:
 
 ```ts title="lib/source.ts"
-import { loader } from 'fumadocs-core/source';
 import { localMd } from '@fumadocs/local-md';
+import { pageSchema, metaSchema } from 'fumadocs-core/source/schema';
+import remarkDirective from 'remark-directive';
 
 const docs = localMd({
   dir: 'content/docs',
+  // validate frontmatter and meta files
+  frontmatterSchema: pageSchema.extend({
+    // ...
+  }),
+  metaSchema: metaSchema.extend({
+    // ...
+  }),
+  // `.md` files
+  mdOptions: {
+    // `<include>` only works in MDX, Markdown uses `::include[./file.md]`
+    remarkPlugins: [remarkDirective],
+  },
+  // `.mdx` files
+  mdxOptions: {
+    rehypeCodeOptions: {
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
 });
+```
+
+### Code Execution
+
+MDX files run as JavaScript with `new Function`. Don't put untrusted MDX files in `dir`. On runtimes without `eval()`, like Cloudflare Workers, use Markdown files instead.
+
+<show when={props.framework === 'next' || props.framework === 'waku'}>
+
+Markdown files render from the syntax tree, and a virtual JavaScript engine evaluates the JSX that plugins generate. `rendererOptions.executor` replaces the engine.
+
+</show>
+
+<show when={props.framework !== 'next' && props.framework !== 'waku'}>
+
+Markdown files render from the syntax tree, and a virtual JavaScript engine evaluates the JSX that plugins generate.
+
+</show>
+
+### Static Source
+
+`staticSource()` reads the files once, without hot reload, so a plain `loader()` works:
+
+```ts title="lib/source.ts"
+import { loader } from 'fumadocs-core/source';
 
 export const source = loader(await docs.staticSource(), {
   baseUrl: '/docs',
@@ -554,183 +532,46 @@ export const source = loader(await docs.staticSource(), {
 
 <show when={props.framework !== 'astro'}>
 
-## Migration from Fumadocs MDX
+## Migrating from Fumadocs MDX
 
-To migrate, replace the Fumadocs MDX setup with the `@fumadocs/local-md` one.
-
-### Before
+Replace your `lib/source.ts` with the one from [Setup](#setup), then:
 
 <show when={props.framework === 'next'}>
 
-```ts tab="source.config.ts"
-import { defineDocs, defineConfig } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-});
-
-export default defineConfig();
-```
-
-```ts tab="lib/source.ts"
-import { docs } from 'collections/server';
-import { loader } from 'fumadocs-core/source';
-
-export const source = loader({
-  baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
-});
-```
+- Delete `source.config.ts`, and remove `createMDX()` from `next.config.mjs`.
 
 </show>
 
 <show when={props.framework !== 'next'}>
 
-```ts title="lib/source.ts"
-import { loader } from 'fumadocs-core/source';
-import { defineDocs } from 'fumadocs-mdx/macro';
-
-const docs = defineDocs({
-  dir: 'content/docs',
-});
-
-export const source = loader({
-  baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
-});
-```
+- Remove `fumadocsMdx()` from your Vite config.
 
 </show>
 
-### After
+- Replace the `source` object with `await getSource()`.
+- Set up [hot reload](#hot-reload).
 
-```ts title="lib/source.ts"
-import { dynamicLoader } from 'fumadocs-core/source';
-import { localMd } from '@fumadocs/local-md';
+The page data changes:
 
-const docs = localMd({
-  dir: 'content/docs',
-});
-
-const docsLoader = dynamicLoader(docs.dynamicSource(), {
-  baseUrl: '/docs',
-});
-
-export async function getSource() {
-  return docsLoader.get();
-}
-```
-
-Then:
-
-<show when={props.framework === 'next'}>
-
-- remove `source.config.ts`.
-- remove `createMDX()` from `next.config.mjs`.
-- replace `collections/server` imports with the loader created from `localMd()`.
-- set up [hot reload](#hot-reload).
-
-Finally, update references to your `source` object with `getSource()`:
-
-```tsx title="app/docs/layout.tsx"
-import { getSource } from '@/lib/source';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-
-export default async function Layout({ children }: LayoutProps<'/docs'>) {
-  // [!code --]
-  return <DocsLayout tree={source.getPageTree()}>{children}</DocsLayout>;
-
-  // [!code ++:2]
-  const docs = await getSource();
-  return <DocsLayout tree={docs.getPageTree()}>{children}</DocsLayout>;
-}
-```
-
-</show>
-
-<show when={props.framework !== 'next'}>
-
-- remove `fumadocsMdx()` from your Vite config.
-- set up [hot reload](#hot-reload).
-
-<show when={props.framework === 'waku'}>
-
-Finally, update references to your `source` object with `getSource()`:
-
-```tsx title="src/pages/docs/_layout.tsx"
-import type { ReactNode } from 'react';
-import { getSource } from '@/lib/source';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-
-export default async function Layout({ children }: { children: ReactNode }) {
-  // [!code --]
-  return <DocsLayout tree={source.getPageTree()}>{children}</DocsLayout>;
-
-  // [!code ++:2]
-  const docs = await getSource();
-  return <DocsLayout tree={docs.getPageTree()}>{children}</DocsLayout>;
-}
-```
-
-</show>
-
-<show when={props.framework !== 'waku'}>
-
-Finally, update references to your `source` object with `getSource()`, like in your loaders:
-
-```ts
-import { getSource } from '@/lib/source';
-
-// [!code ++]
+```tsx
 const source = await getSource();
 const page = source.getPage(slugs);
-```
-
-</show>
-
-</show>
-
-The page data API also changes:
-
-```tsx tab="Before"
-const page = source.getPage(['...']);
-
-// title & description
-page.data.title;
 
 // custom frontmatter properties
-page.data.full;
+page.data.full; // [!code --]
+page.data.frontmatter.full; // [!code ++]
 
-// getText() API
-await page.data.getText('processed');
+// the Markdown source
+await page.data.getText('raw'); // [!code --]
+page.data.content; // [!code ++]
 
-// compiled properties:
-page.data.structuredData;
-page.data.toc;
-return (
-  <div>
-    <page.data.body components={{}} />
-  </div>
-);
-```
+// structured data for search
+page.data.structuredData; // [!code --]
+await page.data.structuredData(); // [!code ++]
 
-```tsx tab="After"
-const page = docs.getPage(['...']);
-
-// title & description (unchanged)
-page.data.title;
-
-// custom frontmatter properties
-page.data.frontmatter.full;
-
-// there's no getText() API, use data.content instead
-console.log(page.data.content);
-
-// compiled properties:
-const structuredData = await page.data.structuredData();
-const { toc, body } = await (await page.data.load()).render(mdxComponents);
-
-return <div>{body}</div>;
+// the rendered content
+<page.data.body components={getMDXComponents()} />; // [!code --]
+const { body, toc } = await (await page.data.load()).render(getMDXComponents()); // [!code ++]
 ```
 
 </show>

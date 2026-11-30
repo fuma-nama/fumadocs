@@ -1,6 +1,6 @@
 ---
 title: Blog
-description: Add a blog to your app.
+description: Add a blog with authors, tags and post navigation.
 ---
 
 ## Installation
@@ -9,9 +9,7 @@ description: Add a blog to your app.
 npx @fumadocs/cli@latest add blog
 ```
 
-It installs the components to `components/blog`, and the utilities of posts to `lib/blog.ts`.
-
-Define a collection for your posts with `blogPageSchema`, and register your authors:
+Define a collection with `blogPageSchema`, and register your authors:
 
 <show when={props.framework !== 'astro'}>
 
@@ -98,41 +96,37 @@ export const blogAuthors: Record<string, BlogAuthor> = {
 
 </show>
 
-Write your posts under `content/blog`:
+## Writing Posts
+
+Each file under `content/blog` is a post:
 
 ```mdx title="content/blog/hello-world.mdx"
 ---
 title: Hello World
 description: My first post.
-date: 2026-10-12
-tags: [Announcement]
-authors: [fuma]
-image: /blog/hello-world.png
+date: 2026-10-12 # posts are sorted by date, newest first
+tags: [Announcement] # each tag has a page under /blog/tags
+authors: [fuma] # keys of blogAuthors, other values show as names
+image: /blog/hello-world.png # cover image on the post card
 ---
 ```
 
-| Field     | Description                                  |
-| --------- | -------------------------------------------- |
-| `date`    | Publish date, posts are sorted by it         |
-| `tags`    | Each tag has its page under `/blog/tags`     |
-| `authors` | Keys of your authors, unknown keys are names |
-| `image`   | Cover image URL, shown on the cards of posts |
-
-Posts have no draft field. Keep unfinished posts outside `content/blog`, like in `content/drafts`, so they aren't published.
+Posts have no draft field, so keep unfinished posts outside `content/blog`.
 
 <show when={props.framework === 'next'}>
 
 <Callout title="Remote images">
-  Cover images and avatars render with `next/image`. Allow their hosts in `images.remotePatterns`.
+  Cover images and avatars render with `next/image`, so allow their hosts in
+  `images.remotePatterns`.
 </Callout>
 
 </show>
 
-## Pages
+## Routes
 
-`getPosts()` resolves the authors and tags of pages, newest first. Render them in routes under your [Home Layout](/docs/ui/layouts/home-layout).
+Add the blog routes under your [Home Layout](/docs/ui/layouts/home-layout). `getPosts()` turns blog pages into posts with their authors and tags. For a feed of your posts, see [RSS Feed](/docs/guides/rss).
 
-### Posts
+### Post List
 
 <show when={props.framework === 'next'}>
 
@@ -286,9 +280,9 @@ export function BlogPosts({ posts, ...props }: ProviderProps & { posts: BlogPost
 
 </show>
 
-### Post
+### Post Page
 
-`findPost()` finds a post along with the newer and older posts. With `toc`, a floating panel shows the table of contents and a share button.
+`findPost()` returns a post with its newer and older posts. The `toc` prop of `BlogPage` adds a floating table of contents with a share button.
 
 <show when={props.framework === 'next'}>
 
@@ -612,9 +606,9 @@ export function BlogPostPage({ post, newer, older, toc, children, ...props }: Bl
 
 </show>
 
-### Tags
+### Tag Pages
 
-List all tags with `getTags()`:
+`getTags()` lists every tag:
 
 <show when={props.framework === 'next'}>
 
@@ -778,7 +772,7 @@ export function BlogTagsPage({
 
 </show>
 
-And the posts of a tag with `getTagPosts()`, which returns `undefined` for unknown tags:
+`getTagPosts()` lists the posts of a tag:
 
 <show when={props.framework === 'next'}>
 
@@ -808,7 +802,7 @@ export function generateStaticParams() {
 }
 ```
 
-With `output: 'export'`, Next.js fails the build when `generateStaticParams()` returns no params, so add this route once a post has tags.
+With `output: 'export'`, Next.js fails the build when `generateStaticParams()` returns an empty array, so add this route once a post has tags.
 
 </show>
 
@@ -987,14 +981,17 @@ export function BlogTagPage({
 
 ## Internationalization
 
-Pass the pages of a locale to `getPosts()`, like `blogSource.getPages(lang)`.
-
-The URLs of tag pages come from `getBlogUrl` in `lib/blog.ts`. Pass it your i18n config to match the URLs of your loader:
+Pass your i18n config to `getBlogUrl`, which creates the URLs of tags:
 
 ```ts title="lib/blog.ts"
 import { i18n } from '@/lib/i18n';
 
+// keep in sync with the `baseUrl` of `blogSource`
 export const getBlogUrl = createGetUrl('/blog', i18n);
 ```
 
-To publish a feed of your posts, see [RSS Feed](/docs/guides/rss).
+In routes, pass the pages of a locale to `getPosts()`:
+
+```ts
+const posts = getPosts(blogSource.getPages(lang), blogAuthors);
+```

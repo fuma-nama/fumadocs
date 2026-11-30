@@ -3,6 +3,8 @@ title: GraphQL
 description: Generating docs for GraphQL schema.
 ---
 
+Generate API reference pages from GraphQL schemas, with a playground for queries, mutations and subscriptions. See the [demo](/docs/graphql).
+
 ## Setup
 
 Install the required packages.
@@ -522,20 +524,3 @@ npm run types:check
 ```
 
 </Callout>
-
-## Features
-
-The official GraphQL integration supports:
-
-- A page per operation (query/mutation/subscription), with the types it uses explored in place
-- Arguments, fields, deprecations, default values and `@oneOf` input objects
-- Directives applied in the schema, with their definitions
-- Example requests and responses, generated or from [your own operations](/docs/integrations/graphql/server#examples)
-- Code samples in cURL, JavaScript, Go, Python, Java, C# and Rust
-- A playground with a variables form, it runs [subscriptions](/docs/integrations/graphql/api-page#subscriptions) over WebSocket or SSE too
-- [Markdown of pages](/docs/integrations/graphql/server#markdown-for-llms) for LLMs
-- Optional pages for named types, with their usages across the schema
-
-### Demo
-
-See the [GraphQL example](/docs/graphql).
