@@ -1,3 +1,9 @@
+## fumadocs-openapi@12.6.8
+
+### Playgrounds with blocked storage
+
+- The playground and its server selector work where `localStorage` and `sessionStorage` are blocked, like with site data blocked, instead of throwing.
+
 ## fumadocs-openapi@12.6.7
 
 ### Fix playground crash on free-form JSON request bodies

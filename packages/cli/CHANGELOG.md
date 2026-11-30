@@ -1,3 +1,15 @@
+## @fumadocs/cli@1.9.4
+
+### WebMCP tools
+
+- Add a `list_pages` tool to the `webmcp` feature, which lists the Markdown files of pages for `read_page`.
+- Mark the read-only tools with `readOnlyHint` and give every tool a title.
+
+### Orama Cloud `locale` option
+
+- Deprecated the `locale` option of the Orama Cloud search clients, it never had an effect. Each locale has its own index, search it with `params.datasources`.
+- The Orama Cloud search dialog from `@fumadocs/cli` no longer passes `locale`.
+
 ## @fumadocs/cli@1.9.3
 
 ### Agent tools and i18n fixes
