@@ -1,3 +1,30 @@
+## @fumadocs/base-ui@16.19.8
+
+### Fix the Spacious sidebar tab menu radius
+
+- The sidebar tab menu of the Spacious layout now has corners that match its items.
+
+### Open accordions on hash change
+
+- `Accordions` open the item whose `id` matches the URL hash when the hash changes, not only on page load.
+
+### Page URL of the AI page actions
+
+- The prompts of `ViewOptionsPopover` link to the page URL without its query and hash, as documented.
+
+### Spacious layout scrolls the window
+
+- The Spacious layout scrolls the window instead of the page panel, so the router restores the page position on back and forward.
+- `--fd-docs-row-3` and `--fd-docs-height` mark the visible page area like in the other layouts, so the sticky panels of API pages stay below the panel header.
+
+### Clear the TOC highlight above the first heading
+
+- The TOC track, thumb and highlight block clear when no heading is active, like above the first heading of a page.
+
+### Work where storage is blocked
+
+- Tabs with `groupId`, `Banner` with `id` and the AI chat draft no longer throw where `localStorage` and `sessionStorage` are blocked.
+
 ## @fumadocs/base-ui@16.19.6
 
 ### Focus indicators in forced colors mode

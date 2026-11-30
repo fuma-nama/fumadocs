@@ -1,3 +1,15 @@
+## fumadocs-core@16.19.8
+
+### Folders without a meta file
+
+- Refactored the page tree: a folder without a meta file and with `index` as its only page becomes a page item, sorted with the other pages.
+- A folder without a meta file no longer appears as an empty folder item when other meta files list all of its pages.
+
+### Orama Cloud `locale` option
+
+- Deprecated the `locale` option of the Orama Cloud search clients, it never had an effect. Each locale has its own index, search it with `params.datasources`.
+- The Orama Cloud search dialog from `@fumadocs/cli` no longer passes `locale`.
+
 ## fumadocs-core@16.19.7
 
 ### Agent tools and i18n fixes

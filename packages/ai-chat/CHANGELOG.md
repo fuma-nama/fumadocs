@@ -1,3 +1,9 @@
+## @fumadocs/ai-chat@0.1.5
+
+### Work where storage is blocked
+
+- Tabs with `groupId`, `Banner` with `id` and the AI chat draft no longer throw where `localStorage` and `sessionStorage` are blocked.
+
 ## @fumadocs/ai-chat@0.1.4
 
 ### Focus indicators in forced colors mode

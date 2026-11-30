@@ -1,3 +1,21 @@
+## fumadocs-ui@16.19.8
+
+### Open accordions on hash change
+
+- `Accordions` open the item whose `id` matches the URL hash when the hash changes, not only on page load.
+
+### Page URL of the AI page actions
+
+- The prompts of `ViewOptionsPopover` link to the page URL without its query and hash, as documented.
+
+### Clear the TOC highlight above the first heading
+
+- The TOC track, thumb and highlight block clear when no heading is active, like above the first heading of a page.
+
+### Work where storage is blocked
+
+- Tabs with `groupId`, `Banner` with `id` and the AI chat draft no longer throw where `localStorage` and `sessionStorage` are blocked.
+
 ## fumadocs-ui@16.19.7
 
 ### Agent tools and i18n fixes
