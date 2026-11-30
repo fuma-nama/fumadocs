@@ -3,10 +3,11 @@ title: MCP
 description: ドキュメントをMCPツールとしてAIエージェントに公開します。
 ---
 
-`fumadocs-core/mcp` は [MCP](https://modelcontextprotocol.io) サーバーにツールを登録し、AIエージェントがドキュメントを読み取ったり検索したりできるようにします。
+`fumadocs-core/mcp` は、AIエージェントがドキュメントを読み取り・検索できるように、[MCP](https://modelcontextprotocol.io) サーバーにツールを登録します。
 
 <Callout>
-  [MCP Server](/docs/integrations/llms#mcp-server) ガイドに従うと、これらのツールを備えたルートがセットアップされます。
+  [MCP Server](/docs/integrations/llms#mcp-server) ガイドに従うと、これらのツールを備えたルートが
+  自動的にセットアップされます。
 </Callout>
 
 ## 使い方 [#usage]
@@ -15,7 +16,7 @@ description: ドキュメントをMCPツールとしてAIエージェントに�
 fumadocs-core @modelcontextprotocol/server zod
 ```
 
-ソース、その [`docsLlms`](/docs/integrations/llms#docsllms) レンダラー、検索サーバーを指定して、ツールを登録します：
+ソース、その [`docsLlms`](/docs/integrations/llms#markdown-for-llms) レンダラー、検索サーバーを指定して、ツールを登録します。
 
 ```ts title="lib/mcp.ts"
 import { McpServer } from '@modelcontextprotocol/server';
@@ -41,8 +42,8 @@ registerSourceTools(mcp, getSource, docsLlms);
 
 ## ツール [#tools]
 
-| ツール          | 入力                | 出力                                  |
-| ------------ | ----------------- | ----------------------------------- |
-| `list_pages` | なし                | `llms.index()`(ページのインデックス)          |
-| `get_page`   | ページの `url`        | `llms.page(page)`(一致するページがない場合はエラー) |
-| `search`     | `query`、`locale?` | JSON 形式の検索結果                        |
+| ツール          | 入力                | 出力                                 |
+| ------------ | ----------------- | ---------------------------------- |
+| `list_pages` | なし                | `llms.index()`(ページのインデックス)         |
+| `get_page`   | ページの `url`        | `llms.page(page)`。一致するページがない場合はエラー |
+| `search`     | `query`、`locale?` | 検索結果(JSON 形式)                      |

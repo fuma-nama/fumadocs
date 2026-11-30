@@ -3,6 +3,8 @@ title: GraphQL
 description: GraphQL スキーマからドキュメントを生成します。
 ---
 
+GraphQL スキーマから API リファレンスページを生成できます。クエリ、ミューテーション、サブスクリプションを試せるプレイグラウンドも備えています。[デモ](/docs/graphql)をご覧ください。
+
 ## セットアップ [#setup]
 
 必要なパッケージをインストールします。
@@ -25,16 +27,16 @@ npm i @fumadocs/graphql graphql
 
 ### プラグインの設定 [#configure-plugin]
 
-GraphQL サーバーインスタンスと `<GraphQLPage />` コンポーネントを作成します。
+GraphQL サーバーのインスタンスと `<GraphQLPage />` コンポーネントを作成します。
 
 ```ts tab="lib/graphql.ts"
 import { createGraphQL } from '@fumadocs/graphql/server';
 
-// 注: これはサーバーサイドAPIです
+// 注: これはサーバーサイドの API です
 export const graphql = createGraphQL({
-  // GraphQLスキーマ。次の形式を指定できます:
-  // SDLファイル/URL(`extend type` を含む)、SDLテキスト、
-  // イントロスペクション結果、`GraphQLSchema` インスタンス。
+  // GraphQL スキーマ。以下を指定できます:
+  // SDL ファイル/URL(`extend type` を含む)、SDL テキスト、
+  // イントロスペクション結果、`GraphQLSchema` インスタンス
   input: ['./schema.graphql'],
 });
 ```
@@ -45,20 +47,20 @@ import { createGraphQLPage } from '@fumadocs/graphql/ui';
 
 export const GraphQLPage = createGraphQLPage({
   playground: {
-    // オペレーションページでインタラクティブなプレイグラウンドを有効にします(省略可)
+    // オペレーションページでインタラクティブなプレイグラウンドを有効化(任意)
     url: 'https://api.example.com/graphql',
   },
 });
 ```
 
-各オプションについては、[`createGraphQL()`](/docs/integrations/graphql/server) と [`createGraphQLPage()`](/docs/integrations/graphql/api-page) を参照してください。
+各オプションについては、[`createGraphQL()`](/docs/integrations/graphql/server) および [`createGraphQLPage()`](/docs/integrations/graphql/api-page) を参照してください。
 
 ### ページを生成する [#generate-pages]
 
-[`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。ファイルを書き出さずにページを生成できます。
+`staticSource()` を [`loader()`](/docs/headless/source-api/source) に渡します。これにより、ファイルを書き出さずにページが生成されます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードから import できるよう、`docs` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるように、`docs` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -222,23 +224,23 @@ export const GraphQLPage = createGraphQLPage({
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription のバッジを追加します
+      // [!code ++:2] 任意：ページツリーの各ページアイテムに query/mutation/subscription のバッジを追加します
       plugins: [graphql.loaderPlugin()],
     },
   );
   ```
 </show>
 
-`staticSource()` はオペレーションごとに1ページを生成し、種類別のフォルダー (例: `queries/`) にまとめます。名前付き型のページは[オプトイン](/docs/integrations/graphql/server#includeoperations--includetypes)で生成されます。
+`staticSource()` はオペレーションごとに 1 ページを生成し、種類ごとにフォルダー (例：`queries/`) にまとめます。名前付き型のページは[オプトイン](/docs/integrations/graphql/server#includeoperations--includetypes)で生成できます。
 
-**`source` のページは `docs` と `graphql` の2種類になりました。** `source` を使用しているすべての箇所を更新してください。
+**`source` のページは `docs` と `graphql` の 2 種類になりました。** `source` を使用しているすべての箇所を更新してください。
 
 <show when={props.framework !== 'astro'}>
-  docs ページで `<GraphQLPage />` を使用して GraphQL ページをレンダリングします。
+  docs ページで `<GraphQLPage />` を使って GraphQL ページをレンダリングします。
 </show>
 
 <show when={props.framework === 'astro'}>
-  GraphQL ページは専用のアイランドでレンダリングします。このアイランドでは、`<GraphQLPage />` を docs レイアウトでラップします。
+  GraphQL ページは専用のアイランドでレンダリングします。このアイランドでは `<GraphQLPage />` を docs レイアウトでラップします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -327,7 +329,7 @@ export const GraphQLPage = createGraphQLPage({
 
   // [!code ++:7]
   // サーバー関数の戻り値に対する型レベルのチェックではオペレーションの例を検証できないため、
-  // シリアライズ可能な型として登録します(`@tanstack/router-core` を解決できない場合はインストールしてください)
+  // シリアライズ可能な型として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       graphqlExample: OperationExample;
@@ -487,27 +489,10 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-<Callout type="warn" title="移行が完了していることを確認してください">
-  次に進む前に、型チェックを実行してください。
+<Callout type="warn" title="移行が完了しているか確認してください">
+  先に進む前に、型チェックを実行してください。
 
   ```npm
   npm run types:check
   ```
 </Callout>
-
-## 機能 [#features]
-
-公式の GraphQL インテグレーションは、以下の機能をサポートしています。
-
-* オペレーション(query/mutation/subscription)ごとのページ。使用している型をその場で展開して確認できます
-* 引数、フィールド、非推奨情報、デフォルト値、`@oneOf` 入力オブジェクト
-* スキーマで適用されているディレクティブとその定義
-* リクエストとレスポンスの例(自動生成、または[独自のオペレーション](/docs/integrations/graphql/server#examples)を使用)
-* cURL、JavaScript、Go、Python、Java、C#、Rust のコードサンプル
-* 変数フォームを備えたプレイグラウンド。WebSocket や SSE 経由で[サブスクリプション](/docs/integrations/graphql/api-page#subscriptions)も実行できます
-* LLM 向けの[ページの Markdown](/docs/integrations/graphql/server#markdown-for-llms)
-* 名前付き型のページ(任意)。スキーマ全体での使用箇所も表示されます
-
-### デモ [#demo]
-
-[GraphQL のサンプル](/docs/graphql)をご覧ください。

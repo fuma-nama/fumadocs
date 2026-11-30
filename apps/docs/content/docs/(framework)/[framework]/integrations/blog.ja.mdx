@@ -1,6 +1,6 @@
 ---
 title: ブログ
-description: アプリにブログを追加します。
+description: 著者、タグ、記事間のナビゲーションを備えたブログを追加します。
 ---
 
 ## インストール [#installation]
@@ -9,9 +9,7 @@ description: アプリにブログを追加します。
 npx @fumadocs/cli@latest add blog
 ```
 
-コンポーネントは `components/blog` に、投稿用のユーティリティは `lib/blog.ts` にインストールされます。
-
-`blogPageSchema` を使って投稿用のコレクションを定義し、著者を登録します。
+`blogPageSchema` を使ってコレクションを定義し、著者を登録します。
 
 <show when={props.framework !== 'astro'}>
   ```ts title="lib/source.ts"
@@ -94,39 +92,35 @@ npx @fumadocs/cli@latest add blog
   ```
 </show>
 
-投稿は `content/blog` 配下に作成します。
+## 記事の作成 [#writing-posts]
+
+`content/blog` 配下の各ファイルが、それぞれ1つの記事になります：
 
 ```mdx title="content/blog/hello-world.mdx"
 ---
 title: Hello World
 description: My first post.
-date: 2026-10-12
-tags: [Announcement]
-authors: [fuma]
-image: /blog/hello-world.png
+date: 2026-10-12 # 投稿は日付の新しい順に並びます
+tags: [Announcement] # タグごとに /blog/tags 以下にページが作成されます
+authors: [fuma] # blogAuthors のキー。それ以外の値は名前として表示されます
+image: /blog/hello-world.png # 投稿カードのカバー画像
 ---
 ```
 
-| フィールド     | 説明                                 |
-| --------- | ---------------------------------- |
-| `date`    | 公開日です。投稿はこの日付順に並べられます              |
-| `tags`    | 各タグには `/blog/tags` 配下に専用のページが作られます |
-| `authors` | 著者のキーです。未登録のキーは著者名として扱われます         |
-| `image`   | カバー画像の URL です。投稿のカードに表示されます        |
-
-投稿には下書き用のフィールドがありません。未完成の投稿が公開されないよう、`content/drafts` など `content/blog` の外に置いてください。
+投稿には下書き用のフィールドがないため、執筆途中の投稿は `content/blog` の外に置いてください。
 
 <show when={props.framework === 'next'}>
   <Callout title="リモート画像">
-    カバー画像とアバターは `next/image` でレンダリングされます。画像のホストを `images.remotePatterns` で許可してください。
+    カバー画像とアバターは `next/image` でレンダリングされるため、画像のホストを
+    `images.remotePatterns` で許可してください。
   </Callout>
 </show>
 
-## ページ [#pages]
+## ルート [#routes]
 
-`getPosts()` は、各ページの著者とタグを解決したうえで、ページを新しい順に返します。取得したページは、[Home Layout](/docs/ui/layouts/home-layout) 配下のルートでレンダリングしてください。
+[Home Layout](/docs/ui/layouts/home-layout) の配下にブログのルートを追加します。`getPosts()` は、ブログページを著者とタグの情報を含む投稿に変換します。投稿のフィードを作成するには、[RSS フィード](/docs/guides/rss)を参照してください。
 
-### 投稿 [#posts]
+### 記事一覧 [#post-list]
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/page.tsx"
@@ -270,9 +264,9 @@ image: /blog/hello-world.png
   ```
 </show>
 
-### 投稿 [#post]
+### 記事ページ [#post-page]
 
-`findPost()` は、投稿とあわせて、その前後の新しい投稿と古い投稿を取得します。`toc` を渡すと、目次と共有ボタンを含むフローティングパネルが表示されます。
+`findPost()` は、記事とともに、その前後の記事(新しい記事と古い記事)を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が追加されます。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/[slug]/page.tsx"
@@ -586,9 +580,9 @@ image: /blog/hello-world.png
   ```
 </show>
 
-### タグ [#tags]
+### タグページ [#tag-pages]
 
-`getTags()` で、すべてのタグを一覧表示します。
+`getTags()` はすべてのタグを返します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/page.tsx"
@@ -742,7 +736,7 @@ image: /blog/hello-world.png
   ```
 </show>
 
-続いて、タグごとの投稿を `getTagPosts()` で表示します。この関数は、存在しないタグに対しては `undefined` を返します。
+`getTagPosts()` は、指定したタグが付いた投稿の一覧を返します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/[tag]/page.tsx"
@@ -771,7 +765,7 @@ image: /blog/hello-world.png
   }
   ```
 
-  `output: 'export'` を使用している場合、`generateStaticParams()` が params を1つも返さないと Next.js のビルドが失敗します。そのため、このルートはタグ付きの投稿を作成してから追加してください。
+  `output: 'export'` を指定している場合、`generateStaticParams()` が空の配列を返すと Next.js のビルドが失敗します。このルートは、タグ付きの投稿を作成してから追加してください。
 </show>
 
 <show when={props.framework === 'react-router'}>
@@ -941,14 +935,17 @@ image: /blog/hello-world.png
 
 ## 国際化 [#internationalization]
 
-`blogSource.getPages(lang)` のように、特定のロケールのページを `getPosts()` に渡してください。
-
-タグページの URL は `lib/blog.ts` の `getBlogUrl` で生成されます。ローダーの URL と一致させるには、i18n の設定を `getBlogUrl` に渡してください。
+タグの URL を生成する `getBlogUrl` に、i18n の設定を渡してください。
 
 ```ts title="lib/blog.ts"
 import { i18n } from '@/lib/i18n';
 
+// `blogSource` の `baseUrl` と常に一致させてください
 export const getBlogUrl = createGetUrl('/blog', i18n);
 ```
 
-投稿のフィードを公開する方法については、[RSS フィード](/docs/guides/rss)を参照してください。
+ルートでは、各ロケールのページを `getPosts()` に渡します。
+
+```ts
+const posts = getPosts(blogSource.getPages(lang), blogAuthors);
+```
