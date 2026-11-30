@@ -3,6 +3,8 @@ title: GraphQL
 description: 為 GraphQL schema 產生文件。
 ---
 
+從 GraphQL schema 產生 API 參考頁面，並提供互動測試區，可用來測試查詢 (query) 、變更 (mutation) 與訂閱 (subscription) 。請參閱[示範](/docs/graphql)。
+
 ## 設定 [#setup]
 
 請安裝所需的套件。
@@ -34,7 +36,7 @@ import { createGraphQL } from '@fumadocs/graphql/server';
 export const graphql = createGraphQL({
   // GraphQL schema，可接受：
   // SDL 檔案／URL（包含 `extend type`）、SDL 文字、
-  // 自省（introspection）結果，以及 `GraphQLSchema` 實例。
+  // introspection 查詢結果，以及 `GraphQLSchema` 實例。
   input: ['./schema.graphql'],
 });
 ```
@@ -51,14 +53,14 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-如需了解可用選項，請參閱 [`createGraphQL()`](/docs/integrations/graphql/server) 與 [`createGraphQLPage()`](/docs/integrations/graphql/api-page)。
+各自的選項請參閱 [`createGraphQL()`](/docs/integrations/graphql/server) 與 [`createGraphQLPage()`](/docs/integrations/graphql/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
 將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，讓用戶端程式碼可以匯入。
+  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，供用戶端程式碼匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -229,9 +231,9 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-`staticSource()` 會為每個 operation 產生一個頁面，並依種類分組到資料夾中 (例如 `queries/`) 。具名型別的頁面則需[另行啟用](/docs/integrations/graphql/server#includeoperations--includetypes)。
+`staticSource()` 會為每個 operation 產生一個頁面，並依種類分組到資料夾中 (例如 `queries/`) 。具名型別的頁面則需[手動啟用](/docs/integrations/graphql/server#includeoperations--includetypes)。
 
-**`source` 的頁面現在分為 `docs` 與 `graphql` 兩種類型。**&#x8ACB;更新所有使用 `source` 的地方。
+**`source` 的頁面現在有兩種類型：`docs` 與 `graphql`。** 請更新所有使用到 `source` 的地方。
 
 <show when={props.framework !== 'astro'}>
   請在您的文件頁面中使用 `<GraphQLPage />` 算繪 GraphQL 頁面：
@@ -326,7 +328,7 @@ export const GraphQLPage = createGraphQLPage({
   import type { OperationExample } from '@fumadocs/graphql';
 
   // [!code ++:7]
-  // server function 回傳結果的型別層級檢查無法驗證 operation 的範例，
+  // server function 結果的型別層級檢查無法驗證 operation 的範例，
   // 因此需將其註冊為可序列化（若無法解析 `@tanstack/router-core`，請先安裝）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
@@ -487,27 +489,10 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-<Callout type="warn" title="請確認已完成遷移！">
+<Callout type="warn" title="請確認遷移已全部完成！">
   繼續之前，請先執行型別檢查：
 
   ```npm
   npm run types:check
   ```
 </Callout>
-
-## 功能 [#features]
-
-官方 GraphQL 整合支援：
-
-* 每個 operation (query/mutation/subscription) 各有獨立頁面，並可直接在頁面中展開檢視其使用的型別
-* 引數、欄位、棄用標記、預設值，以及 `@oneOf` 輸入物件
-* schema 中套用的指示詞 (directive) 及其定義
-* 範例請求與回應，可自動產生，或取自[您自己的 operation](/docs/integrations/graphql/server#examples)
-* cURL、JavaScript、Go、Python、Java、C# 與 Rust 的程式碼範例
-* 附變數表單的互動測試區，也能透過 WebSocket 或 SSE 執行[訂閱](/docs/integrations/graphql/api-page#subscriptions)
-* 供 LLM 使用的[頁面 Markdown](/docs/integrations/graphql/server#markdown-for-llms)
-* 可選的具名型別頁面，並列出該型別在整個 schema 中的使用位置
-
-### 示範 [#demo]
-
-請參閱 [GraphQL 範例](/docs/graphql)。

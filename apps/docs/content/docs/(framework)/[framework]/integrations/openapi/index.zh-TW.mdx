@@ -3,6 +3,8 @@ title: OpenAPI
 description: 根據 OpenAPI schema 產生文件。
 ---
 
+從 OpenAPI 文件產生 API 參考頁面，並提供可直接傳送請求的互動測試區。請參閱[示範](/docs/openapi)。
+
 ## 設定 [#setup]
 
 請安裝所需的套件。
@@ -25,7 +27,7 @@ npm i fumadocs-openapi shiki
 
 ### 設定外掛 [#configure-plugin]
 
-建立 OpenAPI 伺服器實例及 `<OpenAPIPage />` 元件。
+建立 OpenAPI 伺服器實例與 `<OpenAPIPage />` 元件。
 
 ```ts tab="lib/openapi.ts"
 import { createOpenAPI } from 'fumadocs-openapi/server';
@@ -44,11 +46,11 @@ import { createOpenAPIPage } from 'fumadocs-openapi/ui';
 export const OpenAPIPage = createOpenAPIPage();
 ```
 
-如需了解可用選項，請參閱 [`createOpenAPI()`](/docs/integrations/openapi/server) 與 [`createOpenAPIPage()`](/docs/integrations/openapi/api-page)。
+有關可用選項，請參閱 [`createOpenAPI()`](/docs/integrations/openapi/server) 與 [`createOpenAPIPage()`](/docs/integrations/openapi/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
-將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可產生頁面，而不必實際寫入檔案。
+將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)。它會直接產生頁面，不會寫入任何檔案。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
   由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，讓用戶端程式碼可以匯入。
@@ -224,7 +226,7 @@ export const OpenAPIPage = createOpenAPIPage();
 
 `staticSource()` 預設會為每個 operation 產生一個頁面。如需自訂，請參閱[產生頁面](/docs/integrations/openapi/generate-files)。
 
-**`source` 的頁面現在有 `docs` 與 `openapi` 兩種類型。** 請更新所有使用到 `source` 的地方，例如為 LLM 回傳文字的程式碼：
+**`source` 的頁面現在分為 `docs` 與 `openapi` 兩種類型。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 的位置：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -234,7 +236,7 @@ export const docsLlms = llms(source, {
   renderPage: (page) => {
     // [!code ++:4]
     if (page.type === 'openapi') {
-      // 例如：回傳序列化為字串的 OpenAPI schema
+      // 例如：回傳字串化的 OpenAPI schema
       return JSON.stringify(page.data.getSchema().bundled, null, 2);
     }
 
@@ -248,7 +250,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  將 OpenAPI 頁面放在獨立的 island 中算繪，並在該 island 中以文件版面配置包裝 `<OpenAPIPage />`：
+  在獨立的 island 中算繪 OpenAPI 頁面，該 island 會以文件版面配置包裹 `<OpenAPIPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -496,17 +498,3 @@ export const docsLlms = llms(source, {
 </Callout>
 
 若想改為將 MDX 檔案寫入內容目錄，請參閱 [MDX 檔案](/docs/integrations/openapi/generate-files#mdx-files)。
-
-## 功能 [#features]
-
-官方 OpenAPI 整合支援：
-
-* 基本的 API 端點資訊
-* API 互動測試區
-* 傳送請求的範例程式碼 (支援多種程式語言) 
-* 回應範例與 TypeScript 型別定義
-* 根據 schema 產生的請求參數與 body
-
-### 示範 [#demo]
-
-[查看示範](/docs/openapi)。
