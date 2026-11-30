@@ -48,12 +48,20 @@ export function Banner({
   const globalKey = id ? `nd-banner-${encodeBase32(id)}` : null;
 
   useEffect(() => {
-    if (globalKey && localStorage.getItem(globalKey) === 'true') setOpen(false);
+    try {
+      if (globalKey && localStorage.getItem(globalKey) === 'true') setOpen(false);
+    } catch {
+      // blocked storage, the banner shows again
+    }
   }, [globalKey]);
 
   function onClose() {
     setOpen(false);
-    if (globalKey) localStorage.setItem(globalKey, 'true');
+    try {
+      if (globalKey) localStorage.setItem(globalKey, 'true');
+    } catch {
+      // blocked storage, the banner shows again after reloading
+    }
   }
 
   if (!open) return null;
@@ -84,7 +92,7 @@ export function Banner({
       {globalKey ? (
         <script
           dangerouslySetInnerHTML={{
-            __html: `if (localStorage.getItem('${globalKey}') === 'true') document.documentElement.classList.add('${globalKey}');`,
+            __html: `try { if (localStorage.getItem('${globalKey}') === 'true') document.documentElement.classList.add('${globalKey}'); } catch {}`,
           }}
         />
       ) : null}
