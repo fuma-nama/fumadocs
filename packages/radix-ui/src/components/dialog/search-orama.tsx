@@ -19,7 +19,6 @@ import {
 } from './search';
 import type { SortedResult } from 'fumadocs-core/search';
 import type { SearchLink, TagItem } from '@/contexts/search';
-import { useI18n } from '@/contexts/i18n';
 
 export interface OramaSearchDialogProps extends SharedProps {
   links?: SearchLink[];
@@ -62,13 +61,11 @@ export default function OramaSearchDialog({
   links = [],
   ...props
 }: OramaSearchDialogProps) {
-  const { locale } = useI18n();
   const [tag, setTag] = useState(defaultTag);
   const search = useOramaCloudSearch({
     client,
     index,
     params: searchOptions,
-    locale,
     tag,
   });
 

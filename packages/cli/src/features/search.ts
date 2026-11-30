@@ -44,8 +44,7 @@ const dialogImports = `import {
   SearchDialogList,
   SearchDialogOverlay,
   type SharedProps,
-} from 'fumadocs-ui/components/dialog/search';
-import { useI18n } from 'fumadocs-ui/contexts/i18n';`;
+} from 'fumadocs-ui/components/dialog/search';`;
 
 /** `legacy` for hooks in the shape of the deprecated `useDocsSearch()`, like the Typesense adapter */
 const dialogBody = (footer: string, url: string, legacy = false) => `  return (
@@ -160,11 +159,7 @@ const client = new OramaCloud({
 });
 
 export default function CustomSearchDialog(props: SharedProps) {
-  const { locale } = useI18n();
-  const search = useOramaCloudSearch({
-    client,
-    locale,
-  });
+  const search = useOramaCloudSearch({ client });
 
 ${dialogBody('Orama', 'https://orama.com')}`,
     exportIndexes: ({ ref }) => ({
@@ -198,6 +193,7 @@ await sync(orama, {
     static: true,
     dialog: (env) => `'use client';
 ${dialogImports}
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { useAlgoliaSearch } from 'fumadocs-core/search/client';
 import { liteClient } from 'algoliasearch/lite';
 
@@ -243,6 +239,7 @@ await sync(client, {
     static: true,
     dialog: (env) => `'use client';
 ${dialogImports}
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { useMeilisearch } from 'fumadocs-core/search/client';
 import { Meilisearch } from 'meilisearch';
 
@@ -291,6 +288,7 @@ await sync(client, {
     static: true,
     dialog: (env) => `'use client';
 ${dialogImports}
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { Client } from 'typesense';
 import { useTypesenseSearch } from 'typesense-fumadocs-adapter/client';
 
@@ -339,6 +337,7 @@ await sync(client, {
     static: false,
     dialog: () => `'use client';
 ${dialogImports}
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { useFetchSearch } from 'fumadocs-core/search/client';
 
 export default function CustomSearchDialog(props: SharedProps) {

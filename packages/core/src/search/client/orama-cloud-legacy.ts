@@ -34,7 +34,7 @@ export interface OramaCloudLegacyOptions {
   tag?: string;
 
   /**
-   * Filter by locale (unsupported at the moment)
+   * @deprecated It has no effect, each locale has its own index: pass the client of its index.
    */
   locale?: string;
 }

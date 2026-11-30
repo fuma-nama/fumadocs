@@ -14,7 +14,6 @@ import {
 } from 'fumadocs-ui/components/dialog/search';
 import { useOramaCloudSearch } from 'fumadocs-core/search/client';
 import { OramaCloud } from '@orama/core';
-import { useI18n } from 'fumadocs-ui/contexts/i18n';
 
 const orama = new OramaCloud({
   projectId: '',
@@ -22,10 +21,8 @@ const orama = new OramaCloud({
 });
 
 export default function CustomSearchDialog(props: SharedProps) {
-  const { locale } = useI18n(); // (optional) for i18n
   const search = useOramaCloudSearch({
     client: orama,
-    locale,
   });
 
   return (
