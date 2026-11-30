@@ -100,7 +100,10 @@ export function ViewOptionsPopover({
   const t = useTranslations({ note: 'page actions' });
   const items = useMemo(() => {
     const pageUrl =
-      pageUrlProp ?? (typeof window === 'undefined' ? pathname : window.location.href);
+      pageUrlProp ??
+      (typeof window === 'undefined'
+        ? pathname
+        : window.location.origin + window.location.pathname);
     const q = t('Read {url}, I want to ask questions about it.', {
       variables: { url: pageUrl },
     });
