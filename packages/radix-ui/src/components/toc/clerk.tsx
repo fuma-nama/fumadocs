@@ -53,8 +53,8 @@ function ThumbTrack({ items }: { items: Primitive.TOCItemType[] }) {
           if (top === -1) top = position.top;
           bottom = position.bottom;
         }
-        if (top !== -1)
-          svg.style.clipPath = `polygon(0 ${top}px, 100% ${top}px, 100% ${bottom}px, 0 ${bottom}px)`;
+        svg.style.clipPath =
+          top === -1 ? '' : `polygon(0 ${top}px, 100% ${top}px, 100% ${bottom}px, 0 ${bottom}px)`;
       };
 
       // called after layout and before paint, so the track never lags behind the items

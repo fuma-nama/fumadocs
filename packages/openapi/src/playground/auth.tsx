@@ -433,17 +433,22 @@ const subscribeNever = () => () => {};
 
 function getReturnedFlow(): ReturnedFlow | undefined {
   if (returnedFlow === undefined) {
-    const stored = sessionStorage.getItem(pendingFlowKey);
-    // the URL `createOAuthHandler()` returned to, otherwise the flow returned to the page
-    const returnedUrl = sessionStorage.getItem('fumadocs-openapi-oauth-returned');
-    sessionStorage.removeItem(pendingFlowKey);
-    sessionStorage.removeItem('fumadocs-openapi-oauth-returned');
-    returnedFlow = stored
-      ? {
-          ...(JSON.parse(stored) as PendingFlow),
-          url: new URL(returnedUrl ?? window.location.href),
-        }
-      : null;
+    try {
+      const stored = sessionStorage.getItem(pendingFlowKey);
+      // the URL `createOAuthHandler()` returned to, otherwise the flow returned to the page
+      const returnedUrl = sessionStorage.getItem('fumadocs-openapi-oauth-returned');
+      sessionStorage.removeItem(pendingFlowKey);
+      sessionStorage.removeItem('fumadocs-openapi-oauth-returned');
+      returnedFlow = stored
+        ? {
+            ...(JSON.parse(stored) as PendingFlow),
+            url: new URL(returnedUrl ?? window.location.href),
+          }
+        : null;
+    } catch {
+      // blocked storage, no flow could leave the page
+      returnedFlow = null;
+    }
   }
   return returnedFlow ?? undefined;
 }
@@ -776,7 +781,11 @@ export function useAuthFields(
           continue;
         const value = page.get(field.fieldName);
 
-        if (value != null) sessionStorage.setItem(field.storageKey, JSON.stringify(value));
+        try {
+          if (value != null) sessionStorage.setItem(field.storageKey, JSON.stringify(value));
+        } catch {
+          // blocked storage, the value lasts until reloading
+        }
       }
     },
   });
@@ -809,9 +818,14 @@ export function useAuthFields(
     init: useCallback(() => {
       for (const field of fields) {
         page.init(field.fieldName, () => {
-          const stored = sessionStorage.getItem(field.storageKey);
-          const parsed: unknown = stored ? JSON.parse(stored) : undefined;
-          return typeof parsed === typeof field.defaultValue ? parsed : field.defaultValue;
+          try {
+            const stored = sessionStorage.getItem(field.storageKey);
+            const parsed: unknown = stored ? JSON.parse(stored) : undefined;
+            if (typeof parsed === typeof field.defaultValue) return parsed;
+          } catch {
+            // blocked storage or a malformed value
+          }
+          return field.defaultValue;
         });
       }
 

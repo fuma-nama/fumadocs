@@ -275,13 +275,21 @@ export function AIChatInput({ className }: { className?: string }) {
 
   function update(value: string) {
     setInput(value);
-    localStorage.setItem(StorageKey, value);
+    try {
+      localStorage.setItem(StorageKey, value);
+    } catch {
+      // blocked storage, the draft is not kept
+    }
   }
 
   // read after hydration, as the server has no drafts
   useEffect(() => {
-    const draft = localStorage.getItem(StorageKey);
-    if (draft) setInput(draft);
+    try {
+      const draft = localStorage.getItem(StorageKey);
+      if (draft) setInput(draft);
+    } catch {
+      // blocked storage has no drafts
+    }
   }, []);
 
   useEffect(() => {

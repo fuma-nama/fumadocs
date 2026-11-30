@@ -128,8 +128,13 @@ export function Tabs({
 
   useLayoutEffect(() => {
     if (!groupId) return;
-    let previous = sessionStorage.getItem(groupId);
-    if (persist) previous ??= localStorage.getItem(groupId);
+    let previous: string | null = null;
+    try {
+      previous = sessionStorage.getItem(groupId);
+      if (persist) previous ??= localStorage.getItem(groupId);
+    } catch {
+      // blocked storage, the group starts from its default value
+    }
     if (previous) onChange(previous);
 
     const groupListeners = listeners.get(groupId) ?? new Set();
@@ -165,8 +170,12 @@ export function Tabs({
             for (const listener of groupListeners) listener(v);
           }
 
-          sessionStorage.setItem(groupId, v);
-          if (persist) localStorage.setItem(groupId, v);
+          try {
+            sessionStorage.setItem(groupId, v);
+            if (persist) localStorage.setItem(groupId, v);
+          } catch {
+            // blocked storage, the value lasts until reloading
+          }
         } else {
           setValue(v);
         }

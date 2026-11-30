@@ -38,17 +38,17 @@ export function useServerStore<T extends { variables: Record<string, string> }>(
     if (restored.current === storageKey) return;
     restored.current = storageKey;
 
-    const cached = localStorage.getItem(storageKey);
-    if (!cached) return;
-
     try {
+      const cached = localStorage.getItem(storageKey);
+      if (!cached) return;
+
       const value: unknown = JSON.parse(cached);
       if (!isPlainObject(value) || !isPlainObject(value.variables)) return;
 
       const server = resolve(keyOf(value as T));
       if (server) setServer({ ...server, variables: value.variables as Record<string, string> });
     } catch {
-      // ignore malformed values
+      // ignore blocked storage and malformed values
     }
   }, [storageKey, keyOf, resolve]);
 
@@ -59,7 +59,7 @@ export function useServerStore<T extends { variables: Record<string, string> }>(
         const next = resolve(key);
         if (!next) return;
 
-        localStorage.setItem(storageKey, JSON.stringify(next));
+        store(storageKey, next);
         setServer(next);
       },
       setServerVariables(variables) {
@@ -67,11 +67,19 @@ export function useServerStore<T extends { variables: Record<string, string> }>(
           if (!prev) return null;
 
           const next = { ...prev, variables };
-          localStorage.setItem(storageKey, JSON.stringify(next));
+          store(storageKey, next);
           return next;
         });
       },
     }),
     [server, resolve, storageKey],
   );
+}
+
+function store(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // blocked storage, the selection lasts until reloading
+  }
 }

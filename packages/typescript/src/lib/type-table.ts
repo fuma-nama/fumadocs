@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import type { GenerateOptions, Generator } from '@/lib/base';
 import path from 'node:path';
+import { generateHash } from '@/cache';
 
 export interface BaseTypeTableProps {
   /**
@@ -73,6 +74,9 @@ export async function getTypeTableOutput(
 
   if (name && output.length === 0)
     throw new Error(`${name} in ${file ?? 'empty file'} doesn't exist`);
+  // inline types are exported under a placeholder name, the type tells them apart
+  if (!name && type)
+    return output.map((doc) => ({ ...doc, id: `${doc.id}-${generateHash(type)}`, name: '' }));
 
   return output;
 }

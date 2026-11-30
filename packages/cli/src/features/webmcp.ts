@@ -19,9 +19,11 @@ import { ${isStatic ? 'staticClient' : 'fetchClient'} } from 'fumadocs-core/sear
 ${i18n ? "import { useI18n } from 'fumadocs-ui/contexts/i18n';\n" : ''}
 interface ModelContextTool<Input> {
   name: string;
+  title?: string;
   description: string;
   inputSchema?: object;
-  execute: (input: Input) => Promise<unknown>;
+  annotations?: { readOnlyHint?: boolean };
+  execute: (input: Input, options: { signal: AbortSignal }) => Promise<unknown>;
 }
 
 declare global {
@@ -34,6 +36,12 @@ declare global {
       ) => Promise<void>;
     };
   }
+}
+
+async function fetchText(path: string, signal: AbortSignal) {
+  const res = await fetch(path, { signal });
+  if (!res.ok) throw new Error(\`not found: \${path}\`);
+  return res.text();
 }
 
 /** expose the docs to AI agents in the browser */
@@ -50,33 +58,46 @@ ${i18n ? '  const { locale } = useI18n();\n' : ''}
     const tools: ModelContextTool<never>[] = [
       {
         name: 'search_docs',
+        title: 'Search Docs',
         description: 'Search the docs, returns matching pages and headings with their URLs',
         inputSchema: {
           type: 'object',
           properties: { query: { type: 'string' } },
           required: ['query'],
         },
+        annotations: { readOnlyHint: true },
         async execute({ query }: { query: string }) {
           return client.search(query);
         },
       },
       {
+        name: 'list_pages',
+        title: 'List Pages',
+        description: 'List all docs pages with links to their Markdown, read them with read_page',
+        annotations: { readOnlyHint: true },
+        async execute(_, { signal }) {
+          return fetchText('/llms.txt', signal);
+        },
+      },
+      {
         name: 'read_page',
-        description: 'Read a docs page as Markdown by its URL',
+        title: 'Read Page',
+        description: 'Read a docs page as Markdown by its URL, or a Markdown file from list_pages',
         inputSchema: {
           type: 'object',
           properties: { url: { type: 'string' } },
           required: ['url'],
         },
-        async execute({ url }: { url: string }) {
+        annotations: { readOnlyHint: true },
+        async execute({ url }: { url: string }, { signal }) {
           // search results have the hash of a heading
-          const res = await fetch(\`${prefix}\${url.replace(/[?#].*$/, '')}.md\`);
-          if (!res.ok) throw new Error(\`page not found: \${url}\`);
-          return res.text();
+          const path = url.replace(/[?#].*$/, '');
+          return fetchText(/\\.(md|txt)$/.test(path) ? path : \`${prefix}\${path}.md\`, signal);
         },
       },
       {
         name: 'open_page',
+        title: 'Open Page',
         description: 'Navigate to a docs page by its URL',
         inputSchema: {
           type: 'object',

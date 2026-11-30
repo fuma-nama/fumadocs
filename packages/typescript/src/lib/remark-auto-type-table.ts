@@ -164,9 +164,9 @@ export function typeTableToStructuredData(
   return contents;
 }
 
-/** a type table as Markdown: a heading, its description, and a table of its props */
+/** a type table as Markdown: a heading if it has a name, its description, and a table of its props */
 export function typeTableToMarkdown(doc: GeneratedDoc): string {
-  let out = `### ${doc.name}\n\n`;
+  let out = doc.name ? `### ${doc.name}\n\n` : '';
   if (doc.description) out += `${doc.description.trim()}\n\n`;
   const rows = [['Prop', 'Type', 'Description']];
   for (const entry of doc.entries) rows.push(typeTableRow(entry, entry.type));

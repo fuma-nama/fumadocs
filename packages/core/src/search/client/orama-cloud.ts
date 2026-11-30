@@ -34,7 +34,7 @@ export interface OramaCloudOptions {
   tag?: string;
 
   /**
-   * Filter by locale (unsupported at the moment)
+   * @deprecated It has no effect, each locale has its own index: search it with `params.datasources`.
    */
   locale?: string;
 }

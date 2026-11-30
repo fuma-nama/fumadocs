@@ -1,4 +1,9 @@
-import { createGenerator, remarkAutoTypeTable, type RemarkAutoTypeTableOptions } from '../src';
+import {
+  createGenerator,
+  remarkAutoTypeTable,
+  type RemarkAutoTypeTableOptions,
+  typeTableToMarkdown,
+} from '../src';
 import { fileURLToPath } from 'url';
 import { expect, test } from 'vitest';
 import * as path from 'node:path';
@@ -78,6 +83,18 @@ test('Search records of props', async () => {
       ],
       "headings": [],
     }
+  `);
+});
+
+test('Inline type tables', async () => {
+  const [a] = await generator.generateTypeTable({ type: '{ a: string }' });
+  const [b] = await generator.generateTypeTable({ type: '{ b: number }' });
+  expect(a?.id).toBeDefined();
+  expect(a?.id).not.toBe(b?.id);
+  expect(typeTableToMarkdown(a!)).toMatchInlineSnapshot(`
+    "| Prop | Type     | Description |
+    | ---- | -------- | ----------- |
+    | \`a\`  | \`string\` |             |"
   `);
 });
 

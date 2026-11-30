@@ -1,6 +1,5 @@
 'use client';
 import { type ComponentProps, createContext, type FC, use, useSyncExternalStore } from 'react';
-import { usePathname } from 'fumadocs-core/framework';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { useTranslations } from '@fuma-translate/react';
 import { EditIcon, SidebarIcon } from 'lucide-react';
@@ -87,7 +86,6 @@ export function DocsPage({
   const layout = useSpaciousLayout();
   const { aiChat } = layout.props;
   const hasFolders = useBreadcrumbItems(breadcrumb).length > 0 && breadcrumbEnabled;
-  const pathname = usePathname();
 
   return (
     <PageContext value={{ full, slots }}>
@@ -97,14 +95,14 @@ export function DocsPage({
           <div className="absolute inset-x-2 top-full h-[calc(var(--fd-layout-height)-var(--fd-header-height)-100%)] rounded-t-2xl border-x border-t outline-8 outline-fd-card [clip-path:inset(0_-8px_-8px)] bg-origin-border bg-linear-to-b from-fd-background to-transparent to-[16px] pointer-events-none" />
         </div>
         <main
-          // a new page starts from the top of panel
-          key={pathname}
           id="nd-page-panel"
-          className="@container relative flex flex-col min-w-0 min-h-0 [grid-area:main] mx-2 bg-fd-background md:ms-0 md:my-2 md:overflow-clip md:rounded-2xl md:border md:shadow-sm print:overflow-visible"
+          className="@container flex flex-col min-w-0 [grid-area:main] mx-2 bg-fd-background md:ms-0 md:my-2 md:border"
         >
           <header
             className={cn(
-              'absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 h-(--fd-header-height) ps-6 pe-4 bg-linear-to-b from-fd-background to-transparent pointer-events-none *:pointer-events-auto max-md:hidden',
+              'sticky top-[calc(var(--fd-banner-height,0px)+--spacing(2)+1px)] z-10 flex items-center gap-1.5 h-(--fd-header-height) ps-6 pe-4 bg-linear-to-b from-fd-background to-transparent pointer-events-none *:pointer-events-auto max-md:hidden',
+              // the panel's frame stays in view while the window scrolls: its border is drawn on the background over the page, its outer shadow covers the page outside of it
+              'before:absolute before:-inset-x-px before:-top-px before:h-[calc(var(--fd-layout-height)---spacing(4))] before:rounded-2xl before:shadow-[inset_0_0_0_1px_var(--color-fd-border),inset_0_0_0_1px_var(--color-fd-background),var(--shadow-sm),0_0_0_--spacing(4)_var(--color-fd-card)]',
               // shorter fade for an empty header start
               hasFolders || tocPopoverEnabled ? 'from-50%' : 'to-40%',
             )}
@@ -127,7 +125,7 @@ export function DocsPage({
             )}
             <layout.slots.actions className="ms-auto" />
           </header>
-          <div className="flex flex-1 items-start px-4 md:min-h-0 md:pt-(--fd-header-height) md:px-[max(--spacing(6),calc((100%-var(--fd-page-width)-var(--fd-toc-width))/2))] md:overflow-y-auto md:overscroll-y-contain md:scrollbar-thin md:scrollbar-gutter-stable md:[--fd-docs-height:calc(var(--fd-layout-height)-var(--spacing)*4-2px-var(--fd-header-height))]">
+          <div className="flex flex-1 items-start px-4 md:px-[max(--spacing(6),calc((100%-var(--fd-page-width)-var(--fd-toc-width))/2))]">
             <article
               data-full={full}
               className={cn(
