@@ -146,7 +146,15 @@ function OAuthForm({ field, flows, close }: AuthPanelProps & { flows: OAuthFlows
   const [scopes, setScopes] = useState(() => new Set(field.scopes));
   const [userCode, setUserCode] = useState<DeviceUserCode>();
   const controllerRef = useRef<AbortController>(null);
-  const stf = useStf({ defaultValues: () => JSON.parse(localStorage.getItem(storageKey) ?? '{}') });
+  const stf = useStf({
+    defaultValues: () => {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+      } catch {
+        return {};
+      }
+    },
+  });
 
   const flowInfo: Record<OAuthFlowType, { name: string; description: string }> = {
     authorizationCode: {
@@ -179,8 +187,12 @@ function OAuthForm({ field, flows, close }: AuthPanelProps & { flows: OAuthFlows
 
   const query = useQuery(async () => {
     const credentials = stf.dataEngine.getData() as Credentials;
-    // the secrets are not stored
-    localStorage.setItem(storageKey, JSON.stringify({ clientId: credentials.clientId }));
+    try {
+      // the secrets are not stored
+      localStorage.setItem(storageKey, JSON.stringify({ clientId: credentials.clientId }));
+    } catch {
+      // blocked storage, the client ID is not remembered
+    }
     const controller = (controllerRef.current = new AbortController());
 
     try {
