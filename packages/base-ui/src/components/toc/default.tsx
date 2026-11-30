@@ -59,7 +59,11 @@ function ThumbTrack({ items, thumbBox }: { items: Primitive.TOCItemType[]; thumb
           if (start === -1) start = i;
           end = i;
         }
-        if (start === -1) return;
+        if (start === -1) {
+          svg.style.clipPath = '';
+          if (thumb) thumb.style.opacity = '0';
+          return;
+        }
 
         const first = positions.get(infos[start]!.original.url)!;
         const last = positions.get(infos[end]!.original.url)!;

@@ -27,7 +27,7 @@ export function TOCItems({ className, children, ...props }: TOCItemsProps) {
           bottom = pos[1];
         }
 
-        if (top !== -1) block.style.clipPath = `inset(${top}px 0 ${height - bottom}px round 8px)`;
+        block.style.clipPath = top === -1 ? '' : `inset(${top}px 0 ${height - bottom}px round 8px)`;
       };
 
       const observer = new ResizeObserver(() => {

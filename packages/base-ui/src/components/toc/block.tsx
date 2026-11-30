@@ -27,7 +27,10 @@ export function TOCItems({ className, children, ...props }: TOCItemsProps) {
           bottom = pos[1];
         }
 
-        if (top === -1) return;
+        if (top === -1) {
+          block.style.clipPath = '';
+          return;
+        }
         block.style.clipPath = `inset(${top}px 0 ${height - bottom}px round 8px)`;
         // place the block instantly at first, only animate the changes after
         if (!block.hasAttribute('data-ready'))
