@@ -57,7 +57,7 @@ export function Sidebar({ className, ...props }: SidebarProps) {
       data-collapsed={collapsed}
       inert={collapsed}
       className={cn(
-        '[grid-area:sidebar] flex min-h-0 overflow-clip text-sm md:layout:[--fd-sidebar-width:268px] max-md:hidden',
+        '[grid-area:sidebar] sticky top-(--fd-banner-height,0px) z-20 flex h-(--fd-layout-height) overflow-clip text-sm md:layout:[--fd-sidebar-width:268px] max-md:hidden',
         // keep a gutter in place of the collapsed sidebar
         collapsed && 'md:layout:[--fd-sidebar-col:--spacing(2)]',
         className,
