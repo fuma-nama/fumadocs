@@ -100,6 +100,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://qrdx.dev/docs',
   },
   {
+    image: '/showcases/a13n.webp',
+    name: 'a13n',
+    url: 'https://a13n.dev/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',
