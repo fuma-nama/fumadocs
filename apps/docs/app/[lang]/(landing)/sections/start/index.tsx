@@ -1,90 +1,77 @@
-import Link from 'next/link';
 import { asMarkdown } from 'fumadocs-core/server';
-import { cn } from '@/lib/cn';
-import { block, heading, url } from '../../markdown';
-import { Figure, FigureHeader } from '../../ui/figure';
-import { Command } from '../../ui/command';
-import { Stage } from './stage';
-import { Wordmark } from './wordmark';
+import { frameworks } from '@/lib/framework';
+import { docsSource, row, shell } from '../../markdown';
+import { fine, heavy, Section, text } from '../../ui/story';
+import { Stage } from '../../ui/stage';
 import { command, copy } from '../../content';
+import { Command } from '../../ui/command';
+import { pose } from './pose';
+import { Starter, type Template } from './starter';
 
-const links = [
-  { text: 'Docs', href: '/docs' },
-  { text: 'Blog', href: '/blog' },
-  { text: 'Showcase', href: '/showcase' },
-  { text: 'Changelog', href: '/changelog' },
-  { text: 'Sponsors', href: 'https://fuma-nama.dev/sponsors', external: true },
-  { text: 'GitHub', href: 'https://github.com/fuma-nama/fumadocs', external: true },
-];
+const { title } = copy.start;
 
-const button =
-  'inline-flex h-11 items-center justify-center border border-lp-line-strong px-3 text-sm font-medium transition-none hover:bg-lp-ink hover:text-lp-paper focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-lp-ink';
+const guide = '/docs/cli/create-fumadocs-app';
 
-export function Start() {
-  if (asMarkdown())
-    return block`
-      ${heading(copy.start)}
+async function countFeatures() {
+  const raw = await docsSource('/docs/cli');
+  const table = raw.slice(raw.indexOf('### Features'), raw.indexOf('### Components'));
+  const count = table.match(/^\| `[a-z]+` +\|/gm)?.length;
+  if (!count) throw new Error('no features table in /docs/cli');
+  return count;
+}
 
-      \`\`\`bash
-      ${command}
-      \`\`\`
+async function readGuide() {
+  const raw = await docsSource(guide);
+  const table = raw.slice(raw.indexOf('### Templates'));
+  const rows: { value: string; description: string }[] = [];
+  for (const [, value, description] of table.matchAll(/^\| `([^`]+)` +\| ([^|]+?) +\|$/gm))
+    rows.push({ value, description });
+  if (rows.length === 0) throw new Error(`no templates in ${guide}`);
+  return rows;
+}
 
-      [Read the docs](${url('/docs')}).
-    `;
+export async function Start() {
+  const [rows, features] = await Promise.all([readGuide(), countFeatures()]);
+
+  if (asMarkdown()) return row(copy.start, shell(command));
+
+  const templates: Template[] = [];
+  for (const framework of frameworks) {
+    const row = rows.find((item) => item.description.startsWith(framework.name));
+    if (!row) throw new Error(`no template for ${framework.name} in ${guide}`);
+    templates.push({ framework: framework.name, value: row.value });
+  }
 
   return (
-    <Figure id="start" aria-label="Start" status="awaiting input">
-      <Stage>
-        <FigureHeader title={copy.start.title} />
-        <Command command={command} className="w-full" />
-        {/* a row of equal buttons, the last on a row of its own when they don't fit */}
-        <div className="flex flex-wrap gap-2 *:min-w-max *:flex-1">
-          <Link href="/docs" className={cn(button, 'bg-lp-yellow text-lp-on-yellow')}>
-            Get started
-          </Link>
-          <Link href="/docs/what-is-fumadocs" className={cn(button, 'bg-lp-paper')}>
-            Why Fumadocs
-          </Link>
-          <a
-            href="https://github.com/fuma-nama/fumadocs"
-            target="_blank"
-            rel="noreferrer noopener"
-            className={cn(button, 'bg-lp-paper')}
-          >
-            Star on GitHub
-          </a>
-        </div>
+    <Section
+      id="start"
+      title={title}
+      metrics={[
+        { value: rows.length, label: 'templates', href: `${guide}#templates` },
+        { value: features, label: 'features to add', href: '/docs/cli#features' },
+      ]}
+      emblem={
+        <>
+          <defs>
+            <clipPath id="emblem-start-risen">
+              <rect width={104} height={64} />
+            </clipPath>
+          </defs>
+          <circle cx={52} cy={56} r={34} fill="currentColor" clipPath="url(#emblem-start-risen)" />
+          <path d="M85.05 64A34 34 0 0 1 18.95 64" {...heavy} />
+          <path d="M4 64H100" {...fine} />
+        </>
+      }
+      marks={{ under: 'my-docs', sides: ['--template', '--yes'] }}
+      closure={
+        <p className={text.prose}>
+          <Command command={command} />
+        </p>
+      }
+    >
+      <Stage set="start">
+        <Starter templates={templates} wide={pose.wide} tall={pose.tall} />
       </Stage>
-      <footer className="border-t border-lp-line pt-10">
-        <Wordmark />
-        <div className="flex flex-wrap items-center justify-between gap-3 px-(--lp-gutter) pt-4 pb-8">
-          <nav aria-label="Footer" className="-mx-2.5 flex flex-wrap text-sm">
-            {links.map((link) => (
-              <Link
-                key={link.text}
-                href={link.href}
-                target={link.external ? '_blank' : undefined}
-                rel={link.external ? 'noreferrer noopener' : undefined}
-                className="inline-flex h-9 items-center px-2.5 transition-none hover:bg-lp-ink hover:text-lp-paper focus-visible:bg-lp-ink focus-visible:text-lp-paper focus-visible:outline-hidden"
-              >
-                {link.text}
-              </Link>
-            ))}
-          </nav>
-          <p className="text-sm text-lp-ink-2">
-            MIT licensed. Built by Fuma Nama and{' '}
-            <a
-              href="https://github.com/fuma-nama/fumadocs/graphs/contributors"
-              target="_blank"
-              rel="noreferrer noopener"
-              className="underline decoration-lp-line-strong underline-offset-4 hover:text-lp-ink"
-            >
-              contributors
-            </a>
-            .
-          </p>
-        </div>
-      </footer>
-    </Figure>
+    </Section>
   );
 }

@@ -19,11 +19,13 @@ const config: NextConfig = {
   },
   allowedDevOrigins: ['192.168.52.84'],
   serverExternalPackages: ['ts-morph', 'typescript', 'shiki', '@takumi-rs/core'],
-  // the landing page reads these when it re-renders
+  // the landing page reads the theme presets when it re-renders
   outputFileTracingIncludes: {
-    '/': ['./node_modules/fumadocs-ui/css/**/*.css', './.type-tables/**'],
+    '/': ['./node_modules/fumadocs-ui/css/**/*.css'],
   },
   images: {
+    // 50 for the showcase's screenshot thumbnails
+    qualities: [50, 75],
     remotePatterns: [
       {
         protocol: 'https',

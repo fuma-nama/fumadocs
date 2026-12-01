@@ -1,5 +1,5 @@
 'use client';
-import { type ComponentType, Suspense, useEffect, useSyncExternalStore } from 'react';
+import { type ComponentType, useEffect, useSyncExternalStore } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Framework } from 'fumadocs-core/framework';
@@ -26,7 +26,7 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('message', onMessage);
 }
 
-/** in the story's boundary after it, so it mounts once the lazy story has rendered */
+/** after the story, so it mounts once the lazy story has rendered */
 function Rendered() {
   useEffect(() => post('fumadocs-story:rendered'), []);
   return null;
@@ -68,11 +68,13 @@ export function StoryNavigation({ Component }: { Component: ComponentType }) {
 
   return (
     <NextProvider Link={Link}>
+      {/* no boundary of its own: a navigation is a transition, so the story on screen stays
+          until the next one has loaded instead of falling back to nothing */}
       {value && (
-        <Suspense>
+        <>
           <Component {...value} />
           <Rendered />
-        </Suspense>
+        </>
       )}
     </NextProvider>
   );

@@ -1,7 +1,8 @@
 'use client';
 import { DocsLayout, type DocsLayoutProps } from 'fumadocs-ui/layouts/notebook';
 import * as Page from 'fumadocs-ui/layouts/notebook/page';
-import { createTree, DemoPage, getLayoutOptions, type PreviewProps } from './demo';
+import { createTree, getLayoutOptions, type PreviewProps } from './demo';
+import { DemoPage } from './page';
 
 const base = '/story/notebook';
 const tree = createTree(base);

@@ -1,0 +1,83 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Scalar Galaxy",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/planets": {
+      "get": {
+        "summary": "Get all planets",
+        "description": "The planets of the galaxy, a page at a time.",
+        "operationId": "getAllData",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "The number of items to return",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "rings",
+            "in": "query",
+            "description": "Only planets with a ring system",
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Planet"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "name": "Saturn",
+                    "type": "gas_giant"
+                  },
+                  {
+                    "id": 2,
+                    "name": "Neptune",
+                    "type": "ice_giant"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Planet": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["terrestrial", "gas_giant", "ice_giant", "dwarf", "super_earth"]
+          }
+        }
+      }
+    }
+  }
+}

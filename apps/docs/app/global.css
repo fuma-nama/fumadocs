@@ -26,77 +26,24 @@
   --color-brand: #fff383;
 }
 
-/* landing page tokens, values live in app/[lang]/(landing)/landing.css */
+/* the landing's paper and its objects, values live in app/[lang]/(landing)/landing.css */
 @theme inline {
-  --color-lp-paper: var(--lp-paper);
-  --color-lp-paper-2: var(--lp-paper-2);
-  --color-lp-ink: var(--lp-ink);
-  --color-lp-ink-2: var(--lp-ink-2);
-  --color-lp-line: var(--lp-line);
-  --color-lp-line-strong: var(--lp-line-strong);
-  --color-lp-orange: var(--lp-orange);
-  --color-lp-sun: var(--lp-sun);
-  --color-lp-yellow: var(--lp-yellow);
-  /* ink on the yellow, the same in both themes */
-  --color-lp-on-yellow: #121210;
-  /* the machine's voice, loaded by the landing layout; the sans stands in until it arrives, its
-     widths within a few percent, so no label wraps or jumps at the swap */
-  --font-pixel: var(--font-geist-pixel), var(--font-sans);
-  /* its crisp size, in its 16px line */
-  --text-pixel: 13.16px;
-  --text-pixel--line-height: 1rem;
-  /* a caret's blink */
-  --animate-lp-caret: lp-caret 1s steps(1, end) infinite;
-  /* a new status line prints in, left to right: the paper over it steps off to the right */
-  --animate-lp-print: lp-print 0.3s steps(12);
-
-  @keyframes lp-caret {
-    50% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes lp-print {
-    from {
-      translate: 0;
-    }
-  }
-
-  /* the sheet's width (`--lp-max`): from here its frame lines and corner marks show */
-  --breakpoint-sheet: 87.5rem;
-  /* a link preview's ratio, that of every site screenshot */
-  --aspect-og: 1.91 / 1;
-  /* a mark set over a title (the CLI's bubble, Automate's plate): half the title, 16px at least, a
-     line as tall as the bubble's padded one */
-  --text-mark: max(1rem, 0.5em);
-  --text-mark--line-height: 1.8;
-  /* a title's measure, in its own characters at any size: a long sentence wraps into two or three
-     balanced lines at its phrases, a short one stays on one */
-  --container-title: 30ch;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
+  --color-on-orange: var(--on-orange);
+  --color-body: var(--body);
+  --color-cap: var(--cap);
+  --color-seat: var(--seat);
+  --color-glass: var(--glass);
+  --color-graphite: var(--graphite);
 }
 
 @theme inline {
   --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
-
-  @keyframes stroke {
-    from {
-      stroke-dasharray: 1000;
-    }
-    to {
-      stroke-dasharray: 1000;
-      stroke-dashoffset: 2000;
-    }
-  }
-
-  --animate-stroke: stroke 5s linear infinite;
-
-  --color-gradient-radial: radial-gradient(circle, var(--tw-gradient-stops));
-  --color-repeat-gradient-to-r: repeating-linear-gradient(to right, var(--tw-gradient-stops));
-  --color-repeat-gradient-to-br: repeating-linear-gradient(
-    to bottom right,
-    var(--tw-gradient-stops)
-  );
 }
 
 .ui {
@@ -150,29 +97,3 @@ body {
   --pele-accent: var(--color-fd-primary);
 }
 /* #endregion */
-
-@keyframes circuit_1 {
-  0% {
-    transform: translateY(-20px);
-  }
-
-  100% {
-    transform: translateY(100px);
-  }
-}
-
-@keyframes circuit_1_x_energy {
-  0%,
-  46% {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  47%,
-  70% {
-    opacity: 100%;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(212px);
-  }
-}
