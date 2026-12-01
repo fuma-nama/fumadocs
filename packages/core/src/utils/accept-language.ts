@@ -1,6 +1,4 @@
 interface LanguageSpec {
-  /** primary subtag, e.g. `en` in `en-US` */
-  prefix: string;
   full: string;
   quality: number;
   order: number;
@@ -31,9 +29,7 @@ function parseAcceptLanguage(header: string): LanguageSpec[] {
       if (!Number.isNaN(parsed)) quality = parsed;
     }
 
-    const dash = full.indexOf('-');
     specs.push({
-      prefix: dash === -1 ? full : full.slice(0, dash),
       full,
       quality,
       order: specs.length,
@@ -45,16 +41,14 @@ function parseAcceptLanguage(header: string): LanguageSpec[] {
 
 function matchLanguage(language: string, specs: LanguageSpec[]): Match | undefined {
   const full = language.trim().toLowerCase();
-  const dash = full.indexOf('-');
-  const prefix = dash === -1 ? full : full.slice(0, dash);
 
   const best: Match = { language, quality: 0, specificity: 0, order: -1 };
   for (const spec of specs) {
     let specificity;
     if (spec.full === full) specificity = 4;
     // `en-US` accepts `en`, `en` accepts `en-US`
-    else if (spec.prefix === full) specificity = 2;
-    else if (spec.full === prefix) specificity = 1;
+    else if (spec.full.startsWith(full + '-')) specificity = 2 + full.length / spec.full.length;
+    else if (full.startsWith(spec.full + '-')) specificity = 1;
     else if (spec.full === '*') specificity = 0;
     else continue;
 
