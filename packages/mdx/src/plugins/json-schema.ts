@@ -29,6 +29,8 @@ export default function jsonSchema({ insert = false }: JSONSchemaOptions = {}): 
       if (!server.watcher || !insert) return;
 
       server.watcher.on('add', async (file) => {
+        // meta files can also be YAML or code
+        if (path.extname(file) !== '.json') return;
         let parent: DocsCollectionItem | undefined;
         let match: MetaCollectionItem | undefined;
         for (const collection of this.core.getCollections()) {
