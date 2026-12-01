@@ -25,9 +25,9 @@ test('json schema: `insert` only writes into JSON meta files', async () => {
   const files = ['meta.json', 'meta.ts', 'meta.yaml'].map((name) => path.join(dir, name));
   for (const file of files) {
     await fs.writeFile(file, '');
-    watcher.emit('add', file);
+    // `emit()` doesn't wait for async listeners
+    await Promise.all(watcher.listeners('add').map((listener) => listener(file)));
   }
-  await new Promise((resolve) => setTimeout(resolve, 50));
   const [json, ts, yaml] = await Promise.all(files.map((file) => fs.readFile(file, 'utf-8')));
   await fs.rm(dir, { recursive: true });
 
