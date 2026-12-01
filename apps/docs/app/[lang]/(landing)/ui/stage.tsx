@@ -155,6 +155,9 @@ export function Body({
 
 export const move = { seat: s.seat, render: s.render, arrive: s.arrive, scan: s.scan };
 
+/** a part whose `background-image` loads with its set's image */
+export const near = s.near;
+
 /** a ref callback for a part of the scene */
 export function arm(part: Element | null) {
   const card = part?.closest('[data-stage]');

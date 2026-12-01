@@ -86,6 +86,7 @@ A narrow band beside each stage carries a second system, set apart from the phot
 - A scene's scroll-in plays once on the clock when half of it is in view (an `IntersectionObserver` that disconnects), and its click replays it. A `view()` timeline holds 3D layers at the raster scale they started at, so screen text stays soft. Flat parts without live text may use `animation-timeline: view()`. Without script, and under `prefers-reduced-motion`, the final state shows. Nothing animates at rest.
 - Measure a long or looping animation of a repainting property before keeping it: an SVG stroke animated in a loop cost Gecko +256% in a benchmark. Never put `container-type: size` under a transform that changes every frame.
 - Images are AVIF within a budget (about 60 to 130 KB for a wide set). Fonts load through `next/font`.
+- An image on a device loads with its set (`near` in `ui/stage.tsx`), never with `loading="lazy"`, which WebKit misjudges under 3D transforms. An iframe in a scene undoes the camera's zoom and is scaled instead, since WebKit lays out a zoomed frame's page at the zoomed size.
 
 ## Accessibility
 

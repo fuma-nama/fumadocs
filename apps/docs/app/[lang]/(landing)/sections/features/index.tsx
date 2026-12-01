@@ -190,7 +190,6 @@ async function loadFeatures(): Promise<Feature[]> {
             alt={`The preview image of "${og.data.title}"`}
             width={1200}
             height={630}
-            loading="lazy"
             data-pad=""
             className="h-auto w-full rounded-lg border"
           />

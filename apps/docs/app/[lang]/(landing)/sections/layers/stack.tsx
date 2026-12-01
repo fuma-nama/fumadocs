@@ -74,12 +74,14 @@ function Display({ layout, ref }: { layout: string; ref: RefObject<HTMLIFrameEle
       className="absolute overflow-hidden bg-fd-background"
       style={{ left: mm(14), top: mm(14), width: mm(272), height: mm(167), borderRadius: mm(1.5) }}
     >
+      {/* WebKit lays out the page of a zoomed frame at the zoomed size and draws it zoomed again, so
+          the frame undoes the camera's zoom and is scaled instead */}
       <iframe
         ref={watch}
         data-layout={layout}
         title={`${layout} layout`}
         tabIndex={-1}
-        className="pointer-events-none absolute top-0 left-0 h-[472px] w-[768px] border-0 [zoom:tan(atan2(calc(var(--mm)*272),768px))]"
+        className="pointer-events-none absolute top-0 left-0 h-[472px] w-[768px] origin-top-left scale-[calc(var(--camera-zoom)*tan(atan2(calc(var(--mm)*272),768px)))] border-0 [zoom:calc(1/var(--camera-zoom))]"
       />
     </div>
   );

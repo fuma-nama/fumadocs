@@ -4,9 +4,12 @@
   container-type: inline-size;
 }
 
-/* a set's image loads as its card nears the view (`arm()`); without script, with the page */
+/* a set's image, and the images of its parts marked `near`, load as its card nears the view
+   (`arm()`); without script, with the page. Not `loading="lazy"`: WebKit misplaces images under 3D
+   transforms and never loads some of them. */
 @media (scripting: enabled) {
-  .card:not([data-near]) {
+  .card:not([data-near]),
+  .card:not([data-near]) .near {
     background-image: none !important;
   }
 }
@@ -105,14 +108,22 @@
   background-image: url(./studio/start-wide-dark.avif);
 }
 
+/* a number computed on the camera, so a frame in its scene can undo the zoom (the layers' display) */
+@property --camera-zoom {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 .camera {
+  --camera-zoom: tan(atan2(100cqw, var(--W) * 1px));
   position: absolute;
   top: 0;
   left: 0;
   width: calc(var(--W) * 1px);
   height: calc(var(--H) * 1px);
   perspective: var(--d);
-  zoom: tan(atan2(100cqw, var(--W) * 1px));
+  zoom: var(--camera-zoom);
 }
 
 .world {

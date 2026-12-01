@@ -13,7 +13,7 @@ import { Feedback } from '@/components/feedback/client';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import m from '../../ui/material.module.css';
-import { Body, Hint, move, Pane, Stage } from '../../ui/stage';
+import { Body, Hint, move, near, Pane, Stage } from '../../ui/stage';
 import { text } from '../../ui/story';
 import { pose } from './pose';
 
@@ -30,7 +30,7 @@ export interface Feature {
 
 /** baked in either theme by `scripts/landing-thumbs.ts` */
 function thumb(name: string, theme: 'light' | 'dark') {
-  return `/landing/features/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${theme}.jpg`;
+  return `url(/landing/features/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${theme}.jpg)`;
 }
 
 export function Console({ features }: { features: Feature[] }) {
@@ -83,22 +83,18 @@ export function Console({ features }: { features: Feature[] }) {
                   )}
                   style={{ '--at': String((i % 4) + Math.floor(i / 4)) } as CSSProperties}
                 >
-                  <span className="relative min-h-0 flex-1 overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- baked thumbnails */}
-                    <img
-                      src={thumb(item.name, 'light')}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 size-full object-cover object-top dark:hidden"
-                    />
-                    {/* eslint-disable-next-line @next/next/no-img-element -- baked thumbnails */}
-                    <img
-                      src={thumb(item.name, 'dark')}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 hidden size-full object-cover object-top dark:block"
-                    />
-                  </span>
+                  <span
+                    className={cn(
+                      near,
+                      'min-h-0 flex-1 bg-(image:--light) bg-cover bg-top dark:bg-(image:--dark)',
+                    )}
+                    style={
+                      {
+                        '--light': thumb(item.name, 'light'),
+                        '--dark': thumb(item.name, 'dark'),
+                      } as CSSProperties
+                    }
+                  />
                   <span className="truncate border-t border-fd-border px-[6px] py-[4px] text-start text-[10px] leading-none font-medium @max-[480px]:px-[3px] @max-[480px]:py-[2px] @max-[480px]:text-[6px]">
                     {item.name}
                   </span>
