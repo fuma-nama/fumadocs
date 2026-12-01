@@ -61,6 +61,13 @@ test('parse an empty frontmatter', () => {
     '# Hello\n\ntext\n\n---\n\nmore',
   );
 
+  // spaces after the closing `---` are allowed, as before
+  expect(frontmatter('---\ntitle: hello\n---   \n# Hello')).toEqual({
+    matter: '---\ntitle: hello\n---   \n',
+    data: { title: 'hello' },
+    content: '# Hello',
+  });
+
   // `---` followed by text is not the end of an empty block
   expect(frontmatter('---\n---custom: value\n---\n# Hello')).toEqual({
     matter: '---\n---custom: value\n---\n',
