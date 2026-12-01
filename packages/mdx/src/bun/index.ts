@@ -31,6 +31,8 @@ export interface MdxPluginOptions extends Pick<CoreOptions, 'configPath' | 'outD
 }
 
 const EvalQueryKey = 'fd-macro-eval';
+const pendingEvals = new Map<string, MacroEvaluatorOptions['transform']>();
+let runtimeEvalHook = false;
 
 /**
  * JS/TS modules outside of `node_modules`, with an optional import query.
@@ -76,7 +78,6 @@ export function createMdxPlugin(options: MdxPluginOptions = {}): BunPlugin {
       if (macroOptions) {
         const root = process.cwd();
         const { MacroCollector } = await import('@/macro/eval');
-        const pendingEvals = new Map<string, MacroEvaluatorOptions['transform']>();
 
         core.macro = new MacroCollector({
           root,
@@ -98,7 +99,7 @@ export function createMdxPlugin(options: MdxPluginOptions = {}): BunPlugin {
 
         const matcher = createMacroMatcher(root, macroOptions);
 
-        build.onLoad({ filter: macroFilter }, async (args) => {
+        const load = async (args: Bun.OnLoadArgs) => {
           const [file, query = ''] = args.path.split('?', 2);
           const loader = bunLoader(file);
           const source = await Bun.file(file).text();
@@ -127,7 +128,19 @@ export function createMdxPlugin(options: MdxPluginOptions = {}): BunPlugin {
             contents: result?.code ?? source,
             loader,
           };
-        });
+        };
+
+        build.onLoad({ filter: macroFilter }, load);
+        // `Bun.build` doesn't load the `import()` of the evaluator, the runtime does
+        if (build.config && !runtimeEvalHook) {
+          runtimeEvalHook = true;
+          Bun.plugin({
+            name: 'bun-plugin-fumadocs-mdx:macro-eval',
+            setup(runtime) {
+              runtime.onLoad({ filter: new RegExp(`[?&]${EvalQueryKey}=`) }, load);
+            },
+          });
+        }
       }
 
       const configLoader = createIntegratedConfigLoader(core);
