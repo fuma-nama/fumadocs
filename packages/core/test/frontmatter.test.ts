@@ -60,4 +60,11 @@ test('parse an empty frontmatter', () => {
   expect(frontmatter('---\r\n---\r\n# Hello\n\ntext\n\n---\n\nmore').content).toBe(
     '# Hello\n\ntext\n\n---\n\nmore',
   );
+
+  // `---` followed by text is not the end of an empty block
+  expect(frontmatter('---\n---custom: value\n---\n# Hello')).toEqual({
+    matter: '---\n---custom: value\n---\n',
+    data: { '---custom': 'value' },
+    content: '# Hello',
+  });
 });
