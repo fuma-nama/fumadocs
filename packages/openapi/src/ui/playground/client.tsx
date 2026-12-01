@@ -154,7 +154,9 @@ function PlaygroundDialog({
   const onSubmit = (e: { preventDefault: () => void }) => {
     e.preventDefault();
     // a JSON body that doesn't parse would otherwise be sent as its last valid value
-    const invalid = rootRef.current?.querySelector<HTMLTextAreaElement>('textarea:invalid');
+    const invalid = rootRef.current?.querySelector<HTMLTextAreaElement>(
+      'textarea[data-json-editor]:invalid',
+    );
     if (invalid) {
       // show the Request view first: below `md` it's hidden while Response is open
       flushSync(() => setView('request'));
