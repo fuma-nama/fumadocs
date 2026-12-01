@@ -12,6 +12,7 @@ export function JsonEditor({ fieldName }: { fieldName: FieldKey }) {
     <div className="flex flex-col">
       <textarea
         aria-label="JSON"
+        ref={(el) => el?.setCustomValidity(draft.error)}
         value={draft.text}
         spellCheck={false}
         onChange={(e) => {
