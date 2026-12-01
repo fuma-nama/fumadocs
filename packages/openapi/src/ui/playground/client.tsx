@@ -1,5 +1,6 @@
 'use client';
 import { type ComponentProps, type FC, type ReactNode, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import { useOnChange } from 'fumadocs-core/utils/use-on-change';
@@ -155,7 +156,8 @@ function PlaygroundDialog({
     // a JSON body that doesn't parse would otherwise be sent as its last valid value
     const invalid = rootRef.current?.querySelector<HTMLTextAreaElement>('textarea:invalid');
     if (invalid) {
-      setView('request');
+      // show the Request view first: below `md` it's hidden while Response is open
+      flushSync(() => setView('request'));
       invalid.focus();
       invalid.reportValidity();
       return;
