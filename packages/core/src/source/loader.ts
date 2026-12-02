@@ -232,6 +232,8 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
   /** locale (empty without i18n) -> index */
   const indexes = new Map<string, LocaleIndex>();
   const binders = new WeakMap<Page, NonNullable<ContentStoragePageFile['dataAt']>>();
+  // the path of a page in the storage, without the locale folder of the `dir` parser
+  const storagePaths = new WeakMap<Page, string>();
 
   return {
     scan(storage: ContentStorage, lang?: string) {
@@ -265,6 +267,7 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
           locale: lang,
         };
         if (item.dataAt) binders.set(page, item.dataAt);
+        storagePaths.set(page, path);
         index.pathToPage.set(path, page);
         index.pages.set(slugsKey(page.slugs), page);
         index.urlToPage.set(page.url, page);
@@ -285,7 +288,13 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {
       const bind = binders.get(page);
-      return bind ? { ...page, data: bind(page.params ?? {}, { props, data: page.data }) } : page;
+      if (!bind) return page;
+      const out = { ...page, data: bind(page.params ?? {}, { props, data: page.data }) };
+      storagePaths.set(out, storagePaths.get(page) ?? page.path);
+      return out;
+    },
+    getStoragePath(page: Page) {
+      return storagePaths.get(page) ?? page.path;
     },
     /** do not filter by language if `lang` is not specified */
     getPages(lang?: string) {
@@ -431,9 +440,10 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
     },
     resolveHref(href, parent) {
       if (href.startsWith('./') || href.startsWith('../')) {
+        const path = indexer.getStoragePath(parent);
         const target = this.getPageByHref(href, {
           // for a page of a dynamic file, relative links resolve from the folder its params fill
-          dir: dirname(parent.params ? fillParams(parent.path, parent.params) : parent.path),
+          dir: dirname(parent.params ? fillParams(path, parent.params) : path),
           language: parent.locale,
         });
 

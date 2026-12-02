@@ -1018,3 +1018,25 @@ test('Loader: custom props of a page', () => {
   // the data after plugins, with the props
   expect(source.getPage(['v1'], { props: { edition: 'pro' } })?.data.title).toBe('Install! v1 pro');
 });
+
+test('Resolve relative links of the pages of the dir parser', () => {
+  const result = loader({
+    baseUrl: '/docs',
+    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', parser: 'dir' },
+    source: {
+      files: [
+        { type: 'page', path: 'en/guide/a.mdx', data: { title: 'A' } },
+        { type: 'page', path: 'en/guide/b.mdx', data: { title: 'B' } },
+        { type: 'page', path: 'cn/guide/a.mdx', data: { title: 'A CN' } },
+        { type: 'page', path: 'cn/guide/b.mdx', data: { title: 'B CN' } },
+      ],
+    },
+  });
+
+  expect(result.resolveHref('./b.mdx', result.getPage(['guide', 'a'], 'en')!)).toBe(
+    '/en/docs/guide/b',
+  );
+  expect(result.resolveHref('./b.mdx', result.getPage(['guide', 'a'], 'cn')!)).toBe(
+    '/cn/docs/guide/b',
+  );
+});
