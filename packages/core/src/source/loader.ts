@@ -5,7 +5,6 @@ import {
   type ContentStorage,
   type ContentStoragePageFile,
 } from './storage/content';
-import { fillParams } from './static-params';
 import { createPageTreeBuilder, type PageTreeOptions } from '@/source/page-tree/builder';
 import { dirname, joinPath } from './path';
 import { normalizeUrl } from '@/utils/url';
@@ -225,7 +224,8 @@ interface LocaleIndex {
   pages: Map<string, Page>;
   pathToPage: Map<string, Page>;
   pathToMeta: Map<string, Meta>;
-  urlToPage: Map<string, Page>;
+  /** url -> the path of its page in the storage */
+  urlToPath: Map<string, string>;
 }
 
 function createPageIndexer({ url }: ResolvedLoaderConfig) {
@@ -239,7 +239,7 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
         pages: new Map(),
         pathToPage: new Map(),
         pathToMeta: new Map(),
-        urlToPage: new Map(),
+        urlToPath: new Map(),
       };
       indexes.set(lang ?? '', index);
 
@@ -267,14 +267,20 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
         if (item.dataAt) binders.set(page, item.dataAt);
         index.pathToPage.set(path, page);
         index.pages.set(slugsKey(page.slugs), page);
-        index.urlToPage.set(page.url, page);
+        index.urlToPath.set(page.url, path);
       }
     },
     getPage(path: string, lang = '') {
       return indexes.get(lang)?.pathToPage.get(path);
     },
     getPageByUrl(url: string, lang = '') {
-      return indexes.get(lang)?.urlToPage.get(url);
+      const index = indexes.get(lang);
+      const path = index?.urlToPath.get(url);
+      return path ? index?.pathToPage.get(path) : undefined;
+    },
+    /** the path of a page in the storage, without locale and with its params filled */
+    getPath(page: Page) {
+      return indexes.get(page.locale ?? '')?.urlToPath.get(page.url);
     },
     getMeta(path: string, lang = '') {
       return indexes.get(lang)?.pathToMeta.get(path);
@@ -430,12 +436,9 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
         };
     },
     resolveHref(href, parent) {
-      if (href.startsWith('./') || href.startsWith('../')) {
-        const target = this.getPageByHref(href, {
-          // for a page of a dynamic file, relative links resolve from the folder its params fill
-          dir: dirname(parent.params ? fillParams(parent.path, parent.params) : parent.path),
-          language: parent.locale,
-        });
+      const path = indexer.getPath(parent);
+      if (path && (href.startsWith('./') || href.startsWith('../'))) {
+        const target = this.getPageByHref(href, { dir: dirname(path), language: parent.locale });
 
         if (target) {
           return target.hash ? `${target.page.url}#${target.hash}` : target.page.url;
