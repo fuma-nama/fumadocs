@@ -50,7 +50,8 @@ export async function buildIndexDefault(page: Page): Promise<SharedIndex> {
     title: page.data.title ?? basename(page.path, extname(page.path)),
     description: page.data.description,
     url: page.url,
-    id: page.url,
+    // locales share URLs when their prefix is hidden
+    id: page.locale ? `${page.locale}:${page.url}` : page.url,
     structuredData,
   };
 }
