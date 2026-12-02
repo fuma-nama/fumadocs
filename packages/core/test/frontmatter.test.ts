@@ -49,6 +49,16 @@ test('parse frontmatter', () => {
     `);
 });
 
+test('parse frontmatter after a UTF-8 byte order mark', () => {
+  const matter = '---\r\ntitle: Hello\r\n---\r\n';
+
+  expect(frontmatter(`\uFEFF${matter}# Content`)).toEqual({
+    matter,
+    data: { title: 'Hello' },
+    content: '# Content',
+  });
+});
+
 test('parse an empty frontmatter', () => {
   expect(frontmatter('---\n---\n# Hello')).toEqual({
     matter: '---\n---\n',
