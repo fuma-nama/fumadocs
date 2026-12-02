@@ -1018,3 +1018,22 @@ test('Loader: custom props of a page', () => {
   // the data after plugins, with the props
   expect(source.getPage(['v1'], { props: { edition: 'pro' } })?.data.title).toBe('Install! v1 pro');
 });
+
+test('Sort a folder without a title by its name', () => {
+  const result = loader({
+    baseUrl: '/docs',
+    pageTree: { sort: { by: 'name' } },
+    source: {
+      files: [
+        { type: 'page', path: 'zoo/alpha/x.mdx', data: { title: 'X' } },
+        { type: 'page', path: 'zoo/beta/index.mdx', data: { title: 'Beta' } },
+        { type: 'page', path: 'zoo/beta/y.mdx', data: { title: 'Y' } },
+        { type: 'page', path: 'zoo/gamma/z.mdx', data: { title: 'Z' } },
+      ],
+    },
+  });
+
+  const zoo = result.pageTree.children[0];
+  if (zoo.type !== 'folder') throw new Error('expected a folder');
+  expect(zoo.children.map((node) => node.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
+});
