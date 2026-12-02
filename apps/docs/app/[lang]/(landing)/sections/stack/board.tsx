@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import m from '../../ui/material.module.css';
 import { Body, Hint, type Pose } from '../../ui/stage';
-import { Grille, Led } from '../../ui/material';
+import { Grille } from '../../ui/material';
 import s from './board.module.css';
 
 export interface Row {
@@ -125,11 +125,6 @@ export function Board({
         </button>
       </div>
       <Grille className="absolute bottom-[18px] left-[20px] h-84 w-310 [--spacing:calc(var(--mm)/10)] @max-[480px]:bottom-[12px] @max-[480px]:left-[14px]" />
-      <Led
-        on
-        r={0.6}
-        className="bottom-[18px] left-[90px] [--spacing:calc(var(--mm)/10)] @max-[480px]:hidden"
-      />
     </Body>
   );
 }

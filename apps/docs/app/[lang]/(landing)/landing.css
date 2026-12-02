@@ -55,8 +55,8 @@
   --color-fd-accent: rgb(25 25 23 / 0.07);
   --color-fd-accent-foreground: var(--ink);
   --color-fd-border: rgb(25 25 23 / 0.16);
-  --color-fd-primary: var(--orange-ink);
-  --color-fd-primary-foreground: #fff;
+  --color-fd-primary: var(--orange);
+  --color-fd-primary-foreground: var(--on-orange);
   --color-fd-ring: var(--orange);
 }
 
@@ -96,8 +96,6 @@
   --color-fd-secondary: #1e1e1d;
   --color-fd-accent: rgb(232 230 224 / 0.08);
   --color-fd-border: rgb(232 230 224 / 0.14);
-  --color-fd-primary: var(--orange);
-  --color-fd-primary-foreground: var(--on-orange);
 }
 
 :root:has(> body > .landing) {

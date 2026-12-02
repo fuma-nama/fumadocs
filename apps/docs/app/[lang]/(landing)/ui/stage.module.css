@@ -214,7 +214,7 @@
   }
 
   [data-stage][data-armed] .hint::before {
-    animation: draw 500ms cubic-bezier(0.5, 0, 0.3, 1) 1000ms backwards paused;
+    animation: draw 500ms 1000ms backwards paused;
   }
 
   [data-stage][data-armed] .hint::after {
@@ -283,16 +283,32 @@
   }
 }
 
-/* registered so it interpolates */
-@property --sweep {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 360deg;
-}
-
+/* drawn from the tick's corner round, so the pen ends where the tick starts. A clip-path, which
+   Chromium animates off the main thread, unlike a mask: its corners split the pen's ease,
+   cubic-bezier(0.5, 0, 0.3, 1), so the pen keeps its speed round them */
 @keyframes draw {
   from {
-    --sweep: 0deg;
+    clip-path: polygon(50% 50%, 100% 0, 100% 0, 100% 0, 100% 0, 100% 0);
+    animation-timing-function: cubic-bezier(0.51, 0, 0.78, 0.43);
+  }
+
+  32.1% {
+    clip-path: polygon(50% 50%, 100% 0, 100% 100%, 100% 100%, 100% 100%, 100% 100%);
+    animation-timing-function: cubic-bezier(0.36, 0.31, 0.66, 0.65);
+  }
+
+  42.5% {
+    clip-path: polygon(50% 50%, 100% 0, 100% 100%, 0 100%, 0 100%, 0 100%);
+    animation-timing-function: cubic-bezier(0.29, 0.35, 0.6, 0.69);
+  }
+
+  54.7% {
+    clip-path: polygon(50% 50%, 100% 0, 100% 100%, 0 100%, 0 0, 0 0);
+    animation-timing-function: cubic-bezier(0.2, 0.57, 0.5, 1);
+  }
+
+  to {
+    clip-path: polygon(50% 50%, 100% 0, 100% 100%, 0 100%, 0 0, 100% 0);
   }
 }
 
@@ -308,14 +324,12 @@
   transition: opacity 400ms ease-out;
 }
 
-/* drawn from the tick's corner round, so the pen ends where the tick starts */
 .hint::before {
   content: '';
   position: absolute;
   inset: 0;
   border: 1.5px solid var(--orange);
   border-radius: inherit;
-  mask: conic-gradient(from 45deg, #000 var(--sweep), #0000 0);
 }
 
 .hint::after {

@@ -7,10 +7,9 @@ import { bundledLanguagesInfo } from 'shiki';
 import { getMDXComponents } from '@/components/mdx';
 import { cn } from '@/lib/cn';
 import { row } from '../../markdown';
-import { fine, heavy, Pen, Section } from '../../ui/story';
+import { fine, heavy, Pen, Section, text } from '../../ui/story';
 import { Body, move, Screen, Stage } from '../../ui/stage';
-import { Grille, Led } from '../../ui/material';
-import m from '../../ui/material.module.css';
+import { Grille } from '../../ui/material';
 import { copy } from '../../content';
 import { Cartridge } from './cartridge';
 import { page } from './data';
@@ -32,7 +31,11 @@ function components(error: string) {
         <Pre {...props}>
           {children}
           <div
-            className={cn(move.arrive, 'twoslash-error-line mt-1 px-2 py-1 whitespace-pre-wrap!')}
+            // as wide as the code, never wider: the check wraps under it
+            className={cn(
+              move.arrive,
+              'twoslash-error-line mt-1 w-0 min-w-full px-2 py-1 whitespace-pre-wrap!',
+            )}
             style={{ '--at': '12' } as CSSProperties}
           >
             {error}
@@ -88,7 +91,7 @@ export async function Write() {
       }
       marks={{ under: page.info.path, sides: ['<Callout>', 'twoslash'] }}
       closure={
-        <p>
+        <p className={cn(text.readout, '[text-box:trim-start_cap_alphabetic]')}>
           <span className="relative">
             {error.file}:{error.line}:{error.column}
             <Pen
@@ -118,38 +121,21 @@ export async function Write() {
             aria-hidden
             className="absolute top-0 left-[calc(58%-5px)] h-[9px] @max-[480px]:left-[calc(40%-5px)] w-[130px] rounded-b-[5px] bg-(--hole) shadow-[inset_0_-1px_0_var(--rim)]"
           />
-          <Screen className="inset-x-[14px] top-[14px] bottom-[46px]">
+          <Screen className="inset-x-[14px] top-[14px] bottom-[30px] @max-[480px]:inset-x-[8px] @max-[480px]:top-[10px] @max-[480px]:bottom-[24px]">
+            {/* Only the example and its failed check, the row's point, scaled to read at a glance:
+                the screen's width holds the longest line at that scale. The check carries the
+                signal, as under the print. */}
             <DocsBody
               className={cn(
                 move.render,
-                'overflow-hidden p-3.5 [zoom:0.66] @max-[480px]:[zoom:0.56] [&_figure]:my-0 [&>*:first-child]:mt-0 [&>h2]:hidden [&>p]:hidden [&>[data-point]]:my-3',
+                'overflow-hidden p-3.5 [--color-twoslash-error-foreground:var(--orange-ink)] [zoom:1.33] @max-[480px]:p-0 @max-[480px]:[zoom:0.715] [&_figure]:my-0 [&>:not(.twoslash)]:hidden',
               )}
               style={{ '--at': '5' } as CSSProperties}
             >
-              <span className="block text-lg leading-tight font-semibold">{page.title}</span>
-              {/* the message broken where the screen ends, before its second clause */}
-              <Page
-                components={components(
-                  `${error.code}: ${error.message.replace(/ (to parameter)/, '\n$1')}`,
-                )}
-              />
+              <Page components={components(`${error.code}: ${error.message}`)} />
             </DocsBody>
           </Screen>
-          <div className="absolute inset-x-[16px] bottom-0 flex h-[46px] items-center gap-[12px] [--spacing:calc(var(--mm)/10)]">
-            <div
-              className={cn(
-                m.glass,
-                'flex h-[22px] items-center gap-[10px] rounded-[5px] px-[10px] font-mono text-[10px] tracking-[0.04em] text-white/85',
-              )}
-            >
-              <span>{error.code}</span>
-              <span className="text-white/45">
-                {error.line}:{error.column}
-              </span>
-            </div>
-            <Led on r={0.6} className="relative top-auto left-auto translate-none" />
-            <Grille className="ms-auto h-84 w-310" />
-          </div>
+          <Grille className="absolute right-[16px] bottom-[7px] h-84 w-310 [--spacing:calc(var(--mm)/10)] @max-[480px]:right-[10px] @max-[480px]:bottom-[4px]" />
         </Body>
       </Stage>
     </Section>
@@ -169,8 +155,6 @@ function diagnose(lines: string[], raised: string) {
     file: /title="([^"]+)"/.exec(lines[fence])?.[1],
     line: at - fence,
     column: open + 1,
-    call,
-    argument: call.slice(open, call.indexOf(')', open)),
     code,
     message,
   };

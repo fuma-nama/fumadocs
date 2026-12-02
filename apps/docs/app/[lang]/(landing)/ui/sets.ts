@@ -13,8 +13,15 @@ export interface Camera {
 }
 
 export const sets = {
-  details: { wide: { pitch: 64, d: 1050, floor: 40 }, tall: { pitch: 64, d: 760, floor: 40 } },
-  write: { wide: { pitch: 6, d: 1900, floor: 170 }, tall: { pitch: 6, d: 1300, floor: 170 } },
+  // the wide frame shot closer, so the results read at the card's size
+  details: {
+    wide: { pitch: 64, d: 1050, floor: 40, w: 672, h: 504 },
+    tall: { pitch: 64, d: 760, floor: 40 },
+  },
+  write: {
+    wide: { pitch: 6, d: 1900, floor: 190 },
+    tall: { pitch: 6, d: 1300, floor: 185, w: 360, h: 420 },
+  },
   layers: { wide: { pitch: 34, d: 2600, floor: 180 }, tall: { pitch: 34, d: 1800, floor: 170 } },
   generate: {
     wide: { pitch: 10, d: 2200, floor: 255, w: 1200, h: 500 },
@@ -34,8 +41,8 @@ export const sets = {
   },
   // the tall frame at the wide one's scale
   proof: {
-    wide: { pitch: 8, d: 2400, floor: 250, w: 1200, h: 600 },
-    tall: { pitch: 8, d: 2400, floor: 250, w: 700, h: 600 },
+    wide: { pitch: 8, d: 2400, floor: 276, w: 1200, h: 600 },
+    tall: { pitch: 8, d: 2400, floor: 276, w: 780, h: 640 },
   },
   showcase: {
     wide: { pitch: 36, d: 1500, floor: 150, w: 640, h: 560 },

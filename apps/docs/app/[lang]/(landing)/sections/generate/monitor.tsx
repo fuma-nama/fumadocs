@@ -101,12 +101,15 @@ export function Monitor({
 
   return (
     <Body wide={wide} tall={tall} radius={18} baked>
-      {/* on the face's grid: a 16 px margin, the 16:10 screen, a 16 px gutter, the 96 px panel */}
-      <Screen className="top-[16px] bottom-[16px] left-[16px] w-[576px] @max-[480px]:top-[12px] @max-[480px]:right-[12px] @max-[480px]:bottom-[62px] @max-[480px]:left-[12px] @max-[480px]:w-auto">
+      {/* on the face's grid: a 16 px margin, the screen, a 16 px gutter, the 96 px panel. The page is
+          laid out 840 px wide, the narrowest that keeps both columns and the whole request, and
+          drawn at a scale that reads at the card's size; a phone's screen holds the parameters,
+          where the change lands. The signal marks only the parameter the schema gains. */}
+      <Screen className="top-[16px] bottom-[16px] left-[16px] w-[722px] @max-[480px]:top-[12px] @max-[480px]:right-[12px] @max-[480px]:bottom-[62px] @max-[480px]:left-[12px] @max-[480px]:w-auto">
         <div
           ref={screen}
           data-added={added || undefined}
-          className="prose w-[920px] max-w-none overflow-hidden px-7 py-8 [zoom:0.613] @max-[480px]:w-[440px] @max-[480px]:[zoom:0.6] [&[data-added]_[id$='.rings']]:-mx-3 [&[data-added]_[id$='.rings']]:px-3 [&[data-added]_[id$='.rings']]:shadow-[inset_2px_0_var(--orange)] [&[data-added]_[id$='.rings']]:[--color-fd-primary:var(--orange)] [&_::highlight(rings)]:text-orange"
+          className="prose w-[840px] max-w-none overflow-hidden px-7 py-8 [zoom:0.86] [--color-fd-primary:var(--ink)] @max-[480px]:w-[356px] @max-[480px]:[zoom:0.74] [&[data-added]_[id$='.rings']]:-mx-3 [&[data-added]_[id$='.rings']]:px-3 [&[data-added]_[id$='.rings']]:shadow-[inset_2px_0_var(--orange)] [&[data-added]_[id$='.rings']]:[--color-fd-primary:var(--orange-ink)] [&_::highlight(rings)]:text-orange-ink"
         >
           <Suspense>
             <OpenAPIPage
@@ -141,7 +144,6 @@ export function Monitor({
                 : `Add the ${field} parameter to the schema`
             }
             icon={added ? Minus : Plus}
-            variant="orange"
             onClick={(e) => {
               replay(e.currentTarget);
               setRevision(revision + 1);

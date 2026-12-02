@@ -7,14 +7,13 @@ import {
   Suspense,
   useState,
 } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Feedback } from '@/components/feedback/client';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import m from '../../ui/material.module.css';
 import { Body, Hint, move, near, Pane, Stage } from '../../ui/stage';
-import { text } from '../../ui/story';
+import { Go, text } from '../../ui/story';
 import { pose } from './pose';
 
 export interface Feature {
@@ -62,7 +61,7 @@ export function Console({ features }: { features: Feature[] }) {
             </Pane>
           }
         >
-          <div className="absolute top-[24px] bottom-[24px] left-[24px] grid w-[456px] grid-cols-4 grid-rows-3 gap-[12px] @max-[480px]:top-[12px] @max-[480px]:bottom-[12px] @max-[480px]:left-[12px] @max-[480px]:w-[220px] @max-[480px]:gap-[6px]">
+          <div className="absolute top-[24px] bottom-[24px] left-[24px] grid w-[520px] grid-cols-4 grid-rows-3 gap-[12px] @max-[480px]:top-[12px] @max-[480px]:bottom-[12px] @max-[480px]:left-[12px] @max-[480px]:w-[246px] @max-[480px]:gap-[6px]">
             {features.map((item, i) => (
               <button
                 key={item.name}
@@ -71,14 +70,17 @@ export function Console({ features }: { features: Feature[] }) {
                 aria-pressed={i === at}
                 onClick={() => setAt(i)}
                 className={cn(
-                  m.glass,
-                  'relative cursor-pointer overflow-hidden rounded-[8px] p-[4px] outline-offset-2 outline-orange focus-visible:outline-2 @max-[480px]:rounded-[5px] @max-[480px]:p-[2px]',
+                  // the chosen pad's screen is the risen pane, so its seat lies open
+                  i === at
+                    ? 'bg-seat shadow-[inset_1px_1px_1.5px_rgb(var(--shade)/0.3),inset_-0.5px_-0.5px_0_var(--rim)]'
+                    : m.glass,
+                  'relative cursor-pointer overflow-hidden rounded-[8px] p-[2px] outline-offset-2 outline-orange focus-visible:outline-2 @max-[480px]:rounded-[5px] @max-[480px]:p-px',
                 )}
               >
                 <span
                   className={cn(
                     move.render,
-                    'flex size-full flex-col overflow-hidden rounded-[4px] bg-fd-card text-fd-foreground transition-opacity duration-300',
+                    'flex size-full flex-col overflow-hidden rounded-[6px] bg-fd-card @max-[480px]:rounded-[4px] text-fd-foreground transition-opacity duration-300',
                     i === at && 'opacity-0',
                   )}
                   style={{ '--at': String((i % 4) + Math.floor(i / 4)) } as CSSProperties}
@@ -102,25 +104,16 @@ export function Console({ features }: { features: Feature[] }) {
               </button>
             ))}
           </div>
-          <div className="absolute top-[24px] right-[24px] bottom-[24px] flex w-[168px] flex-col items-center justify-between [--spacing:calc(var(--mm)/10)] @max-[480px]:top-[12px] @max-[480px]:right-[12px] @max-[480px]:bottom-[12px] @max-[480px]:w-[74px]">
-            <div className="flex w-full flex-col items-center gap-[16px]">
-              <div
-                className={cn(
-                  m.glass,
-                  'w-full truncate rounded-[5px] px-[10px] py-[9px] font-mono text-[10px] leading-none tracking-[0.02em] text-white/85 @max-[480px]:px-[5px] @max-[480px]:text-[6px]',
-                )}
-              >
-                {chosen.name}
-              </div>
-              <span className="relative h-84 w-310 @max-[480px]:hidden">
-                <Grille className="absolute inset-0 size-full" />
-              </span>
-            </div>
+          {/* the chosen feature's name is on the pane's caption under the card, so the panel holds
+              only the grille and the key that steps through them */}
+          <div className="absolute top-[24px] right-[24px] bottom-[24px] flex w-[96px] flex-col items-center justify-between [--spacing:calc(var(--mm)/10)] @max-[480px]:top-[12px] @max-[480px]:right-[12px] @max-[480px]:bottom-[12px] @max-[480px]:w-[48px] @max-[480px]:justify-end">
+            <span className="relative h-84 w-310 @max-[480px]:hidden">
+              <Grille className="absolute inset-0 size-full" />
+            </span>
             <span className="relative size-160 @max-[480px]:size-124">
               <Key
                 label="Show the next feature"
                 icon={ArrowRight}
-                variant="orange"
                 onClick={() => {
                   setAt((at + 1) % features.length);
                   setUsed(true);
@@ -132,20 +125,12 @@ export function Console({ features }: { features: Feature[] }) {
           </div>
         </Body>
       </Stage>
-      <p className={cn(text.readout, 'flex flex-wrap items-baseline gap-x-4 gap-y-1')}>
+      <p className={cn(text.readout, 'flex flex-wrap items-center gap-x-4 gap-y-2')}>
         <span className="text-ink">{chosen.name}</span>
         <span className="text-ink-muted">{chosen.line}</span>
-        <Link
-          href={chosen.href}
-          prefetch={false}
-          className="group/docs inline-flex items-center gap-1.5 hover:underline hover:underline-offset-4"
-        >
+        <Go href={chosen.href} size="readout">
           {chosen.href}
-          <ArrowRight
-            aria-hidden
-            className="size-3 transition-transform group-hover/docs:translate-x-0.5"
-          />
-        </Link>
+        </Go>
       </p>
     </div>
   );

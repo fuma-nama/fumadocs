@@ -3,7 +3,7 @@ import { type CSSProperties, useState } from 'react';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { Grille, Key, Led, mod } from '../ui/material';
+import { Grille, Key, mod } from '../ui/material';
 import m from '../ui/material.module.css';
 import { Body, Hint, type Pose } from '../ui/stage';
 import type { Site } from '../sections/proof/machine';
@@ -78,20 +78,10 @@ export function Viewer({ wide, tall, sites }: { wide: Pose; tall: Pose; sites: S
         <span className="truncate text-white/85">{site.name}</span>
         <span className="truncate text-white/45">{site.kind}</span>
       </div>
-      {sites.map((item, i) => (
-        <Led
-          key={item.url}
-          on={i === at}
-          r={0.55}
-          className="top-1425"
-          style={{ left: `calc(var(--spacing) * ${1060 + i * 90})` }}
-        />
-      ))}
-      <Grille className="absolute top-1383 left-1480 h-84 w-310" />
+      <Grille className="absolute top-1383 left-980 h-84 w-310" />
       <Key
         label="Next site"
         icon={ArrowRight}
-        variant="orange"
         wide
         className="top-1425 left-1990"
         onClick={() => {

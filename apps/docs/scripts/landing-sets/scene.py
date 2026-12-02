@@ -407,7 +407,7 @@ if job.get('shell'):
     shell.pixels.foreach_get(over)
     over = over.reshape(h, w, 4)
     px[..., :3] += (over[..., :3] - px[..., :3]) * over[..., 3:]
-grain =np.random.default_rng(0).random((h, w), np.float32) - 0.5
+grain = np.random.default_rng(0).random((h, w), np.float32) - 0.5
 for _ in range(2):
     grain = (np.roll(grain, 1, 0) + grain + np.roll(grain, -1, 0)) / 3
     grain = (np.roll(grain, 1, 1) + grain + np.roll(grain, -1, 1)) / 3

@@ -106,7 +106,7 @@ export function Front() {
         { width: mm(face.w), height: mm(face.h), borderRadius: mm(8), '--t': 9 } as CSSProperties
       }
     >
-      <span className="-z-10 rounded-full bg-orange" style={box(270, -2.2, 6, 4)} />
+      <span className="-z-10 rounded-full bg-cap" style={box(270, -2.2, 6, 4)} />
       <div className={m.glass} style={{ ...box(10, 10, 280, 175), borderRadius: mm(4.5) }}>
         <div
           style={{
@@ -124,7 +124,7 @@ export function Front() {
       ))}
 
       <div className={m.glass} style={{ ...box(14, 199, 26, 9), borderRadius: mm(2.2) }}>
-        <span className="bg-orange" style={round(23.4, 4.5, 1.3)} />
+        <span className="bg-white/85" style={round(23.4, 4.5, 1.3)} />
       </div>
       <span
         style={{
@@ -133,15 +133,9 @@ export function Front() {
           background: `radial-gradient(circle, var(--graphite) ${mm(0.44)}, transparent calc(${mm(0.44)} + 0.5px)) 0 0 / ${mm(1.7)} ${mm(1.7)}`,
         }}
       />
-      <span
-        className="bg-[color-mix(in_oklab,var(--orange)_45%,var(--cap))]"
-        style={round(44, 203.4, 1.4)}
-      />
+      <span className="bg-graphite" style={round(44, 203.4, 1.4)} />
       <span className="bg-graphite" style={round(43.9, 221.4, 0.8)} />
-      <span
-        className="bg-[color-mix(in_oklab,var(--orange)_55%,var(--cap))]"
-        style={round(49.7, 200, 1.1)}
-      />
+      <span className="bg-graphite" style={round(49.7, 200, 1.1)} />
       {[53.3, 56.9, 60.5, 64.1].map((x) => (
         <span key={x} className="bg-graphite" style={round(x, 200, 1.1)} />
       ))}
@@ -174,7 +168,10 @@ export function Front() {
         className={cn(m.cap, 'flex')}
         style={{ ...box(111.6, 208.7, 3.7, 7.9), borderRadius: mm(0.8), '--t': 2 } as CSSProperties}
       >
-        <span className="m-auto rounded-full bg-orange" style={{ width: mm(0.5), height: mm(5) }} />
+        <span
+          className="m-auto rounded-full bg-graphite"
+          style={{ width: mm(0.5), height: mm(5) }}
+        />
       </span>
 
       {keys.map(({ x, y, icon }) => (
@@ -183,24 +180,18 @@ export function Front() {
         </span>
       ))}
       <span className={m.cap} style={{ ...box(190.2, 217.1, 19.3, 8.6), borderRadius: mm(4.3) }} />
-      <span className={cn(m.glass, 'flex text-white')} style={round(227.3, 203.4, 8.6)}>
+      <span className={cn(m.cap, 'flex text-ink')} style={round(227.3, 203.4, 8.6)}>
         <Pictogram icon={Command} size={4} />
       </span>
-      <span
-        className="flex bg-orange text-on-orange shadow-[0_0_0_0.75px_rgb(var(--shade)/0.35),1px_1.5px_2px_rgb(var(--shade)/0.25)]"
-        style={round(227.3, 221.4, 8.6)}
-      >
+      <span className={cn(m.cap, 'flex text-ink')} style={round(227.3, 221.4, 8.6)}>
         <Pictogram icon={Search} size={4} />
       </span>
       <span className={m.cap} style={{ ...round(245.8, 213.1, 12.5), '--t': 4 } as CSSProperties} />
       <span className={m.cap} style={{ ...round(245.6, 212.9, 6.2), '--t': 3 } as CSSProperties} />
-      <span className="bg-orange" style={round(243.1, 208.6, 0.9)} />
+      <span className="bg-graphite" style={round(243.1, 208.6, 0.9)} />
       <Scale x={273} y={212.2} ring={26.25} r={10.9} dot={0.55} count={31} from={-150} to={150} />
       <span className={m.cap} style={{ ...round(273, 212.2, 12.5), '--t': 3 } as CSSProperties} />
-      <span
-        className="bg-orange shadow-[inset_0.75px_0.75px_0_rgb(255_255_255/0.3),1px_2px_3px_rgb(var(--shade)/0.3)]"
-        style={round(272.8, 212, 9)}
-      />
+      <span className={m.cap} style={{ ...round(272.8, 212, 9), '--t': 4 } as CSSProperties} />
     </div>
   );
 }
@@ -287,7 +278,6 @@ export function Board({ seated }: { seated: boolean }) {
             ...box(244.3, middle - 9, 3.4, 7),
             borderRadius: mm(1.7),
             translate: seated ? `0 ${mm(11)}` : '0 0',
-            '--cap': 'var(--orange)',
             '--t': 1.6,
           } as CSSProperties
         }
@@ -300,7 +290,7 @@ export function Board({ seated }: { seated: boolean }) {
       </span>
       <span className={m.hole} style={round(284, middle - 14, 1.8)}>
         <span
-          className={cn(m.fade, 'absolute inset-0 rounded-full bg-orange')}
+          className={cn(m.fade, 'absolute inset-0 rounded-full bg-white/80')}
           style={{ opacity: seated ? 1 : 0 }}
         />
       </span>
@@ -378,7 +368,7 @@ export function Switch({ on }: { on: boolean }) {
           } as CSSProperties
         }
       />
-      <span className={on ? 'bg-orange' : m.seat} style={round(25.4, 7, 2)} />
+      <span className={on ? 'bg-graphite' : m.seat} style={round(25.4, 7, 2)} />
     </span>
   );
 }

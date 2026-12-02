@@ -1,11 +1,10 @@
-import Link from 'next/link';
 import { asMarkdown } from 'fumadocs-core/server';
 import { cn } from '@/lib/cn';
 import { fetchContributors } from '@/lib/get-contributors';
 import { owner, repo } from '@/lib/github';
 import { arrange, showcases, vercel } from '@/lib/showcases';
 import { row, url } from '../../markdown';
-import { fine, heavy, type Metric, Section, text } from '../../ui/story';
+import { fine, Go, heavy, type Metric, Section, text } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy, quotes } from '../../content';
 import { Machine, type Site } from './machine';
@@ -58,15 +57,7 @@ export async function Proof() {
       metrics={metrics}
       emblem={emblem}
       marks={{ under: 'featured', sides: [sites[0].name, sites[sites.length - 1].name] }}
-      closure={
-        <Link
-          href="/showcase"
-          prefetch={false}
-          className="hover:underline hover:underline-offset-4"
-        >
-          /showcase
-        </Link>
-      }
+      closure={<Go href="/showcase">Showcase</Go>}
     >
       <Stage set="proof">
         <Machine wide={pose.wide} tall={pose.tall} sites={sites} />

@@ -190,34 +190,6 @@ shaded('fader.png', 3.4, 8.4, rounded(3.4, 8.4, 1.1), profile(fillet(2, 0.6)), s
 shaded('thumb.png', 4.4, 2.2, rounded(4.4, 2.2, 1), profile(fillet(1, 0.45)), smooth(0.48));
 shaded('switch.png', 6, 2.8, rounded(6, 2.8, 1.3), profile(fillet(1, 0.8)), smooth(0.5));
 
-// the dome is clear-coated black, so its map is the reflection alone, the same in both themes
-{
-  const r = 4.2;
-  const points: [number, number][] = [[0, -0.1]];
-  for (let a = 4; a <= 90; a += 2)
-    points.push([
-      r * (1 - Math.cos((a * Math.PI) / 180)),
-      -0.1 + 1.7 * Math.sin((a * Math.PI) / 180),
-    ]);
-  const step = (a: number, b: number, x: number) => {
-    const t = clamp((x - a) / (b - a));
-    return t * t * (3 - 2 * t);
-  };
-  shaded('dome.png', 8.4, 8.4, disc(8.4), profile(points), (n) => {
-    const mirror: Vec = [2 * n[2] * n[0], 2 * n[2] * n[1], 2 * n[2] * n[2] - 1];
-    const fresnel = 0.04 + 0.96 * (1 - n[2]) ** 5;
-    const seen = (l: (typeof lights)[number], spread: number, radiance: number) => {
-      const angle = Math.acos(clamp(dot(mirror, l.dir), -1, 1));
-      return radiance * step(Math.atan(l.size) * spread, Math.atan(l.size) * 0.55, angle);
-    };
-    const around = 0.6 + 2.4 * step(0.4, 0, mirror[2]);
-    const s =
-      (seen(lights[0], 1.35, 80) + seen(lights[1], 1.4, 6) + seen(lights[2], 1.1, 0.8) + around) *
-      fresnel;
-    return 0.5 + Math.min(1, 1 - Math.exp(-s)) / 2;
-  });
-}
-
 /**
  * `_grained()` of build.py, each pixel averaging 36 samples as the poster's render does. An
  * `overlay` layer, so its mean leaves the colour as it is; tuned for white, it is stronger on

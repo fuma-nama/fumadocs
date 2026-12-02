@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn';
 import type { Preset } from './presets';
 import { createScreen, layouts, type Screen, tabs } from './screen';
 import { Grille, Key, Led, mod, Scale } from '../../ui/material';
-import { onlyNear } from '../../ui/stage';
+import { Hint, onlyNear } from '../../ui/stage';
 import m from '../../ui/material.module.css';
 import { Fader, Index, Selector, Turn } from './parts';
 
@@ -26,9 +26,10 @@ interface MachineProps {
   presets: Preset[];
   pages: string[];
   version: string;
+  className?: string;
 }
 
-export function Machine({ presets, pages, version }: MachineProps) {
+export function Machine({ presets, pages, version, className }: MachineProps) {
   const screen = useMemo(() => createScreen(pages), [pages]);
   const ready = useSyncExternalStore(
     screen.subscribe,
@@ -51,6 +52,7 @@ export function Machine({ presets, pages, version }: MachineProps) {
   const [tab, setTab] = useState(0);
   const [zoom, setZoom] = useState(3);
   const [on, setOn] = useState(true);
+  const [themed, setThemed] = useState(false);
   const [engaged, setEngaged] = useState<Part | null>(null);
   const preset = presets[mod(turns, presets.length)];
 
@@ -82,7 +84,11 @@ export function Machine({ presets, pages, version }: MachineProps) {
 
   // lengths are 0.1 mm from the slab's top left; `max-sm:` is the phone's 150 mm portrait machine
   return (
-    <div className="relative w-3000 [--spacing:calc(var(--mm)/10)] max-sm:w-1500">
+    // a stage of its own, so the theme dial's hint draws once the machine is in view
+    <div
+      data-stage="hero"
+      className={cn('relative w-3000 [--spacing:calc(var(--mm)/10)] max-sm:w-1500', className)}
+    >
       <button
         type="button"
         aria-label="Power"
@@ -101,14 +107,16 @@ export function Machine({ presets, pages, version }: MachineProps) {
             'absolute top-100 left-100 h-1750 w-2800 rounded-[calc(var(--mm)*4)] max-sm:h-1700 max-sm:w-1300',
           )}
         >
-          {/* The frame's width picks the docs' layout: the desktop's 768px where its 14px text
-              stays near 10px on the screen (272 mm wide), up to 11px; where it can't, a phone's
-              at 10px. `tan(atan2())` divides the two lengths. */}
+          {/* The frame's width picks the docs' layout. From a 1440px page, the full desktop
+              layout of 1280px, with its table of contents, at 7 to 9px on the screen (272 mm
+              wide); below that, the 768px layout where its 14px text stays at least 10px, or a
+              narrower one at 10px. On a phone's 122 mm frame, the smallest phone's 320px.
+              `tan(atan2())` divides two lengths. */}
           <div
             ref={onlyNear}
             className={cn(
               'absolute inset-40 overflow-hidden rounded-[calc(var(--mm)*1.6)] transition-opacity duration-700 ease-out motion-reduce:transition-none',
-              '[--fit:0.72] sm:max-lg:[--fit:min(0.8,tan(atan2(var(--mm)*272,768px)))] xl:[--fit:min(0.8,tan(atan2(var(--mm)*272,768px)))]',
+              '[--fit:clamp(0.72,tan(atan2(var(--mm)*122,320px)),1)] sm:[--fit:clamp(0.72,tan(atan2(var(--mm)*272,768px)),1)] min-[90rem]:[--fit:min(1,tan(atan2(var(--mm)*272,1280px)))]',
               !lit && 'opacity-0',
             )}
             style={{ '--zoom': zooms[zoom] } as CSSProperties}
@@ -139,7 +147,7 @@ export function Machine({ presets, pages, version }: MachineProps) {
             <svg
               viewBox="-1 -1 2 2"
               className={cn(
-                'size-13 fill-orange transition-opacity',
+                'size-13 fill-white/85 transition-opacity',
                 (!lit || busy) && 'opacity-20',
               )}
             >
@@ -169,7 +177,7 @@ export function Machine({ presets, pages, version }: MachineProps) {
               <>
                 <Scale count={7} sweep={156} radius={4.9} angle={angle} />
                 <span className={cn(m.boss, m.encoderCollar, 'inset-32 [--h:0.8]')} />
-                <span className={cn(m.boss, m.encoder, m.graphite, 'inset-42 [--h:5.2]')} />
+                <span className={cn(m.boss, m.encoder, 'inset-42 [--h:5.2]')} />
               </>
             )}
           </Turn>
@@ -207,7 +215,6 @@ export function Machine({ presets, pages, version }: MachineProps) {
           <Key
             label="Search shortcut"
             icon={Command}
-            variant="dome"
             onClick={wake(() => screen.search(true))}
             className="top-42 left-372"
           />
@@ -226,7 +233,6 @@ export function Machine({ presets, pages, version }: MachineProps) {
           <Key
             label="Search"
             icon={Search}
-            variant="orange"
             onClick={wake(() => screen.search(false))}
             className="top-222 left-372"
           />
@@ -242,7 +248,7 @@ export function Machine({ presets, pages, version }: MachineProps) {
           >
             {(angle) => (
               <span className={cn(m.boss, m.knob, 'inset-0 [--h:1.3]')}>
-                <Index size={12.4} at={4.7} r={0.42} angle={angle} className="fill-orange" />
+                <Index size={12.4} at={4.7} r={0.42} angle={angle} className="fill-graphite" />
                 <span className={cn(m.boss, m.knobCap, 'inset-31 [--h:6]')} />
               </span>
             )}
@@ -254,7 +260,10 @@ export function Machine({ presets, pages, version }: MachineProps) {
             round
             text={preset.name}
             angle={(value) => value * 30}
-            onChange={wake(setTurns)}
+            onChange={wake((value: number) => {
+              setTurns(value);
+              setThemed(true);
+            })}
             onEngage={engage('theme')}
             className="top-132 left-828 size-260 max-sm:left-1090"
           >
@@ -262,10 +271,14 @@ export function Machine({ presets, pages, version }: MachineProps) {
               <>
                 <Scale count={31} sweep={300} radius={11.4} angle={angle} />
                 <span className={cn(m.boss, m.collar, 'inset-66 [--h:0.8]')} />
-                <span className={cn(m.boss, m.dial, m.orange, 'inset-85 [--h:7.6]')} />
+                <span className={cn(m.boss, m.dial, 'inset-85 [--h:7.6]')} />
               </>
             )}
           </Turn>
+          <Hint
+            used={themed}
+            className="top-132 left-828 size-290 -translate-1/2 rounded-full max-sm:left-1090"
+          />
         </div>
       </div>
     </div>
