@@ -23,6 +23,8 @@ async function compile(source: string, plugins: HastPluginDefinition[] = []) {
     mdxJsxFlowElement: {
       filter: ['_ContentIsland'],
       visit(node) {
+        // the root island, before those in slots
+        if (island) return;
         const values: Record<string, string> = {};
         const attributes = (element: { attributes: unknown[] }) => {
           for (const attribute of element.attributes as typeof node.attributes) {
@@ -167,6 +169,32 @@ describe('content island', () => {
     // moved into slots, not kept in the body
     expect(code.match(/_jsx\(Local,/g)).toHaveLength(1);
     expect(code.match(/1 \+ 1/g)).toHaveLength(1);
+  });
+
+  it('renders the Markdown content of imports in another island', async () => {
+    const { code, island } = await compile(
+      [
+        "import { Steps, Step } from './steps';",
+        '',
+        '<Steps>',
+        '  <Step>',
+        '  ## Title',
+        '  </Step>',
+        '  <Step>text</Step>',
+        '</Steps>',
+      ].join('\n'),
+    );
+
+    expect(island.slots.s0).toMatchObject([
+      {
+        name: 'Steps',
+        children: [
+          { name: 'Step', children: [{ name: '_ContentIsland' }] },
+          { name: 'Step', children: [{ type: 'text', value: 'text' }] },
+        ],
+      },
+    ]);
+    expect(code.match(/_jsx\(_FumadocsIsland,/g)).toHaveLength(2);
   });
 
   it('keeps code with components in the island', async () => {
