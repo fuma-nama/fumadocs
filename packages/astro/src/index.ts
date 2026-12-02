@@ -103,12 +103,8 @@ const restoreCode: HastPluginDefinition = {
   element: {
     filter: [hiddenCode],
     visit(node, ctx) {
-      ctx.replaceNode(node, {
-        type: 'element',
-        tagName: 'code',
-        properties: node.properties,
-        children: node.children,
-      });
+      // `data` has the meta of code blocks
+      ctx.replaceNode(node, { ...node, tagName: 'code' });
     },
   },
 };

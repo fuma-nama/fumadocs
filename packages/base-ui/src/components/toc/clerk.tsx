@@ -117,7 +117,10 @@ function ThumbTrack({ items }: { items: Primitive.TOCItemType[] }) {
 
   return (
     <div ref={ref} className="absolute top-0 inset-s-0 origin-center rtl:-scale-x-100">
-      <svg className="absolute size-full [clip-path:polygon(0_0,100%_0,100%_0,0_0)] transition-[clip-path]">
+      <svg
+        aria-hidden
+        className="absolute size-full [clip-path:polygon(0_0,100%_0,100%_0,0_0)] transition-[clip-path]"
+      >
         <path className="stroke-fd-primary" strokeWidth="1" fill="none" />
         {items.map(
           (item) =>
@@ -173,6 +176,7 @@ export function TOCItem({
       isLast,
       svg: (
         <svg
+          aria-hidden
           xmlns="http://www.w3.org/2000/svg"
           className={cn(
             'absolute -top-1.5 inset-s-0 bottom-0 h-[calc(100%+--spacing(1.5))] -z-1 rtl:-scale-x-100',

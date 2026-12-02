@@ -1,0 +1,29 @@
+/* two runs of the same names, so moving by one run's width returns to the start without a jump */
+.track {
+  display: flex;
+  width: max-content;
+  animation: roll var(--duration) linear infinite paused;
+}
+
+.run {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2.5em;
+  padding-inline-end: 2.5em;
+}
+
+@keyframes roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee[data-in-view]:not(:hover, :focus-visible) .track {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
+}

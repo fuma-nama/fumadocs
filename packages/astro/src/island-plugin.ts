@@ -37,46 +37,20 @@ export function islandPlugin(module: string, runtime: string): HastPluginDefinit
       for (const node of root.children) {
         if (node.type !== 'mdxjsEsm') body.push(node);
       }
-      const { tree, slots } = serialize(body, locals);
-      if (tree === '') return;
+      const island = contentIsland(body, locals, [
+        {
+          type: 'mdxJsxAttribute',
+          name: 'props',
+          // like MDX, `wrapper` receives the props of content
+          value: {
+            type: 'mdxJsxAttributeValueExpression',
+            value: '(({ components: _, children: __, ...rest }) => rest)(props)',
+          },
+        },
+      ]);
+      if (!island) return;
 
-      ctx.appendChild(root, {
-        type: 'mdxJsxFlowElement',
-        name: '_ContentIsland',
-        attributes: [
-          // Astro passes its children as they are
-          { type: 'mdxJsxAttribute', name: 'server:root', value: null },
-          {
-            type: 'mdxJsxAttribute',
-            name: 'tree',
-            value: { type: 'mdxJsxAttributeValueExpression', value: `[${tree}]` },
-          },
-          {
-            type: 'mdxJsxAttribute',
-            name: 'components',
-            value: { type: 'mdxJsxAttributeValueExpression', value: 'props.components' },
-          },
-        ],
-        children: [
-          {
-            type: 'mdxJsxFlowElement',
-            name: islandName,
-            attributes: [
-              { type: 'mdxJsxAttribute', name: 'client:load', value: null },
-              {
-                type: 'mdxJsxAttribute',
-                name: 'props',
-                // like MDX, `wrapper` receives the props of content
-                value: {
-                  type: 'mdxJsxAttributeValueExpression',
-                  value: '(({ components: _, children: __, ...rest }) => rest)(props)',
-                },
-              },
-            ],
-            children: slots,
-          },
-        ],
-      });
+      ctx.appendChild(root, island);
       for (const node of body) ctx.removeNode(node);
       ctx.prependChild(root, {
         type: 'mdxjsEsm',
@@ -84,6 +58,47 @@ export function islandPlugin(module: string, runtime: string): HastPluginDefinit
 import { ContentIsland as _ContentIsland, Slot as _Slot } from ${JSON.stringify(runtime)};`,
       });
     },
+  };
+}
+
+/**
+ * The island rendering `nodes`, with the slots it uses.
+ *
+ * @param attributes - attributes of `FumadocsIsland`
+ */
+function contentIsland(
+  nodes: HastNode[],
+  locals: Set<string>,
+  attributes: JsxElement['attributes'] = [],
+): JsxElement | undefined {
+  const { tree, slots } = serialize(nodes, locals);
+  if (tree === '') return;
+
+  return {
+    type: 'mdxJsxFlowElement',
+    name: '_ContentIsland',
+    attributes: [
+      // Astro passes its children as they are
+      { type: 'mdxJsxAttribute', name: 'server:root', value: null },
+      {
+        type: 'mdxJsxAttribute',
+        name: 'tree',
+        value: { type: 'mdxJsxAttributeValueExpression', value: `[${tree}]` },
+      },
+      {
+        type: 'mdxJsxAttribute',
+        name: 'components',
+        value: { type: 'mdxJsxAttributeValueExpression', value: 'props.components' },
+      },
+    ],
+    children: [
+      {
+        type: 'mdxJsxFlowElement',
+        name: islandName,
+        attributes: [{ type: 'mdxJsxAttribute', name: 'client:load', value: null }, ...attributes],
+        children: slots,
+      },
+    ],
   };
 }
 
@@ -102,6 +117,25 @@ function serialize(nodes: HastNode[], locals: Set<string>) {
       children: copies as JsxElement['children'],
     });
     return `new _Slot(${JSON.stringify(name)})`;
+  }
+
+  /** whether the component of `name` is rendered by Astro */
+  function isLocal(name: string | null): boolean {
+    return name === 'Fragment' || (!!name && locals.has(name.split('.')[0]));
+  }
+
+  /** the Markdown content of elements rendered by Astro is another island, with the MDX components */
+  function astroElement(node: JsxElement): JsxElement {
+    const children: HastNode[] = [];
+    for (const child of node.children) {
+      const jsx = child.type === 'mdxJsxFlowElement' || child.type === 'mdxJsxTextElement';
+      if (jsx && isLocal(child.name)) children.push(astroElement(child));
+      else if (jsx || child.type === 'element') {
+        // not empty, it has an element
+        return { ...node, children: [contentIsland(node.children, locals)!] };
+      } else children.push(child);
+    }
+    return { ...node, children: children as JsxElement['children'] };
   }
 
   function list(children: HastNode[], pre = false): string {
@@ -134,7 +168,7 @@ function serialize(nodes: HastNode[], locals: Set<string>) {
         // a heading with its ID from code, see `rehypeHeading`
         if (name && /^h[1-6]$/.test(name))
           return `[${JSON.stringify(name)},${attributes(node)}${list(node.children)}]`;
-        if (name === 'Fragment' || (name && locals.has(name.split('.')[0]))) return slot([node]);
+        if (isLocal(name)) return slot([astroElement(node)]);
         // HTML elements are converted like Markdown ones, for attributes like `class` and `style="..."`
         const properties = name && /^[a-z][^.]*$/.test(name) ? htmlProperties(node) : undefined;
         if (properties) return element({ tagName: name!, properties }, list(node.children));

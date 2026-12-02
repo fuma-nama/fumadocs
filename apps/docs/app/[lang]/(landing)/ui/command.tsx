@@ -1,56 +1,46 @@
 'use client';
-import type { ComponentProps, ReactNode } from 'react';
-import { Check, Clipboard } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
 import { cn } from '@/lib/cn';
-import { setStatus } from '../lib/status';
+import { plate, Plate, type PlateProps, plateRoot } from './story';
 
-interface CommandProps extends ComponentProps<'div'> {
-  command: string;
-}
-
-/** a shell command with a copy button */
-export function Command({ command, className, ...props }: CommandProps) {
-  const [copied, onCopy] = useCopyButton(async () => {
-    await navigator.clipboard.writeText(command);
-    setStatus(`copied ${command}`);
-  });
-
-  // a box too narrow for the command wraps it between its words, never inside one, the lines hung
-  // after the prompt
-  const words: ReactNode[] = [];
-  const parts = command.split(' ');
-  for (let i = 0; i < parts.length; i++) {
-    if (i > 0) words.push(' ');
-    words.push(
-      <span key={i} className="whitespace-nowrap">
-        {parts[i]}
-      </span>,
-    );
-  }
+/**
+ * The plate lies on the sheet it copies to, drawn by the fine pen in the second tone where the page's
+ * light casts it. Pressed, the plate goes down onto the sheet; copied, the sheet prints solid.
+ */
+export function Command({ command, tone }: { command: string } & Pick<PlateProps, 'tone'>) {
+  const [checked, onClick] = useCopyButton(() => navigator.clipboard.writeText(command));
+  const Icon = checked ? Check : Copy;
 
   return (
-    <div
-      {...props}
+    <button
+      type="button"
+      aria-label={checked ? 'Copied' : `Copy ${command}`}
+      onClick={onClick}
       className={cn(
-        'flex min-h-11 w-fit max-w-full items-stretch border border-lp-line-strong bg-lp-paper',
-        className,
+        plateRoot(),
+        plate.ring,
+        'pe-[calc(var(--light-x)*6px)] pb-[calc(var(--light-y)*6px)]',
       )}
     >
-      <code className="flex min-w-0 flex-1 items-baseline gap-2 self-center px-3 py-2.5 font-mono text-sm leading-5">
-        <span aria-hidden className="text-lp-ink-2 select-none">
-          $
-        </span>
-        <span className="min-w-0">{words}</span>
-      </code>
-      <button
-        type="button"
-        onClick={onCopy}
-        aria-label={copied ? 'Copied' : `Copy "${command}"`}
-        className="flex w-11 shrink-0 items-center justify-center border-s border-lp-line-strong transition-none hover:bg-lp-ink hover:text-lp-paper focus-visible:bg-lp-ink focus-visible:text-lp-paper focus-visible:outline-hidden"
+      <span
+        aria-hidden
+        className="absolute start-[calc(var(--light-x)*6px)] top-[calc(var(--light-y)*6px)] -z-1 h-7 w-[calc(100%-var(--light-x)*6px)] rounded-[1.5px] border-(length:--rule) border-ink/45"
       >
-        {copied ? <Check className="size-4" /> : <Clipboard className="size-4" />}
-      </button>
-    </div>
+        <span
+          className={cn(
+            'absolute inset-0 bg-ink/45 transition-opacity duration-200 motion-reduce:transition-none',
+            !checked && 'opacity-0',
+          )}
+        />
+      </span>
+      <Plate
+        tone={tone}
+        className="group-hover/plate:-translate-x-[calc(var(--light-x)*1.5px)] group-hover/plate:-translate-y-[calc(var(--light-y)*1.5px)] group-active/plate:translate-x-[calc(var(--light-x)*6px)] group-active/plate:translate-y-[calc(var(--light-y)*6px)]"
+      >
+        <code className={plate.code}>{command}</code>
+        <Icon aria-hidden strokeWidth={2} className="size-3.5 shrink-0" />
+      </Plate>
+    </button>
   );
 }

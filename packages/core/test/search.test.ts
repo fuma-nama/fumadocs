@@ -1,6 +1,11 @@
-import { createI18nSearchAPI, createSearchAPI, type ExportedData } from '@/search/server';
+import {
+  createFromSource,
+  createI18nSearchAPI,
+  createSearchAPI,
+  type ExportedData,
+} from '@/search/server';
 import type { OramaCloud } from '@orama/core';
-import { sync as syncOramaCloud } from '@/search/orama-cloud';
+import { sync as syncOramaCloud, toDocuments as toOramaDocuments } from '@/search/orama-cloud';
 import { expect, test, vi } from 'vitest';
 import type { Meilisearch, SearchParams } from 'meilisearch';
 import { structure } from '@/mdx-plugins';
@@ -281,6 +286,36 @@ test('Search API I18n: zero-config languages', async () => {
   // diacritics folding: `елка` matches `ёлка`
   expect(await api.search('елка', { locale: 'ru' })).toHaveLength(1);
   expect(await api.search('框架', { locale: 'ru' })).toHaveLength(0);
+});
+
+test('Search API I18n: pages of different locales with the same URL', async () => {
+  const page = (path: string, title: string, body: string) => ({
+    type: 'page' as const,
+    path,
+    data: { title, structuredData: structure(body) },
+  });
+  const source = loader({
+    baseUrl: '/docs',
+    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', hideLocale: 'always' },
+    source: {
+      files: [
+        page('index.mdx', 'Hello', '## Install\n\nenglish text'),
+        page('index.cn.mdx', 'Nihao', '## Anzhuang\n\nchinese text'),
+        page('other.mdx', 'Other', 'untranslated text'),
+      ],
+    },
+  });
+  const api = createFromSource(source);
+
+  expect(await api.search('english', { locale: 'en' })).not.toHaveLength(0);
+  expect(await api.search('chinese', { locale: 'cn' })).not.toHaveLength(0);
+  expect(await api.search('untranslated', { locale: 'cn' })).not.toHaveLength(0);
+  expect((await toOramaDocuments(source)).map((doc) => doc.id)).toEqual([
+    'en:/docs',
+    'en:/docs/other',
+    'cn:/docs',
+    'cn:/docs/other',
+  ]);
 });
 
 // a stemmer that folds every form of "record" onto a marker unrelated to the indexed text,

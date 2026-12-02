@@ -1,0 +1,293 @@
+/* light maps are grayscale, blended over the part's colour, so one map shades it in either theme's
+   tone */
+
+/* a part's own height, never its parent's */
+@property --h {
+  syntax: '*';
+  inherits: false;
+}
+
+.boss,
+.fader,
+.thumb,
+.switch,
+.cap::before {
+  --l: calc(var(--h, 1) * var(--mm));
+  --foot-shadow: calc(var(--light-x) * var(--l) / 8) calc(var(--light-y) * var(--l) / 8)
+    calc(var(--l) / 6) rgb(var(--shade) / var(--contact));
+  --cast-shadow:
+    calc(var(--light-x) * var(--l)) calc(var(--light-y) * var(--l)) calc(0.28 * var(--l))
+      rgb(var(--shade) / var(--cast)),
+    var(--foot-shadow);
+}
+
+/* shadow lengths in whole pixels: WebKit seams large shadows of fractional lengths */
+.body {
+  --l: calc(var(--h, 12) * var(--mm));
+  background:
+    var(--body-light),
+    linear-gradient(var(--grain-veil), var(--grain-veil)),
+    url(./maps/grain.webp) 0 0 / calc(40 * var(--mm)) calc(40 * var(--mm)) var(--body);
+  background-blend-mode: multiply, normal, overlay;
+  box-shadow:
+    inset calc(0.3 * var(--mm)) calc(0.3 * var(--mm)) calc(0.4 * var(--mm)) calc(-0.1 * var(--mm))
+      var(--rim),
+    inset calc(-0.25 * var(--mm)) calc(-0.25 * var(--mm)) calc(0.45 * var(--mm))
+      rgb(var(--shade) / 0.4),
+    inset calc(-0.6 * var(--mm)) calc(-0.6 * var(--mm)) calc(1.4 * var(--mm))
+      rgb(var(--shade) / 0.1),
+    round(calc(var(--light-x) * var(--l)), 1px) round(calc(var(--light-y) * var(--l)), 1px)
+      round(calc(0.28 * var(--l)), 1px) rgb(var(--shade) / var(--cast)),
+    round(calc(var(--light-x) * var(--l) / 8), 1px) round(calc(var(--light-y) * var(--l) / 8), 1px)
+      round(calc(var(--l) / 6), 1px) rgb(var(--shade) / var(--contact));
+}
+
+.glass {
+  color: #f3f1ec;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.08), transparent 22%) var(--glass);
+  box-shadow:
+    0 0 0 calc(0.2 * var(--mm)) var(--gap),
+    var(--lip-x) var(--lip-y) 0 calc(0.2 * var(--mm)) var(--lip),
+    inset calc(0.2 * var(--mm)) calc(0.2 * var(--mm)) calc(0.25 * var(--mm)) rgb(255 255 255 / 0.2),
+    inset calc(-0.15 * var(--mm)) calc(-0.15 * var(--mm)) calc(0.2 * var(--mm))
+      rgb(255 255 255 / 0.06);
+}
+
+.glass,
+.slot,
+.lip {
+  --lip-x: calc(var(--light-x) * 0.2 * var(--mm));
+  --lip-y: calc(var(--light-y) * 0.2 * var(--mm));
+}
+
+.hole {
+  fill: var(--hole);
+  stroke: var(--hole);
+  stroke-width: 0;
+}
+
+.lip {
+  fill: var(--lip);
+  stroke: var(--lip);
+  stroke-width: 0;
+  translate: var(--lip-x) var(--lip-y);
+}
+
+.slot {
+  border-radius: 9999px;
+  background: var(--hole);
+  box-shadow: var(--lip-x) var(--lip-y) 0 var(--lip);
+}
+
+.engrave {
+  stroke: var(--engrave);
+  stroke-width: max(1px, calc(0.28 * var(--mm)));
+}
+
+/* the cap draws the seat's gap, so the two never part */
+.key {
+  --press: 70ms;
+  --release: 160ms;
+  isolation: isolate;
+  border-radius: 9999px;
+}
+
+.cap {
+  position: absolute;
+  inset: calc(0.2 * var(--mm));
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: var(--legend);
+  background: url(./maps/cap.png) 0 0 / 100% 100% var(--cap);
+  background-blend-mode: hard-light;
+  box-shadow: 0 0 0 calc(0.2 * var(--mm)) var(--gap);
+}
+
+.pill .cap {
+  background-image: url(./maps/pill.png);
+}
+
+.cap::before,
+.cap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition:
+    translate var(--release) ease-out,
+    opacity var(--release) ease-out;
+}
+
+.cap::before {
+  --h: 0.3;
+  z-index: -1;
+  box-shadow: var(--cast-shadow);
+}
+
+.cap::after {
+  background: rgb(var(--shade) / 0.07);
+  opacity: 0;
+}
+
+.key:active .cap::before {
+  translate: calc(var(--light-x) * var(--l) * -0.8) calc(var(--light-y) * var(--l) * -0.8);
+  transition-duration: var(--press);
+}
+
+.key:active .cap::after {
+  opacity: 1;
+  transition-duration: var(--press);
+}
+
+/* a fillet is millimetres whatever the size, so each size has its map */
+.boss {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--cap);
+  background-size: 100% 100%;
+  background-blend-mode: hard-light;
+  box-shadow: var(--cast-shadow);
+}
+
+/* base and cap cast one shadow, never darker where they meet: the base's `::before` draws every
+   piece opaque and fades them as one. Base 12.4 mm across and 1.3 mm tall, cap 6.2 mm across and
+   6 mm over the body. */
+.knob {
+  background-image: url(./maps/knob.png);
+  box-shadow: var(--foot-shadow);
+}
+
+.knobCap {
+  background-image: url(./maps/knob-cap.png);
+  box-shadow: var(--foot-shadow);
+}
+
+.knob::before {
+  --fall-x: calc(var(--light-x) * var(--mm));
+  --fall-y: calc(var(--light-y) * var(--mm));
+  --r: calc(3.1 * var(--mm));
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--cast);
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at calc(50% + 4.7 * var(--fall-x)) calc(50% + 4.7 * var(--fall-y)),
+      rgb(var(--shade)) calc(var(--r) - 1.05 * var(--mm)),
+      transparent calc(var(--r) + 1.05 * var(--mm))
+    ),
+    radial-gradient(
+      circle at calc(50% + 2.35 * var(--fall-x)) calc(50% + 2.35 * var(--fall-y)),
+      rgb(var(--shade)) calc(var(--r) - 0.52 * var(--mm)),
+      transparent calc(var(--r) + 0.52 * var(--mm))
+    );
+  box-shadow:
+    calc(1.3 * var(--fall-x)) calc(1.3 * var(--fall-y)) calc(0.36 * var(--mm)) rgb(var(--shade)),
+    calc(3.6 * var(--fall-x)) calc(3.6 * var(--fall-y)) var(--mm) calc(-3.1 * var(--mm))
+      rgb(var(--shade)),
+    calc(6 * var(--fall-x)) calc(6 * var(--fall-y)) calc(1.68 * var(--mm)) calc(-3.1 * var(--mm))
+      rgb(var(--shade));
+}
+
+.collar {
+  background-image: url(./maps/collar.png);
+}
+
+.dial {
+  background-image: url(./maps/dial.png);
+}
+
+.encoderCollar {
+  background-image: url(./maps/encoder-collar.png);
+}
+
+.encoder {
+  background-image: url(./maps/encoder.png);
+}
+
+.fader {
+  --h: 2.4;
+  position: absolute;
+  border-radius: calc(1.1 * var(--mm));
+  background:
+    linear-gradient(var(--graphite), var(--graphite)) center / calc(0.55 * var(--mm))
+      calc(5.2 * var(--mm)) no-repeat,
+    url(./maps/fader.png) 0 0 / 100% 100% var(--cap);
+  background-blend-mode: normal, hard-light;
+  box-shadow: var(--cast-shadow);
+}
+
+.thumb {
+  --h: 0.9;
+  position: absolute;
+  border-radius: calc(1 * var(--mm));
+  background: url(./maps/thumb.png) 0 0 / 100% 100% var(--cap);
+  background-blend-mode: hard-light;
+  box-shadow: var(--cast-shadow);
+  stroke: var(--hole);
+}
+
+.switch {
+  --h: 1.5;
+  border-radius: calc(1.3 * var(--mm));
+  background: url(./maps/switch.png) 0 0 / 100% 100% var(--cap);
+  background-blend-mode: hard-light;
+  box-shadow: var(--cast-shadow);
+  transition: translate 160ms ease-out;
+}
+
+.switch:active {
+  translate: 0 calc(0.9 * var(--mm));
+  transition-duration: 70ms;
+}
+
+.led {
+  position: absolute;
+}
+
+.lens {
+  fill: var(--lens);
+}
+
+.light {
+  fill: var(--lit);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+.glint {
+  fill: #fff;
+  opacity: 0.28;
+}
+
+.led::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(245 139 116 / 0.45), transparent);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+.led[data-on] .light,
+.led[data-on]::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    --press: 0ms;
+    --release: 0ms;
+  }
+
+  .switch,
+  .light,
+  .led::before {
+    transition: none;
+  }
+}

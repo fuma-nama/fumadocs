@@ -12,23 +12,24 @@ interface Output {
   data: unknown;
 }
 
-const regex = /^---\r?\n(.+?)\r?\n---\r?\n?/s;
+const regex = /^---\r?\n(?:---|(.+?)\r?\n---)\r?\n?/s;
 
 /**
  * parse frontmatter, it supports only yaml format
  */
 export function frontmatter(input: string): Output {
   const output: Output = { matter: '', data: {}, content: input };
-  const match = regex.exec(input);
+  const source = input.startsWith('\uFEFF') ? input.slice(1) : input;
+  const match = regex.exec(source);
   if (!match) {
     return output;
   }
 
   // get the raw front-matter block
   output.matter = match[0];
-  output.content = input.slice(match[0].length);
+  output.content = source.slice(match[0].length);
 
-  const loaded = parse(match[1]);
+  const loaded = parse(match[1] ?? '');
   output.data = loaded ?? {};
 
   return output;

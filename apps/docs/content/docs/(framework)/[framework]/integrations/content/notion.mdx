@@ -1,26 +1,20 @@
 ---
 title: Notion
-description: Pull pages from Notion and render them with Fumadocs.
+description: Publish the pages of a Notion database with Fumadocs.
 staticParams:
   - framework: next
   - framework: waku
 ---
 
-## Introduction
-
-`@fumadocs/notion` turns a Notion database into a Fumadocs content source. It provides a dynamic [content source](/docs/headless/source-api) that pulls pages over the official Notion API, and a server renderer that renders Notion blocks with Fumadocs UI.
-
-It does not ship a client-side renderer or convert content to MDX, blocks are rendered on the server, so there is no bundler or type-gen step.
+`@fumadocs/notion` loads the pages of a Notion database as a [content source](/docs/headless/source-api), and renders their blocks on the server with Fumadocs UI.
 
 ## Setup
-
-Install the integration and the official Notion client:
 
 ```package-install
 @fumadocs/notion @notionhq/client
 ```
 
-Import the renderer's Tailwind CSS source after the Fumadocs UI styles:
+Add its styles after the Fumadocs UI styles:
 
 ```css title="Tailwind CSS"
 @import 'fumadocs-ui/css/neutral.css';
@@ -31,62 +25,44 @@ Import the renderer's Tailwind CSS source after the Fumadocs UI styles:
 
 ### Notion Database [step]
 
-1. [Create a Notion integration](https://developers.notion.com/docs/getting-started) with permission to read content.
-2. Connect the database that contains your pages to the integration.
-3. Store the integration token and the database's **data source ID** in server-only environment variables.
+[Create a Notion integration](https://developers.notion.com/docs/getting-started), and connect it to the database of your pages. Each row of the database is a page, with these properties:
+
+- The title property is the page title.
+- `Slug` is the URL path, like `guides/install` for a nested page. Without it, the slug is generated from the title.
+- `Description` is the page description.
+
+To use other property names, set the `properties` option of `dynamicSource()`.
+
+Add the integration token and the [data source ID](https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03) of the database to your environment:
 
 ```ini title=".env.local"
 NOTION_TOKEN=ntn_...
+# not the database ID in the database URL
 NOTION_DATA_SOURCE_ID=...
 ```
 
-<Callout type="info">
-  Use a data source ID, not the database ID shown in the database URL. In the current Notion API, a
-  database is a container and each query targets one of its data sources. See Notion's [data source
-  upgrade guide](https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03).
-</Callout>
+### Content Source [step]
 
-### Notion Integration [step]
+Create the source, and get its loader from `getSource()`:
 
-Create the integration once and share it between the content source and the file route.
-
-```ts title="lib/notion.ts"
+```ts title="lib/source.ts"
 import { Client } from '@notionhq/client';
-import { createNotion } from '@fumadocs/notion';
+import { dynamicLoader } from 'fumadocs-core/source';
+import { createNotion } from '@fumadocs/notion/source';
 
 export const notion = createNotion({
   client: new Client({ auth: process.env.NOTION_TOKEN }),
   dataSourceId: process.env.NOTION_DATA_SOURCE_ID!,
 });
-```
-
-### Content Loader [step]
-
-Pass `notion.dynamicSource()` to `dynamicLoader()` and expose the loader through `getSource()`:
-
-```ts title="lib/source.ts"
-import { dynamicLoader } from 'fumadocs-core/source';
-import { notion } from '@/lib/notion';
 
 const source = dynamicLoader(
   notion.dynamicSource({
-    // map Notion properties to page fields
-    properties: {
-      title: 'Name',
-      slug: 'Slug',
-      description: 'Description',
-    },
-    // filter, sort, or otherwise customize the query
+    // only publish the rows with `Published` checked
     query: {
-      filter: {
-        property: 'Published',
-        checkbox: { equals: true },
-      },
+      filter: { property: 'Published', checkbox: { equals: true } },
     },
   }),
-  {
-    baseUrl: '/docs',
-  },
+  { baseUrl: '/docs' },
 );
 
 export async function getSource() {
@@ -94,11 +70,9 @@ export async function getSource() {
 }
 ```
 
-The source paginates through every matching data-source row and lazily pulls each page's nested blocks. Calls to load the same page body are deduplicated until the loader is invalidated.
+### Rendering Pages [step]
 
-### Render Pages [step]
-
-Use the loader in your layout to build the page tree. Load a page's blocks and render them with `NotionRenderer`. `blocksToTableOfContents()` produces the table of contents:
+`page.data.load()` fetches the blocks of a page. Render them with `NotionRenderer`:
 
 <show when={props.framework === 'next'}>
 
@@ -126,11 +100,9 @@ import { DocsPage, DocsBody, DocsDescription, DocsTitle } from 'fumadocs-ui/layo
 export default async function Page({ params }: PageProps<'/docs/[[...slug]]'>) {
   const { slug = [] } = await params;
   const source = await getSource();
-
   const page = source.getPage(slug);
   if (!page) notFound();
 
-  // [!code highlight:2] load the page body
   const { blocks } = await page.data.load();
 
   return (
@@ -177,11 +149,9 @@ import { DocsPage, DocsBody, DocsDescription, DocsTitle } from 'fumadocs-ui/layo
 
 export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
   const source = await getSource();
-
   const page = source.getPage(slugs);
   if (!page) unstable_notFound();
 
-  // [!code highlight:2] load the page body
   const { blocks } = await page.data.load();
 
   return (
@@ -203,17 +173,15 @@ export const getConfig = async () => ({ render: 'dynamic' }) as const;
 
 </show>
 
-### Notion Files [step]
+### File Route [step]
 
-Notion-hosted file URLs (images, videos, PDFs) expire after about an hour, so they can't be embedded directly on a page that is cached or statically served.
-
-`createNotionFileUrlResolver()` routes those internal assets through a file handler that fetches a fresh signed URL on demand. Mount the handler with `createNotionFileHandler()`, it verifies that the requested block belongs to a page in your data source before redirecting:
+Notion-hosted files, like images and PDFs, have URLs that expire after about an hour. `createNotionFileUrlResolver()` points them to a route that redirects to a fresh URL:
 
 <show when={props.framework === 'next'}>
 
 ```ts title="app/api/notion/file/route.ts"
 import { createNotionFileHandler } from '@fumadocs/notion';
-import { notion } from '@/lib/notion';
+import { notion } from '@/lib/source';
 
 export const GET = createNotionFileHandler(notion);
 ```
@@ -224,31 +192,22 @@ export const GET = createNotionFileHandler(notion);
 
 ```ts title="src/pages/_api/api/notion/file.ts"
 import { createNotionFileHandler } from '@fumadocs/notion';
-import { notion } from '@/lib/notion';
+import { notion } from '@/lib/source';
 
 export const GET = createNotionFileHandler(notion);
 ```
 
 </show>
 
-The default route is `/api/notion/file`. To mount it elsewhere, pass a matching `path` to both functions:
+To mount the route at another path, pass the same path to the resolver:
 
 ```ts
 createNotionFileUrlResolver({ pageId: page.data.id, path: '/notion/file' });
 ```
 
-<Callout type="info">
-  For a static export, use durable external URLs for your assets and omit `getFileUrl`, the renderer
-  then links Notion's URLs directly. The file handler needs a dynamic runtime.
-</Callout>
-
-### Done [step]
-
-Add pages to your database, mark them published, and they appear under the docs route.
-
 ## Revalidation
 
-The loader caches pages until you invalidate it. To reflect Notion edits, call `revalidate()` from a trusted webhook or revalidation route:
+The loader keeps the pages in memory. Revalidate it after editing Notion, for example from a webhook:
 
 ```ts title="lib/source.ts"
 export function revalidateNotion() {
@@ -256,7 +215,7 @@ export function revalidateNotion() {
 }
 ```
 
-For a preview-style setup where every request reflects the latest content, invalidate before reading:
+To fetch the latest content on every request, like for previews, invalidate it before reading:
 
 ```ts title="lib/source.ts"
 export async function getSource() {
@@ -265,39 +224,11 @@ export async function getSource() {
 }
 ```
 
-## Page Properties
+## Customizing Blocks
 
-`properties` maps Notion properties to page fields. When omitted, the source:
-
-- uses the first Notion `title` property as the page title,
-- uses a property named `Slug` for the URL, falling back to a slug generated from the title,
-- uses a property named `Description` when present.
-
-A slug can contain `/` to create nested routes. Duplicate or unsafe virtual paths fail with a descriptive error instead of silently replacing a page.
-
-## Query and Paths
-
-Pass Notion filters and sorts through `query`. Use `baseDir` to place the virtual pages under a directory, or `generatePath` for full control over the virtual file path:
-
-```ts
-notion.dynamicSource({
-  baseDir: 'docs',
-  query: {
-    sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }],
-  },
-  generatePath(page, info) {
-    return info.slugs.length > 0 ? `${info.slugs.join('/')}.mdx` : `${page.id}.mdx`;
-  },
-});
-```
-
-## Customize Rendering
-
-`NotionRenderer` ships renderers for common block types. Pass `components` to add or override them, each override is typed against its block:
+Pass `components` to override the rendering of a block type:
 
 ```tsx
-import { NotionRenderer } from '@fumadocs/notion';
-
 <NotionRenderer
   blocks={blocks}
   components={{
@@ -310,17 +241,12 @@ import { NotionRenderer } from '@fumadocs/notion';
       );
     },
   }}
-/>;
+  // Shiki by default, `false` for plain code, or `(code, language) => ReactNode`
+  highlightCode={false}
+/>
 ```
 
-Code blocks are highlighted on the server with Shiki by default. Pass `highlightCode={false}` to render plain code, or a function to plug in your own highlighter.
+## Limitations
 
-## Source-only Import
-
-Code that only pulls Notion pages, such as a search indexer or `llms.txt` route, can import from `@fumadocs/notion/source` to skip the React renderer entry:
-
-```ts
-import { createNotion } from '@fumadocs/notion/source';
-```
-
-This entry keeps the Notion SDK external and contains no React imports. `blocksToPlainText()`, `blocksToStructuredData()`, and `blocksToTableOfContents()` are available here too.
+- Links to sub-pages and other Notion pages point to Notion, since only the rows of the database are pages on your site.
+- The file route needs a server. On a static export, host files outside Notion, and leave out `getFileUrl`.

@@ -1,72 +1,36 @@
 ---
 title: Markdown
-description: How to write documents
+description: The Markdown syntax of Fumadocs pages.
 ---
 
 import { Building, HomeIcon, Rocket } from 'lucide-react';
 
-## Introduction
+Pages are written in [MDX](https://mdxjs.com/docs/what-is-mdx), Markdown with JSX, and support [GitHub Flavored Markdown](https://github.github.com/gfm) like tables and autolinks.
 
-Fumadocs provides many useful extensions to MDX, a markup language. Here is a brief introduction to the default MDX syntax of Fumadocs.
+```mdx
+import { Chart } from '@/components/chart';
 
-> MDX is not the only supported format of Fumadocs. In fact, you can use any renderer such as headless CMS.
->
-> See [Custom Content Source](/docs/integrations/content/custom) for details.
+Read the [guide](/docs/guide), or visit https://github.com.
 
-## MDX
-
-We recommend MDX, a superset of Markdown with JSX syntax.
-It allows you to import components, and use them in the document, or even writing JavaScript.
-
-See:
-
-- [MDX Syntax](https://mdxjs.com/docs/what-is-mdx/#mdx-syntax).
-- GFM (GitHub Flavored Markdown) is also supported, see [GFM Specification](https://github.github.com/gfm).
-
-```mdx noCopy
-import { Component } from './component';
-
-<Component name="Hello" />
-
-## Heading
-
-### Heading
-
-#### Heading
-
-Hello World, **Bold**, _Italic_, ~~Hidden~~
-
-1. First
-2. Second
-3. Third
-
-- Item 1
-- Item 2
-
-> Quote here
-
-![alt](/image.png)
-
-| Table | Description |
-| ----- | ----------- |
-| Hello | World       |
+<Chart data={[1, 2, 3]} />
 ```
 
-### Frontmatter
+External links open in a new tab, while internal links use the `Link` component of your framework.
 
-Fumadocs support YAML-based frontmatter by default, `title` represents the page title (`h1`) in Fumadocs UI.
+## Frontmatter
+
+The docs page renders `title` and `description` as its header, so the content starts without a `# Heading`.
 
 ```mdx
 ---
-title: This is a document
+title: Deploy
+description: Deploy your site.
 ---
 
-...
+## Requirements
 ```
 
-For this reason, h1 title (`# Heading`) is usually unused when writing Markdown/MDX unless you have custom logic for page title rendering.
-
-When your content source supports it, you can also export frontmatter in code. It is merged over the YAML frontmatter, and can read [props](#props):
+An MDX page can also export its frontmatter in code. The export is merged over the YAML frontmatter, and can read [props](#props):
 
 ```mdx
 ---
@@ -78,245 +42,89 @@ export const frontmatter = {
 };
 ```
 
-<Callout title='In Fumadocs MDX'>
+<show when={props.framework !== 'astro'}>
 
-You can use the [`schema`](/docs/mdx/collections#schema-1) option to add frontmatter properties. See [Customize Frontmatter](/docs/mdx#customize-frontmatter) for details.
+To add frontmatter properties, define the [`schema`](/docs/mdx/collections#schema-1) of the collection.
 
-</Callout>
+</show>
 
-### Auto Links
+<show when={props.framework === 'astro'}>
 
-Internal links use the `<Link />` component of your React framework to allow prefetching and avoid hard-reload.
+To add frontmatter properties, give the content collection a `schema` that extends `pageSchema` from `fumadocs-core/source/schema`.
 
-External links will get the default `rel="noreferrer noopener" target="_blank"` attributes for security.
+</show>
 
-```mdx
-[My Link](https://github.github.com/gfm)
+## Headings
 
-This also works: https://github.github.com/gfm.
-```
-
-### Cards
-
-Useful for adding links.
-
-```mdx
-import { HomeIcon } from 'lucide-react';
-
-<Cards>
-  <Card href="/docs" title="Documentation">
-    Browse the full documentation.
-  </Card>
-  <Card title="href is optional">Cards can hold plain content too.</Card>
-  <Card icon={<HomeIcon />} href="/" title="Home">
-    You can include icons too.
-  </Card>
-</Cards>
-```
-
-<Cards>
-  <Card href="/docs" title="Documentation">
-    Browse the full documentation.
-  </Card>
-  <Card title="href is optional">Cards can hold plain content too.</Card>
-  <Card icon={<HomeIcon />} href="/" title="Home">
-    You can include icons too.
-  </Card>
-</Cards>
-
-#### "Further Reading" Section
-
-You can do something like:
-
-```tsx title="page.tsx"
-import { getPageTreePeers } from 'fumadocs-core/page-tree';
-import { source } from '@/lib/source';
-
-<Cards>
-  {getPageTreePeers(source.getPageTree(), '/docs/my-page').map((peer) => (
-    <Card key={peer.url} title={peer.name} href={peer.url}>
-      {peer.description}
-    </Card>
-  ))}
-</Cards>;
-```
-
-This will show the other pages in the same folder as cards.
-
-<DocsCategory url="/docs/ui/navigation" />
-
-### Callouts
-
-Useful for adding tips/warnings, it is included by default. You can specify the type of callout:
-
-- `info` (default)
-- `warn`/`warning`
-- `error`
-- `success`
-- `idea`
-
-```mdx
-<Callout>Hello World</Callout>
-
-<Callout title="Title" type="warn">
-  Hello World
-</Callout>
-
-<Callout title="Title" type="error">
-  Hello World
-</Callout>
-
-<Callout title="Title" type="idea">
-  Hello World
-</Callout>
-```
-
-<Callout>Hello World</Callout>
-
-<Callout title="Title" type="warn">
-  Hello World
-</Callout>
-
-<Callout title="Title" type="error">
-  Hello World
-</Callout>
-
-<Callout title="Title" type="idea">
-  Hello World
-</Callout>
-
-### Headings
-
-An anchor is automatically applied to each heading, it sanitizes invalid characters like spaces. (e.g. `Hello World` to `hello-world`)
+Each heading gets an ID from its text, for links like `/docs/page#hello-world`.
 
 ```md
-# Hello `World`
+## Hello World
+
+<!-- a custom ID: #install -->
+
+## Installation [#install]
+
+<!-- hidden from the table of contents -->
+
+## Changelog [!toc]
+
+<!-- only in the table of contents, for a heading rendered by a component -->
+
+## API Reference [toc]
 ```
 
-#### TOC Settings
+## Code Blocks
 
-The table of contents (TOC) will be generated based on headings, you can also customize the effects of headings:
-
-```md
-# Heading [!toc]
-
-This heading will be hidden from TOC.
-
-# Another Heading [toc]
-
-This heading will **only** be visible in TOC, you can use it to add additional TOC items.
-Like headings rendered in a React component:
-
-<MyComp />
-```
-
-#### Custom Anchor
-
-You can add `[#slug]` to customize heading anchors.
-
-```md
-# heading [#my-heading-id]
-```
-
-You can also chain it with TOC settings like:
-
-```md
-# heading [toc] [#my-heading-id]
-```
-
-To link people to a specific heading, add the heading id to hash fragment: `/page#my-heading-id`.
-
-### Codeblock
-
-Syntax Highlighting is supported by default using [Rehype Code](/docs/headless/mdx/rehype-code).
+Code blocks are highlighted with Shiki.
 
 ````mdx
-```js
-console.log('Hello World');
-```
-
-```js title="My Title"
+```js title="config.js" lineNumbers
 console.log('Hello World');
 ```
 ````
 
-#### Line Numbers
-
-Show line numbers, it also works with Twoslash and other transformers.
-
-````mdx tab="Input"
-```ts twoslash lineNumbers
-const a = 'Hello World';
-//    ^?
-console.log(a); // [!code highlight]
-```
-````
-
-```ts twoslash lineNumbers tab="Output"
-const a = 'Hello World';
-//    ^?
-console.log(a); // [!code highlight]
+```js title="config.js" lineNumbers
+console.log('Hello World');
 ```
 
-You can set the initial value of line numbers.
+`lineNumbers=4` starts the line numbers from 4, and `noCopy` hides the copy button.
 
-````mdx tab="Input"
-```js lineNumbers=4
-function main() {
-  console.log('starts from 4');
+### Highlighting Lines
 
-  return 0;
-}
-```
-````
-
-```js lineNumbers=4 tab="Output"
-function main() {
-  console.log('starts from 4');
-
-  return 0;
-}
-```
-
-#### Shiki Transformers
-
-We support some of the [Shiki Transformers](https://shiki.style/packages/transformers), allowing you to highlight/style specific lines.
+Mark lines with comments, which are removed from the output:
 
 ````md tab="Input"
 ```tsx
-// highlight a line
 <div>Hello World</div> // [\!code highlight]
 
-// highlight a word
 // [\!code word:Fumadocs]
 <div>Fumadocs</div>
 
-// diff styles
 console.log('hewwo'); // [\!code --]
 console.log('hello'); // [\!code ++]
 
-// focus
 return new ResizeObserver(() => {}) // [\!code focus]
 ```
 ````
 
 ```tsx tab="Output"
-// highlight a line
 <div>Hello World</div> // [!code highlight]
 
-// highlight a word
 // [!code word:Fumadocs]
 <div>Fumadocs</div>
 
-// diff styles:
 console.log('hewwo'); // [!code --]
 console.log('hello'); // [!code ++]
 
-// focus
 return new ResizeObserver(() => {}) // [!code focus]
 ```
 
-#### Tab Groups
+These are the [notations of Shiki Transformers](https://shiki.style/packages/transformers).
+
+### Tab Groups
+
+Adjacent code blocks with a `tab` form a tab group:
 
 ````mdx
 ```ts tab="Tab 1"
@@ -336,39 +144,29 @@ console.log('A');
 console.log('B');
 ```
 
-To add a persist ID, define `tab-group` at the first codeblock:
+Tab groups with the same `tab-group` on their first code block switch together, and remember the selected tab across visits:
 
 ````mdx
-```ts tab="Tab 1" tab-group="my-custom-group"
-console.log('A');
+```bash tab="npm" tab-group="package-manager"
+npm i fumadocs-core
 ```
 
-```ts tab="Tab 2"
-console.log('B');
+```bash tab="pnpm"
+pnpm add fumadocs-core
 ```
 ````
 
-```ts tab="Tab 1" tab-group="my-custom-group"
-console.log('A');
+```bash tab="npm" tab-group="package-manager"
+npm i fumadocs-core
 ```
 
-```ts tab="Tab 2"
-console.log('B');
+```bash tab="pnpm"
+pnpm add fumadocs-core
 ```
 
-Another group:
+To write MDX in tab names, enable `parseMdx`:
 
-```ts tab="Tab 1" tab-group="my-custom-group"
-console.log('A');
-```
-
-```ts tab="Tab 2"
-console.log('B');
-```
-
-#### MDX in Tab Groups
-
-Tab groups come from the `remarkCodeTab` remark plugin, which Fumadocs MDX enables by default. To use MDX in tab values, enable its `parseMdx` option:
+<show when={props.framework !== 'astro'}>
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -376,7 +174,7 @@ import { defineConfig } from 'fumadocs-mdx/config';
 export default defineConfig({
   mdxOptions: {
     remarkCodeTabOptions: {
-      parseMdx: true, // [!code ++]
+      parseMdx: true,
     },
   },
 });
@@ -386,19 +184,38 @@ export default defineConfig({
 import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
 
 export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
+  docs: { compiler: 'satteri' },
 });
 
 export default defineConfig({
   satteriOptions: {
     remarkCodeTabOptions: {
-      parseMdx: true, // [!code ++]
+      parseMdx: true,
     },
   },
 });
 ```
+
+</show>
+
+<show when={props.framework === 'astro'}>
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import fumadocs from '@fumadocs/astro';
+
+export default defineConfig({
+  integrations: [
+    fumadocs({
+      remarkCodeTabOptions: {
+        parseMdx: true,
+      },
+    }),
+  ],
+});
+```
+
+</show>
 
 ````mdx
 ```ts tab="<Building /> Tab 1"
@@ -418,50 +235,113 @@ console.log('A');
 console.log('B');
 ```
 
-### Include
+### Install Commands
 
-Reference another file (can also be a Markdown/MDX document). Fumadocs MDX always enables it with [Remark Include](/docs/headless/mdx/remark-include).
-Specify the target file path in `<include>` tag (relative to the MDX file itself).
+An `npm` code block becomes a tab group of package managers:
 
-```mdx title="page.mdx"
-<include>./another.mdx</include>
+````md
+```npm
+npm i next -D
+```
+````
+
+```npm
+npm i next -D
 ```
 
-See [other usages of include](/docs/mdx/include).
+## Components
 
-### Props
+These components are available in MDX by default. See [Components](/docs/ui/components) for more, like tabs and accordions.
 
-The props of a page are available as `props` in MDX. For example, a page in a `[framework]` folder receives `framework` from its [path params](/docs/page-conventions#path-params):
+### Callouts
+
+```mdx
+{/* type: info (default), warn, error, success or idea */}
+
+<Callout>Hello World</Callout>
+
+<Callout title="Title" type="warn">
+  Hello World
+</Callout>
+```
+
+<Callout>Hello World</Callout>
+
+<Callout title="Title" type="warn">
+  Hello World
+</Callout>
+
+### Cards
+
+```mdx
+import { HomeIcon } from 'lucide-react';
+
+<Cards>
+  <Card href="/docs" title="Documentation">
+    Browse the full documentation.
+  </Card>
+  <Card icon={<HomeIcon />} href="/" title="Home">
+    Cards can have icons.
+  </Card>
+  <Card title="Plain Card">Without `href`, a card is not a link.</Card>
+</Cards>
+```
+
+<Cards>
+  <Card href="/docs" title="Documentation">
+    Browse the full documentation.
+  </Card>
+  <Card icon={<HomeIcon />} href="/" title="Home">
+    Cards can have icons.
+  </Card>
+  <Card title="Plain Card">Without `href`, a card is not a link.</Card>
+</Cards>
+
+### Steps
+
+After enabling [Remark Steps](/docs/headless/mdx/remark-steps), headings with `[step]` become numbered steps:
+
+```md
+### Install [step]
+
+### Write Code [step]
+
+### Deploy [step]
+```
+
+#### Install [step]
+
+#### Write Code [step]
+
+#### Deploy [step]
+
+## Include
+
+`<include>` embeds another file, with a path relative to the current file:
+
+```mdx title="page.mdx"
+<include>./shared/requirements.mdx</include>
+```
+
+It can also embed code files and sections of a document, see [Include](/docs/mdx/include).
+
+## Props
+
+A page receives its [path params](/docs/page-conventions#path-params) as `props`, like `framework` for a page in a `[framework]` folder:
 
 ```mdx title="[framework]/deploy.mdx"
+{/* the ID is `deploy-on-astro` on the Astro page */}
+
 ## Deploy on {props.framework}
 
 Deploy your {props.framework} site.
 ```
 
-An expression is replaced by its value in the table of contents, the search index and the Markdown for LLMs as well. On the Astro page, the heading above gets the ID `deploy-on-astro`.
-
-You can also pass [custom props](/docs/headless/source-api#custom-props) to a page.
+The table of contents, the search index and the Markdown for LLMs get the rendered text too. You can also pass [custom props](/docs/headless/source-api#custom-props) to a page.
 
 ### Show
 
-Render content on a condition. Fumadocs MDX enables it by default with [Remark Show](/docs/headless/mdx/remark-show).
-
-`when` is a JavaScript expression that can read [props](#props):
-
-```mdx title="[framework]/deploy.mdx"
-<show when={props.framework === 'astro'}>
-
-## Adapters
-
-Add an adapter to your Astro config.
-
-</show>
-```
-
-The section is only rendered on the page where `framework` is `astro`. On the other pages, it is also left out of the table of contents, the search index and the Markdown for LLMs.
-
-You can use `<show>` around a [step](#steps) too:
+`<show>` renders its content when the `when` expression is true:
 
 ```mdx title="[framework]/deploy.mdx"
 ### Build [step]
@@ -470,55 +350,13 @@ You can use `<show>` around a [step](#steps) too:
 
 ### Add an Adapter [step]
 
+Add an adapter to your Astro config.
+
 </show>
 
-### Deploy [step]
-```
-
-Steps that aren't rendered are skipped in the numbering: Deploy is step 3 on the Astro page, and step 2 on the other pages.
-
-It works the same way for a code block of a [tab group](#tab-groups). The tab only appears when its code block is rendered.
-
-### NPM Commands
-
-Useful for generating commands for installing packages with different package managers.
-
-````md tab="Input"
-```npm
-npm i next -D
-```
-````
-
-```npm tab="Output"
-npm i next -D
-```
-
-See [`remark-npm`](/docs/headless/mdx/remark-npm) for details.
-
-### Steps
-
-Useful for denoting steps for guides, see [`remark-steps`](/docs/headless/mdx/remark-steps) for enable & configure.
-
-```md
-### Installation [step]
-
-### Write Code [step]
+{/* step 3 on the Astro page, step 2 on the others */}
 
 ### Deploy [step]
 ```
 
-#### Installation [step]
-
-#### Write Code [step]
-
-#### Deploy [step]
-
-### Other Components
-
-You can configure & use the [built-in components](/docs/ui/components) in your MDX document, such as Tabs, Accordions and Zoomable Image.
-
-## Additional Features
-
-You may be interested:
-
-<DocsCategory />
+Content that isn't rendered is also left out of the table of contents, the search index and the Markdown for LLMs. A code block of a [tab group](#tab-groups) works the same way: its tab only appears when the code block is rendered.

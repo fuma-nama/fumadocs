@@ -5,16 +5,16 @@ description: ローカルの Markdown コンテンツを Sätteri でコンパ�
 
 ## はじめに [#introduction]
 
-`@fumadocs/satteri/local-md` は、ローカルの Markdown/MDX ファイル向けのコンテンツソースです。unified/remark パイプラインではなく、[Sätteri](https://github.com/bruits/satteri) でコンパイルを行います。
+`@fumadocs/satteri/local-md` は、ローカルの Markdown/MDX ファイル向けのコンテンツソースです。unified/remark パイプラインではなく、[Sätteri](https://github.com/bruits/satteri) でコンパイルします。
 
-[`@fumadocs/local-md`](/docs/integrations/content/local-md) と同じ API を備え、同じくバンドル不要なため、型生成やバンドラーのステップを挟まずにランタイムで動作します。
+API は [`@fumadocs/local-md`](/docs/integrations/content/local-md) と同じで、こちらもバンドルレスです。そのため、型生成やバンドラーのステップを必要とせず、ランタイムで動作します。
 
-Sätteri コンパイラとそのプラグインモデル、Fumadocs の Sätteri プリセットを使いたい場合に利用してください。
+Sätteri コンパイラやそのプラグインモデル、Fumadocs の Sätteri プリセットを使いたい場合にご利用ください。
 
 ### 相違点 [#differences]
 
-* コンパイル結果は常に JavaScript になるため、仮想 JavaScript エンジンのオプションはありません。レンダリングにはネイティブエンジンを使用します。
-* プラグインは remark/rehype プラグインではなく Sätteri プラグインで、`satteriOptions` で設定します。
+* コンパイル結果は常に JavaScript になるため、仮想 JavaScript エンジンのオプションはありません。レンダリングにはネイティブエンジンが使用されます。
+* プラグインには remark/rehype プラグインではなく Sätteri プラグインを使用し、`satteriOptions` で設定します。
 
 <Callout type="warn">
   信頼できない Markdown/MDX ファイルを `dir` に置かないでください。JavaScript として実行されたり、サーバー側のファイルを参照したりするおそれがあります。
@@ -26,7 +26,7 @@ Sätteri コンパイラとそのプラグインモデル、Fumadocs の Sätter
 @fumadocs/satteri shiki
 ```
 
-> `shiki` をインストールしているのは、バンドラーで外部化する必要があるためです。
+> `shiki` はバンドラーで外部化する必要があるため、インストールしています。
 
 `localMd` インスタンスを作成し、Fumadocs に接続します。
 
@@ -68,7 +68,7 @@ const docs = localMd({
 
 ### コンパイラオプション [#compiler-options]
 
-`satteriOptions` は Fumadocs Sätteri プリセットを経由して渡されるため、プラグインとそのオプションは Fumadocs MDX と同じ方法で設定できます。
+`satteriOptions` は Fumadocs Sätteri プリセットを介して渡されるため、プラグインとそのオプションは Fumadocs MDX と同じ方法で設定できます。
 
 ```ts title="lib/source.ts"
 const docs = localMd({
@@ -86,7 +86,7 @@ const docs = localMd({
 
 ## 使い方 [#usage]
 
-`getSource()` は[コンテンツローダー](/docs/headless/source-api)を返します。ページは [`@fumadocs/local-md`](/docs/integrations/content/local-md#usage) と同じ方法でレンダリングできます。ただし、インポート元は `@fumadocs/satteri/local-md` にしてください。
+`getSource()` は[コンテンツローダー](/docs/headless/source-api)を返します。ページのレンダリング方法は [`@fumadocs/local-md`](/docs/integrations/content/local-md#rendering-pages) と同じですが、インポート元を `@fumadocs/satteri/local-md` に置き換えてください。
 
 各ページには `load()` があり、ページをコンパイルしてレンダラーを返します。
 
@@ -98,16 +98,16 @@ const { body, toc } = await (await page.data.load()).render();
 レンダラーには `structuredData` と `exports` もあり、ドキュメントやそのプラグインがエクスポートした値を参照できます。
 
 <show when={props.framework !== 'next' && props.framework !== 'waku'}>
-  ### クライアントレンダリング [#client-rendering]
+  ### クライアントでのレンダリング [#client-rendering]
 
-  `serialize()` は、コンパイル済みページを JSON として安全に扱えるペイロードとして返します。
+  `serialize()` は、コンパイル済みページを JSON として安全に扱えるペイロードで返します。
 
   <show when={props.framework !== 'astro'}>
-    これをローダーから返し、クライアントでレンダリングします。
+    これをローダーから返し、クライアントでレンダリングしてください：
   </show>
 
   <show when={props.framework === 'astro'}>
-    これをページから React アイランドに渡し、そこでレンダリングします。
+    これをページから React アイランドに渡し、そこでレンダリングしてください：
   </show>
 
   ```tsx
@@ -137,10 +137,10 @@ const { body, toc } = await (await page.data.load()).render();
 
 ### ホットリロード [#hot-reload]
 
-ソースは実行時にファイルを読み込むため、デフォルトではファイルの監視は行われません。
+ソースは実行時にファイルを読み込むため、デフォルトではファイルの変更は監視されません。
 
 <show when={props.framework === 'next'}>
-  開発中は、アプリと並行して `@fumadocs/local-md` の開発サーバーを実行します。
+  開発中は、アプリと並行して `@fumadocs/local-md` の開発サーバーを実行してください。
 
   ```json title="package.json"
   {
@@ -160,7 +160,7 @@ const { body, toc } = await (await page.data.load()).render();
   }
   ```
 
-  これによりサーバー側のソースは無効化されますが、ブラウザ上のレンダリング済みページは Next.js によって保持されたままです。ページも更新されるように、ルートレイアウトで `<DevClient />` をレンダリングしてください。
+  これによりサーバー側のソースは無効化されますが、Next.js はレンダリング済みのページをブラウザに保持したままです。ページも更新されるよう、ルートレイアウトで `<DevClient />` をレンダリングしてください。
 
   ```tsx title="app/layout.tsx"
   import { DevClient } from '@fumadocs/satteri/local-md/dev/react-client';
@@ -226,11 +226,11 @@ const { body, toc } = await (await page.data.load()).render();
   ```
 </show>
 
-インクルードされたファイルも監視対象です。独自のウォッチャーを組み込む場合は、`docs.dir` と `docs.onDependency()` に渡されたファイルを監視し、ファイルが変更されたときに `docs.invalidateFile(path)` を呼び出してください。
+インクルードされたファイルも監視対象です。独自のウォッチャーを組み込む場合は、`docs.dir` と `docs.onDependency()` に渡されたファイルを監視し、ファイルの変更時に `docs.invalidateFile(path)` を呼び出してください。
 
-### 再検証を無効にする [#disable-revalidation]
+### 再検証の無効化 [#disable-revalidation]
 
-一度きりのスナップショットだけが必要な場合は、`staticSource()` を使用してください。そうすれば、通常の `loader()` で動作します。
+一度きりのスナップショットで十分な場合は、`staticSource()` を使用してください。これにより、通常の `loader()` でそのまま扱えます。
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';

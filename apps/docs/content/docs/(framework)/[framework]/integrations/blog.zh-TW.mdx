@@ -1,6 +1,6 @@
 ---
 title: 部落格
-description: 為您的應用程式加入部落格。
+description: 新增部落格，並支援作者、標籤與文章導覽。
 ---
 
 ## 安裝 [#installation]
@@ -9,9 +9,7 @@ description: 為您的應用程式加入部落格。
 npx @fumadocs/cli@latest add blog
 ```
 
-這會將元件安裝到 `components/blog`，並將文章相關的工具函式放在 `lib/blog.ts`。
-
-請使用 `blogPageSchema` 為您的文章定義集合，並註冊作者：
+使用 `blogPageSchema` 定義集合，並註冊您的作者：
 
 <show when={props.framework !== 'astro'}>
   ```ts title="lib/source.ts"
@@ -94,39 +92,35 @@ npx @fumadocs/cli@latest add blog
   ```
 </show>
 
-請在 `content/blog` 底下撰寫文章：
+## 撰寫文章 [#writing-posts]
+
+`content/blog` 底下的每個檔案都是一篇文章：
 
 ```mdx title="content/blog/hello-world.mdx"
 ---
 title: Hello World
 description: My first post.
-date: 2026-10-12
-tags: [Announcement]
-authors: [fuma]
-image: /blog/hello-world.png
+date: 2026-10-12 # 文章依日期排序，最新的在前
+tags: [Announcement] # 每個標籤在 /blog/tags 底下都有一個頁面
+authors: [fuma] # blogAuthors 中的鍵，其他值會直接顯示為名稱
+image: /blog/hello-world.png # 文章卡片上的封面圖片
 ---
 ```
 
-| 欄位        | 說明                         |
-| --------- | -------------------------- |
-| `date`    | 發布日期，文章會依此排序               |
-| `tags`    | 每個標籤在 `/blog/tags` 下都有專屬頁面 |
-| `authors` | 作者的鍵值，無法對應的鍵值會直接當作名稱       |
-| `image`   | 封面圖片 URL，會顯示在文章卡片上         |
-
-文章沒有草稿欄位。請將尚未完成的文章放在 `content/blog` 以外的位置 (例如 `content/drafts`) ，以免被發布。
+文章沒有草稿欄位，因此請將尚未完成的文章放在 `content/blog` 以外的位置。
 
 <show when={props.framework === 'next'}>
   <Callout title="遠端圖片">
-    封面圖片與頭像會透過 `next/image` 算繪。請在 `images.remotePatterns` 中允許這些圖片的主機。
+    封面圖片與頭像會透過 `next/image` 算繪，因此請在
+    `images.remotePatterns` 中允許這些圖片的來源主機。
   </Callout>
 </show>
 
-## 頁面 [#pages]
+## 路由 [#routes]
 
-`getPosts()` 會解析頁面的作者與標籤，並由新到舊排序。請在您的[首頁版面配置](/docs/ui/layouts/home-layout)底下的路由中算繪這些頁面。
+請在您的[首頁版面配置](/docs/ui/layouts/home-layout)下新增部落格路由。`getPosts()` 會將部落格頁面轉換為文章，並附上作者與標籤資訊。若想為文章提供訂閱摘要，請參閱 [RSS 摘要](/docs/guides/rss)。
 
-### 文章 [#posts]
+### 文章列表 [#post-list]
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/page.tsx"
@@ -270,9 +264,9 @@ image: /blog/hello-world.png
   ```
 </show>
 
-### 文章 [#post]
+### 文章頁面 [#post-page]
 
-`findPost()` 會找出指定的文章，以及比它更新與更舊的文章。傳入 `toc` 後，浮動面板會顯示目錄與分享按鈕。
+`findPost()` 會回傳指定文章，以及它的上一篇 (較新) 與下一篇 (較舊) 文章。`BlogPage` 的 `toc` prop 會加入附有分享按鈕的浮動目錄。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/[slug]/page.tsx"
@@ -586,9 +580,9 @@ image: /blog/hello-world.png
   ```
 </show>
 
-### 標籤 [#tags]
+### 標籤頁面 [#tag-pages]
 
-使用 `getTags()` 列出所有標籤：
+`getTags()` 會列出所有標籤：
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/page.tsx"
@@ -742,7 +736,7 @@ image: /blog/hello-world.png
   ```
 </show>
 
-接著使用 `getTagPosts()` 取得某個標籤下的文章；若標籤不存在，則會回傳 `undefined`：
+`getTagPosts()` 會列出某個標籤下的所有文章：
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/[tag]/page.tsx"
@@ -771,7 +765,7 @@ image: /blog/hello-world.png
   }
   ```
 
-  使用 `output: 'export'` 時，若 `generateStaticParams()` 未回傳任何參數，Next.js 會建置失敗，因此請等到有文章加上標籤後，再新增此路由。
+  使用 `output: 'export'` 時，若 `generateStaticParams()` 回傳空陣列，Next.js 會建置失敗，因此請等到有文章加上標籤後，再新增這個路由。
 </show>
 
 <show when={props.framework === 'react-router'}>
@@ -941,14 +935,17 @@ image: /blog/hello-world.png
 
 ## 國際化 [#internationalization]
 
-將單一語系的頁面傳入 `getPosts()`，例如 `blogSource.getPages(lang)`。
-
-標籤頁面的 URL 由 `lib/blog.ts` 中的 `getBlogUrl` 產生。請將您的 i18n 設定傳給它，讓 URL 與載入器的 URL 相符：
+請將您的 i18n 設定傳入 `getBlogUrl`，此函式會用來建立標籤的 URL：
 
 ```ts title="lib/blog.ts"
 import { i18n } from '@/lib/i18n';
 
+// 請與 `blogSource` 的 `baseUrl` 保持一致
 export const getBlogUrl = createGetUrl('/blog', i18n);
 ```
 
-若要發布文章的訂閱摘要，請參閱 [RSS 摘要](/docs/guides/rss)。
+在路由中，將特定語系的頁面傳入 `getPosts()`：
+
+```ts
+const posts = getPosts(blogSource.getPages(lang), blogAuthors);
+```

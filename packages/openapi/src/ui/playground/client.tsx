@@ -1,5 +1,6 @@
 'use client';
-import { type ComponentProps, type FC, type ReactNode, useMemo, useState } from 'react';
+import { type ComponentProps, type FC, type ReactNode, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import { useOnChange } from 'fumadocs-core/utils/use-on-change';
@@ -149,14 +150,27 @@ function PlaygroundDialog({
     ],
     [t],
   );
+  const rootRef = useRef<HTMLDivElement>(null);
   const onSubmit = (e: { preventDefault: () => void }) => {
     e.preventDefault();
+    // a JSON body that doesn't parse would otherwise be sent as its last valid value
+    const invalid = rootRef.current?.querySelector<HTMLTextAreaElement>(
+      'textarea[data-json-editor]:invalid',
+    );
+    if (invalid) {
+      // show the Request view first: below `md` it's hidden while Response is open
+      flushSync(() => setView('request'));
+      invalid.focus();
+      invalid.reportValidity();
+      return;
+    }
     void send();
     setView('response');
   };
 
   return (
     <div
+      ref={rootRef}
       className="flex min-h-0 flex-1 flex-col"
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSubmit(e);

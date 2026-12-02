@@ -269,6 +269,47 @@ source
   );
 });
 
+test('Remark Show: steps go on through branches when Remark Steps runs first', async () => {
+  const options = await applySatteriPreset({
+    data: { unstable_runtimeOutputs: true },
+    rehypeCodeOptions: false,
+    mdastPlugins: (plugins) => [remarkSteps(), ...plugins],
+  })('runtime');
+  const { code } = await compileMdx({
+    source: `### Install [step]
+
+A
+
+<show when={props.framework === "waku"}>
+
+### Configure [step]
+
+B
+
+</show>
+
+### Deploy [step]
+
+C
+`,
+    filePath: '/tmp/doc.mdx',
+    environment: 'runtime',
+    options,
+  });
+  const page = (await new AsyncFunction('opts', code)(scope)) as {
+    default: FC<Record<string, unknown>>;
+    toc: (props: object) => { _step?: number }[];
+  };
+  const html = (framework: string) =>
+    renderToStaticMarkup(createElement(page.default, { framework }));
+
+  expect(page.toc({ framework: 'waku' }).map((item) => item._step)).toEqual([1, 2, 3]);
+  expect(page.toc({ framework: 'next' }).map((item) => item._step)).toEqual([1, 2]);
+  // one list, the branch doesn't nest another
+  expect(html('waku').match(/class="fd-steps"/g)).toHaveLength(1);
+  expect(html('next')).not.toContain('Configure');
+});
+
 test('Remark Show: static outputs analyse the source', async () => {
   const options = await applySatteriPreset({ mdastPlugins: [remarkLlms()] })('runtime');
   const compile = (source: string) =>

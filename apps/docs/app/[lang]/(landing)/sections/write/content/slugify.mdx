@@ -1,0 +1,22 @@
+---
+title: slugify()
+description: Turn a title into a URL-safe slug.
+---
+
+## Usage
+
+Pass any title, and the slug comes back in lowercase with dashes between its words.
+
+<Callout title="Stable links">
+
+The same title always gives the same slug.
+
+</Callout>
+
+```ts twoslash title="lib/slug.ts"
+export function slugify(title: string) {
+  return title.toLowerCase().replaceAll(' ', '-');
+}
+
+const slug = slugify(42);
+```

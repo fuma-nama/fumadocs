@@ -1,3 +1,13 @@
+## @fumadocs/base-ui@16.19.9
+
+### Hide the TOC track from assistive technology
+
+- The decorative track and step graphics of the default and Clerk TOC are no longer announced by screen readers.
+
+### Layout styles with `@tailwindcss/postcss` on Vite
+
+- `preset.css` keeps its layout styles in a Vite app that runs Tailwind CSS through `@tailwindcss/postcss`.
+
 ## @fumadocs/base-ui@16.19.8
 
 ### Fix the Spacious sidebar tab menu radius

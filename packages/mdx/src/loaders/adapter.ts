@@ -1,6 +1,7 @@
 import type { BuildMDXOptions, CompilerOptions } from '@/loaders/mdx/build';
 import type { LoadFnOutput, LoadHook } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import fs from 'node:fs/promises';
 import type { TransformPluginContext } from 'rolldown';
 import type { Environment, TransformResult } from 'vite';
@@ -196,6 +197,12 @@ export function toBun(test: RegExp | undefined, loader: Loader) {
   }
 
   return (build: Bun.PluginBuilder) => {
+    // the bundler (`Bun.build`) doesn't resolve an import with a query by itself
+    build.onResolve({ filter: test ?? /.+/ }, (args) => {
+      if (args.path.includes('?'))
+        return { path: path.resolve(path.dirname(args.importer), args.path) };
+    });
+
     // avoid using async here, because it will cause dynamic require() to fail
     build.onLoad({ filter: test ?? /.+/ }, (args) => {
       const [filePath, query = ''] = args.path.split('?', 2);

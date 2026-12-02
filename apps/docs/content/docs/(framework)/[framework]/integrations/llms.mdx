@@ -1,359 +1,79 @@
 ---
 title: AI & LLMs
-description: Integrate AI functionality to Fumadocs.
+description: Make your docs readable for AI agents, and add an AI chat.
 ---
 
-## Docs for LLM
+## Markdown for LLMs
 
-Serve your docs as Markdown for LLMs and AI agents:
+Serve your docs as Markdown for AI agents:
 
 ```package-install
 npx @fumadocs/cli feature llms
 ```
 
-It enables processed Markdown on your docs collection, adds `docsLlms` to `lib/source.ts`, and serves the [files](#files) below. The generated files are listed here if you prefer a manual setup.
+Your site then serves:
 
-### `docsLlms`
+- `/llms.txt`: an index of your docs, linking the Markdown of each page.
+- `/llms-full.txt`: every page in one file.
+- `/docs/ui.md`: the Markdown of a page, `/index.md` for the page at `/`.
 
-`llms()` renders your docs for LLMs. `renderPage` turns one page into Markdown, from the processed document rather than the raw file content:
+The CLI adds `docsLlms` to `lib/source.ts`, which renders these files:
 
-<feature title="lib/source.ts">llms/docs-llms.ts</feature>
+```ts title="lib/source.ts"
+import { llms } from 'fumadocs-core/source';
 
-| Method         | Output                                         |
-| -------------- | ---------------------------------------------- |
-| `index(lang?)` | the `llms.txt` index, built from the page tree |
-| `page(page)`   | one page, rendered with `renderPage`           |
-| `full(lang?)`  | every page rendered with `renderPage`, joined  |
-| `files()`      | the paths of the [files for agents](#files)    |
-| `serve(path)`  | the response for the file at a path            |
+export const docsLlms = llms(source, {
+  // the Markdown of a page
+  renderPage: async (page) => `# ${page.data.title} (${page.url})
 
-<Callout title="renderPage is required">
-  `page()`, `full()`, `files()` and `serve()` are only available when you pass `renderPage`, since
-  Fumadocs cannot know how your content source exposes its Markdown.
-</Callout>
-
-`renderPage` reads the processed Markdown of pages, so enable `includeProcessedMarkdown`:
+${await page.data.getText('processed')}`,
+  // leave drafts out, `llms.txt` links them to their HTML page instead
+  filter: (page) => page.slugs[0] !== 'drafts',
+});
+```
 
 <show when={props.framework !== 'astro'}>
 
-<feature title="source.config.ts">llms/source.config.ts</feature>
-
-MDX components appear as JSX syntax. To render them into their [Markdown form](/docs/headless/utils/markdown#asmarkdown), [pass your MDX components](/docs/headless/mdx/remark-llms#jsx-elements) as page props.
+MDX components stay as JSX in the Markdown. To render them as Markdown, give them a [Markdown form](/docs/headless/utils/markdown#asmarkdown) and [pass them as page props](/docs/headless/mdx/remark-llms#jsx-elements).
 
 </show>
 
 <show when={props.framework === 'astro'}>
 
-```js title="astro.config.mjs"
-import { defineConfig } from 'astro/config';
-import fumadocs from '@fumadocs/astro';
-
-export default defineConfig({
-  integrations: [
-    fumadocs({
-      includeProcessedMarkdown: true, // [!code ++]
-    }),
-  ],
-});
-```
-
-MDX components appear as JSX syntax unless they define their [Markdown form](/docs/headless/utils/markdown#asmarkdown).
+MDX components stay as JSX in the Markdown, unless they define a [Markdown form](/docs/headless/utils/markdown#asmarkdown).
 
 </show>
-
-Runtime content sources like [`@fumadocs/local-md`](/docs/integrations/content/local-md) resolve on demand. Pass their `getSource` and the CLI generates the same files:
-
-```ts
-export const docsLlms = llms(getSource, {
-  renderPage: (page) => `# ${page.data.title} (${page.url})
-
-${page.data.content}`,
-});
-```
-
-With `getSource`, `index()` and `indexNode()` return a promise instead of a string.
-
-### Files
-
-The CLI serves these files for AI agents:
-
-- `/llms.txt`: the index of your docs, with a link to the Markdown of each page.
-- `/llms-full.txt`: the content of every page.
-- `<page>.md`: the Markdown of a page, like `/docs/ui.md`. The page at `/` is `/index.md`.
-- `<section>/llms-full.txt`: the content of a [section](#sections), like `/docs/ui/llms-full.txt`.
-
-To leave pages out of the files, like drafts, pass `filter`. `llms.txt` still lists them, linked to their HTML page:
-
-```ts title="lib/source.ts"
-export const docsLlms = llms(source, {
-  filter: (page) => page.slugs[0] !== 'drafts',
-  renderPage: async (page) => `# ${page.data.title}\n\n${await page.data.getText('processed')}`,
-});
-```
-
-In the files, `renderUrl` receives the path of the file that a link points to, like the `.md` file of a page.
-
-Agents that read the HTML of a page find its Markdown through a link in the `<head>`:
-
-```html
-<link rel="alternate" type="text/markdown" href="/docs/ui.md" />
-```
 
 ### Sections
 
-A section is a folder of the page tree with its own `llms-full.txt`, so agents can read large docs one part at a time. Every root folder is a section by default. In `llms.txt`, the line of the folder links to the `llms-full.txt` of its section.
-
-To choose the sections, pass `section`. It receives a folder and returns whether the folder is a section:
+Each root folder is a section with its own `llms-full.txt`, like `/docs/ui/llms-full.txt`, so agents can read large docs one part at a time. Choose other sections with `section`:
 
 ```ts title="lib/source.ts"
 export const docsLlms = llms(source, {
-  // every folder with an index page
-  section: (folder) => folder.index !== undefined,
-  renderPage: async (page) => `# ${page.data.title}\n\n${await page.data.getText('processed')}`,
-});
-```
+  section(folder) {
+    // collapsed: listed in `llms.txt` as one link to its own `llms.txt`
+    if (folder.root) return { collapse: true };
 
-On a large site, collapse sections to keep `llms.txt` short. `llms.txt` lists a collapsed section as one link to its own `<section>/llms.txt`, which lists its pages:
-
-```ts title="lib/source.ts"
-export const docsLlms = llms(source, {
-  section: (folder) => (folder.root ? { collapse: true } : false),
-  renderPage: async (page) => `# ${page.data.title}\n\n${await page.data.getText('processed')}`,
-});
-```
-
-The files of a section are served under the URL of its folder's index page. A folder without an index page uses the URL directory of its pages instead. When two folders share a URL, like folder groups, pass `asPath` to serve one of them at another path, like `{ asPath: '/docs/guides' }`.
-
-### Routes
-
-`files()` lists the paths of the files, and `serve(path)` responds with the file at a path, so each route only passes the request path to `serve()`.
-
-<show when={props.framework === 'next'}>
-
-Route handlers serve `/llms.txt` and `/llms-full.txt`. The other files sit beside `app/docs/[[...slug]]`, so the Next.js config rewrites their paths to the `/llms.mdx/[...path]` route:
-
-</show>
-
-<show when={props.framework === 'react-router'}>
-
-React Router can't match a path beside the docs pages, like `/docs/ui.md`, so a resource route serves the files under `/llms.mdx`, and `renderUrl` points the links of `llms.txt` there. The middleware of the root route also serves `/docs/ui.md` and other files under a matched route:
-
-</show>
-
-<show when={props.framework === 'tanstack-start'}>
-
-The docs page `docs/$` matches every path under `/docs`, so the routes of the files under the docs use a more specific path, like `docs/{$}.md`:
-
-</show>
-
-<show when={props.framework === 'waku'}>
-
-API routes serve the files under `/llms.mdx`, and `renderUrl` points the links of `llms.txt` there. On a server, a [Hono middleware](https://hono.dev/docs/guides/middleware) in `src/middleware` also serves `/docs/ui.md` and the other files at their paths. Install `hono` as a dev dependency for its types:
-
-</show>
-
-<show when={props.framework === 'astro'}>
-
-One endpoint prerenders every file at its path:
-
-</show>
-
-<feature>llms/routes</feature>
-
-`serve()` returns `undefined` for a path without a file, so a middleware can pass the request on. With `hideLocale: 'always'`, URLs don't carry the locale: pass the language as the second argument of `serve()` and the first of `files()`.
-
-#### Static Output [#static-output]
-
-<show when={props.framework === 'next'}>
-
-With `output: 'export'`, Next.js has no rewrites. The `/llms.mdx/[...path]` route serves the files at their prefixed paths, like `/llms.mdx/docs/ui.md`, and `renderUrl` points the links of `llms.txt` there:
-
-<feature title="lib/source.ts">llms/docs-llms-prefixed.ts</feature>
-
-</show>
-
-<show when={props.framework === 'react-router'}>
-
-In SPA mode, prerender the files in `react-router.config.ts`. React Router loads the config without your Vite plugins, so load the source with `runnerImport` of Vite:
-
-```ts title="react-router.config.ts"
-import type { Config } from '@react-router/dev/config';
-import { fumadocsMdx } from 'fumadocs-mdx/vite';
-import { runnerImport } from 'vite';
-
-export default {
-  ssr: false,
-  async prerender({ getStaticPaths }) {
-    const paths = getStaticPaths();
-    const { docsLlms } = (
-      await runnerImport<typeof import('./app/lib/source')>('./app/lib/source.ts', {
-        plugins: [fumadocsMdx()],
-        resolve: { tsconfigPaths: true },
-      })
-    ).module;
-
-    for (const path of await docsLlms.files())
-      paths.push(path === '/llms.txt' || path === '/llms-full.txt' ? path : `/llms.mdx${path}`);
-    return paths;
+    return folder.index !== undefined;
   },
-} satisfies Config;
-```
-
-</show>
-
-<show when={props.framework === 'tanstack-start'}>
-
-In SPA mode, prerender the files with Nitro. TanStack Start requests prerendered paths with a trailing slash, which the routes of files don't match. Vite loads the config without your plugins, so load the source with `runnerImport`:
-
-```ts title="vite.config.ts"
-import { defineConfig, runnerImport } from 'vite';
-import { fumadocsMdx } from 'fumadocs-mdx/vite';
-import { nitro } from 'nitro/vite';
-
-const { docsLlms } = (
-  await runnerImport<typeof import('./src/lib/source')>('./src/lib/source.ts', {
-    plugins: [fumadocsMdx()],
-    resolve: { tsconfigPaths: true },
-  })
-).module;
-
-export default defineConfig({
-  plugins: [
-    // other plugins
-    nitro({
-      prerender: { routes: await docsLlms.files() },
-    }),
-  ],
+  // ...
 });
 ```
-
-</show>
-
-<show when={props.framework === 'waku'}>
-
-The API routes are prerendered, so a Waku site deployed as static files serves the files under `/llms.mdx`. The middleware needs a server.
-
-</show>
-
-<show when={props.framework === 'astro'}>
-
-The endpoint is prerendered, with or without an adapter.
-
-</show>
-
-#### `Accept`
-
-<show when={props.framework !== 'astro'}>
-
-AI agents can ask for Markdown with the `Accept` header.
-
-</show>
-
-<show when={props.framework === 'next'}>
-
-Serve the Markdown of a page when the request prefers it:
-
-```ts title="proxy.ts"
-import { NextRequest, NextResponse } from 'next/server';
-import { isMarkdownPreferred, rewritePath } from 'fumadocs-core/negotiation';
-
-const { rewrite: rewriteDocs } = rewritePath('/docs{/*path}', '/llms.mdx/docs{/*path}.md');
-
-export default function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  // the rewrites of the Next.js config serve files like `/docs/ui.md`
-  const result =
-    isMarkdownPreferred(request) && !/\.(md|txt)$/.test(pathname) && rewriteDocs(pathname);
-
-  if (result) {
-    return NextResponse.rewrite(new URL(result, request.nextUrl), {
-      headers: { Vary: 'Accept' }, // [!code highlight]
-    });
-  }
-
-  return NextResponse.next();
-}
-```
-
-</show>
-
-<show when={props.framework === 'react-router' || props.framework === 'waku'}>
-
-The middleware above responds with the Markdown of a docs page when the request prefers it.
-
-<Callout>
-  Prerendered pages are served as static files before the middleware runs, so they always respond
-  with HTML.
-</Callout>
-
-</show>
-
-<show when={props.framework === 'tanstack-start'}>
-
-Redirect to the Markdown of a page when the request prefers it:
-
-```ts title="src/start.ts"
-import { createMiddleware, createStart } from '@tanstack/react-start';
-import { redirect } from '@tanstack/react-router';
-import { isMarkdownPreferred } from 'fumadocs-core/negotiation';
-
-const llmMiddleware = createMiddleware().server(({ next, request }) => {
-  const url = new URL(request.url);
-
-  // the routes of files serve paths like `/docs/ui.md`
-  if (
-    url.pathname.startsWith('/docs') &&
-    !/\.(md|txt)$/.test(url.pathname) &&
-    isMarkdownPreferred(request)
-  ) {
-    url.pathname += '.md';
-    throw redirect({ href: url.href, headers: { Vary: 'Accept' } }); // [!code highlight]
-  }
-
-  return next();
-});
-
-export const startInstance = createStart(() => ({
-  requestMiddleware: [llmMiddleware],
-}));
-```
-
-</show>
-
-<show when={props.framework !== 'astro'}>
-
-The same URL now has two representations, so the response needs `Vary: Accept` to prevent cache collisions.
-
-</show>
-
-<show when={props.framework === 'next'}>
-
-<Callout>
-  Next.js discards `Vary` on App Router page responses, so the HTML responses of docs pages can't
-  carry the header. Set it at your CDN if a shared cache serves your docs.
-</Callout>
-
-</show>
-
-<show when={props.framework === 'astro'}>
-
-Docs pages can't serve Markdown based on the `Accept` header. Astro middleware only runs for pages rendered on request, while docs pages are prerendered.
-
-</show>
 
 ### Page Actions
 
-Page actions let readers copy the Markdown of a page, or open the page in AI apps. They read the [`.md` file](#files) of the page.
+Page actions let readers copy the Markdown of a page, or open it in AI apps.
 
 ![AI Page Actions](/docs/ai-page-actions.png)
 
-<show when={props.framework === 'next' || props.framework === 'waku'}>
+<show when={props.framework === 'next'}>
 
-Render them in your docs page:
+Add them to your docs page:
 
 ```tsx
 import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
 
+// `/llms.mdx${page.url}.md` with static export
 const markdownUrl = `${page.url}.md`;
 
 <div className="flex flex-row gap-2 items-center border-b pt-2 pb-6">
@@ -367,21 +87,30 @@ const markdownUrl = `${page.url}.md`;
 
 </show>
 
-<show when={props.framework === 'next'}>
-
-With static export, the URL is `` `/llms.mdx${page.url}.md` `` instead.
-
-</show>
-
 <show when={props.framework === 'waku'}>
 
-Use `` `/llms.mdx${page.url}.md` `` as the URL, so static deployments serve it too.
+Add them to your docs page:
+
+```tsx
+import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
+
+// also served by static deployments
+const markdownUrl = `/llms.mdx${page.url}.md`;
+
+<div className="flex flex-row gap-2 items-center border-b pt-2 pb-6">
+  <MarkdownCopyButton markdownUrl={markdownUrl} />
+  <ViewOptionsPopover
+    markdownUrl={markdownUrl}
+    githubUrl={`https://github.com/${owner}/${repo}/blob/main/content/docs/${encodeURI(page.path)}`}
+  />
+</div>;
+```
 
 </show>
 
 <show when={props.framework === 'react-router'}>
 
-Return the Markdown URL from the loader of your docs page, and render them in the page:
+Return the Markdown URL from your loader, and add them to your docs page:
 
 ```tsx
 import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -406,7 +135,7 @@ return {
 
 <show when={props.framework === 'tanstack-start'}>
 
-Return the Markdown URL from the loader of your docs page, and render them in the page:
+Return the Markdown URL from your loader, and add them to your docs page:
 
 ```tsx
 import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -431,7 +160,7 @@ return {
 
 <show when={props.framework === 'astro'}>
 
-Pass the Markdown URL from your docs page to its React island, and render them in the island:
+Add them to the React island of your docs page:
 
 ```astro tab="src/pages/docs/[...slug].astro"
 <Docs
@@ -454,51 +183,174 @@ import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs
 
 </show>
 
-## MCP Server
+### Accept Header [#accept]
 
-Expose your docs to AI agents through a [MCP](https://modelcontextprotocol.io) server, with tools to list, search and read pages.
+<show when={props.framework === 'react-router' || props.framework === 'waku'}>
 
-```package-install
-npx @fumadocs/cli feature mcp
-```
-
-It creates a `/api/mcp` route with the streamable HTTP transport, on top of the [LLM routes](#docs-for-llm) above.
-
-The tools come from [`fumadocs-core/mcp`](/docs/headless/utils/mcp).
-
-<show when={props.framework === 'next'}>
-
-<feature title="app/api/mcp/route.ts">mcp/next/app/api/mcp/route.ts</feature>
+Agents can request the Markdown of a page with `Accept: text/markdown`. The middleware from the CLI responds to them, except on prerendered pages, which are served as static files.
 
 </show>
 
-<show when={props.framework === 'react-router'}>
+<show when={props.framework === 'next'}>
 
-<feature title="app/routes/api.mcp.ts">mcp/react-router/routes/api.mcp.ts</feature>
+Agents can request the Markdown of a page with `Accept: text/markdown`. Respond to them in your proxy:
+
+```ts title="proxy.ts"
+import { NextRequest, NextResponse } from 'next/server';
+import { isMarkdownPreferred, rewritePath } from 'fumadocs-core/negotiation';
+
+const { rewrite: rewriteDocs } = rewritePath('/docs{/*path}', '/llms.mdx/docs{/*path}.md');
+
+export default function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const result =
+    isMarkdownPreferred(request) && !/\.(md|txt)$/.test(pathname) && rewriteDocs(pathname);
+
+  if (result) {
+    return NextResponse.rewrite(new URL(result, request.nextUrl), {
+      // the URL has two representations, don't let caches mix them up
+      headers: { Vary: 'Accept' },
+    });
+  }
+
+  return NextResponse.next();
+}
+```
+
+Next.js drops `Vary` from the HTML responses of pages. Set it at your CDN if a shared cache serves your docs.
 
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
 
-<feature title="src/routes/api/mcp.ts">mcp/tanstack-start/routes/api/mcp.ts</feature>
+Agents can request the Markdown of a page with `Accept: text/markdown`. Redirect them in a request middleware:
 
-</show>
+```ts title="src/start.ts"
+import { createMiddleware, createStart } from '@tanstack/react-start';
+import { redirect } from '@tanstack/react-router';
+import { isMarkdownPreferred } from 'fumadocs-core/negotiation';
 
-<show when={props.framework === 'waku'}>
+const llmMiddleware = createMiddleware().server(({ next, request }) => {
+  const url = new URL(request.url);
 
-<feature title="src/pages/_api/api/mcp.ts">mcp/waku/pages/_api/api/mcp.ts</feature>
+  if (
+    url.pathname.startsWith('/docs') &&
+    !/\.(md|txt)$/.test(url.pathname) &&
+    isMarkdownPreferred(request)
+  ) {
+    url.pathname += '.md';
+    // the URL has two representations, don't let caches mix them up
+    throw redirect({ href: url.href, headers: { Vary: 'Accept' } });
+  }
+
+  return next();
+});
+
+export const startInstance = createStart(() => ({
+  requestMiddleware: [llmMiddleware],
+}));
+```
 
 </show>
 
 <show when={props.framework === 'astro'}>
 
-<feature title="src/pages/api/mcp.ts">mcp/astro/pages/api/mcp.ts</feature>
-
-The route renders on request, so your project needs an [adapter](https://docs.astro.build/en/guides/on-demand-rendering/).
+Docs pages are prerendered, so they can't serve Markdown for `Accept: text/markdown`.
 
 </show>
 
-Connect an agent to it with:
+<show when={props.framework !== 'astro'}>
+
+### Static Output
+
+</show>
+
+<show when={props.framework === 'next'}>
+
+With `output: 'export'`, the files of pages are served under `/llms.mdx`, like `/llms.mdx/docs/ui.md`.
+
+</show>
+
+<show when={props.framework === 'waku'}>
+
+Static deployments serve the files of pages under `/llms.mdx` only, like `/llms.mdx/docs/ui.md`.
+
+</show>
+
+<show when={props.framework === 'react-router'}>
+
+In SPA mode, prerender the files:
+
+```ts title="react-router.config.ts"
+import type { Config } from '@react-router/dev/config';
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { runnerImport } from 'vite';
+
+export default {
+  ssr: false,
+  async prerender({ getStaticPaths }) {
+    const paths = getStaticPaths();
+    // the config is loaded without your Vite plugins
+    const { docsLlms } = (
+      await runnerImport<typeof import('./app/lib/source')>('./app/lib/source.ts', {
+        plugins: [fumadocsMdx()],
+        resolve: { tsconfigPaths: true },
+      })
+    ).module;
+
+    for (const path of await docsLlms.files())
+      paths.push(path === '/llms.txt' || path === '/llms-full.txt' ? path : `/llms.mdx${path}`);
+    return paths;
+  },
+} satisfies Config;
+```
+
+</show>
+
+<show when={props.framework === 'tanstack-start'}>
+
+In SPA mode, prerender the files with Nitro:
+
+```ts title="vite.config.ts"
+import { defineConfig, runnerImport } from 'vite';
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { nitro } from 'nitro/vite';
+
+// the config is loaded without your Vite plugins
+const { docsLlms } = (
+  await runnerImport<typeof import('./src/lib/source')>('./src/lib/source.ts', {
+    plugins: [fumadocsMdx()],
+    resolve: { tsconfigPaths: true },
+  })
+).module;
+
+export default defineConfig({
+  plugins: [
+    // other plugins
+    nitro({
+      prerender: { routes: await docsLlms.files() },
+    }),
+  ],
+});
+```
+
+</show>
+
+## MCP Server
+
+Let AI agents list, search and read your docs through an [MCP](https://modelcontextprotocol.io) server:
+
+```package-install
+npx @fumadocs/cli feature mcp
+```
+
+<show when={props.framework === 'astro'}>
+
+The server renders on request, so your project needs an [adapter](https://docs.astro.build/en/guides/on-demand-rendering/).
+
+</show>
+
+Then connect an agent to it:
 
 ```json
 {
@@ -508,97 +360,40 @@ Connect an agent to it with:
 }
 ```
 
+To customize the tools, see [`fumadocs-core/mcp`](/docs/headless/utils/mcp).
+
 ## WebMCP
 
 <Callout type="warn" title="Experimental">
   [WebMCP](https://webmachinelearning.github.io/webmcp/) is an early web standard, available in
-  Chrome 149+ behind the `#enable-webmcp-testing` flag and an origin trial. The API may still
-  change.
+  Chrome 149+ behind the `#enable-webmcp-testing` flag and an origin trial.
 </Callout>
 
-Where the MCP server above serves agents connecting to your site, WebMCP exposes tools to the AI agent
-of the browser, on the page the reader is viewing.
+WebMCP gives the AI agent in the reader's browser tools to search and read your docs:
 
 ```package-install
 npx @fumadocs/cli feature webmcp
 ```
 
-It creates a `WebMCP` component on top of the [LLM routes](#docs-for-llm). Render it inside `<RootProvider />`.
-
-- `search_docs` queries the search API route. You can replace `fetchClient` with [other clients](/docs/search).
-- `read_page` fetches the Markdown of a page, from <show when={props.framework === 'react-router' || props.framework === 'waku'}>`/llms.mdx/docs/page.md`</show><show when={props.framework !== 'react-router' && props.framework !== 'waku'}>`/docs/page.md`</show>.
-- `list_pages` returns `/llms.txt`, and `read_page` reads the files it links.
+Render the generated `WebMCP` component inside `<RootProvider />`.
 
 ## Ask AI
 
 ![AI Search](/docs/ai-search.png)
 
-You can install the AI chat dialog using Fumadocs CLI.
+Add an AI chat to your docs layout:
 
-<Tabs items={['AI SDK', 'LLMGateway', 'Inkeep AI']}>
-<Tab>
-
-```npm
-npx @fumadocs/cli add ai/openrouter
+```package-install
+npx @fumadocs/cli feature ai
 ```
 
-It's automatically configured for [OpenRouter](https://openrouter.ai) using Vercel AI SDK, with a `/search` tool for AI.
+Choose a provider, and set its API key in `.env.local`, like `OPENROUTER_API_KEY` for OpenRouter. To use another model, edit the generated `/api/chat` route.
 
-You can use other models by updating the `/api/chat` route.
-
-> Fumadocs doesn't provide the AI model, it's up to you.
->
-> Your AI model can use the `llms-full.txt` file generated above, or more diversified sources of information when combined with 3rd party solutions.
-
-</Tab>
-<Tab>
-
-```npm
-npx @fumadocs/cli add ai/llmgateway
-```
-
-It's automatically configured for [LLMGateway](https://llmgateway.io) using Vercel AI SDK, with a `/search` tool for AI.
-
-LLMGateway is an open-source API gateway that proxies requests to 300+ language models, so the same route handler can switch between providers by changing the model ID.
-
-Add your LLMGateway API key to environment variables:
-
-```dotenv
-LLM_GATEWAY_API_KEY="..."
-```
-
-By default the route uses `anthropic/claude-sonnet-5-5`. To switch to any other model supported by LLMGateway, set the `LLM_GATEWAY_MODEL` environment variable. No code change is required:
-
-```dotenv
-# any model id from https://llmgateway.io/models
-LLM_GATEWAY_MODEL="openai/gpt-4o"
-```
-
-</Tab>
-<Tab>
-
-```npm
-npx @fumadocs/cli add ai/inkeep
-```
-
-It's automatically configured for [Inkeep AI](https://inkeep.com) using Vercel AI SDK.
-
-Add your Inkeep API key to environment variables:
-
-```dotenv
-INKEEP_API_KEY="..."
-```
-
-</Tab>
-</Tabs>
-
-Docs layouts render the chat from their `aiChat` option. The option takes client state, so create a client component for your layout and use it in place of the original layout:
+The CLI adds the chat to your docs layout. If it can't find your layout, add the chat by hand:
 
 ```tsx tab="components/ai/layout.tsx"
 'use client';
-// or the Notebook, Glass and Spacious layouts
 import { DocsLayout as Layout, type DocsLayoutProps } from 'fumadocs-ui/layouts/docs';
-// the installed components
 import { AIChat, AIChatPanel, useAIChat } from './search';
 
 export function DocsLayout(props: DocsLayoutProps) {
@@ -663,11 +458,5 @@ import { DocsLayout } from '@/components/ai/layout'; // [!code ++]
 import { DocsLayout } from 'fumadocs-ui/layouts/docs'; // [!code --]
 import { DocsLayout } from '@/components/ai/layout'; // [!code ++]
 ```
-
-</show>
-
-<show when={props.framework === 'next' || props.framework === 'waku'}>
-
-The layout options are passed to a client component, so they have to be serializable.
 
 </show>

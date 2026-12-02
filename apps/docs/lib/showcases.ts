@@ -15,6 +15,8 @@ export interface ShowcaseObject {
   image?: StaticImageData | string;
   name: string;
   url: string;
+  /** what a featured project is, in its own words */
+  kind?: string;
 }
 
 export const showcases: ShowcaseObject[] = [
@@ -22,11 +24,13 @@ export const showcases: ShowcaseObject[] = [
     image: '/showcases/shadcn.png',
     name: 'shadcn/ui',
     url: 'https://ui.shadcn.com',
+    kind: 'components',
   },
   {
     image: BetterAuth,
     name: 'Better Auth',
     url: 'https://better-auth.com',
+    kind: 'auth framework',
   },
   {
     image: '/showcases/c15t.png',
@@ -42,11 +46,13 @@ export const showcases: ShowcaseObject[] = [
     image: '/showcases/zod.png',
     name: 'Zod',
     url: 'https://zod.dev',
+    kind: 'schema validation',
   },
   {
     image: '/showcases/prisma.png',
     name: 'Prisma',
     url: 'https://prisma.io',
+    kind: 'ORM and Postgres',
   },
   { image: '/showcases/nuqs.jpg', name: 'nuqs', url: 'https://nuqs.47ng.com' },
   {
@@ -100,6 +106,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://qrdx.dev/docs',
   },
   {
+    image: '/showcases/a13n.webp',
+    name: 'a13n',
+    url: 'https://a13n.dev/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',
@@ -128,6 +139,7 @@ export const showcases: ShowcaseObject[] = [
     image: ArkType,
     name: 'ArkType',
     url: 'https://arktype.io',
+    kind: 'validator',
   },
   {
     image: '/showcases/zen-browser.png',
@@ -339,17 +351,37 @@ export const blogs: ShowcaseObject[] = [
 ];
 
 /** open source SDKs of Vercel */
-export const vercel = [
+export const vercel: ShowcaseObject[] = [
   {
     name: 'Turbo',
     url: 'https://turbo.build',
+    kind: 'build system',
   },
   {
     name: 'Flags SDK',
     url: 'https://flags-sdk.dev',
+    kind: 'feature flags',
   },
   {
     name: 'Chat SDK',
     url: 'https://chat-sdk.dev',
+    kind: 'chat bots',
   },
 ];
+
+/**
+ * The showcase's order: the featured projects with a screenshot first, then every other site with
+ * one, then the sites without one.
+ */
+export function arrange(sites: ShowcaseObject[]) {
+  const featured: Required<ShowcaseObject>[] = [];
+  const shots: ShowcaseObject[] = [];
+  const blank: ShowcaseObject[] = [];
+  for (const site of sites) {
+    const { image, kind } = site;
+    if (!image) blank.push(site);
+    else if (kind) featured.push({ ...site, image, kind });
+    else shots.push(site);
+  }
+  return { featured, shots, blank };
+}

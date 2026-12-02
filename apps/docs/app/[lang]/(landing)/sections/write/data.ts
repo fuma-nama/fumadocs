@@ -1,94 +1,73 @@
-import type { MdastPluginDefinition } from 'satteri';
+import { readFileSync } from 'node:fs';
+import type { HastPluginDefinition, MdastPluginDefinition } from 'satteri';
 import { defineCollections } from 'fumadocs-mdx/macro';
-import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
-import { rehypeCodeFromHighlighter } from '@fumadocs/satteri/rehype-code';
+import { pageSchema } from 'fumadocs-core/source/schema';
 import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins/rehype-code.core';
+import { rehypeCodeFromHighlighter } from '@fumadocs/satteri/rehype-code';
 import { transformerTwoslash } from 'fumadocs-twoslash';
 import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
-import { z } from 'zod';
 import { highlighter } from '@/lib/highlighter';
 
 declare module 'satteri' {
   interface DataMap {
-    raw?: string;
+    manuscript?: string;
+    raised?: string;
   }
 }
 
-/** a block on the press: what its tab calls it, the status line while it's pressed */
-export interface Step {
-  tab: string;
-  status: string;
-}
+/**
+ * The file has a type error on purpose. Twoslash raises it as it would fail a docs build; the
+ * landing catches it here and prints it, since its own build has to finish.
+ */
+let raised: string | undefined;
 
-/** each block of `quick-start.mdx` */
-export const steps: Step[] = [
-  { tab: 'Frontmatter', status: 'rendering <DocsTitle>' },
-  { tab: 'Install command', status: 'rendering <CodeBlockTabs>' },
-  { tab: 'Type hints', status: 'running Twoslash' },
-  { tab: 'Diagram', status: 'rendering <Mermaid>' },
-];
+const remarkManuscript: MdastPluginDefinition = {
+  name: 'remark-manuscript',
+  before(_root, ctx) {
+    raised = undefined;
+    ctx.data.manuscript = readFileSync(ctx.fileURL!, 'utf8');
+  },
+};
 
-/** the blocks of `quick-start.mdx`, a file each for a plate each, compiled like the docs */
-export const quickStart = defineCollections({
+/** the error raised while highlighting, so this runs after it */
+const rehypeRaised: HastPluginDefinition = {
+  name: 'rehype-raised',
+  after(_root, ctx) {
+    ctx.data.raised = raised;
+  },
+};
+
+const pages = defineCollections({
   type: 'doc',
   dir: 'app/[lang]/(landing)/sections/write/content',
   compiler: 'satteri',
-  schema: z.object({
-    title: z.string().optional(),
-    description: z.string().optional(),
-  }),
-  postprocess: { valueToExport: ['raw'] },
-  satteriOptions(): SatteriPresetOptions {
-    return {
-      rehypeCodeOptions: false,
-      // keeps a file's authored source, so the editor shows what was compiled
-      mdastPlugins: [
+  schema: pageSchema,
+  postprocess: { valueToExport: ['manuscript', 'raised'] },
+  satteriOptions: {
+    rehypeCodeOptions: false,
+    mdastPlugins: [remarkManuscript],
+    hastPlugins: [
+      rehypeCodeFromHighlighter(
+        ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
         {
-          name: 'remark-raw',
-          before(_root, ctx) {
-            ctx.data.raw = ctx.source.trim();
-          },
-        } satisfies MdastPluginDefinition,
-      ],
-      hastPlugins: [
-        rehypeCodeFromHighlighter(
-          ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
-          {
-            transformers: [
-              ...(rehypeCodeDefaultOptions().transformers ?? []),
-              transformerTwoslash({
-                typesCache: createFileSystemTypesCache(),
-                // a failed analysis leaves the block highlighted, it never fails the page
-                throws: false,
-                // `@/` is the docs app, as in its own files
-                twoslashOptions: { compilerOptions: { paths: { '@/*': ['./*'] } } },
-              }),
-            ],
-          },
-        ),
-      ],
-    };
+          transformers: [
+            ...(rehypeCodeDefaultOptions().transformers ?? []),
+            transformerTwoslash({
+              typesCache: createFileSystemTypesCache(),
+              onTwoslashError(error) {
+                const message = error instanceof Error ? error.message : String(error);
+                // the compiler's own line in Twoslash's report, `[2345] index.ts:116 - Argument …`,
+                // printed the way `tsc` prints it
+                const diagnostic = /\[(\d+)\] \S+ - (.+)/.exec(message);
+                raised = diagnostic ? `error TS${diagnostic[1]}: ${diagnostic[2]}` : message.trim();
+              },
+            }),
+          ],
+        },
+      ),
+      rehypeRaised,
+    ],
   },
 });
 
-/** each block's authored source; the frontmatter is parsed apart, so it comes back from its data */
-export const blocks: string[] = [];
-for (const entry of quickStart.entries) {
-  let source = '';
-  if (entry.title !== undefined) source += `title: ${entry.title}\n`;
-  if (entry.description !== undefined) source += `description: ${entry.description}\n`;
-  if (source) source = `---\n${source}---`;
-  const raw = entry._exports.raw;
-  if (typeof raw === 'string' && raw) source += (source ? '\n\n' : '') + raw;
-  blocks.push(source);
-}
-
-/** the sources as one file, a blank line between blocks */
-export function fileLines(sources: string[]): string[] {
-  const out: string[] = [];
-  for (let i = 0; i < sources.length; i++) {
-    if (i > 0) out.push('');
-    for (const line of sources[i].trimEnd().split('\n')) out.push(line);
-  }
-  return out;
-}
+export const page = pages.entries[0];
