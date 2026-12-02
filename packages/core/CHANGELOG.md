@@ -1,3 +1,29 @@
+## fumadocs-core@16.19.9
+
+### Steps and code tabs inside `<show>`
+
+- Steps and code tabs inside a `<show>` branch join the list around it when Remark Steps or Remark Code Tab runs before Remark Show.
+
+### Relative links with the `dir` i18n parser
+
+- `resolveHref()` resolves relative file links in pages of the `dir` parser.
+
+### Empty frontmatter
+
+- An empty frontmatter block (`---` right before `---`) is read as frontmatter, so a thematic break later in the content no longer ends it.
+
+### Markdown frontmatter
+
+- Read frontmatter in Markdown files saved with a UTF-8 byte order mark.
+
+### Search indexes of each locale
+
+- Default search indexes scope their ID by locale, so `createFromSource()` no longer throws `A document with id "..." already exists` with `hideLocale: 'always'`, and the Algolia and Orama Cloud `toDocuments()` keep the pages of every locale.
+
+### Sort folders without a title by name
+
+- With `pageTree.sort.by: 'name'`, a folder without a `meta.json` title or an index page title is sorted by the name it is shown with, not by its path.
+
 ## fumadocs-core@16.19.8
 
 ### Folders without a meta file

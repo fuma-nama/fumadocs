@@ -1,84 +1,84 @@
 core:changelogs:
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n  \"@fumadocs/ai-chat\":\n    type: patch\n---\n\n### Work where storage is blocked\n\n- Tabs with `groupId`, `Banner` with `id` and the AI chat draft no longer throw where `localStorage` and `sessionStorage` are blocked.\n"
-    filename: 2026-11-30-ui-blocked-storage.md
+  - content: "---\npackages:\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Code blocks in Astro\n\n- Show the title of code blocks.\n- Render the Markdown content of components imported in MDX files with the MDX components, like code blocks in `<Step>`.\n"
+    filename: 2026-12-02-astro-code-blocks.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Fix the Spacious sidebar tab menu radius\n\n- The sidebar tab menu of the Spacious layout now has corners that match its items.\n"
-    filename: 2026-11-23-spacious-tabs-menu-radius.md
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Hide the TOC track from assistive technology\n\n- The decorative track and step graphics of the default and Clerk TOC are no longer announced by screen readers.\n"
+    filename: 2026-11-23-toc-track-hidden.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Open accordions on hash change\n\n- `Accordions` open the item whose `id` matches the URL hash when the hash changes, not only on page load.\n"
-    filename: 2026-11-25-accordion-hash-change.md
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Layout styles with `@tailwindcss/postcss` on Vite\n\n- `preset.css` keeps its layout styles in a Vite app that runs Tailwind CSS through `@tailwindcss/postcss`.\n"
+    filename: 2026-12-01-preset-import-order.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Page URL of the AI page actions\n\n- The prompts of `ViewOptionsPopover` link to the page URL without its query and hash, as documented.\n"
-    filename: 2026-11-30-page-actions-url.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Steps and code tabs inside `<show>`\n\n- Steps and code tabs inside a `<show>` branch join the list around it when Remark Steps or Remark Code Tab runs before Remark Show.\n"
+    filename: 2026-11-30-steps-before-show.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Spacious layout scrolls the window\n\n- The Spacious layout scrolls the window instead of the page panel, so the router restores the page position on back and forward.\n- `--fd-docs-row-3` and `--fd-docs-height` mark the visible page area like in the other layouts, so the sticky panels of API pages stay below the panel header.\n"
-    filename: 2026-11-30-spacious-panel-scroll.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Relative links with the `dir` i18n parser\n\n- `resolveHref()` resolves relative file links in pages of the `dir` parser.\n"
+    filename: 2026-12-02-dir-parser-relative-links.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Clear the TOC highlight above the first heading\n\n- The TOC track, thumb and highlight block clear when no heading is active, like above the first heading of a page.\n"
-    filename: 2026-11-30-toc-no-active-heading.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Empty frontmatter\n\n- An empty frontmatter block (`---` right before `---`) is read as frontmatter, so a thematic break later in the content no longer ends it.\n"
+    filename: 2026-12-02-empty-frontmatter.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Playgrounds with blocked storage\n\n- The playground and its server selector work where `localStorage` and `sessionStorage` are blocked, like with site data blocked, instead of throwing.\n"
-    filename: 2026-11-30-api-blocked-storage.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Markdown frontmatter\n\n- Read frontmatter in Markdown files saved with a UTF-8 byte order mark.\n"
+    filename: 2026-12-02-frontmatter-bom.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### WebMCP tools\n\n- Add a `list_pages` tool to the `webmcp` feature, which lists the Markdown files of pages for `read_page`.\n- Mark the read-only tools with `readOnlyHint` and give every tool a title.\n"
-    filename: 2026-11-29-webmcp-tools.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Search indexes of each locale\n\n- Default search indexes scope their ID by locale, so `createFromSource()` no longer throws `A document with id \"...\" already exists` with `hideLocale: 'always'`, and the Algolia and Orama Cloud `toDocuments()` keep the pages of every locale.\n"
+    filename: 2026-12-02-search-locale-ids.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Orama Cloud `locale` option\n\n- Deprecated the `locale` option of the Orama Cloud search clients, it never had an effect. Each locale has its own index, search it with `params.datasources`.\n- The Orama Cloud search dialog from `@fumadocs/cli` no longer passes `locale`.\n"
-    filename: 2026-11-30-orama-cloud-locale.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Sort folders without a title by name\n\n- With `pageTree.sort.by: 'name'`, a folder without a `meta.json` title or an index page title is sorted by the name it is shown with, not by its path.\n"
+    filename: 2026-12-02-sort-untitled-folders.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Folders without a meta file\n\n- Refactored the page tree: a folder without a meta file and with `index` as its only page becomes a page item, sorted with the other pages.\n- A folder without a meta file no longer appears as an empty folder item when other meta files list all of its pages.\n"
-    filename: 2026-11-27-index-only-folders.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Bun plugin in `Bun.build`\n\n- The Bun plugin also works as a bundler plugin of `Bun.build`, including the Macro API.\n"
+    filename: 2026-12-01-mdx-bun-build.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-typescript:\n    type: patch\n---\n\n### Inline type tables\n\n- Each `<AutoTypeTable type=\"...\" />` without `name` has its own id, so pages with several inline type tables no longer repeat ids.\n- Inline type tables no longer get a `### $Fumadocs` heading in page Markdown.\n"
-    filename: 2026-11-30-inline-type-table-ids.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### `$schema` insertion of the JSON Schema plugin\n\n- With `insert: true`, the JSON Schema plugin only writes `$schema` into new JSON meta files, and leaves new `meta.ts`, `meta.js` and YAML meta files as they are.\n"
+    filename: 2026-12-02-json-schema-insert.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Don't send a JSON body that doesn't parse\n\n- When the playground's JSON editor holds invalid JSON, Send (and Cmd/Ctrl+Enter) stops and shows the parse error, instead of sending the last valid body, which is often the example.\n"
+    filename: 2026-12-01-openapi-invalid-json-body.md
     v: 0.0.0
 core:packages:
-  - changelogIds:
-      - 2026-11-30-ui-blocked-storage.md
-    id: npm:@fumadocs/ai-chat
-    updated: true
-  - id: npm:@fumadocs/astro
+  - id: npm:@fumadocs/ai-chat
     updated: false
   - changelogIds:
-      - 2026-11-23-spacious-tabs-menu-radius.md
-      - 2026-11-25-accordion-hash-change.md
-      - 2026-11-30-page-actions-url.md
-      - 2026-11-30-spacious-panel-scroll.md
-      - 2026-11-30-toc-no-active-heading.md
-      - 2026-11-30-ui-blocked-storage.md
-    id: npm:@fumadocs/base-ui
+      - 2026-12-02-astro-code-blocks.md
+    id: npm:@fumadocs/astro
     updated: true
+  - id: npm:@fumadocs/asyncapi
+    updated: false
   - changelogIds:
-      - 2026-11-30-api-blocked-storage.md
-    id: npm:@fumadocs/asyncapi
+      - 2026-11-23-toc-track-hidden.md
+      - 2026-12-01-preset-import-order.md
+    id: npm:@fumadocs/base-ui
     updated: true
   - id: npm:@fumadocs/basehub
     updated: false
   - id: npm:@fumadocs/changelog
     updated: false
-  - changelogIds:
-      - 2026-11-29-webmcp-tools.md
-      - 2026-11-30-orama-cloud-locale.md
-    id: npm:@fumadocs/cli
-    updated: true
-  - id: npm:@fumadocs/content-collections
+  - id: npm:@fumadocs/cli
     updated: false
   - id: npm:@fumadocs/content
     updated: false
+  - id: npm:@fumadocs/content-collections
+    updated: false
+  - changelogIds:
+      - 2026-11-30-steps-before-show.md
+      - 2026-12-02-dir-parser-relative-links.md
+      - 2026-12-02-empty-frontmatter.md
+      - 2026-12-02-frontmatter-bom.md
+      - 2026-12-02-search-locale-ids.md
+      - 2026-12-02-sort-untitled-folders.md
+    id: npm:fumadocs-core
+    updated: true
   - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-docgen
     updated: false
-  - changelogIds:
-      - 2026-11-27-index-only-folders.md
-      - 2026-11-30-orama-cloud-locale.md
-    id: npm:fumadocs-core
-    updated: true
   - id: npm:fumadocs-epub
     updated: false
   - id: npm:@fumadocs/graphql
+    updated: false
+  - id: npm:@fumari/image-size
     updated: false
   - id: npm:@fumadocs/json-schema
     updated: false
@@ -88,18 +88,21 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
-  - id: npm:@fumari/image-size
-    updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - id: npm:fumadocs-mdx
-    updated: false
+  - changelogIds:
+      - 2026-12-01-mdx-bun-build.md
+      - 2026-12-02-json-schema-insert.md
+    id: npm:fumadocs-mdx
+    updated: true
   - id: npm:@fumadocs/mdx-remote
+    updated: false
+  - id: npm:@fumadocs/notion
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
   - changelogIds:
-      - 2026-11-30-api-blocked-storage.md
+      - 2026-12-01-openapi-invalid-json-body.md
     id: npm:fumadocs-openapi
     updated: true
   - id: npm:@fumadocs/openapi-standalone
@@ -108,18 +111,12 @@ core:packages:
     updated: false
   - id: npm:fumadocs-python
     updated: false
-  - id: npm:@fumadocs/notion
-    updated: false
-  - id: npm:@fumadocs/sanity
-    updated: false
   - changelogIds:
-      - 2026-11-25-accordion-hash-change.md
-      - 2026-11-30-page-actions-url.md
-      - 2026-11-30-toc-no-active-heading.md
-      - 2026-11-30-ui-blocked-storage.md
+      - 2026-11-23-toc-track-hidden.md
+      - 2026-12-01-preset-import-order.md
     id: npm:fumadocs-ui
     updated: true
-  - id: npm:@fumadocs/satteri
+  - id: npm:@fumadocs/sanity
     updated: false
   - id: npm:@fumadocs/shadcn
     updated: false
@@ -133,45 +130,46 @@ core:packages:
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - changelogIds:
-      - 2026-11-30-inline-type-table-ids.md
-    id: npm:fumadocs-typescript
-    updated: true
+  - id: npm:fumadocs-typescript
+    updated: false
   - id: npm:@fumadocs/vite
     updated: false
+  - changelogIds:
+      - 2026-11-30-steps-before-show.md
+    id: npm:@fumadocs/satteri
+    updated: true
 npm:packages:
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
-  - id: npm:@fumadocs/base-ui
   - id: npm:@fumadocs/asyncapi
+  - id: npm:@fumadocs/base-ui
   - id: npm:@fumadocs/basehub
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
-  - id: npm:@fumadocs/content-collections
   - id: npm:@fumadocs/content
+  - id: npm:@fumadocs/content-collections
+  - id: npm:fumadocs-core
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-docgen
-  - id: npm:fumadocs-core
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/graphql
+  - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/local-html
-  - id: npm:@fumari/image-size
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
+  - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
-  - id: npm:@fumadocs/notion
-  - id: npm:@fumadocs/sanity
   - id: npm:fumadocs-ui
-  - id: npm:@fumadocs/satteri
+  - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/shadcn
   - id: npm:shared-api
   - id: npm:@fumari/stf
@@ -180,23 +178,24 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
+  - id: npm:@fumadocs/satteri
   - id: npm:docs
-  - id: npm:example-astro
   - id: npm:example-astro-i18n
+  - id: npm:example-astro
   - id: npm:example-astro-min
   - id: npm:example-asyncapi
   - id: npm:example-base-ui
-  - id: npm:example-graphql
   - id: npm:example-i18n
-  - id: npm:example-marble-cms
-  - id: npm:example-next
   - id: npm:example-content-collections
+  - id: npm:example-marble-cms
+  - id: npm:example-graphql
+  - id: npm:example-next
+  - id: npm:example-next-local-html
   - id: npm:example-next-local-md
   - id: npm:example-next-min
-  - id: npm:example-next-local-html
   - id: npm:example-next-shadcn
-  - id: npm:example-obsidian
   - id: npm:example-next-static
+  - id: npm:example-obsidian
   - id: npm:example-openapi
   - id: npm:example-python
   - id: npm:example-react-router
@@ -209,7 +208,7 @@ npm:packages:
   - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
   - id: npm:example-tanstack-start-openapi
-  - id: npm:example-tanstack-start-story
   - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-story
   - id: npm:example-waku
   - id: npm:example-waku-i18n
