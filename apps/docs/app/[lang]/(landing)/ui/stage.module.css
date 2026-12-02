@@ -1,0 +1,680 @@
+/* laid out in px of one frame and scaled with the card, so the camera and the baked set agree at
+   every width */
+.frame {
+  container-type: inline-size;
+}
+
+/* a set's image, and the images of its parts marked `near`, load as its card nears the view
+   (`arm()`); without script, with the page. Not `loading="lazy"`: WebKit misplaces images under 3D
+   transforms and never loads some of them. */
+@media (scripting: enabled) {
+  .card:not([data-near]),
+  .card:not([data-near]) .near {
+    background-image: none !important;
+  }
+}
+
+.card {
+  --W: var(--wide-w);
+  --H: var(--wide-h);
+  --pitch: calc(var(--wide-pitch) * -1deg);
+  --d: calc(var(--wide-d) * 1px);
+  --floor: calc(var(--wide-floor) * 1px);
+  position: relative;
+  aspect-ratio: var(--W) / var(--H);
+  overflow: hidden;
+  border-radius: 20px;
+  background: 0 0 / 100% 100% no-repeat var(--paper);
+  box-shadow: var(--shadow-card);
+}
+
+.details {
+  background-image: url(./studio/details-wide-light.avif);
+}
+
+:global(.dark) .details {
+  background-image: url(./studio/details-wide-dark.avif);
+}
+
+.write {
+  background-image: url(./studio/write-wide-light.avif);
+}
+
+:global(.dark) .write {
+  background-image: url(./studio/write-wide-dark.avif);
+}
+
+.layers {
+  background-image: url(./studio/layers-wide-light.avif);
+}
+
+:global(.dark) .layers {
+  background-image: url(./studio/layers-wide-dark.avif);
+}
+
+.generate {
+  background-image: url(./studio/generate-wide-light.avif);
+}
+
+:global(.dark) .generate {
+  background-image: url(./studio/generate-wide-dark.avif);
+}
+
+.agents {
+  background-image: url(./studio/agents-wide-light.avif);
+}
+
+:global(.dark) .agents {
+  background-image: url(./studio/agents-wide-dark.avif);
+}
+
+.features {
+  background-image: url(./studio/features-wide-light.avif);
+}
+
+:global(.dark) .features {
+  background-image: url(./studio/features-wide-dark.avif);
+}
+
+.stack {
+  background-image: url(./studio/stack-wide-light.avif);
+}
+
+:global(.dark) .stack {
+  background-image: url(./studio/stack-wide-dark.avif);
+}
+
+.proof {
+  background-image: url(./studio/proof-wide-light.avif);
+}
+
+:global(.dark) .proof {
+  background-image: url(./studio/proof-wide-dark.avif);
+}
+
+.showcase {
+  background-image: url(./studio/showcase-wide-light.avif);
+}
+
+:global(.dark) .showcase {
+  background-image: url(./studio/showcase-wide-dark.avif);
+}
+
+.start {
+  background-image: url(./studio/start-wide-light.avif);
+}
+
+:global(.dark) .start {
+  background-image: url(./studio/start-wide-dark.avif);
+}
+
+/* a number computed on the camera, so a frame in its scene can undo the zoom (the layers' display) */
+@property --camera-zoom {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.camera {
+  --camera-zoom: tan(atan2(100cqw, var(--W) * 1px));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--W) * 1px);
+  height: calc(var(--H) * 1px);
+  perspective: var(--d);
+  zoom: var(--camera-zoom);
+}
+
+.world {
+  --mm: 2px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--pitch));
+}
+
+/* its depth is layers of its outline every 2 px, so its rounded edges stay solid at any angle */
+.body {
+  --px: var(--wx);
+  --pz: var(--wz);
+  --plift: var(--wlift);
+  --pturn: var(--wturn);
+  --plean: var(--wlean);
+  --proll: var(--wroll);
+  --pw: var(--ww);
+  --ph: var(--wh);
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  transform: translate3d(
+      calc(var(--px) * 1px),
+      calc(var(--floor) - var(--plift) * 1px),
+      calc(var(--pz) * 1px)
+    )
+    rotateY(calc(var(--pturn) * 1deg)) rotateX(calc(var(--plean) * 1deg))
+    rotateZ(calc(var(--proll) * 1deg));
+  pointer-events: none;
+}
+
+.plate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--push));
+  transition: transform 800ms cubic-bezier(0.6, 0, 0.25, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate {
+    transition: none;
+  }
+}
+
+/* on the clock, not on a scroll timeline: a move that ends lets its layers go, so the screens'
+   text is drawn again sharp at rest instead of held at the scale it started at */
+@media (prefers-reduced-motion: no-preference) {
+  [data-stage][data-armed] .plate {
+    animation-name: explode;
+  }
+
+  [data-stage][data-armed] .pane {
+    animation-name: rise;
+  }
+
+  [data-stage][data-armed] .paneShadow {
+    animation-name: appear;
+  }
+
+  [data-stage][data-armed] .seat {
+    animation-name: seat;
+  }
+
+  [data-stage][data-armed] .render {
+    animation-name: render;
+  }
+
+  [data-stage][data-armed] .arrive {
+    animation-name: arrive;
+  }
+
+  [data-stage][data-armed] .scan {
+    animation-name: scan;
+  }
+
+  [data-stage][data-armed] :is(.plate, .pane, .paneShadow, .seat, .render, .arrive, .scan) {
+    animation-duration: 900ms;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    animation-delay: calc(var(--at, 0) * 40ms);
+    animation-fill-mode: backwards;
+    animation-play-state: paused;
+  }
+
+  [data-stage][data-armed] .hint::before {
+    animation: draw 500ms cubic-bezier(0.5, 0, 0.3, 1) 1000ms backwards paused;
+  }
+
+  [data-stage][data-armed] .hint::after {
+    animation: stroke 160ms ease-out 1500ms backwards paused;
+  }
+
+  [data-stage][data-seen] :is(.plate, .pane, .paneShadow, .seat, .render, .arrive, .scan),
+  [data-stage][data-seen] .hint::before,
+  [data-stage][data-seen] .hint::after {
+    animation-play-state: running;
+  }
+}
+
+@keyframes explode {
+  from {
+    transform: translateZ(var(--from));
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 0 calc(var(--rise) * -1);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes seat {
+  from {
+    translate: 0 -36px;
+  }
+}
+
+/* both ends are insets, as `none` doesn't interpolate */
+@keyframes render {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes scan {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 0 100%;
+  }
+}
+
+/* registered so it interpolates */
+@property --sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@keyframes draw {
+  from {
+    --sweep: 0deg;
+  }
+}
+
+@keyframes stroke {
+  from {
+    scale: 0 1;
+  }
+}
+
+.hint {
+  position: absolute;
+  pointer-events: none;
+  transition: opacity 400ms ease-out;
+}
+
+/* drawn from the tick's corner round, so the pen ends where the tick starts */
+.hint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--orange);
+  border-radius: inherit;
+  mask: conic-gradient(from 45deg, #000 var(--sweep), #0000 0);
+}
+
+.hint::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 9px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--orange);
+  rotate: -45deg;
+  transform-origin: 0 50%;
+  translate: 0 0;
+}
+
+.hint[data-used] {
+  opacity: 0;
+}
+
+.face,
+.layer,
+.out {
+  position: absolute;
+  left: calc(var(--pw) * -0.5px);
+  top: calc(var(--ph) * -1px);
+  width: calc(var(--pw) * 1px);
+  height: calc(var(--ph) * 1px);
+  border-radius: var(--radius);
+}
+
+.body .face {
+  isolation: isolate;
+  pointer-events: auto;
+  /* a pixel of nothing round every plane, so the compositor smooths its outline at any angle */
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  box-shadow:
+    inset calc(0.3 * var(--mm)) calc(0.3 * var(--mm)) calc(0.4 * var(--mm)) calc(-0.1 * var(--mm))
+      var(--rim),
+    inset calc(-0.25 * var(--mm)) calc(-0.25 * var(--mm)) calc(0.45 * var(--mm))
+      rgb(var(--shade) / 0.4),
+    inset calc(-0.6 * var(--mm)) calc(-0.6 * var(--mm)) calc(1.4 * var(--mm))
+      rgb(var(--shade) / 0.1);
+}
+
+.layer {
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transform: translateZ(calc(var(--i) * -2px));
+  background:
+    linear-gradient(to bottom, var(--edge-top) 0 5px, transparent 5px),
+    linear-gradient(to left, var(--edge-side) 0 5px, transparent 5px),
+    linear-gradient(to right, var(--edge-lit) 0 5px, transparent 5px), var(--body);
+}
+
+.out {
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.pane,
+.paneShadow {
+  position: absolute;
+}
+
+.pane {
+  padding: 1px;
+  border-radius: 11px;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--rise));
+  pointer-events: auto;
+}
+
+.paneBack {
+  position: absolute;
+  inset: 1px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--cap), rgb(var(--shade)) 16%);
+  transform: translateZ(-2px);
+}
+
+.paneShadow {
+  border-radius: 10px;
+  background: rgb(var(--shade) / 0.22);
+  filter: blur(calc(var(--rise) * 0.12));
+  transform: translate3d(calc(var(--rise) * 0.3), calc(var(--rise) * 0.4), 1px);
+}
+
+.shadow {
+  --sx: var(--wx);
+  --sz: var(--wz);
+  --sturn: var(--wturn);
+  --sw: var(--ww);
+  --sd: var(--wd);
+  --sblur: var(--wblur);
+  --salpha: var(--walpha);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--sw) * 1px);
+  height: calc(var(--sd) * 1px);
+  margin: calc(var(--sd) * -0.5px) 0 0 calc(var(--sw) * -0.5px);
+  border-radius: 24px;
+  background: rgb(var(--shade) / calc(var(--salpha) * var(--floor-shadow)));
+  filter: blur(calc(var(--sblur) * 1px));
+  transform: translate3d(calc(var(--sx) * 1px), var(--floor), calc(var(--sz) * 1px))
+    rotateY(calc(var(--sturn) * 1deg)) rotateX(90deg);
+  pointer-events: none;
+}
+
+@container (width < 480px) {
+  .card {
+    --W: var(--tall-w);
+    --H: var(--tall-h);
+    --pitch: calc(var(--tall-pitch) * -1deg);
+    --d: calc(var(--tall-d) * 1px);
+    --floor: calc(var(--tall-floor) * 1px);
+  }
+
+  .details {
+    background-image: url(./studio/details-tall-light.avif);
+  }
+
+  :global(.dark) .details {
+    background-image: url(./studio/details-tall-dark.avif);
+  }
+
+  .write {
+    background-image: url(./studio/write-tall-light.avif);
+  }
+
+  :global(.dark) .write {
+    background-image: url(./studio/write-tall-dark.avif);
+  }
+
+  .layers {
+    background-image: url(./studio/layers-tall-light.avif);
+  }
+
+  :global(.dark) .layers {
+    background-image: url(./studio/layers-tall-dark.avif);
+  }
+
+  .generate {
+    background-image: url(./studio/generate-tall-light.avif);
+  }
+
+  :global(.dark) .generate {
+    background-image: url(./studio/generate-tall-dark.avif);
+  }
+
+  .agents {
+    background-image: url(./studio/agents-tall-light.avif);
+  }
+
+  :global(.dark) .agents {
+    background-image: url(./studio/agents-tall-dark.avif);
+  }
+
+  .features {
+    background-image: url(./studio/features-tall-light.avif);
+  }
+
+  :global(.dark) .features {
+    background-image: url(./studio/features-tall-dark.avif);
+  }
+
+  .stack {
+    background-image: url(./studio/stack-tall-light.avif);
+  }
+
+  :global(.dark) .stack {
+    background-image: url(./studio/stack-tall-dark.avif);
+  }
+
+  .proof {
+    background-image: url(./studio/proof-tall-light.avif);
+  }
+
+  :global(.dark) .proof {
+    background-image: url(./studio/proof-tall-dark.avif);
+  }
+
+  .showcase {
+    background-image: url(./studio/showcase-tall-light.avif);
+  }
+
+  :global(.dark) .showcase {
+    background-image: url(./studio/showcase-tall-dark.avif);
+  }
+
+  .start {
+    background-image: url(./studio/start-tall-light.avif);
+  }
+
+  :global(.dark) .start {
+    background-image: url(./studio/start-tall-dark.avif);
+  }
+
+  .body {
+    --px: var(--tx);
+    --pz: var(--tz);
+    --plift: var(--tlift);
+    --pturn: var(--tturn);
+    --plean: var(--tlean);
+    --proll: var(--troll);
+    --pw: var(--tw);
+    --ph: var(--th);
+  }
+
+  .shadow {
+    --sx: var(--tx);
+    --sz: var(--tz);
+    --sturn: var(--tturn);
+    --sw: var(--tw);
+    --sd: var(--td);
+    --sblur: var(--tblur);
+    --salpha: var(--talpha);
+  }
+
+  .wideOnly {
+    display: none;
+  }
+}
+
+/* a pose decides which band a wall shows: a body lying face up shows `--edge-top` on its near wall
+   and `--edge-side` on its left; one turned left shows `--edge-top` underneath and `--edge-lit` on
+   its right */
+.card {
+  --edge-top: #fbfaf7;
+  --edge-lit: #efeee9;
+  --edge-side: #c8c5bd;
+  --floor-shadow: 1;
+}
+
+.details {
+  --edge-top: #e4e3df;
+  --edge-lit: #cececa;
+  --edge-side: #f8f7f2;
+}
+
+.write {
+  --edge-top: #c3c2bf;
+  --edge-lit: #d7d6d2;
+  --edge-side: #fbfaf6;
+}
+
+.layers {
+  --edge-top: #afaeab;
+  --edge-lit: #8d8c89;
+  --edge-side: #fbfaf6;
+}
+
+.generate {
+  --edge-top: #dad9d5;
+  --edge-lit: #cbcac7;
+  --edge-side: #fbfaf6;
+}
+
+.agents {
+  --edge-top: #d2d1cd;
+  --edge-lit: #bbbab7;
+  --edge-side: #fbfaf6;
+}
+
+.features {
+  --edge-top: #b8b7b4;
+  --edge-lit: #d8d7d4;
+  --edge-side: #bebebb;
+}
+
+.stack {
+  --edge-top: #f1f0ed;
+  --edge-lit: #ededea;
+  --edge-side: #cececb;
+}
+
+.proof {
+  --edge-top: #f6f5f2;
+  --edge-lit: #dfdedb;
+  --edge-side: #d2d1ce;
+}
+
+.showcase {
+  --edge-top: #e2e1dd;
+  --edge-lit: #cfcecb;
+  --edge-side: #f8f7f3;
+}
+
+.start {
+  --edge-top: #cdccc8;
+  --edge-lit: #c4c3bf;
+  --edge-side: #f8f7f3;
+}
+
+:global(.dark) .card {
+  --edge-top: #4a4845;
+  --edge-lit: #353432;
+  --edge-side: #1b1b1a;
+  --floor-shadow: 1.2;
+}
+
+:global(.dark) .details {
+  --edge-top: #30302f;
+  --edge-lit: #1b1b1a;
+  --edge-side: #4d4d4b;
+}
+
+:global(.dark) .write {
+  --edge-top: #1e1e1d;
+  --edge-lit: #292928;
+  --edge-side: #50504e;
+}
+
+:global(.dark) .layers {
+  --edge-top: #1b1b1a;
+  --edge-lit: #121211;
+  --edge-side: #484846;
+}
+
+:global(.dark) .generate {
+  --edge-top: #2e2e2d;
+  --edge-lit: #242423;
+  --edge-side: #4d4d4b;
+}
+
+:global(.dark) .agents {
+  --edge-top: #222221;
+  --edge-lit: #181818;
+  --edge-side: #4d4d4b;
+}
+
+:global(.dark) .features {
+  --edge-top: #2e2e2c;
+  --edge-lit: #3d3d3b;
+  --edge-side: #292927;
+}
+
+:global(.dark) .stack {
+  --edge-top: #585856;
+  --edge-lit: #484846;
+  --edge-side: #201f1e;
+}
+
+:global(.dark) .proof {
+  --edge-top: #646361;
+  --edge-lit: #3d3d3b;
+  --edge-side: #484846;
+}
+
+:global(.dark) .showcase {
+  --edge-top: #2a2a29;
+  --edge-lit: #1d1d1c;
+  --edge-side: #4d4d4b;
+}
+
+:global(.dark) .start {
+  --edge-top: #242423;
+  --edge-lit: #1e1e1d;
+  --edge-side: #4d4d4b;
+}

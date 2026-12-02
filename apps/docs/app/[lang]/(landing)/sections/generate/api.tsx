@@ -1,0 +1,37 @@
+'use client';
+import type { CSSProperties, ReactNode } from 'react';
+import { createOpenAPIPage } from 'fumadocs-openapi/ui';
+import { apiHighlighter } from '@/lib/highlighter';
+import { move } from '../../ui/stage';
+
+function Built({ at, children }: { at: number; children: ReactNode }) {
+  return (
+    <div className={move.render} style={{ '--at': String(at) } as CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
+export const OpenAPIPage = createOpenAPIPage({
+  highlighter: apiHighlighter,
+  playground: { enabled: false },
+  content: {
+    renderOperationLayout: (slots) => (
+      <div className="grid grid-cols-[minmax(0,1fr)_440px] items-start gap-x-6 @max-[480px]:grid-cols-1">
+        <div className="flex min-w-0 flex-col gap-y-6">
+          <Built at={0}>
+            {slots.header}
+            {slots.apiPlayground}
+            {slots.description}
+          </Built>
+          <Built at={5}>{slots.parameters}</Built>
+          <Built at={10}>{slots.responses}</Built>
+        </div>
+        {/* a phone's screen holds the left column */}
+        <div className="@max-[480px]:hidden">
+          <Built at={7}>{slots.apiExample}</Built>
+        </div>
+      </div>
+    ),
+  },
+});

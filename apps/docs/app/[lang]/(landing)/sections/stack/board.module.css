@@ -1,0 +1,109 @@
+/*
+ * At rest only the new flap shows, so without motion it simply is the new one. The flips are 2D,
+ * halves scaled about the split.
+ */
+.unit {
+  --flap: #1c1c1b;
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--flap);
+  color: #f1f0ec;
+  box-shadow:
+    0 1.5px 0 #000,
+    0 0 0 calc(0.2 * var(--mm)) var(--gap);
+}
+
+.unit::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 0.5px);
+  height: 1px;
+  background: #000;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  z-index: 3;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  white-space: nowrap;
+  background: var(--flap);
+}
+
+@container (width < 480px) {
+  .face {
+    padding-inline: 8px;
+  }
+}
+
+.top {
+  clip-path: inset(0 0 50% 0);
+}
+
+.bottom {
+  clip-path: inset(50% 0 0 0);
+}
+
+.fold {
+  z-index: 2;
+  scale: 1 0;
+}
+
+.held {
+  z-index: 1;
+  opacity: 0;
+}
+
+.unfold {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-stage][data-armed] .fold {
+    animation: fold 180ms ease-in calc(var(--at, 0) * 70ms) backwards paused;
+  }
+
+  [data-stage][data-armed] .held {
+    animation: held 360ms linear calc(var(--at, 0) * 70ms) backwards paused;
+  }
+
+  [data-stage][data-armed] .unfold {
+    animation: unfold 180ms ease-out calc(var(--at, 0) * 70ms + 180ms) backwards paused;
+  }
+
+  [data-stage][data-seen] :is(.fold, .held, .unfold) {
+    animation-play-state: running;
+  }
+}
+
+@keyframes fold {
+  from {
+    scale: 1 1;
+  }
+
+  to {
+    scale: 1 0;
+  }
+}
+
+@keyframes held {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes unfold {
+  from {
+    scale: 1 0;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}

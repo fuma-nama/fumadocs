@@ -1,7 +1,8 @@
 'use client';
 import { DocsLayout, type DocsLayoutProps } from 'fumadocs-ui/layouts/glass';
 import * as Page from 'fumadocs-ui/layouts/glass/page';
-import { createTree, DemoPage, getLayoutOptions, type PreviewProps } from './demo';
+import { createTree, getLayoutOptions, type PreviewProps } from './demo';
+import { DemoPage } from './page';
 
 const base = '/story/glass';
 const tree = createTree(base);
