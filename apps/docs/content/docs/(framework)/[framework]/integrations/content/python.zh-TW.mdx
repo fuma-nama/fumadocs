@@ -6,9 +6,9 @@ staticParams:
   - framework: waku
 ---
 
-<Callout type="warn">Python 支援目前仍屬實驗性質。</Callout>
+<Callout type="warn">Python 支援目前仍處於實驗階段。</Callout>
 
-`fumadocs-python` 會根據 Python 套件的原始碼與 docstring 產生文件，並為每個模組與類別各建立一個頁面。先透過 Python 指令將套件內容彙整成 JSON 檔案，接著您可以將其載入作為內容來源，或轉換成 MDX 檔案。
+`fumadocs-python` 會根據 Python 套件的原始碼與 docstring 產生文件，並為每個模組與類別各建立一個頁面。先以 Python 指令將套件內容收集至 JSON 檔案，接著您可以將該檔案載入為內容來源，或轉換成 MDX 檔案。
 
 ## 設定 [#setup]
 
@@ -41,7 +41,7 @@ fumapy-generate httpx --docstring-style numpy
 
 ## 內容來源 [#content-source]
 
-從 JSON 檔案建立來源，再將它傳給 `loader()`：
+從 JSON 檔案建立來源，再將它傳入 `loader()`：
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -49,8 +49,8 @@ import { createPython } from 'fumadocs-python';
 
 const python = createPython({
   file: './httpx.json',
-  // `httpx._client.Client` 會對應到 `/docs/httpx/_client/Client`，
-  // 若設為 `none`，則對應到 `/docs/_client/Client`
+  // `httpx._client.Client` 的路徑為 `/docs/httpx/_client/Client`，
+  // 若設為 `none`，路徑則為 `/docs/_client/Client`
   groupBy: 'module',
 });
 
@@ -121,7 +121,7 @@ export const source = loader(await python.staticSource(), {
 
 ### 編譯器選項 [#compiler-options]
 
-Docstring 是以 Markdown 撰寫的，因此也能套用 remark 與 rehype 外掛：
+Docstring 本身就是 Markdown，因此同樣可以套用 remark 與 rehype 外掛：
 
 ```ts title="lib/source.ts"
 import { createPython } from 'fumadocs-python';
@@ -144,7 +144,7 @@ const python = createPython({
 
 ### Dynamic 來源 [#dynamic-source]
 
-`staticSource()` 只會讀取 JSON 檔案一次。若要在不重新啟動伺服器的情況下讀取重新產生的檔案，請將 `dynamicSource()` 與 `dynamicLoader()` 搭配使用：
+`staticSource()` 只會讀取 JSON 檔案一次。若要在不重新啟動伺服器的情況下讀取重新產生的檔案，請搭配使用 `dynamicSource()` 與 `dynamicLoader()`：
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -159,11 +159,11 @@ export function getSource() {
 }
 ```
 
-請改用 `await getSource()` 取代 `source`。呼叫 `pythonLoader.invalidate()` 之後，下一次呼叫 `getSource()` 時就會重新讀取該檔案。
+請使用 `await getSource()` 取代 `source`。呼叫 `pythonLoader.invalidate()` 之後，下一次呼叫 `getSource()` 時就會重新讀取檔案。
 
 ## MDX 檔案 [#mdx-files]
 
-若要讓這些頁面與您的其他內容放在一起，請使用指令碼將 JSON 轉換為 MDX 檔案。頁面之間的連結會以 `baseUrl` 開頭，因此請將它設為輸出目錄的 URL：
+若要將這些頁面與您的其他內容放在一起，請使用指令碼將 JSON 轉換為 MDX 檔案。頁面之間的連結會以 `baseUrl` 開頭，因此請將它設為輸出目錄的 URL：
 
 ```js tab="scripts/generate-docs.mjs"
 import * as fs from 'node:fs/promises';

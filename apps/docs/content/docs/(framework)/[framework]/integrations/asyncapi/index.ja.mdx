@@ -3,6 +3,12 @@ title: AsyncAPI
 description: AsyncAPI スキーマからドキュメントを生成します。
 ---
 
+AsyncAPI ドキュメントから API リファレンスページを生成します。WebSocket と Server-Sent Events に対応したプレイグラウンドも利用できます。[デモ](/docs/asyncapi)をご覧ください。
+
+<Callout title="AsyncAPI 3 のみ対応">
+  AsyncAPI 2 のドキュメントは `npx @asyncapi/cli convert` で変換してください。
+</Callout>
+
 ## セットアップ [#setup]
 
 必要なパッケージをインストールします。
@@ -13,7 +19,7 @@ npm i @fumadocs/asyncapi shiki
 
 ### スタイルの生成 [#generate-styles]
 
-次の行を追加してください。
+次の行を追加します。
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -30,7 +36,7 @@ AsyncAPI サーバーインスタンスと `<AsyncAPIPage />` コンポーネン
 ```ts tab="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
-// 注: これはサーバーサイド専用の API です
+// 注意: これはサーバーサイドの API です
 export const asyncapi = createAsyncAPI({
   // AsyncAPI スキーマ。外部 URL を指定することもできます。
   input: ['./asyncapi.yaml'],
@@ -44,14 +50,14 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage();
 ```
 
-各オプションの詳細については、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
+各オプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
 
 ### ページを生成する [#generate-pages]
 
-[`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。これにより、ファイルを書き出さずにページを生成できます。
+`staticSource()` を [`loader()`](/docs/headless/source-api/source) に渡します。これにより、実際のファイルを書き出さずにページを生成できます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードから import できるよう、`docs` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントコードからインポートできるよう、`docs` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -74,7 +80,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページアイテムにメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -108,7 +114,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページアイテムにメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -153,7 +159,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページアイテムにメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -191,7 +197,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページアイテムにメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -215,16 +221,16 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリー内の各ページアイテムにメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
   ```
 </show>
 
-`staticSource()` は、デフォルトでオペレーションごとに1ページを生成します。カスタマイズ方法については[ページの生成](/docs/integrations/asyncapi/generate-files)を参照してください。
+`staticSource()` は、デフォルトでオペレーションごとに 1 ページを生成します。カスタマイズするには [ページの生成](/docs/integrations/asyncapi/generate-files) を参照してください。
 
-**`source` のページは、`docs` と `asyncapi` の2種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
+**これで `source` のページは `docs` と `asyncapi` の 2 種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -237,7 +243,7 @@ export const docsLlms = llms(source, {
       return `# ${page.data.title}\n\n${await page.data.getText('processed')}`;
     }
 
-    // 以下は既存の処理...
+    // 以下、元の処理...
   },
 });
 ```
@@ -247,7 +253,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  AsyncAPI ページは専用のアイランドでレンダリングします。このアイランドでは、`<AsyncAPIPage />` を Docs レイアウトでラップします。
+  AsyncAPI ページは、`<AsyncAPIPage />` を docs レイアウトでラップした専用のアイランドでレンダリングします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -336,7 +342,7 @@ export const docsLlms = llms(source, {
 
   // [!code ++:7]
   // サーバー関数の戻り値に対する型レベルのチェックでは AsyncAPI ドキュメントを検証できないため、
-  // シリアライズ可能な型として登録します (`@tanstack/router-core` が解決できない場合はインストールしてください)
+  // シリアライズ可能な型として登録します(`@tanstack/router-core` を解決できない場合はインストールしてください)
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       asyncapiDocument: AsyncAPI.AsyncAPIObject;
@@ -496,7 +502,7 @@ export const docsLlms = llms(source, {
   ```
 </show>
 
-<Callout type="warn" title="移行が完了していることを確認してください">
+<Callout type="warn" title="移行が完了していることを必ず確認してください！">
   次に進む前に、型チェックを実行してください。
 
   ```npm
@@ -504,26 +510,4 @@ export const docsLlms = llms(source, {
   ```
 </Callout>
 
-MDX ファイルをコンテンツディレクトリに書き出したい場合は、[MDX ファイル](/docs/integrations/asyncapi/generate-files#mdx-files)を参照してください。
-
-## 機能 [#features]
-
-公式の AsyncAPI インテグレーションは AsyncAPI 3 をサポートしており、以下を提供します。
-
-* 読者から見たメッセージの方向、オペレーションのサーバーとチャンネルのアドレス
-* メッセージとそのペイロードおよびヘッダーのスキーマ(Avro、Protobuf、RAML のスキーマを含む)
-* メッセージの例(ドキュメントに記載されたもの、またはスキーマから生成したもの)
-* リクエストと応答、相関 ID
-* セキュリティスキーム(OAuth 2.0 フローや SASL メカニズムを含む)
-* 選択したサーバーについて、バインディングから取得したプロトコルの詳細
-* WebSocket、Server-Sent Events、カスタムトランスポートに対応したプレイグラウンド(テキストメッセージとバイナリメッセージの両方に対応)
-* WebSocket、MQTT、Kafka、AMQP、NATS 向けの JavaScript と Python のコードサンプル
-* ペイロードとヘッダーの TypeScript 型定義
-* LLM 向けのページの Markdown
-* トレイト
-
-AsyncAPI 2 のドキュメントは `npx @asyncapi/cli convert` で変換できます。
-
-### デモ [#demo]
-
-[AsyncAPI のサンプル](/docs/asyncapi)をご覧ください。
+ページを生成する代わりに MDX ファイルをコンテンツディレクトリに書き出す場合は、[MDX ファイル](/docs/integrations/asyncapi/generate-files#mdx-files)を参照してください。

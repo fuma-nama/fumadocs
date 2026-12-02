@@ -14,7 +14,7 @@ staticParams:
 @fumadocs/notion @notionhq/client
 ```
 
-請將它的樣式加在 Fumadocs UI 樣式之後：
+請在 Fumadocs UI 的樣式之後匯入它的樣式：
 
 ```css title="Tailwind CSS"
 @import 'fumadocs-ui/css/neutral.css';
@@ -25,19 +25,19 @@ staticParams:
 
 ### Notion 資料庫 [step] [#notion-database]
 
-[建立 Notion 整合](https://developers.notion.com/docs/getting-started)，並將它連結到存放您頁面的資料庫。資料庫中的每一列都是一個頁面，並包含以下屬性：
+[建立 Notion 整合](https://developers.notion.com/docs/getting-started)，並將其連結至存放您頁面的資料庫。資料庫中的每一列即為一個頁面，並包含以下屬性：
 
 * 標題屬性即為頁面標題。
-* `Slug` 是 URL 路徑，例如巢狀頁面的 `guides/install`。若未設定，slug 會根據標題自動產生。
+* `Slug` 是 URL 路徑，例如巢狀頁面可設為 `guides/install`。若未設定，系統會根據標題自動產生 slug。
 * `Description` 是頁面描述。
 
 若要使用其他屬性名稱，請設定 `dynamicSource()` 的 `properties` 選項。
 
-將整合權杖與資料庫的 [data source ID](https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03) 加入您的環境變數：
+將整合權杖與資料庫的[資料來源 ID](https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03) 加入您的環境變數：
 
 ```ini title=".env.local"
 NOTION_TOKEN=ntn_...
-# 並非資料庫 URL 中的資料庫 ID
+# 注意：並非資料庫 URL 中的資料庫 ID
 NOTION_DATA_SOURCE_ID=...
 ```
 
@@ -57,7 +57,7 @@ export const notion = createNotion({
 
 const source = dynamicLoader(
   notion.dynamicSource({
-    // 只發布已勾選 `Published` 的資料列
+    // 只發佈已勾選 `Published` 的資料列
     query: {
       filter: { property: 'Published', checkbox: { equals: true } },
     },
@@ -72,7 +72,7 @@ export async function getSource() {
 
 ### 算繪頁面 [step] [#rendering-pages]
 
-`page.data.load()` 會取得頁面的區塊，接著使用 `NotionRenderer` 算繪這些區塊：
+`page.data.load()` 會擷取頁面的區塊，接著使用 `NotionRenderer` 算繪這些區塊：
 
 <show when={props.framework === 'next'}>
   ```tsx tab="app/docs/layout.tsx"
@@ -171,7 +171,7 @@ export async function getSource() {
 
 ### 檔案路由 [step] [#file-route]
 
-託管於 Notion 的檔案 (例如圖片和 PDF) 的 URL 大約一小時後就會失效。`createNotionFileUrlResolver()` 會將這些檔案指向一個路由，由該路由重新導向至新的 URL：
+託管於 Notion 的檔案 (例如圖片和 PDF) 的 URL 大約一小時後就會失效。`createNotionFileUrlResolver()` 會將這些 URL 指向一個路由，再由該路由重新導向至新的 URL：
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/notion/file/route.ts"
@@ -191,7 +191,7 @@ export async function getSource() {
   ```
 </show>
 
-若要將路由掛載到其他路徑，請將相同的路徑傳給 resolver：
+若要將路由掛載至其他路徑，請將同一個路徑傳給 resolver：
 
 ```ts
 createNotionFileUrlResolver({ pageId: page.data.id, path: '/notion/file' });
@@ -199,7 +199,7 @@ createNotionFileUrlResolver({ pageId: page.data.id, path: '/notion/file' });
 
 ## 重新驗證 [#revalidation]
 
-載入器會將頁面保存在記憶體中。在 Notion 中編輯內容後，請重新驗證載入器，例如透過 webhook 觸發：
+載入器會將頁面保留在記憶體中。在 Notion 中編輯內容後，請重新驗證載入器，例如透過 webhook 觸發：
 
 ```ts title="lib/source.ts"
 export function revalidateNotion() {
@@ -207,7 +207,7 @@ export function revalidateNotion() {
 }
 ```
 
-若要在每次請求時都取得最新內容 (例如預覽時) ，請在讀取前先讓快取失效：
+若要在每次請求時都取得最新內容 (例如用於預覽) ，請在讀取前先將快取失效：
 
 ```ts title="lib/source.ts"
 export async function getSource() {
@@ -218,7 +218,7 @@ export async function getSource() {
 
 ## 自訂區塊 [#customizing-blocks]
 
-傳入 `components`，即可覆寫特定區塊類型的算繪方式：
+傳入 `components` 即可覆寫特定區塊類型的算繪方式：
 
 ```tsx
 <NotionRenderer
@@ -233,12 +233,12 @@ export async function getSource() {
       );
     },
   }}
-  // 預設使用 Shiki，設為 `false` 則不進行語法突顯，或傳入 `(code, language) => ReactNode`
+  // 預設使用 Shiki，設為 `false` 則輸出純文字程式碼，或傳入 `(code, language) => ReactNode`
   highlightCode={false}
 />
 ```
 
 ## 限制 [#limitations]
 
-* 指向子頁面及其他 Notion 頁面的連結仍會導向 Notion，因為只有資料庫中的資料列會成為您網站上的頁面。
+* 指向子頁面及其他 Notion 頁面的連結會導向 Notion，因為只有資料庫中的資料列會成為您網站上的頁面。
 * 檔案路由需要伺服器。若採用靜態匯出，請將檔案託管在 Notion 以外的地方，並省略 `getFileUrl`。

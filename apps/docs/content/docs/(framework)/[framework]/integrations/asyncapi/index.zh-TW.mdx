@@ -1,9 +1,9 @@
 ---
 title: AsyncAPI
-description: 根據 AsyncAPI schema 產生文件。
+description: 為 AsyncAPI schema 產生文件。
 ---
 
-從 AsyncAPI 文件產生 API 參考頁面，並提供適用於 WebSocket 與 Server-Sent Events 的互動測試區。請參閱[示範](/docs/asyncapi)。
+從 AsyncAPI 文件產生 API 參考頁面，並提供 WebSocket 與 Server-Sent Events 的互動測試區。請參閱[示範](/docs/asyncapi)。
 
 <Callout title="僅支援 AsyncAPI 3">
   AsyncAPI 2 文件請使用 `npx @asyncapi/cli convert` 進行轉換。
@@ -19,7 +19,7 @@ npm i @fumadocs/asyncapi shiki
 
 ### 產生樣式 [#generate-styles]
 
-請加入下列這行：
+請加入下面這行：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -50,14 +50,14 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage();
 ```
 
-如需了解可用選項，請參閱 [`createAsyncAPI()`](/docs/integrations/asyncapi/server) 與 [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page)。
+如需了解各自的選項，請參閱 [`createAsyncAPI()`](/docs/integrations/asyncapi/server) 與 [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
 將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，以供用戶端程式碼匯入。
+  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，以便用戶端程式碼匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -230,7 +230,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
 
 `staticSource()` 預設會為每個 operation 產生一個頁面。如需自訂，請參閱[產生頁面](/docs/integrations/asyncapi/generate-files)。
 
-**`source` 的頁面現在分為 `docs` 與 `asyncapi` 兩種類型。** 請更新所有使用到 `source` 的地方，例如回傳文字給 LLM 的位置：
+**`source` 的頁面現在分為 `docs` 與 `asyncapi` 兩種類型。** 請更新所有用到 `source` 的地方，例如回傳文字給 LLM 之處：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -249,11 +249,11 @@ export const docsLlms = llms(source, {
 ```
 
 <show when={props.framework !== 'astro'}>
-  在文件頁面中使用 `<AsyncAPIPage />` 算繪 AsyncAPI 頁面：
+  在您的文件頁面中，使用 `<AsyncAPIPage />` 算繪 AsyncAPI 頁面：
 </show>
 
 <show when={props.framework === 'astro'}>
-  請在獨立的 island 中算繪 AsyncAPI 頁面，並在其中以文件版面配置包裝 `<AsyncAPIPage />`：
+  將 AsyncAPI 頁面放在獨立的 island 中算繪，該 island 會以文件版面配置包裝 `<AsyncAPIPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -510,4 +510,4 @@ export const docsLlms = llms(source, {
   ```
 </Callout>
 
-若想改為將 MDX 檔案寫入內容目錄，請參閱 [MDX 檔案](/docs/integrations/asyncapi/generate-files#mdx-files)。
+若想改為將 MDX 檔案寫入您的內容目錄，請參閱 [MDX 檔案](/docs/integrations/asyncapi/generate-files#mdx-files)。
