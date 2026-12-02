@@ -17,6 +17,7 @@ import { ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import { Body, Hint, Pane, type Pose, replay, Screen } from '../../ui/stage';
+import { plate, Plate, plateRoot } from '../../ui/story';
 import { result } from './data';
 
 /** the dialog never opens: its content lies on the device */
@@ -147,16 +148,17 @@ export function SearchKey() {
     <button
       type="button"
       onClick={() => setOpenSearch(true)}
-      className="group/key inline-flex cursor-pointer items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange"
+      className={cn(plateRoot(), plate.ring)}
     >
-      <kbd className="inline-flex h-6 items-center gap-1 rounded-full bg-orange px-2.5 font-[inherit] text-on-orange">
-        {hotKey.map((key, i) => (
-          <span key={i}>{key.display}</span>
-        ))}
-      </kbd>
-      <span className="group-hover/key:underline group-hover/key:underline-offset-4">
-        search the docs
-      </span>
+      <Plate>
+        <Search aria-hidden strokeWidth={2} className="size-3.5 shrink-0" />
+        Search the docs
+        <kbd className="flex gap-[0.5ch] font-[inherit] opacity-60">
+          {hotKey.map((key, i) => (
+            <span key={i}>{key.display}</span>
+          ))}
+        </kbd>
+      </Plate>
     </button>
   );
 }

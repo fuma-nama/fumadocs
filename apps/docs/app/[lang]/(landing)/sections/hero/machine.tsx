@@ -26,9 +26,10 @@ interface MachineProps {
   presets: Preset[];
   pages: string[];
   version: string;
+  className?: string;
 }
 
-export function Machine({ presets, pages, version }: MachineProps) {
+export function Machine({ presets, pages, version, className }: MachineProps) {
   const screen = useMemo(() => createScreen(pages), [pages]);
   const ready = useSyncExternalStore(
     screen.subscribe,
@@ -82,7 +83,7 @@ export function Machine({ presets, pages, version }: MachineProps) {
 
   // lengths are 0.1 mm from the slab's top left; `max-sm:` is the phone's 150 mm portrait machine
   return (
-    <div className="relative w-3000 [--spacing:calc(var(--mm)/10)] max-sm:w-1500">
+    <div className={cn('relative w-3000 [--spacing:calc(var(--mm)/10)] max-sm:w-1500', className)}>
       <button
         type="button"
         aria-label="Power"
@@ -101,14 +102,16 @@ export function Machine({ presets, pages, version }: MachineProps) {
             'absolute top-100 left-100 h-1750 w-2800 rounded-[calc(var(--mm)*4)] max-sm:h-1700 max-sm:w-1300',
           )}
         >
-          {/* The frame's width picks the docs' layout: the desktop's 768px where its 14px text
-              stays near 10px on the screen (272 mm wide), up to 11px; where it can't, a phone's
-              at 10px. `tan(atan2())` divides the two lengths. */}
+          {/* The frame's width picks the docs' layout. From a 1440px page, the full desktop
+              layout of 1280px, with its table of contents, at 7 to 9px on the screen (272 mm
+              wide); below that, the 768px layout where its 14px text stays at least 10px, or a
+              narrower one at 10px. On a phone's 122 mm frame, the smallest phone's 320px.
+              `tan(atan2())` divides two lengths. */}
           <div
             ref={onlyNear}
             className={cn(
               'absolute inset-40 overflow-hidden rounded-[calc(var(--mm)*1.6)] transition-opacity duration-700 ease-out motion-reduce:transition-none',
-              '[--fit:0.72] sm:max-lg:[--fit:min(0.8,tan(atan2(var(--mm)*272,768px)))] xl:[--fit:min(0.8,tan(atan2(var(--mm)*272,768px)))]',
+              '[--fit:clamp(0.72,tan(atan2(var(--mm)*122,320px)),1)] sm:[--fit:clamp(0.72,tan(atan2(var(--mm)*272,768px)),1)] min-[90rem]:[--fit:min(1,tan(atan2(var(--mm)*272,1280px)))]',
               !lit && 'opacity-0',
             )}
             style={{ '--zoom': zooms[zoom] } as CSSProperties}

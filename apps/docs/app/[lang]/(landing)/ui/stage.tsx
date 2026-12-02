@@ -202,9 +202,9 @@ export function replay(control: Element) {
 /**
  * A ref callback for the box of a screen's frame. Chromium doesn't throttle an off-screen
  * same-origin frame, and while one is drawn, every scroll of the landing relayers the whole page;
- * the box hides it while it is more than a viewport away. Checked on scroll, before the page paints, and hidden rather than
- * skipped: an observer or `content-visibility` decides after the paint, and a skipped frame paints
- * a frame late, so a jump to the screen would show it empty.
+ * the box hides it while it is more than a viewport away. Checked on scroll, before the page
+ * paints, and hidden rather than skipped: an observer or `content-visibility` decides after the
+ * paint, and a skipped frame paints a frame late, so a jump to the screen would show it empty.
  */
 export function onlyNear(box: HTMLElement | null) {
   if (!box) return;

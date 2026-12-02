@@ -7,7 +7,7 @@ import { bundledLanguagesInfo } from 'shiki';
 import { getMDXComponents } from '@/components/mdx';
 import { cn } from '@/lib/cn';
 import { row } from '../../markdown';
-import { fine, heavy, Pen, Section } from '../../ui/story';
+import { fine, heavy, Pen, Section, text } from '../../ui/story';
 import { Body, move, Screen, Stage } from '../../ui/stage';
 import { Grille, Led } from '../../ui/material';
 import m from '../../ui/material.module.css';
@@ -88,7 +88,7 @@ export async function Write() {
       }
       marks={{ under: page.info.path, sides: ['<Callout>', 'twoslash'] }}
       closure={
-        <p>
+        <p className={cn(text.readout, '[text-box:trim-start_cap_alphabetic]')}>
           <span className="relative">
             {error.file}:{error.line}:{error.column}
             <Pen
