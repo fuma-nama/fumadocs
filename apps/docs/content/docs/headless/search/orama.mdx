@@ -324,7 +324,7 @@ const server = createI18nSearchAPI('advanced', {
       title: page.data.title,
       description: page.data.description,
       structuredData: page.data.structuredData,
-      id: page.url,
+      id: `${language}:${page.url}`, // [!code ++]
       url: page.url,
       locale: language, // [!code ++]
     })),

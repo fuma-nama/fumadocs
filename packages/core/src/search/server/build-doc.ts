@@ -26,13 +26,11 @@ export function buildDocuments(indexes: SharedIndex[]) {
     const pageTag = page.tag ?? [];
     const tags = Array.isArray(pageTag) ? pageTag : [pageTag];
     const data = page.structuredData;
-    // Pages of different locales can share a URL, e.g. with `hideLocale: 'always'`
-    const pageId = page.locale ? `${page.locale}:${page.id}` : page.id;
     let id = 0;
 
     docs.push({
-      id: pageId,
-      page_id: pageId,
+      id: page.id,
+      page_id: page.id,
       type: 'page',
       content: page.title,
       breadcrumbs: page.breadcrumbs,
@@ -41,12 +39,12 @@ export function buildDocuments(indexes: SharedIndex[]) {
       locale: page.locale,
     });
 
-    const nextId = () => recordId(pageId, id++);
+    const nextId = () => recordId(page.id, id++);
 
     if (page.description && !data.contents.some((item) => item.content === page.description)) {
       docs.push({
         id: nextId(),
-        page_id: pageId,
+        page_id: page.id,
         tags,
         type: 'text',
         url: page.url,
@@ -58,7 +56,7 @@ export function buildDocuments(indexes: SharedIndex[]) {
     for (const heading of data.headings) {
       docs.push({
         id: nextId(),
-        page_id: pageId,
+        page_id: page.id,
         type: 'heading',
         tags,
         url: `${page.url}#${heading.id}`,
@@ -70,7 +68,7 @@ export function buildDocuments(indexes: SharedIndex[]) {
     for (const content of data.contents) {
       docs.push({
         id: nextId(),
-        page_id: pageId,
+        page_id: page.id,
         tags,
         type: 'text',
         url: content.heading ? `${page.url}#${content.heading}` : page.url,

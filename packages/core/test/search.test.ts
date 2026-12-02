@@ -5,7 +5,7 @@ import {
   type ExportedData,
 } from '@/search/server';
 import type { OramaCloud } from '@orama/core';
-import { sync as syncOramaCloud } from '@/search/orama-cloud';
+import { sync as syncOramaCloud, toDocuments as toOramaDocuments } from '@/search/orama-cloud';
 import { expect, test, vi } from 'vitest';
 import type { Meilisearch, SearchParams } from 'meilisearch';
 import { structure } from '@/mdx-plugins';
@@ -310,6 +310,12 @@ test('Search API I18n: pages of different locales with the same URL', async () =
   expect(await api.search('english', { locale: 'en' })).not.toHaveLength(0);
   expect(await api.search('chinese', { locale: 'cn' })).not.toHaveLength(0);
   expect(await api.search('untranslated', { locale: 'cn' })).not.toHaveLength(0);
+  expect((await toOramaDocuments(source)).map((doc) => doc.id)).toEqual([
+    'en:/docs',
+    'en:/docs/other',
+    'cn:/docs',
+    'cn:/docs/other',
+  ]);
 });
 
 // a stemmer that folds every form of "record" onto a marker unrelated to the indexed text,
