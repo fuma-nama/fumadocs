@@ -12,7 +12,7 @@ interface Output {
   data: unknown;
 }
 
-const regex = /^---\r?\n(.+?)\r?\n---\r?\n?/s;
+const regex = /^---\r?\n(?:---|(.+?)\r?\n---)\r?\n?/s;
 
 /**
  * parse frontmatter, it supports only yaml format
@@ -28,7 +28,7 @@ export function frontmatter(input: string): Output {
   output.matter = match[0];
   output.content = input.slice(match[0].length);
 
-  const loaded = parse(match[1]);
+  const loaded = parse(match[1] ?? '');
   output.data = loaded ?? {};
 
   return output;

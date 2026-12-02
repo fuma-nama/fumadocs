@@ -48,3 +48,16 @@ test('parse frontmatter', () => {
       }
     `);
 });
+
+test('parse an empty frontmatter', () => {
+  expect(frontmatter('---\n---\n# Hello')).toEqual({
+    matter: '---\n---\n',
+    data: {},
+    content: '# Hello',
+  });
+
+  // a thematic break later in the content is not the end of the frontmatter
+  expect(frontmatter('---\r\n---\r\n# Hello\n\ntext\n\n---\n\nmore').content).toBe(
+    '# Hello\n\ntext\n\n---\n\nmore',
+  );
+});
