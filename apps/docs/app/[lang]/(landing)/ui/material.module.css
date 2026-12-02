@@ -1,5 +1,5 @@
-/* light maps are grayscale, blended over the part's colour, so one map shades it in white, orange
-   or graphite */
+/* light maps are grayscale, blended over the part's colour, so one map shades it in either theme's
+   tone */
 
 /* a part's own height, never its parent's */
 @property --h {
@@ -7,8 +7,6 @@
   inherits: false;
 }
 
-.shadow,
-.sheet,
 .boss,
 .fader,
 .thumb,
@@ -21,16 +19,6 @@
     calc(var(--light-x) * var(--l)) calc(var(--light-y) * var(--l)) calc(0.28 * var(--l))
       rgb(var(--shade) / var(--cast)),
     var(--foot-shadow);
-}
-
-.shadow {
-  box-shadow: var(--cast-shadow);
-}
-
-.sheet {
-  --l: calc(var(--h, 0.25) * var(--mm));
-  background-color: var(--cap);
-  box-shadow: var(--cast-shadow);
 }
 
 /* shadow lengths in whole pixels: WebKit seams large shadows of fractional lengths */
@@ -153,25 +141,6 @@
   transition-duration: var(--press);
 }
 
-.dome {
-  --gap: var(--hole);
-  --legend: #f3f1ec;
-}
-
-.dome .cap {
-  background-color: #0c0c0d;
-  background-image: url(./maps/dome.png);
-}
-
-.orange {
-  --cap: var(--orange);
-  --legend: var(--on-orange);
-}
-
-.graphite {
-  --cap: var(--graphite);
-}
-
 /* a fillet is millimetres whatever the size, so each size has its map */
 .boss {
   position: absolute;
@@ -224,10 +193,8 @@
       rgb(var(--shade));
 }
 
-/* tinted by the light the orange cap on it throws */
 .collar {
-  background-image: url(./maps/collar.png), radial-gradient(closest-side, #ffcdbd 60%, #fff);
-  background-blend-mode: hard-light, multiply;
+  background-image: url(./maps/collar.png);
 }
 
 .dial {
@@ -247,7 +214,7 @@
   position: absolute;
   border-radius: calc(1.1 * var(--mm));
   background:
-    linear-gradient(var(--orange), var(--orange)) center / calc(0.55 * var(--mm))
+    linear-gradient(var(--graphite), var(--graphite)) center / calc(0.55 * var(--mm))
       calc(5.2 * var(--mm)) no-repeat,
     url(./maps/fader.png) 0 0 / 100% 100% var(--cap);
   background-blend-mode: normal, hard-light;
@@ -267,7 +234,7 @@
 .switch {
   --h: 1.5;
   border-radius: calc(1.3 * var(--mm));
-  background: url(./maps/switch.png) 0 0 / 100% 100% var(--orange);
+  background: url(./maps/switch.png) 0 0 / 100% 100% var(--cap);
   background-blend-mode: hard-light;
   box-shadow: var(--cast-shadow);
   transition: translate 160ms ease-out;

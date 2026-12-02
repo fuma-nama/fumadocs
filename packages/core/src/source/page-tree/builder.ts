@@ -294,7 +294,8 @@ export function createPageTreeBuilder(
     self.title = meta.title ?? (node.index && entryOf.get(node.index)?.title);
     if (!node.name) {
       const name = basename(path);
-      node.name = pathToName(group.exec(name)?.[1] ?? name);
+      self.title = pathToName(group.exec(name)?.[1] ?? name);
+      node.name = self.title;
     }
 
     let result = node;

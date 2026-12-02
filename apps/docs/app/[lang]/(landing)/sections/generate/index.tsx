@@ -1,10 +1,9 @@
-import Link from 'next/link';
 import { asMarkdown } from 'fumadocs-core/server';
 import type { Document } from 'fumadocs-openapi';
 import { createCodeUsageGeneratorRegistry } from 'fumadocs-openapi/requests/generators';
 import { registerDefault } from 'fumadocs-openapi/requests/generators/all';
 import { docsPage, row } from '../../markdown';
-import { fine, heavy, Section } from '../../ui/story';
+import { fine, Go, heavy, Section } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy } from '../../content';
 import spec from './openapi.json';
@@ -54,15 +53,7 @@ export async function Generate() {
         </>
       }
       marks={{ under: `GET ${path}`, sides: ['openapi.json', FIELD] }}
-      closure={
-        <Link
-          href="/docs/next/integrations/openapi"
-          prefetch={false}
-          className="hover:underline hover:underline-offset-4"
-        >
-          fumadocs-openapi
-        </Link>
-      }
+      closure={<Go href="/docs/next/integrations/openapi">OpenAPI</Go>}
     >
       <Stage set="generate">
         <Monitor

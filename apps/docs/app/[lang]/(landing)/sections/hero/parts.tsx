@@ -1,6 +1,5 @@
 'use client';
 import {
-  type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,

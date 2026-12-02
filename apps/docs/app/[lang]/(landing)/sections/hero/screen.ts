@@ -39,12 +39,11 @@ const DEMO = '/story/demo/';
 const ARGS = { nav: { title: 'My Docs' } };
 
 /**
- * The frame's own rules under the preset's: this site's section colour and neutral's sidebar rule
- * give way to the preset, and the fader is the scrollbar; on a touch screen the only one, so a
- * swipe across the screen scrolls the landing.
+ * The frame's own rules under the preset's: neutral's sidebar rule gives way to the preset, and the
+ * fader is the scrollbar; on a touch screen the only one, so a swipe across the screen scrolls the
+ * landing.
  */
-const BASE = `:root body{--color-fd-primary:inherit}
-.dark #nd-sidebar{--color-fd-muted:inherit;--color-fd-secondary:inherit;--color-fd-muted-foreground:inherit}
+const BASE = `.dark #nd-sidebar{--color-fd-muted:inherit;--color-fd-secondary:inherit;--color-fd-muted-foreground:inherit}
 html{scrollbar-width:none}
 @media (pointer:coarse){html{overflow:hidden}}
 nextjs-portal{display:none}
@@ -123,6 +122,9 @@ export function createScreen(pages: string[]) {
     if (dark !== state.dark) set({ dark });
     if (!doc || !win || !view || !shown) return;
     let css = BASE + view.preset.css;
+    // neutral is this site's own theme, with the section colour as its primary; another preset
+    // brings its own
+    if (view.preset.id !== 'neutral') css += ':root body{--color-fd-primary:inherit}';
     if (view.preset.id === 'shadcn') css = standIns(view.preset.css, frame!) + css;
     let adopted = sheets.get(doc);
     if (!adopted) {

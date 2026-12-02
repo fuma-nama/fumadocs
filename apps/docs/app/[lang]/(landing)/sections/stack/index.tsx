@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { asMarkdown } from 'fumadocs-core/server';
 import { AppWindow, FileText, Languages } from 'lucide-react';
 import { ja } from '@fumadocs/language/ja';
@@ -100,6 +101,26 @@ const rows: Row[] = [
   },
 ];
 
+/** the row's sign, also the hero's for fitting your stack: three reels, one turned */
+export function Emblem() {
+  const id = useId();
+  return (
+    <>
+      <clipPath id={id}>
+        <circle cx={52} cy={52} r={36} />
+      </clipPath>
+      <g clipPath={`url(#${id})`} fill="currentColor">
+        <rect x={0} y={16} width={104} height={21} />
+        <rect x={0} y={67} width={104} height={21} />
+      </g>
+      <g clipPath={`url(#${id})`} fill="currentColor" transform="translate(14 0)">
+        <rect x={0} y={42} width={104} height={20} />
+      </g>
+      <path d="M52 4V100" {...fine} />
+    </>
+  );
+}
+
 export function Stack() {
   if (asMarkdown()) {
     const link = (name: string, href: string) => `[${name}](${url(href)})`;
@@ -137,21 +158,7 @@ export function Stack() {
           href: '/docs/next/integrations/content',
         },
       ]}
-      emblem={
-        <>
-          <clipPath id="stack-reels">
-            <circle cx={52} cy={52} r={36} />
-          </clipPath>
-          <g clipPath="url(#stack-reels)" fill="currentColor">
-            <rect x={0} y={16} width={104} height={21} />
-            <rect x={0} y={67} width={104} height={21} />
-          </g>
-          <g clipPath="url(#stack-reels)" fill="currentColor" transform="translate(14 0)">
-            <rect x={0} y={42} width={104} height={20} />
-          </g>
-          <path d="M52 4V100" {...fine} />
-        </>
-      }
+      emblem={<Emblem />}
       marks={{ under: '@fumadocs/cli', sides: ['next', 'astro'] }}
       closure={<Command command={init} />}
     >

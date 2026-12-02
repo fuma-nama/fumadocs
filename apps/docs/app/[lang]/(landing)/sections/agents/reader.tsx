@@ -4,7 +4,7 @@ import { Bot, Eye } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import m from '../../ui/material.module.css';
 import { Body, Hint, move, type Pose, Screen } from '../../ui/stage';
-import { Grille, Led } from '../../ui/material';
+import { Grille } from '../../ui/material';
 
 export function Reader({
   wide,
@@ -37,7 +37,7 @@ export function Reader({
             className={cn(
               move.render,
               sweep,
-              'absolute inset-0 overflow-hidden bg-fd-card p-3.5 font-mono text-[9px] leading-normal @max-[480px]:p-2.5 @max-[480px]:text-[7px] whitespace-pre-wrap text-fd-foreground [clip-path:inset(0_0_100%_0)] group-data-agent/view:[clip-path:inset(0)] [font-variant-ligatures:none]',
+              'absolute inset-0 overflow-hidden bg-fd-card p-3.5 font-mono text-[13.5px] leading-normal @max-[480px]:p-2.5 @max-[480px]:text-[10px] whitespace-pre-wrap text-fd-foreground [clip-path:inset(0_0_100%_0)] group-data-agent/view:[clip-path:inset(0)] [font-variant-ligatures:none]',
             )}
             style={{ '--at': '20' } as CSSProperties}
           >
@@ -89,7 +89,6 @@ export function Reader({
             <span
               className={cn(
                 m.thumb,
-                m.orange,
                 '-top-[2px] left-0 h-[16px] w-[22px] transition-[translate] duration-300 ease-out motion-reduce:transition-none',
                 agent && 'translate-x-[18px]',
               )}
@@ -103,7 +102,6 @@ export function Reader({
           <Hint used={used} className="-inset-[5px] rounded-full" />
         </button>
         <Grille className="absolute top-[64px] left-0 h-84 w-310 @max-[480px]:hidden" />
-        <Led on r={0.6} className="top-[73px] left-[78px] @max-[480px]:hidden" />
       </div>
     </Body>
   );

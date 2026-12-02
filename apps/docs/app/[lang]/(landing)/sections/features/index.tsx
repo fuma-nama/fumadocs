@@ -20,7 +20,6 @@ import {
 } from 'fumadocs-ui/layouts/shared/slots/language-select';
 import { ChevronDown, Languages } from 'lucide-react';
 import { ja } from '@fumadocs/language/ja';
-import languagePacks from '@fumadocs/language/package.json';
 import { BlogCard } from '@/components/blog';
 import { Mermaid } from '@/components/mdx/mermaid';
 import { ServerCodeBlock } from '@/components/server-codeblock';
@@ -174,13 +173,13 @@ async function loadFeatures(): Promise<Feature[]> {
   return [
     {
       name: 'Internationalization',
-      line: `Pages in every language, the UI's text in ${Object.keys(languagePacks.exports).length - 1} more.`,
+      line: 'Your pages in several languages, with a switcher for readers.',
       href: docsPage('/docs/next/internationalization').url,
       preview: await loadLanguages(),
     },
     {
       name: 'OG images',
-      line: 'A preview image for each page, made from its title.',
+      line: integrations.og,
       href: og.url,
       preview: (
         <div className="flex h-full items-center">
@@ -198,7 +197,7 @@ async function loadFeatures(): Promise<Feature[]> {
     },
     {
       name: 'Blog',
-      line: 'Posts with authors and tags, beside your docs.',
+      line: integrations.blog,
       href: docsPage('/docs/next/integrations/blog').url,
       preview: (
         <div
@@ -213,7 +212,7 @@ async function loadFeatures(): Promise<Feature[]> {
     },
     {
       name: 'RSS',
-      line: 'A feed of your posts, for readers who follow along.',
+      line: 'A feed that tells subscribers about your new posts.',
       href: docsPage('/docs/next/guides/rss').url,
       preview: (
         <div data-pad=".line:first-child">
@@ -223,7 +222,7 @@ async function loadFeatures(): Promise<Feature[]> {
     },
     {
       name: 'Feedback',
-      line: 'Readers rate each page and tell you what is missing.',
+      line: integrations.feedback,
       href: docsPage('/docs/next/integrations/feedback').url,
       preview: feedback(),
     },
@@ -266,7 +265,7 @@ async function loadFeatures(): Promise<Feature[]> {
     },
     {
       name: 'Story',
-      line: 'Live previews of your components, with their controls.',
+      line: integrations.story,
       href: docsPage('/docs/next/integrations/story').url,
       preview: (
         <div data-pad="figure">
@@ -276,7 +275,7 @@ async function loadFeatures(): Promise<Feature[]> {
     },
     {
       name: 'TypeScript',
-      line: 'Type tables generated from your own types.',
+      line: 'Type tables generated from your types, so they never go out of date.',
       href: docsPage('/docs/next/markdown/typescript').url,
       // the table wide enough for its type column, the pane crops its long unions
       preview: (
@@ -296,19 +295,19 @@ async function loadFeatures(): Promise<Feature[]> {
     },
     {
       name: 'GraphQL',
-      line: 'Reference pages for a GraphQL schema.',
+      line: integrations.graphql,
       href: docsPage('/docs/next/integrations/graphql').url,
       preview: await graphqlType('Customer'),
     },
     {
       name: 'AsyncAPI',
-      line: 'Reference pages for your events and channels.',
+      line: integrations.asyncapi,
       href: docsPage('/docs/next/integrations/asyncapi').url,
       preview: asyncapiOperation(),
     },
     {
       name: 'Static export',
-      line: 'A site of plain files, with search that runs offline.',
+      line: 'Plain files you can host anywhere, with search that needs no server.',
       href: docsPage('/docs/next/deploying/static').url,
       preview: staticOutput(),
     },
@@ -431,7 +430,7 @@ function Orbit() {
   return (
     <nav
       aria-label="Integrations"
-      className="pointer-events-none relative mx-auto grid w-full max-w-136 px-4 max-md:mt-4 sm:px-(--gutter) xl:h-116 xl:w-168 xl:max-w-none xl:px-0"
+      className="pointer-events-none relative mx-auto grid w-full max-w-136 grid-cols-[1fr_2.5rem_1fr] gap-x-2.5 gap-y-2 px-4 max-md:mt-4 sm:gap-x-3 sm:px-(--gutter) xl:h-116 xl:w-168 xl:max-w-none xl:px-0"
     >
       <svg
         aria-hidden
@@ -451,14 +450,19 @@ function Orbit() {
         const y = Math.sin(angle);
         // a moon on the flanks hangs its words outward, clear of the orbit's curve
         const side = Math.abs(x) < 0.5 ? 'middle' : x < 0 ? 'start' : 'end';
+        // Below `xl` the moons zigzag down the axis: each spans two rows of the nav's grid, its moon
+        // in the first and its words over both, so neighbours interleave on opposite sides while
+        // the rows grow with the words and no two moons can meet.
         return (
           <Link
             key={item.id}
             href={item.href}
             prefetch={false}
-            style={{ '--x': `${x * 330}px`, '--y': `${y * 150}px` } as CSSProperties}
+            style={
+              { '--x': `${x * 330}px`, '--y': `${y * 150}px`, '--row': i + 1 } as CSSProperties
+            }
             className={cn(
-              'group/moon relative grid *:pointer-events-auto grid-cols-[1fr_2.5rem_1fr] items-center gap-x-2.5 not-first:-mt-6 sm:gap-x-3 md:not-first:-mt-1 xl:not-first:mt-0',
+              'group/moon relative grid *:pointer-events-auto max-xl:col-span-full max-xl:grid-cols-subgrid max-xl:grid-rows-subgrid max-xl:[grid-row:var(--row)/span_2]',
               'xl:absolute xl:top-[calc(50%+var(--y))] xl:left-[calc(50%+var(--x))] xl:flex xl:w-48 xl:gap-y-2',
               y < 0
                 ? 'xl:-translate-y-[calc(100%-1.25rem)] xl:flex-col-reverse'
@@ -472,13 +476,13 @@ function Orbit() {
               aria-hidden
               viewBox="0 0 104 104"
               // drawn small, in the pens' own widths
-              className="col-start-2 size-10 shrink-0 overflow-visible rounded-full bg-paper **:[vector-effect:non-scaling-stroke]"
+              className="col-start-2 row-start-1 size-10 shrink-0 overflow-visible rounded-full bg-paper **:[vector-effect:non-scaling-stroke]"
             >
               {signs[item.id]}
             </svg>
             <span
               className={cn(
-                'row-start-1 grid gap-1',
+                'row-span-2 row-start-1 grid content-start gap-1 max-xl:mt-3',
                 i % 2 ? 'col-start-3' : 'col-start-1 max-xl:text-end',
                 // on the flanks, clear of the orbit that leaves the moon on its inner side
                 side === 'start' && 'xl:me-6',
@@ -502,6 +506,18 @@ function Orbit() {
   );
 }
 
+/** the row's sign, also the hero's for what Fumadocs brings: a planet and its moon */
+export function Emblem() {
+  return (
+    <>
+      <circle cx={52} cy={52} r={47} {...fine} />
+      <circle cx={46} cy={58} r={33} fill="currentColor" />
+      <circle cx={74} cy={31} r={15} fill="var(--paper)" />
+      <circle cx={74} cy={31} r={11} fill="currentColor" />
+    </>
+  );
+}
+
 export async function Features() {
   const features = await loadFeatures();
 
@@ -519,20 +535,8 @@ export async function Features() {
       body={body}
       metrics={[{ value: moons.length, label: 'integrations', href: '/docs/next' }]}
       around={<Orbit />}
-      emblem={
-        <>
-          <circle cx={52} cy={52} r={47} {...fine} />
-          <circle cx={46} cy={58} r={33} fill="currentColor" />
-          <circle cx={74} cy={31} r={15} fill="var(--paper)" />
-          <circle cx={74} cy={31} r={11} fill="currentColor" />
-        </>
-      }
+      emblem={<Emblem />}
       marks={{ under: 'fumadocs', sides: ['i18n', 'og'] }}
-      closure={
-        <Link href="/docs" prefetch={false} className="hover:underline hover:underline-offset-4">
-          /docs
-        </Link>
-      }
     >
       <Console features={features} />
     </Section>

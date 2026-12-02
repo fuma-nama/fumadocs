@@ -202,9 +202,9 @@ export function replay(control: Element) {
 /**
  * A ref callback for the box of a screen's frame. Chromium doesn't throttle an off-screen
  * same-origin frame, and while one is drawn, every scroll of the landing relayers the whole page;
- * the box hides it while it is more than a viewport away. Checked on scroll, before the page paints, and hidden rather than
- * skipped: an observer or `content-visibility` decides after the paint, and a skipped frame paints
- * a frame late, so a jump to the screen would show it empty.
+ * the box hides it while it is more than a viewport away. Checked on scroll, before the page
+ * paints, and hidden rather than skipped: an observer or `content-visibility` decides after the
+ * paint, and a skipped frame paints a frame late, so a jump to the screen would show it empty.
  */
 export function onlyNear(box: HTMLElement | null) {
   if (!box) return;
@@ -274,12 +274,15 @@ export function Pane({
   );
 }
 
-/** primary and info are the ink, so orange stays a device's one mark */
+/**
+ * The UI's primary is the signal, in its small-text tone, so a scene's orange lies on the feature
+ * and not on the device; info stays the ink.
+ */
 const palette = cn(
   '[--color-fd-card:var(--cap)] [--color-fd-popover:var(--cap)] [--color-fd-background:var(--cap)]',
   '[--color-fd-secondary:color-mix(in_oklab,var(--ink)_4%,var(--cap))] [--color-fd-muted:color-mix(in_oklab,var(--ink)_5%,var(--cap))]',
   '[--color-fd-border:color-mix(in_oklab,var(--ink)_12%,transparent)]',
-  '[--color-fd-primary:var(--ink)] [--color-fd-primary-foreground:var(--cap)] [--color-fd-info:var(--ink)]',
+  '[--color-fd-primary:var(--orange-ink)] [--color-fd-primary-foreground:var(--cap)] [--color-fd-info:var(--ink)]',
 );
 
 /** inert unless `live`: the device's keys are its controls, so nothing on a display takes focus */

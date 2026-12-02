@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { createMetadata } from '@/lib/metadata';
 import { arrange, blogs, type ShowcaseObject, showcases, vercel } from '@/lib/showcases';
 import { block } from '../markdown';
-import { fine, frame, heavy, Perforation, Section, Sign, text } from '../ui/story';
+import { Band, fine, frame, Go, Heading, heavy, Perforation, Sign, text } from '../ui/story';
 import { Stage } from '../ui/stage';
 import { emblem } from '../sections/proof';
 import { copy } from '../content';
@@ -69,34 +69,44 @@ export default function Page() {
 
   return (
     <div className="pb-(--section)">
-      <Section
+      {/* the hero's order; from `xl` the stage is half a sign short of the page's axis, so the sign
+          sits on the axis of the catalogue's band under it */}
+      <section
         id="showcase"
-        level={1}
-        title={title}
-        metrics={[
-          { value: showcases.length + vercel.length, label: 'sites', href: '#sites' },
-          { value: blogs.length, label: 'blogs', href: '#blogs' },
-        ]}
-        emblem={emblem}
-        marks={{
-          under: 'featured',
-          sides: [sites.featured[0].name, sites.featured[sites.featured.length - 1].name],
-        }}
-        closure={
-          <a
-            href={suggest}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-orange-ink hover:underline hover:underline-offset-4"
-          >
-            Suggest your site
-          </a>
-        }
+        className={cn(
+          frame,
+          'grid gap-y-12 pt-8 md:gap-y-16 xl:grid-cols-[calc(50%-8rem)_minmax(0,1fr)] xl:gap-x-16',
+        )}
       >
-        <Stage set="showcase">
+        <Stage
+          set="showcase"
+          className="max-xl:order-last md:max-xl:w-[84%] md:max-xl:justify-self-center"
+        >
           <Viewer wide={pose.wide} tall={pose.tall} sites={sites.featured} />
         </Stage>
-      </Section>
+        <div className="grid content-start gap-y-10 xl:content-between">
+          <div className="xl:border-t-(length:--rule) xl:border-ink xl:pt-7">
+            <Heading level={1} small title={title} />
+          </div>
+          <Band
+            id="showcase"
+            marks={{
+              under: 'featured',
+              sides: [sites.featured[0].name, sites.featured[sites.featured.length - 1].name],
+            }}
+            emblem={emblem}
+            metrics={[
+              { value: showcases.length + vercel.length, label: 'sites', href: '#sites' },
+              { value: blogs.length, label: 'blogs', href: '#blogs' },
+            ]}
+          />
+          <div className="border-t-(length:--rule) border-ink pt-4">
+            <Go href={suggest} target="_blank" rel="noreferrer noopener">
+              Suggest your site
+            </Go>
+          </div>
+        </div>
+      </section>
 
       <section id="vercel" className={cn(frame, 'mt-16 xl:mt-20')}>
         <div className="grid gap-y-8 border-t-(length:--rule) border-ink pt-5">

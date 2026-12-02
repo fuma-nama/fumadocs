@@ -14,14 +14,12 @@ export const turning =
 export function Key({
   label,
   icon: Icon,
-  variant,
   wide,
   className,
   ...props
 }: ComponentProps<'button'> & {
   label: string;
   icon?: LucideIcon;
-  variant?: 'dome' | 'orange';
   wide?: boolean;
 }) {
   return (
@@ -30,7 +28,6 @@ export function Key({
       aria-label={label}
       className={cn(
         m.key,
-        variant && m[variant],
         wide && m.pill,
         'absolute -translate-1/2 cursor-pointer outline-offset-2 outline-orange focus-visible:outline-2 disabled:cursor-default',
         'after:absolute after:-inset-13',
@@ -182,27 +179,5 @@ export function Scale({
         <Dots count={count} sweep={sweep} radius={radius} />
       </Holes>
     </>
-  );
-}
-
-export function Monitor({ lit = false, children }: { lit?: boolean; children: ReactNode }) {
-  return (
-    <div
-      className={cn(
-        m.body,
-        'grid gap-y-[calc(var(--mm)*4)] rounded-[calc(var(--mm)*6)] px-[calc(var(--mm)*7)] pt-[calc(var(--mm)*7)] pb-[calc(var(--mm)*4)] [--mm:1.5px]',
-      )}
-      style={{ '--h': 6 } as CSSProperties}
-    >
-      <div className={cn(m.glass, 'rounded-[calc(var(--mm)*3)] px-3.5 py-3')}>
-        <pre className="font-mono text-[12px]/[18px] wrap-break-word whitespace-pre-wrap text-white/75 [font-variant-ligatures:none]">
-          {children}
-        </pre>
-      </div>
-      <span
-        aria-hidden
-        className={cn('size-[calc(var(--mm)*3)] rounded-full', lit ? 'bg-orange' : 'bg-white/25')}
-      />
-    </div>
   );
 }
