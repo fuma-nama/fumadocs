@@ -7,7 +7,7 @@ import { docsLlms } from '@/lib/llms';
 import { search } from '@/lib/search';
 import { source } from '@/lib/source';
 import { docsPage, docsSource, row, url } from '../../markdown';
-import { fine, heavy, Section } from '../../ui/story';
+import { fine, Go, heavy, plate, Section } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy } from '../../content';
 import { pose } from './pose';
@@ -80,15 +80,11 @@ export async function Agents() {
         under: `${shown.slice(shown.lastIndexOf('/') + 1)}.md`,
         sides: ['get_page', 'search'],
       }}
-      closure={
-        <p className="flex gap-x-6">
-          {files.map((file) => (
-            <a key={file} href={file} className="hover:underline hover:underline-offset-4">
-              {file}
-            </a>
-          ))}
-        </p>
-      }
+      closure={files.map((file, i) => (
+        <Go key={file} href={file} tone={i === 0 ? 'signal' : 'ink'}>
+          <span className={plate.code}>{file.slice(1)}</span>
+        </Go>
+      ))}
     >
       <Stage set="agents">
         <Reader

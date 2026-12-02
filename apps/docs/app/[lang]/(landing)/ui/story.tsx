@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { headingBreak } from '@/lib/heading';
@@ -8,8 +8,6 @@ import { headingBreak } from '@/lib/heading';
  * 28 px and 17 px on a 1440 px page.
  */
 export const text = {
-  heading:
-    'text-[clamp(1.5rem,1rem+0.833vw,2rem)] leading-[1.1] font-semibold tracking-[-0.022em] text-balance',
   headline: 'font-(family-name:--font-headline) leading-[1.04] font-semibold tracking-[-0.012em]',
   prose: 'text-[clamp(1rem,0.875rem+0.208vw,1.125rem)] leading-[1.42] text-pretty',
   readout:
@@ -43,8 +41,166 @@ export function Pen({ d, viewBox, className }: { d: string; viewBox: string; cla
       preserveAspectRatio="none"
       className={cn('overflow-visible', className)}
     >
-      <path d={d} {...heavy} vectorEffect="non-scaling-stroke" />
+      <path d={d} {...fine} vectorEffect="non-scaling-stroke" />
     </svg>
+  );
+}
+
+/**
+ * A control is a plate printed with the heavy pen: a solid fill whose corners take the pen's round
+ * join, with its label cut out of it. Small as a readout, it stays a fine printed detail beside the
+ * print it closes. The signal fills a footer's first action; other plates print in ink at the second
+ * tone.
+ */
+export const plate = {
+  root: 'group/plate relative isolate inline-flex shrink-0 cursor-pointer items-start rounded-[1.5px] font-normal tracking-normal select-none',
+  /** a plate without a point takes the page's ring; a pointed one draws its own round its shape */
+  ring: 'outline-orange focus-visible:outline-2 focus-visible:outline-offset-3',
+  code: 'font-mono [font-variant-ligatures:none]',
+};
+
+/**
+ * The sizes, each with its point at the chevrons' right angle. A footer's or the band's control is
+ * set between the paragraph and the readouts, as the navbar's are, so it reads as a fine detail and
+ * still as a button. A link inside a readout caption takes the readout's, drawn 20 px tall and
+ * reaching 24 px for a finger.
+ */
+const sizes = {
+  control: {
+    root: 'text-[13px] leading-none',
+    chevron: 'top-2',
+    face: 'h-7 gap-2 px-2.5',
+    end: 'pe-6',
+    body: 'end-3.5',
+    point: { box: 'w-3.5', viewBox: '0 0 14 28', d: 'M-2 1.5H0L12.5 14L0 26.5H-2Z' },
+    ring: {
+      body: 'end-[12.34px]',
+      box: 'h-[38px] w-[24px]',
+      viewBox: '0 -5 24 38',
+      d: 'M-1 -4H1.66L19.66 14L1.66 32H-1',
+    },
+  },
+  readout: {
+    root: `${text.readout} after:absolute after:inset-x-0 after:-inset-y-0.5`,
+    chevron: 'top-1',
+    face: 'h-5 gap-1.5 px-1.5',
+    end: 'pe-4',
+    body: 'end-2.5',
+    point: { box: 'w-2.5', viewBox: '0 0 10 20', d: 'M-2 1.5H0L8.5 10L0 18.5H-2Z' },
+    ring: {
+      body: 'end-[8.34px]',
+      box: 'h-[30px] w-[20px]',
+      viewBox: '0 -5 20 30',
+      d: 'M-1 -4H1.66L15.66 10L1.66 24H-1',
+    },
+  },
+};
+
+export function plateRoot(size: keyof typeof sizes = 'control') {
+  return cn(plate.root, sizes[size].root);
+}
+
+export interface PlateProps {
+  tone?: 'signal' | 'ink';
+  size?: keyof typeof sizes;
+  /** a go plate is cut to a point toward where it leads */
+  point?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+export function Plate({
+  tone = 'signal',
+  size = 'control',
+  point = false,
+  className,
+  children,
+}: PlateProps) {
+  const at = sizes[size];
+  const fill =
+    tone === 'signal'
+      ? 'text-orange'
+      : 'text-[color-mix(in_srgb,var(--ink)_12%,var(--paper))] group-hover/plate:text-[color-mix(in_srgb,var(--ink)_20%,var(--paper))]';
+  return (
+    <span
+      className={cn(
+        'relative z-0 flex items-center transition-transform duration-150 ease-out group-active/plate:brightness-90 group-active/plate:duration-75 motion-reduce:transition-none',
+        'group-active/plate:translate-x-[calc(var(--light-x)*2px)] group-active/plate:translate-y-[calc(var(--light-y)*2px)]',
+        at.face,
+        point && at.end,
+        tone === 'signal' ? 'text-on-orange' : 'text-ink',
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'absolute inset-y-0 start-0 -z-1 rounded-[1.5px] bg-current',
+          point ? cn(at.body, 'rounded-e-none') : 'end-0',
+          fill,
+        )}
+      />
+      {point && (
+        <>
+          <svg
+            aria-hidden
+            viewBox={at.point.viewBox}
+            className={cn(
+              'absolute inset-y-0 end-0 -z-1 h-full overflow-visible',
+              at.point.box,
+              fill,
+            )}
+          >
+            <path d={at.point.d} {...heavy} fill="currentColor" />
+          </svg>
+          {/* the focus ring, 3 px off the plate's edge all round, the point's included */}
+          <span
+            aria-hidden
+            className={cn(
+              'absolute -inset-y-[5px] -start-[5px] rounded-s-[6.5px] border-2 border-e-0 border-orange opacity-0 group-focus-visible/plate:opacity-100',
+              at.ring.body,
+            )}
+          />
+          <svg
+            aria-hidden
+            viewBox={at.ring.viewBox}
+            className={cn(
+              'absolute -end-2.5 -top-[5px] overflow-visible text-orange opacity-0 group-focus-visible/plate:opacity-100',
+              at.ring.box,
+            )}
+          >
+            <path d={at.ring.d} {...fine} strokeWidth={2} />
+          </svg>
+        </>
+      )}
+      {children}
+    </span>
+  );
+}
+
+/** a plate that leads to a page; pointed at, it leads off along the band's chevron */
+export function Go({
+  tone,
+  size = 'control',
+  children,
+  ...props
+}: ComponentProps<typeof Link> & Pick<PlateProps, 'tone' | 'size'>) {
+  return (
+    <Link prefetch={false} {...props} className={cn(plateRoot(size), 'outline-none')}>
+      <Plate tone={tone} size={size} point className="group-hover/plate:translate-x-1">
+        {children}
+      </Plate>
+      <svg
+        aria-hidden
+        viewBox="0 0 7 12"
+        className={cn(
+          'absolute start-[calc(100%+8px)] h-3 w-[7px] overflow-visible opacity-0 transition-[opacity,translate] duration-150 ease-out group-hover/plate:translate-x-1 group-hover/plate:opacity-45 motion-reduce:transition-none',
+          sizes[size].chevron,
+        )}
+      >
+        <path d="M1 1.5L5.5 6L1 10.5" {...fine} />
+      </svg>
+    </Link>
   );
 }
 
@@ -52,20 +208,12 @@ export function Pen({ d, viewBox, className }: { d: string; viewBox: string; cla
  * The longest line, "one command away.", is 9.86em, so a measure of 10em sets every heading at one
  * size that fits its column.
  */
-export function Heading({
-  title,
-  level = 2,
-  className,
-}: {
-  title: string;
-  level?: 1 | 2;
-  className?: string;
-}) {
+export function Heading({ title, level = 2 }: { title: string; level?: 1 | 2 }) {
   const at = headingBreak(title);
   const Tag = level === 1 ? 'h1' : 'h2';
 
   return (
-    <Tag className={cn('@container max-w-[520px]', className)}>
+    <Tag className="@container max-w-[520px]">
       {/* joined, not merged: a merge drops the leading for the size, as `text-*` sets both */}
       <span
         className={`${text.headline} block text-[calc(100cqi/10)] text-balance [text-box:trim-both_cap_alphabetic]`}
@@ -109,6 +257,7 @@ export function Section({
   marks,
   closure,
   around,
+  legend,
   layout = 'end',
   level,
   children,
@@ -120,9 +269,12 @@ export function Section({
   /** drawn on a 104 unit square */
   emblem: ReactNode;
   marks: { under: string; sides: [string, string] };
-  closure: ReactNode;
+  /** a panorama whose band holds its links, like the Features orbit, has none */
+  closure?: ReactNode;
   /** a panorama's band content sharing the sign's cell from `xl` */
   around?: ReactNode;
+  /** a key to the stage, printed under the paragraph */
+  legend?: ReactNode;
   layout?: 'end' | 'start' | 'panorama' | 'portrait';
   level?: 1 | 2;
   children: ReactNode;
@@ -131,8 +283,7 @@ export function Section({
   const last = (
     <div
       className={cn(
-        text.readout,
-        'border-t-(length:--rule) border-ink pt-3 [text-box:trim-start_cap_alphabetic]',
+        'flex flex-wrap gap-x-6 gap-y-3 border-t-(length:--rule) border-ink pt-4',
         !body && 'md:max-xl:pt-8 xl:mt-auto',
       )}
     >
@@ -160,7 +311,11 @@ export function Section({
               {...sign}
               point="up"
               before={<Metrics metrics={metrics} />}
-              after={<div className={text.readout}>{closure}</div>}
+              after={
+                closure && (
+                  <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">{closure}</div>
+                )
+              }
               className="max-md:contents"
             />
             {around}
@@ -188,6 +343,7 @@ export function Section({
           {body}
         </p>
       )}
+      {legend && <div className="md:max-xl:col-start-2 xl:-mt-4">{legend}</div>}
     </div>
   );
 

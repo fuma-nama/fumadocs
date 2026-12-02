@@ -1,15 +1,40 @@
 'use client';
-import { type CSSProperties, useState } from 'react';
+import {
+  createContext,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  use,
+  useState,
+} from 'react';
 import { Card } from 'fumadocs-ui/components/card';
 import { Menu, Play, Search } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Grille, Key, Led } from '../../ui/material';
 import m from '../../ui/material.module.css';
 import { Body, Hint, move, Pane, type Pose, replay, Screen } from '../../ui/stage';
+import { text } from '../../ui/story';
+import { Command } from '../../ui/command';
+
+/** a file or folder the template creates, with what it's for */
+export interface Entry {
+  name: string;
+  role?: string;
+  children?: Entry[];
+}
 
 export interface Template {
   framework: string;
   value: string;
+  project: Entry;
+}
+
+/** the template on the device, which the project under the command follows */
+const Selected = createContext<[number, Dispatch<SetStateAction<number>>]>([0, () => {}]);
+
+export function Templates({ children }: { children: ReactNode }) {
+  return <Selected value={useState(0)}>{children}</Selected>;
 }
 
 /** the screen's page is laid out 300 px wide, and drawn at the glass's 225 */
@@ -24,7 +49,7 @@ export function Starter({
   wide: Pose;
   tall: Pose;
 }) {
-  const [at, setAt] = useState(0);
+  const [at, setAt] = use(Selected);
   const [used, setUsed] = useState(false);
   const template = templates[at];
   const cards = [`Learn more about ${template.framework}`, 'Learn more about Fumadocs'];
@@ -115,5 +140,66 @@ export function Starter({
         <Hint used={used} className="top-320 left-1120 size-124 -translate-1/2 rounded-full" />
       </div>
     </Body>
+  );
+}
+
+/** each level hangs 18 px in from its parent's stem, the root from the command's */
+const row = 20;
+const indent = 18;
+
+function Entries({ entries, depth }: { entries: Entry[]; depth: number }) {
+  return (
+    <ul className="col-span-2 grid grid-cols-subgrid">
+      {entries.map((entry) => (
+        <li key={entry.name} className="col-span-2 grid grid-cols-subgrid">
+          <span
+            className="h-5 whitespace-nowrap"
+            style={{ paddingInlineStart: 20 + depth * indent }}
+          >
+            {entry.name}
+          </span>
+          <span className="h-5 whitespace-nowrap text-ink-muted">{entry.role}</span>
+          {entry.children && <Entries entries={entry.children} depth={depth + 1} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The command, and the project it creates hanging from it by the fine pen: a stem from the plate to
+ * the root, and from each folder to its last entry. The heavy pen's dot marks the first page.
+ */
+export function Project({ command, templates }: { command: string; templates: Template[] }) {
+  const [at] = use(Selected);
+  const { project } = templates[at];
+  let lines = 'M6 -6V10H15';
+  let dot = { x: 0, y: 0 };
+  let count = 0;
+  const walk = (entry: Entry, depth: number) => {
+    const y = count++ * row + row / 2;
+    if (depth > 0) lines += `M${6 + depth * indent} ${y}h9`;
+    if (entry.role === 'your first page') dot = { x: 12 + depth * indent, y };
+    if (!entry.children) return;
+    const stem = 24 + depth * indent;
+    for (const child of entry.children) {
+      lines += `M${stem} ${y + 6}V${count * row + row / 2}`;
+      walk(child, depth + 1);
+    }
+  };
+  walk(project, 0);
+
+  return (
+    <div className="grid justify-items-start gap-y-1.5">
+      <Command command={command} />
+      <figure className={cn(text.readout, 'relative grid grid-cols-[auto_1fr] gap-x-4')}>
+        <svg aria-hidden className="absolute inset-0 size-full overflow-visible">
+          <path d={lines} fill="none" stroke="currentColor" strokeWidth={1.5} opacity={0.45} />
+          <circle cx={dot.x} cy={dot.y} r={3.5} fill="currentColor" />
+        </svg>
+        <figcaption className="sr-only">The files it creates</figcaption>
+        <Entries entries={[project]} depth={0} />
+      </figure>
+    </div>
   );
 }

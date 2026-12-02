@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { createMetadata } from '@/lib/metadata';
 import { arrange, blogs, type ShowcaseObject, showcases, vercel } from '@/lib/showcases';
 import { block } from '../markdown';
-import { fine, frame, heavy, Perforation, Section, Sign, text } from '../ui/story';
+import { fine, frame, Go, heavy, Perforation, Section, Sign, text } from '../ui/story';
 import { Stage } from '../ui/stage';
 import { emblem } from '../sections/proof';
 import { copy } from '../content';
@@ -83,14 +83,9 @@ export default function Page() {
           sides: [sites.featured[0].name, sites.featured[sites.featured.length - 1].name],
         }}
         closure={
-          <a
-            href={suggest}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="text-orange-ink hover:underline hover:underline-offset-4"
-          >
+          <Go href={suggest} target="_blank" rel="noreferrer noopener">
             Suggest your site
-          </a>
+          </Go>
         }
       >
         <Stage set="showcase">

@@ -26,13 +26,13 @@ export default function Page() {
   const sections = (
     <>
       <Hero />
-      <Details />
+      <Features />
       <Write />
+      <Layers />
+      <Stack />
       <Generate />
       <Agents />
-      <Layers />
-      <Features />
-      <Stack />
+      <Details />
       <Proof />
       <Start />
       <Colophon />

@@ -7,14 +7,13 @@ import {
   Suspense,
   useState,
 } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Feedback } from '@/components/feedback/client';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import m from '../../ui/material.module.css';
 import { Body, Hint, move, near, Pane, Stage } from '../../ui/stage';
-import { text } from '../../ui/story';
+import { Go, text } from '../../ui/story';
 import { pose } from './pose';
 
 export interface Feature {
@@ -132,20 +131,12 @@ export function Console({ features }: { features: Feature[] }) {
           </div>
         </Body>
       </Stage>
-      <p className={cn(text.readout, 'flex flex-wrap items-baseline gap-x-4 gap-y-1')}>
+      <p className={cn(text.readout, 'flex flex-wrap items-center gap-x-4 gap-y-2')}>
         <span className="text-ink">{chosen.name}</span>
         <span className="text-ink-muted">{chosen.line}</span>
-        <Link
-          href={chosen.href}
-          prefetch={false}
-          className="group/docs inline-flex items-center gap-1.5 hover:underline hover:underline-offset-4"
-        >
+        <Go href={chosen.href} size="readout">
           {chosen.href}
-          <ArrowRight
-            aria-hidden
-            className="size-3 transition-transform group-hover/docs:translate-x-0.5"
-          />
-        </Link>
+        </Go>
       </p>
     </div>
   );
