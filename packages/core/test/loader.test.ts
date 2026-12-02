@@ -1038,7 +1038,7 @@ test('Sort a folder without a title by its name', () => {
   expect(zoo.children.map((node) => node.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
 });
 
-test('Resolve relative links of the pages of the dir parser', () => {
+test('Resolve relative links of the dir parser', () => {
   const result = loader({
     baseUrl: '/docs',
     i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', parser: 'dir' },
@@ -1047,7 +1047,6 @@ test('Resolve relative links of the pages of the dir parser', () => {
         { type: 'page', path: 'en/guide/a.mdx', data: { title: 'A' } },
         { type: 'page', path: 'en/guide/b.mdx', data: { title: 'B' } },
         { type: 'page', path: 'cn/guide/a.mdx', data: { title: 'A CN' } },
-        { type: 'page', path: 'cn/guide/b.mdx', data: { title: 'B CN' } },
       ],
     },
   });
@@ -1055,6 +1054,7 @@ test('Resolve relative links of the pages of the dir parser', () => {
   expect(result.resolveHref('./b.mdx', result.getPage(['guide', 'a'], 'en')!)).toBe(
     '/en/docs/guide/b',
   );
+  // the page of the fallback language
   expect(result.resolveHref('./b.mdx', result.getPage(['guide', 'a'], 'cn')!)).toBe(
     '/cn/docs/guide/b',
   );
