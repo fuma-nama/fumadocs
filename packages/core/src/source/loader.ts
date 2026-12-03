@@ -412,7 +412,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       pageTrees = v;
     },
     getPageByHref(href, { dir = '', language = i18n?.defaultLanguage } = {}) {
-      const [value, hash] = href.split('#', 2);
+      const [value] = href.split(/[?#]/, 1);
+      const hashIndex = href.indexOf('#');
       let target;
 
       if (value.startsWith('./') || value.startsWith('../')) {
@@ -432,7 +433,7 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       if (target)
         return {
           page: target,
-          hash,
+          hash: hashIndex === -1 ? undefined : href.slice(hashIndex + 1),
         };
     },
     resolveHref(href, parent) {
@@ -441,7 +442,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
         const target = this.getPageByHref(href, { dir: dirname(path), language: parent.locale });
 
         if (target) {
-          return target.hash ? `${target.page.url}#${target.hash}` : target.page.url;
+          const suffixIndex = href.search(/[?#]/);
+          return suffixIndex === -1 ? target.page.url : target.page.url + href.slice(suffixIndex);
         }
       }
 
