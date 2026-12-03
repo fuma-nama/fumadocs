@@ -166,7 +166,7 @@ export function usePlayground({
       query: data?.query ?? {},
       header: data?.header ?? {},
       cookie: data?.cookie ?? {},
-      body: data?.body ?? {},
+      body: data?.body === undefined ? {} : data.body,
     };
   }, [examples, selected]);
   const stf = useMemo<Stf>(

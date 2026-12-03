@@ -143,7 +143,7 @@ function getRequestData({
 
     if (bodyOfType.examples && sampleKey !== undefined) {
       result.body = getExampleValue(dereference(bodyOfType.examples[sampleKey]));
-    } else if (bodyOfType.example) {
+    } else if (bodyOfType.example !== undefined) {
       result.body = getRaw(bodyOfType.example);
     } else {
       result.body = sample(bodyOfType?.schema ?? {}, {

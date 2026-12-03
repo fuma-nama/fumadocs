@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
+import { createBrowserFetcher } from '@/playground/fetcher';
 import { pathnameFromRequest } from '@/requests/generators';
-import { defaultAdapters } from '@/requests/media/adapter';
+import { curl } from '@/requests/generators/curl';
+import { defaultAdapters, generateBodyExample } from '@/requests/media/adapter';
 import type { ParameterObject, RequestBodyObject } from '@/types';
 import { getExampleRequests } from '@/utils/get-example-requests';
 
@@ -49,6 +51,42 @@ describe('getExampleRequests', () => {
   test('uses the request body example under an empty key', () => {
     const [item] = requests(body({ '': { value: { name: 'nemo' } } }));
     expect(item.data.body).toEqual({ name: 'nemo' });
+  });
+
+  test.each([false, 0, '', null])('preserves an explicit JSON body example %j', async (example) => {
+    const [item] = requests({
+      content: {
+        'application/json': {
+          schema: { type: ['boolean', 'integer', 'string', 'null'] },
+          example,
+        },
+      },
+    });
+
+    const text = JSON.stringify(example);
+    expect(item.data.body).toBe(example);
+    expect(generateBodyExample(item.encoded, defaultAdapters, { lang: 'js' })).toBe(
+      `const body = JSON.stringify(${text})`,
+    );
+    expect(
+      curl.generate(
+        { ...item.encoded, url: 'https://example.test/pets/tom' },
+        { mediaAdapters: defaultAdapters, custom: undefined },
+      ),
+    ).toContain(`-d '${text}'`);
+
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const url = 'https://example.test/pets/tom';
+    vi.stubGlobal('document', { baseURI: url });
+    vi.stubGlobal('fetch', fetch);
+    try {
+      await createBrowserFetcher(defaultAdapters).fetch(url, item.encoded);
+      expect(fetch).toHaveBeenCalledWith(new URL(url), expect.objectContaining({ body: text }));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test('falls back to the first parameter example without a matching key', () => {
