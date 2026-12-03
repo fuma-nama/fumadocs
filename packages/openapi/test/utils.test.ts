@@ -122,7 +122,13 @@ describe('URL utilities', () => {
       );
     });
 
-    test('keeps question marks inside legacy query values', () => {
+    test.each([
+      [
+        '/api/search?source=/docs?tab=examples&format=json',
+        '/api/search?source=%2Fdocs%3Ftab%3Dexamples&format=json&limit=5',
+      ],
+      ['/api/search??flag=yes&format=json', '/api/search?%3Fflag=yes&format=json&limit=5'],
+    ])('keeps question marks inside the query of %s', (pathname, expected) => {
       const requestData: RequestData = {
         method: 'get',
         path: {},
@@ -131,9 +137,7 @@ describe('URL utilities', () => {
         cookie: {},
       };
 
-      expect(
-        pathnameFromRequest('/api/search?source=/docs?tab=examples&format=json', requestData),
-      ).toBe('/api/search?source=%2Fdocs%3Ftab%3Dexamples&format=json&limit=5');
+      expect(pathnameFromRequest(pathname, requestData)).toBe(expected);
     });
 
     test('overrides existing query parameter with new value', () => {
