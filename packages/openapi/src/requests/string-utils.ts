@@ -2,10 +2,10 @@
 import js2xml from 'xml-js/lib/js2xml';
 
 /**
- * The text of a body value in the format of a media type, strings are already serialized.
+ * The text of a body value in the format of a media type. Non-JSON strings are already serialized.
  */
 export function inputToString(value: unknown, format = 'application/json'): string {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string' && format !== 'application/json') return value;
 
   if (format === 'application/x-ndjson') {
     return Array.isArray(value)
