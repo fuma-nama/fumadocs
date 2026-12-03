@@ -21,6 +21,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
 import { AnchorSection, useAnchorLink } from 'shared-api/auto-anchor';
 import { Heading } from '@/ui/components/heading';
 import { Markdown } from '../components/markdown';
+import { getPreferredType } from '@/utils/schema';
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { ChevronRight, Plus, X } from 'lucide-react';
 import { CopyTypeScript } from 'shared-api/components/copy-typescript';
@@ -144,8 +145,13 @@ function OperationContent({
         <AnchorSection segments={['parameters', location]}>
           <div className="rounded-xl border bg-fd-card px-3">
             {items.map((param) => {
-              if (param.schema == null) return;
-              const schema = resolve(param.schema);
+              // a parameter has either `schema` or `content`
+              const type = param.content ? getPreferredType(param.content) : undefined;
+              const rawSchema =
+                param.schema ??
+                (type ? (resolve(param.content![type])?.schema as typeof param.schema) : undefined);
+              if (rawSchema == null) return;
+              const schema = resolve(rawSchema);
 
               return (
                 <SchemaUI

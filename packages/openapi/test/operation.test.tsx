@@ -523,3 +523,42 @@ test('operations of methods `fetch()` forbids have no playground', () => {
   expect(html).toContain('playground query');
   expect(html).not.toContain('playground trace');
 });
+
+test('lists parameters described with `content`', () => {
+  const names: string[] = [];
+  const OpenAPIPage = createOpenAPIRenderer({
+    components: {
+      ...components,
+      Operation,
+      SchemaUI: ({ client }: { client?: { name?: string } }) => {
+        if (client?.name) names.push(client.name);
+        return null;
+      },
+    },
+  });
+  const bundled: Document = {
+    openapi: '3.2.0',
+    info: { title: 'Search', version: '1.0.0' },
+    paths: {
+      '/products': {
+        get: {
+          parameters: [
+            { name: 'limit', in: 'query', schema: { type: 'integer' } },
+            {
+              name: 'filter',
+              in: 'query',
+              required: true,
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+          ],
+          responses: {},
+        },
+      },
+    },
+  };
+  renderToString(
+    <OpenAPIPage payload={{ bundled }} operations={[{ path: '/products', method: 'get' }]} />,
+  );
+
+  expect(names).toEqual(['limit', 'filter']);
+});
