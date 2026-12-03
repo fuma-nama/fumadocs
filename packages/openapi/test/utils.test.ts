@@ -292,4 +292,15 @@ test('serializes delimited query parameters without exploding them by default', 
   expect(query('pipeDelimited')).toEqual(['3|4|5']);
   expect(query('pipeDelimited', true)).toEqual([3, 4, 5]);
   expect(query('form')).toEqual([3, 4, 5]);
+
+  const object = (style: 'form' | 'spaceDelimited' | 'pipeDelimited') =>
+    encodeRequestData(
+      { method: 'get', path: {}, query: { color: { R: 100, G: 200 } }, header: {}, cookie: {} },
+      defaultAdapters,
+      [{ name: 'color', in: 'query', style, explode: false }],
+    ).query.color.values;
+
+  expect(object('spaceDelimited')).toEqual(['R 100 G 200']);
+  expect(object('pipeDelimited')).toEqual(['R|100|G|200']);
+  expect(object('form')).toEqual(['R,100,G,200']);
 });
