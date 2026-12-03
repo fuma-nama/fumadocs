@@ -11,10 +11,12 @@ export function pathnameFromRequest(pathname: string, { path, query }: RequestDa
   }
 
   // Check if pathname already contains query parameters (legacy API support)
-  const [pathPart, existingQueryString] = pathname.split('?', 2);
+  const queryStart = pathname.indexOf('?');
+  const pathPart = queryStart === -1 ? pathname : pathname.slice(0, queryStart);
+  const existingQueryString = queryStart === -1 ? '' : pathname.slice(queryStart + 1);
 
   // Parse existing query parameters from the pathname if they exist
-  const searchParams = new URLSearchParams(existingQueryString || '');
+  const searchParams = new URLSearchParams(existingQueryString);
 
   // Add new query parameters from the RequestData
   for (const key in query) {

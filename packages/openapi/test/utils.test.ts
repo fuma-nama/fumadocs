@@ -122,6 +122,20 @@ describe('URL utilities', () => {
       );
     });
 
+    test('keeps question marks inside legacy query values', () => {
+      const requestData: RequestData = {
+        method: 'get',
+        path: {},
+        query: { limit: { values: ['5'] } },
+        header: {},
+        cookie: {},
+      };
+
+      expect(
+        pathnameFromRequest('/api/search?source=/docs?tab=examples&format=json', requestData),
+      ).toBe('/api/search?source=%2Fdocs%3Ftab%3Dexamples&format=json&limit=5');
+    });
+
     test('overrides existing query parameter with new value', () => {
       const requestData: RequestData = {
         method: 'get',
