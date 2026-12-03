@@ -1,4 +1,11 @@
-import type { ExampleObject, HttpMethods, MediaTypeObject, TagObject } from '@/types';
+import type {
+  ExampleObject,
+  HttpMethods,
+  MediaTypeObject,
+  OperationObject,
+  PathItemObject,
+  TagObject,
+} from '@/types';
 import { idToTitle } from 'shared-api/utils/id-to-title';
 import { dereference } from '@fumadocs/json-schema';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
@@ -28,6 +35,18 @@ export function getTagDisplayName(tag: TagObject): string {
 
   if (tag.summary) return tag.summary;
   return idToTitle(tag.name!);
+}
+
+export function getOperationTitle(
+  operation: OperationObject,
+  pathItem: PathItemObject,
+  path: string,
+): string {
+  return (
+    operation.summary ||
+    pathItem.summary ||
+    (operation.operationId ? idToTitle(operation.operationId) : path)
+  );
 }
 
 interface ExampleLike {

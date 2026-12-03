@@ -1,7 +1,6 @@
 'use client';
 import { createContext, type ReactNode, use, useMemo, useSyncExternalStore } from 'react';
 import { useTranslations } from '@fuma-translate/react';
-import { idToTitle } from 'shared-api/utils/id-to-title';
 import { sample } from '@fumadocs/json-schema';
 import { joinURL } from 'shared-api/utils/url';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
@@ -23,7 +22,7 @@ import {
   pathnameFromRequest,
 } from '@/requests/generators';
 import { encodeRequestData } from '@/requests/media/encode';
-import { getExampleValue, getPreferredType, methodKeys } from '@/utils/schema';
+import { getExampleValue, getOperationTitle, getPreferredType, methodKeys } from '@/utils/schema';
 import { getExampleRequests } from '@/utils/get-example-requests';
 import { useOpenAPI, useRenderContext } from '@/utils/create-page';
 import { getDefaultAuth } from '@/playground/auth';
@@ -293,10 +292,7 @@ export function OperationProvider({
       method,
       operation,
       pathItem,
-      title:
-        operation.summary ||
-        pathItem.summary ||
-        (operation.operationId ? idToTitle(operation.operationId) : path),
+      title: getOperationTitle(operation, pathItem, path),
       description: operation.description ?? pathItem.description,
       requestBody,
       parameters,

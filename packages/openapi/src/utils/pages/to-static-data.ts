@@ -1,11 +1,11 @@
-import type { Document, OperationObject } from '@/types';
+import type { Document, OperationObject, PathItemObject } from '@/types';
 import Slugger from 'github-slugger';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import type { GeneratedPageProps } from './builder';
-import { idToTitle } from 'shared-api/utils/id-to-title';
 import { dereference } from '@fumadocs/json-schema';
 import { dereferenceBundledDocument } from '@/utils/document/dereference';
+import { getOperationTitle } from '@/utils/schema';
 
 /** the `_openapi` data of pages */
 export interface InternalOpenAPIMeta {
@@ -27,9 +27,9 @@ export function toStaticData(
   const toc: TOCItemType[] = [];
   const structuredData: StructuredData = { headings: [], contents: [] };
 
-  function pathItem(item: OperationObject, defaultTitle: string) {
-    if (page.showTitle && item.operationId) {
-      const title = item.summary || (item.operationId ? idToTitle(item.operationId) : defaultTitle);
+  function addOperation(item: OperationObject, pathItem: PathItemObject, path: string) {
+    if (page.showTitle) {
+      const title = getOperationTitle(item, pathItem, path);
       const id = slugger.slug(title);
 
       toc.push({
@@ -51,17 +51,19 @@ export function toStaticData(
   }
 
   for (const item of page.operations ?? []) {
-    const operation = dereference(proxied.paths?.[item.path])?.[item.method];
-    if (!operation) continue;
+    const pathItem = dereference(proxied.paths?.[item.path]);
+    const operation = pathItem?.[item.method];
+    if (!pathItem || !operation) continue;
 
-    pathItem(operation, item.path);
+    addOperation(operation, pathItem, item.path);
   }
 
   for (const item of page.webhooks ?? []) {
-    const webhook = dereference(proxied.webhooks?.[item.name])?.[item.method];
-    if (!webhook) continue;
+    const pathItem = dereference(proxied.webhooks?.[item.name]);
+    const operation = pathItem?.[item.method];
+    if (!pathItem || !operation) continue;
 
-    pathItem(webhook, item.name);
+    addOperation(operation, pathItem, `/${item.name}`);
   }
 
   return { toc, structuredData };
