@@ -345,6 +345,37 @@ test('explicit title of a composed schema is its alias (#3529)', () => {
   ]);
 });
 
+test('`oneOf` variants keep the required properties of the parent', () => {
+  const doc = createMagicProxy({
+    components: {
+      schemas: {
+        Payment: {
+          type: 'object',
+          required: ['amount'],
+          properties: { amount: { type: 'integer' } },
+          oneOf: [{ required: ['card'], properties: { card: { type: 'string' } } }],
+        },
+      },
+    },
+  }) as any;
+
+  const out = generateSchemaUI({
+    root: doc.components.schemas.Payment,
+    renderMarkdown: (md) => md,
+    renderCodeblock: () => null,
+  });
+  const { refs } = readAll(out);
+  const root = refs[out.$root];
+  expect(root.type).toBe('or');
+  const variant = root.type === 'or' ? refs[root.items[0].$type] : undefined;
+  expect(
+    variant?.type === 'object' && variant.props.map(({ name, required }) => ({ name, required })),
+  ).toEqual([
+    { name: 'amount', required: true },
+    { name: 'card', required: true },
+  ]);
+});
+
 test('nested property intersections dedupe titles (#3529)', () => {
   const doc = createMagicProxy({
     components: {

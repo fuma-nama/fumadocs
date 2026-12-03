@@ -304,6 +304,7 @@ export function generateSchemaUI({
             ...schema.properties,
             ...item.properties,
           },
+          required: [...(schema.required ?? []), ...(item.required ?? [])],
         });
         items.push({ $type, name: stringify(rawItem, { alias: true }) });
       }
