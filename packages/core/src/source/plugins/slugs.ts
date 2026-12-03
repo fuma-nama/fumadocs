@@ -103,9 +103,9 @@ export function slugsFromData(key = 'slug'): SlugFn {
 
 const GroupRegex = /^\(.+\)$/;
 
-/** `encodeURI` keeps `#` and `?`, which would end the pathname of the URL */
+/** `encodeURI` keeps `#` and `?`, which would end the pathname */
 function encodeSlug(seg: string): string {
-  return encodeURI(seg).replaceAll('#', '%23').replaceAll('?', '%3F');
+  return encodeURI(seg).replace(/[#?]/g, encodeURIComponent);
 }
 
 /**

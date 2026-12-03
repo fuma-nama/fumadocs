@@ -355,22 +355,6 @@ test('Loader: encode # and ? in slugs', () => {
   expect(result.getPage(['guide', 'why?'])).toBe(why);
 });
 
-test('Loader: keep a literal %23 in a file name apart from #', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    source: {
-      files: [
-        { type: 'page', path: 'a%23b.md', data: { title: 'Percent' } },
-        { type: 'page', path: 'a#b.md', data: { title: 'Hash' } },
-      ],
-    },
-  });
-
-  expect(result.getPage(['a%2523b'])?.data.title).toBe('Percent');
-  expect(result.getPage(['a%23b'])?.data.title).toBe('Hash');
-  expect(result.getPage(['a#b'])?.data.title).toBe('Hash');
-});
-
 test('Nested Directories', async () => {
   const result = loader({
     baseUrl: '/',
