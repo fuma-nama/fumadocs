@@ -155,8 +155,13 @@ function Children({ children }: { children?: ReactNode }) {
   return children;
 }
 
-function TableCell(props: ComponentProps<'div'>) {
-  return <div {...props} className="min-w-0 not-last:truncate last:line-clamp-2" />;
+function TableCell({ children, ...props }: ComponentProps<'div'>) {
+  return (
+    <div {...props} className="min-w-0 not-last:truncate last:line-clamp-2">
+      {/* WebKit paints no `::highlight()` on text placed directly in a `-webkit-box`, as `line-clamp` makes the cell */}
+      <span>{children}</span>
+    </div>
+  );
 }
 
 // tables of cards render their cells only, the grid of `<SearchDialogListTable />` lays them out
