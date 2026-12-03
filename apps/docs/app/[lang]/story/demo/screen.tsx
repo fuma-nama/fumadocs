@@ -9,11 +9,10 @@ interface ScreenProps {
 }
 
 /**
- * One screen of a demo, framed in the landing: the page's title over its content, nothing scrolls.
- * A link leads the whole page instead of the frame, and a place on the demo leads to the same place
- * on its docs page.
+ * A link in a framed demo leads the whole page instead of the frame, and a place on the demo leads
+ * to the same place on its docs page.
  */
-export function Screen({ title, docs, children }: ScreenProps) {
+export function useTopLinks(docs: string) {
   useEffect(() => {
     const top = window.top;
     if (!top || top === window) return;
@@ -31,6 +30,11 @@ export function Screen({ title, docs, children }: ScreenProps) {
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   }, [docs]);
+}
+
+/** One screen of a demo, framed in the landing: the page's title over its content, nothing scrolls. */
+export function Screen({ title, docs, children }: ScreenProps) {
+  useTopLinks(docs);
 
   return (
     <main className="@container flex h-dvh flex-col overflow-hidden bg-fd-background px-4 py-5 text-fd-foreground sm:px-6 sm:py-6">

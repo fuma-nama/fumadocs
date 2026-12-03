@@ -1,12 +1,11 @@
 import { asMarkdown } from 'fumadocs-core/server';
-import type { Document } from 'fumadocs-openapi';
 import { createCodeUsageGeneratorRegistry } from 'fumadocs-openapi/requests/generators';
 import { registerDefault } from 'fumadocs-openapi/requests/generators/all';
 import { docsPage, row } from '../../markdown';
 import { fine, Go, heavy, Section } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy } from '../../content';
-import spec from './openapi.json';
+import { field, path } from './demo';
 import { Monitor } from './monitor';
 import { pose } from './pose';
 
@@ -17,16 +16,6 @@ const formats = ['openapi', 'asyncapi', 'graphql'].map(
 );
 
 const samples = registerDefault(createCodeUsageGeneratorRegistry()).map().size;
-
-const FIELD = 'rings';
-const path = '/planets';
-const { get } = spec.paths[path];
-const before = {
-  ...spec,
-  paths: {
-    [path]: { get: { ...get, parameters: get.parameters.filter((p) => p.name !== FIELD) } },
-  },
-};
 
 export async function Generate() {
   if (asMarkdown()) return row(copy.generate);
@@ -52,19 +41,11 @@ export async function Generate() {
           <path d="M34 74V62H46V50H58V38H70V26" {...heavy} stroke="var(--paper)" />
         </>
       }
-      marks={{ under: `GET ${path}`, sides: ['openapi.json', FIELD] }}
+      marks={{ under: `GET ${path}`, sides: ['openapi.json', field] }}
       closure={<Go href="/docs/next/integrations/openapi">OpenAPI</Go>}
     >
       <Stage set="generate">
-        <Monitor
-          wide={pose.wide}
-          tall={pose.tall}
-          file="openapi.json"
-          path={path}
-          field={FIELD}
-          before={before as Document}
-          after={spec as Document}
-        />
+        <Monitor wide={pose.wide} tall={pose.tall} file="openapi.json" />
       </Stage>
     </Section>
   );

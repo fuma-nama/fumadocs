@@ -213,7 +213,7 @@ function slugsKey(slugs: string[]): string {
   if (!key.includes('%')) return key;
 
   try {
-    return decodeURI(key);
+    return decodeURIComponent(key);
   } catch {
     return key;
   }
@@ -412,7 +412,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       pageTrees = v;
     },
     getPageByHref(href, { dir = '', language = i18n?.defaultLanguage } = {}) {
-      const [value, hash] = href.split('#', 2);
+      const [beforeHash, hash] = href.split('#', 2);
+      const [value] = beforeHash.split('?', 1);
       let target;
 
       if (value.startsWith('./') || value.startsWith('../')) {
@@ -440,9 +441,7 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       if (path && (href.startsWith('./') || href.startsWith('../'))) {
         const target = this.getPageByHref(href, { dir: dirname(path), language: parent.locale });
 
-        if (target) {
-          return target.hash ? `${target.page.url}#${target.hash}` : target.page.url;
-        }
+        if (target) return href.replace(/^[^?#]*/, () => target.page.url);
       }
 
       return href;

@@ -1,19 +1,17 @@
-import type { ComponentProps, CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import core from 'fumadocs-core/package.json';
 import { asMarkdown, md } from 'fumadocs-core/server';
-import { DocsBody } from 'fumadocs-ui/layouts/docs/page';
-import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { bundledLanguagesInfo } from 'shiki';
-import { getMDXComponents } from '@/components/mdx';
 import { cn } from '@/lib/cn';
 import { row } from '../../markdown';
 import { fine, heavy, Pen, Section, text } from '../../ui/story';
-import { Body, move, Screen, Stage } from '../../ui/stage';
-import { Grille } from '../../ui/material';
+import { Stage } from '../../ui/stage';
 import { copy } from '../../content';
-import { Cartridge } from './cartridge';
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Card } from './card';
 import { page } from './data';
-import { pose } from './pose';
+import { machine, pose } from './pose';
+import s from './scene.module.css';
 
 const { title, body } = copy.write;
 
@@ -22,31 +20,31 @@ let plugins = 0;
 for (const entry of Object.keys(core.exports))
   if (/^\.\/mdx-plugins\/(remark|rehype)-[a-z-]+$/.test(entry)) plugins++;
 
-const { pre: Pre } = defaultMdxComponents;
-
-function components(error: string) {
-  return getMDXComponents({
-    pre: ({ children, ...props }: ComponentProps<'pre'>) => (
-      <div className="twoslash">
-        <Pre {...props}>
-          {children}
-          <div
-            // as wide as the code, never wider: the check wraps under it
-            className={cn(
-              move.arrive,
-              'twoslash-error-line mt-1 w-0 min-w-full px-2 py-1 whitespace-pre-wrap!',
-            )}
-            style={{ '--at': '12' } as CSSProperties}
-          >
-            {error}
-          </div>
-        </Pre>
-      </div>
-    ),
-  });
+/** a wave of the fine pen under `n` characters, one to a character */
+function squiggle(n: number) {
+  let d = 'M0 3';
+  for (let i = 0; i < n; i++) d += `Q${i * 10 + 2.5} 0.5 ${i * 10 + 5} 3T${i * 10 + 10} 3`;
+  return d;
 }
 
+/** the machine's place and millimetre in either frame, for `.mount` */
+const mount: Record<string, string> = { '--depth': String(machine.depth) };
+for (const frame of ['wide', 'tall'] as const)
+  for (const [key, value] of Object.entries(pose[frame]))
+    mount[`--${frame[0]}${key}`] = String(value);
+
+/** the log's top left and width in each frame, on the floor clear of the card */
+const log = {
+  '--wl': '28px',
+  '--wt': '440px',
+  '--ww': '584px',
+  '--tl': '14px',
+  '--tt': '354px',
+  '--tw': '332px',
+};
+
 export async function Write() {
+  const Page = page.body;
   const source = page._exports.manuscript as string;
   const raised = page._exports.raised as string;
   const lines = source.trimEnd().split('\n');
@@ -57,10 +55,10 @@ export async function Write() {
       copy.write,
       `\`${page.info.path}\`:`,
       md`${<pre data-lang="mdx">{source}</pre>}`,
-      md`${<pre data-lang="txt">{`${error.file}:${error.line}:${error.column} - error ${error.code}: ${error.message}`}</pre>}`,
+      md`${<pre data-lang="txt">{`${error.file}:${error.line}:${error.column} - error ${error.tsc}: ${error.message}`}</pre>}`,
     );
 
-  const Page = page.body;
+  const gutter = String(error.code.length).length + 1;
 
   return (
     <Section
@@ -100,43 +98,72 @@ export async function Write() {
               d="M1 4.5Q6.2 0.5 11.4 4.5T21.8 4.5T32.2 4.5T42.6 4.5T53 4.5T63.4 4.5T73.8 4.5T84.2 4.5T94.6 4.5Q97 6.2 99 5"
             />
           </span>{' '}
-          {error.code}
+          {error.tsc}
         </p>
       }
     >
-      <Stage set="write">
-        <Body
-          wide={pose.wide}
-          tall={pose.tall}
-          baked
-          radius={16}
-          out={
-            <Cartridge
-              file={page.info.path}
-              source={lines.slice(lines.findIndex((line) => line.startsWith('<Callout')))}
-            />
-          }
-        >
-          <span
-            aria-hidden
-            className="absolute top-0 left-[calc(58%-5px)] h-[9px] @max-[480px]:left-[calc(40%-5px)] w-[130px] rounded-b-[5px] bg-(--hole) shadow-[inset_0_-1px_0_var(--rim)]"
-          />
-          <Screen className="inset-x-[14px] top-[14px] bottom-[30px] @max-[480px]:inset-x-[8px] @max-[480px]:top-[10px] @max-[480px]:bottom-[24px]">
-            {/* Only the example and its failed check, the row's point, scaled to read at a glance:
-                the screen's width holds the longest line at that scale. The check carries the
-                signal, as under the print. */}
-            <DocsBody
-              className={cn(
-                move.render,
-                'overflow-hidden p-3.5 [--color-twoslash-error-foreground:var(--orange-ink)] [zoom:1.33] @max-[480px]:p-0 @max-[480px]:[zoom:0.715] [&_figure]:my-0 [&>:not(.twoslash)]:hidden',
-              )}
-              style={{ '--at': '5' } as CSSProperties}
+      <Stage
+        set="write"
+        overlay={
+          // the build's log, flat over the picture: the page's code block, and the check that
+          // failed on it. The wide frame sets it at the readout's size on screen, up to the 14 px
+          // type the floor clear of the card holds; on a phone that size would wrap the example.
+          <pre
+            className={cn(
+              s.log,
+              'absolute font-mono text-[min(14px,11px/var(--camera-zoom))] leading-[min(20px,16px/var(--camera-zoom))] whitespace-pre-wrap text-ink [font-variant-ligatures:none] @max-[480px]:text-[10.5px] @max-[480px]:leading-[17.5px]',
+            )}
+            style={log as CSSProperties}
+          >
+            {/* the page and the code block in it, as a build names them */}
+            <span
+              className={cn(s.line, 'block text-ink-muted')}
+              style={{ '--at': '24' } as CSSProperties}
             >
-              <Page components={components(`${error.code}: ${error.message}`)} />
-            </DocsBody>
-          </Screen>
-          <Grille className="absolute right-[16px] bottom-[7px] h-84 w-310 [--spacing:calc(var(--mm)/10)] @max-[480px]:right-[10px] @max-[480px]:bottom-[4px]" />
-        </Body>
+              {page.info.path}:{error.fence} › {error.file}
+            </span>
+            {error.code.map((line, i) => (
+              <span
+                key={i}
+                className={cn(s.line, 'relative block whitespace-pre')}
+                style={{ '--at': String(27 + i * 2) } as CSSProperties}
+              >
+                <span className="text-ink-muted">{String(i + 1).padEnd(gutter)}</span>
+                {line}
+                {i + 1 === error.line && (
+                  <span
+                    className="absolute top-[calc(100%-0.3em)] flex h-[0.45em]"
+                    style={{ left: `${gutter + error.column - 1}ch`, width: `${error.span}ch` }}
+                  >
+                    <Pen
+                      className="size-full text-orange"
+                      viewBox={`0 0 ${error.span * 10} 6`}
+                      d={squiggle(error.span)}
+                    />
+                  </span>
+                )}
+              </span>
+            ))}
+            <span
+              className={cn(s.line, 'mt-[0.55em] block text-orange-ink')}
+              style={{ '--at': String(31 + error.code.length * 2) } as CSSProperties}
+            >
+              {error.file}:{error.line}:{error.column} - error {error.tsc}: {error.message}
+            </span>
+          </pre>
+        }
+      >
+        {/* where the set draws the machine: the middle of its face's bottom edge, the face up */}
+        <div className={s.mount} style={mount as CSSProperties}>
+          <Card>
+            {/* the page as the docs render it, down to its example, which the log prints */}
+            <h1 className="mb-2 text-[1.75em] leading-tight font-semibold">{page.title}</h1>
+            <p className="mb-6 text-lg text-fd-muted-foreground">{page.description}</p>
+            <div className="prose [&>h2]:mb-4 [&>p]:mb-4">
+              <Page components={{ Callout, pre: () => null }} />
+            </div>
+          </Card>
+        </div>
       </Stage>
     </Section>
   );
@@ -144,18 +171,23 @@ export async function Write() {
 
 function diagnose(lines: string[], raised: string) {
   const fence = lines.findIndex((line) => line.startsWith('```ts'));
+  const end = lines.indexOf('```', fence + 1);
   const at = lines.findLastIndex((line) => line.includes('slugify('));
   const call = lines[at];
   const open = call.lastIndexOf('(') + 1;
   // the compiler's line, as `tsc` prints it, or as Twoslash's report carries it
   const [, number = '', message = raised] =
     /^error TS(\d+):\s*(.*)$/m.exec(raised) ?? /^\[(\d+)\] \S+ - (.+)$/m.exec(raised) ?? [];
-  const code = number && `TS${number}`;
   return {
     file: /title="([^"]+)"/.exec(lines[fence])?.[1],
+    /** the code block's line in the page */
+    fence: fence + 1,
+    code: lines.slice(fence + 1, end),
     line: at - fence,
     column: open + 1,
-    code,
+    /** the argument's length, which the check underlines */
+    span: call.indexOf(')', open) - open,
+    tsc: number && `TS${number}`,
     message,
   };
 }

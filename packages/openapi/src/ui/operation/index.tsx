@@ -144,8 +144,12 @@ function OperationContent({
         <AnchorSection segments={['parameters', location]}>
           <div className="rounded-xl border bg-fd-card px-3">
             {items.map((param) => {
-              if (param.schema == null) return;
-              const schema = resolve(param.schema);
+              // the `content` of a parameter has a single media type
+              const raw =
+                param.schema ??
+                (resolve(Object.values(param.content ?? {})[0])?.schema as typeof param.schema);
+              if (raw == null) return;
+              const schema = resolve(raw);
 
               return (
                 <SchemaUI

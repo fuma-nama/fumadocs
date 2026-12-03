@@ -10,22 +10,26 @@ export interface Camera {
   floor: number;
   w?: number;
   h?: number;
+  /** px the picture moves up in the frame, as a shift lens keeps a wall square on */
+  shift?: number;
 }
 
 export const sets = {
-  // the wide frame shot closer, so the results read at the card's size
+  // nearly level with the dialog's face, so the results read at the card's size
   details: {
-    wide: { pitch: 64, d: 1050, floor: 40, w: 672, h: 504 },
-    tall: { pitch: 64, d: 760, floor: 40 },
+    wide: { pitch: 10, d: 1500, floor: 172, w: 600, h: 480 },
+    tall: { pitch: 10, d: 1500, floor: 172, w: 420, h: 460 },
   },
+  // over the page's card plugged into the machine's front wall, the machine lying on the floor beyond it
   write: {
-    wide: { pitch: 6, d: 1900, floor: 190 },
-    tall: { pitch: 6, d: 1300, floor: 185, w: 360, h: 420 },
+    wide: { pitch: 46, d: 1600, floor: 100, w: 640, h: 600 },
+    tall: { pitch: 46, d: 1100, floor: 45, w: 360, h: 530 },
   },
   layers: { wide: { pitch: 34, d: 2600, floor: 180 }, tall: { pitch: 34, d: 1800, floor: 170 } },
+  // square on to the monitor, a little above it
   generate: {
-    wide: { pitch: 10, d: 2200, floor: 255, w: 1200, h: 500 },
-    tall: { pitch: 10, d: 1300, floor: 180, w: 360, h: 360 },
+    wide: { pitch: 8, d: 2200, floor: 290, w: 1200, h: 600 },
+    tall: { pitch: 8, d: 1300, floor: 256, w: 336, h: 518 },
   },
   agents: {
     wide: { pitch: 40, d: 1700, floor: 225, w: 640, h: 800 },
@@ -39,10 +43,10 @@ export const sets = {
     wide: { pitch: 30, d: 1800, floor: 180, w: 600, h: 480 },
     tall: { pitch: 30, d: 1300, floor: 127, w: 360, h: 300 },
   },
-  // the tall frame at the wide one's scale
+  // square on to the wall at the prints' height, shifted to take in the floor
   proof: {
-    wide: { pitch: 8, d: 2400, floor: 276, w: 1200, h: 600 },
-    tall: { pitch: 8, d: 2400, floor: 276, w: 780, h: 640 },
+    wide: { pitch: 0, d: 2000, floor: 300, w: 1200, h: 600, shift: -70 },
+    tall: { pitch: 0, d: 1300, floor: 210, w: 360, h: 400, shift: -60 },
   },
   showcase: {
     wide: { pitch: 36, d: 1500, floor: 150, w: 640, h: 560 },

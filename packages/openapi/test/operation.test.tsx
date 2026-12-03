@@ -4,6 +4,7 @@ import { prerender } from 'react-dom/static';
 import { expect, test, vi } from 'vitest';
 import { loadDocument } from '@/utils/document/load';
 import { createOpenAPIRenderer } from '@/index.browser';
+import type { CreateOpenAPIRendererOptions } from '@/utils/create-page';
 import type { PageOperationProps } from '@/operation';
 import { Operation } from '@/ui/operation';
 import {
@@ -44,9 +45,11 @@ async function render(
     operation: OperationObject;
     pathItem: PathItemObject;
   },
+  options?: Partial<CreateOpenAPIRendererOptions>,
 ) {
   const { bundled } = await loadDocument(museum);
   const OpenAPIPage = createOpenAPIRenderer({
+    ...options,
     codeUsages: registerDefault(createCodeUsageGeneratorRegistry()),
     components: {
       ...components,
@@ -182,7 +185,7 @@ test('keeps falsy response examples', async () => {
   expect(tabs[0].examples?.[0].sample).toBe(0);
 });
 
-test('skips response examples without a value', async () => {
+test('skips response examples without a value, keeps null', async () => {
   let tabs: ResponseTab[] = [];
 
   await render(
@@ -205,6 +208,7 @@ test('skips response examples without a value', async () => {
                   Default: {},
                   Populated: { value: { id: '1' } },
                   Data: { dataValue: { id: '2' } },
+                  Null: { dataValue: null },
                 },
               },
             },
@@ -215,7 +219,11 @@ test('skips response examples without a value', async () => {
     }),
   );
 
-  expect(tabs[0].examples?.map((example) => example.sample)).toEqual([{ id: '1' }, { id: '2' }]);
+  expect(tabs[0].examples?.map((example) => example.sample)).toEqual([
+    { id: '1' },
+    { id: '2' },
+    null,
+  ]);
 });
 
 test('generated response examples leave out writeOnly properties, like the response schema', async () => {
@@ -460,6 +468,38 @@ test('encodes auth fields with their providers', async () => {
   ]);
 });
 
+test('example requests start with the auth of playgrounds', async () => {
+  let curl: string | undefined;
+  let header: unknown;
+
+  await render(
+    '/museum-hours',
+    'get',
+    () => {
+      curl = useCodeUsage('curl');
+      header = useExampleRequests().items[0].data.header;
+      return null;
+    },
+    undefined,
+    {
+      playground: {
+        authProviders: [
+          {
+            on: 'MuseumPlaceholderAuth',
+            onRequest(data) {
+              data.header['X-API-Key'] = 'YOUR-API-KEY';
+            },
+          },
+        ],
+      },
+    },
+  );
+
+  expect(curl).toContain(`-H 'X-API-Key: YOUR-API-KEY'`);
+  // the form of playgrounds starts without it
+  expect(header).toEqual({});
+});
+
 test('operations of methods `fetch()` forbids have no playground', () => {
   const OpenAPIPage = createOpenAPIRenderer({
     components: { ...components, Operation },
@@ -487,4 +527,43 @@ test('operations of methods `fetch()` forbids have no playground', () => {
 
   expect(html).toContain('playground query');
   expect(html).not.toContain('playground trace');
+});
+
+test('lists parameters described with `content`', () => {
+  const names: string[] = [];
+  const OpenAPIPage = createOpenAPIRenderer({
+    components: {
+      ...components,
+      Operation,
+      SchemaUI: ({ client }: { client?: { name?: string } }) => {
+        if (client?.name) names.push(client.name);
+        return null;
+      },
+    },
+  });
+  const bundled: Document = {
+    openapi: '3.2.0',
+    info: { title: 'Search', version: '1.0.0' },
+    paths: {
+      '/products': {
+        get: {
+          parameters: [
+            { name: 'limit', in: 'query', schema: { type: 'integer' } },
+            {
+              name: 'filter',
+              in: 'query',
+              required: true,
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+          ],
+          responses: {},
+        },
+      },
+    },
+  };
+  renderToString(
+    <OpenAPIPage payload={{ bundled }} operations={[{ path: '/products', method: 'get' }]} />,
+  );
+
+  expect(names).toEqual(['limit', 'filter']);
 });

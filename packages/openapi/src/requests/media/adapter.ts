@@ -231,7 +231,7 @@ export function generateBodyExample(
   adapters: Record<string, MediaAdapter>,
   ctx: MediaContext,
 ): string | undefined {
-  if (!data.body || !data.bodyMediaType) return;
+  if (data.body === undefined || !data.bodyMediaType) return;
 
   return resolveMediaAdapter(data.bodyMediaType, adapters)?.generateExample(
     data as { body: unknown },

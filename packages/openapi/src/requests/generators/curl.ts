@@ -23,7 +23,7 @@ export const curl: CodeUsageGenerator = {
       for (const [key, value] of formFields(data.body)) {
         s.push(`-F ${shellQuote(`${key}=${value}`)}`);
       }
-    } else if (data.body && type) {
+    } else if (type && type !== 'multipart/form-data' && data.body !== undefined) {
       s.push(`-H 'Content-Type: ${data.bodyMediaType}'`);
       s.push(`-d ${shellQuote(inputToString(data.body, type))}`);
     }

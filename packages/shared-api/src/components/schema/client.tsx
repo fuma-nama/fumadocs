@@ -515,7 +515,9 @@ function ObjectProperty({
           )}
         </code>
         {schema.type === 'primitive' ? (
-          <span className={typeClassName}>{schema.aliasName}</span>
+          <span className={typeClassName} data-type={schema.primitive}>
+            {schema.aliasName}
+          </span>
         ) : (
           <TypeInfo name={name} $ref={$type}>
             {schema.aliasName}
@@ -556,12 +558,19 @@ function TypeInfo({ name, $ref, children }: { name: string; $ref: string; childr
   const schema = refs[$ref];
 
   if (schema.type === 'primitive' && !schema.description && !schema.infoTags?.length) {
-    return <span className={typeClassName}>{children}</span>;
+    return (
+      <span className={typeClassName} data-type={schema.primitive}>
+        {children}
+      </span>
+    );
   }
 
   if (schema.type === 'and' || schema.type === 'or') {
     return (
-      <span className={cn(typeClassName, 'flex flex-wrap items-center gap-1.5')}>
+      <span
+        className={cn(typeClassName, 'flex flex-wrap items-center gap-1.5')}
+        data-type={schema.type}
+      >
         {schema.items.map((item, i) => (
           <Fragment key={item.$type}>
             {i > 0 && (schema.type === 'and' ? '&' : '|')}
@@ -576,7 +585,7 @@ function TypeInfo({ name, $ref, children }: { name: string; $ref: string; childr
 
   if (schema.type === 'array') {
     return (
-      <span className={cn(typeClassName, 'flex flex-wrap items-center')}>
+      <span className={cn(typeClassName, 'flex flex-wrap items-center')} data-type="array">
         {'array<'}
         <TypeInfo name={`${name}[]`} $ref={schema.item.$type}>
           {refs[schema.item.$type].aliasName}
@@ -591,6 +600,7 @@ function TypeInfo({ name, $ref, children }: { name: string; $ref: string; childr
       type="button"
       aria-expanded={isExpanded?.(name, $ref)}
       onClick={() => open(name, $ref)}
+      data-type={schema.type === 'primitive' ? schema.primitive : schema.type}
       className={cn(
         typeClassName,
         'text-start underline decoration-dotted underline-offset-4 transition-colors hover:text-fd-accent-foreground aria-expanded:text-fd-accent-foreground aria-expanded:decoration-solid',

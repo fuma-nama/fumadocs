@@ -124,7 +124,7 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
       }
 
       if (result.type === 'operation') {
-        const operation = this.document.paths![result.item.path]![result.item.method]!;
+        const operation = dereference(this.document.paths![result.item.path])![result.item.method]!;
 
         if (algorithm === 'v2' && operation.operationId) {
           return operation.operationId;

@@ -10,9 +10,9 @@ Every section after the hero is built from the same parts:
 
 - **Print:** the `Heading`, a short paragraph, and the section's action under a rule.
 - **Spine band:** real metrics, one emblem of the family in a frame drawn by its corners, perforations and chevrons.
-- **Picture:** a product photograph. One white device of the machine's family, with live Fumadocs UI on its screen, posed in 3D on a baked set lit by its own pattern of light.
+- **Picture:** a product photograph. One white object of the machine's family, posed in 3D on a baked set lit by its own pattern of light. Most rows show a device with live Fumadocs UI on its screen. Others make the feature itself the object, so the page breaks its run of screens without leaving the machines' world: Write plugs a card of the page's MDX into the hero's machine, Details' device is the search dialog, and Proof hangs the real sites as a gallery wall.
 
-A new section varies the arrangement of these parts, the stage's proportion, the camera, the set's light and the device's form. It never brings a new visual world: no flat panel of app UI, no paper prop standing in for the product, no other palette.
+A new section varies the arrangement of these parts, the stage's proportion, the camera, the set's light and the object's form. It never brings a new visual world: no flat panel of app UI, no paper prop standing in for the product, no other palette.
 
 ## Colour
 
@@ -25,7 +25,7 @@ A new section varies the arrangement of these parts, the stage's proportion, the
 | `--on-orange`  | `#191917`                  | `#191917`            | text and pictograms on the signal                                 |
 | `--body`       | `#f1f0ec`                  | `#2a2a28`            | the machine's grained body                                        |
 
-- Orange is a signal, never a ground. In a scene it lies on the feature, never on the device: the eye goes to the signal first, and an orange dial or key made the scenes read as hardware for sale. The UI on a screen keeps its primary in the signal (`--orange-ink`, so its text stays legible), and a row whose point is one change marks only that change, as Generate's new parameter and Write's failed check do. The hint ring is the one orange a device carries, and only until its control is used.
+- Orange is a signal, never a ground. In a scene it lies on the feature, never on the device: the eye goes to the signal first, and an orange dial or key made the scenes read as hardware for sale. The UI on a screen keeps its primary in the signal (`--orange-ink`, so its text stays legible), and a row whose point is one change marks only that change, as Generate's new field and the failed check in Write's log do. The hint ring is the one orange a device carries, and only until its control is used.
 - The signal is the primary of the docs' framework section (`--framework-color` in `app/global.css`), so the landing and the docs share one primary. The OG images and the banner use its light value.
 - Sets and artwork use only the neutral axis between paper and ink: OKLCH chroma at most the paper's (about 0.01), hue 87 to 116. Shadows get darker and never shift hue. Other hues read as foreign to the poster ("some don't fit our visual style"), and greyed hues read as dirty.
 - The dark theme is the same drawing in light ink on a black ground, with graphite objects. It is designed, never dimmed.
@@ -52,9 +52,9 @@ Parts are DOM boxes measured in the machine's millimetres (`--mm`, with Tailwind
 
 - Tiny, precise parts on a minimal surface: seats, hairlines, fasteners on the margin grid. The same parts look like toys when large.
 - Parts take the body's own tone, white on white and graphite on graphite, and read by light and shadow alone. Orange, black or graphite caps are the loudest marks in a picture and pull the eye from the screen.
-- A device keeps only the parts that operate or report its row's feature: the control that changes it, and a readout only where it names what the screen doesn't show, such as Proof's site or Generate's schema revision. The body shrinks to them rather than leaving an empty plane. A grille may stay as the family's mark.
+- A device keeps only the parts that operate or report its row's feature: the control that changes it, and a readout only where it names what the screen doesn't show, such as Generate's schema revision and the change that made it. The body shrinks to them rather than leaving an empty plane. A grille may stay as the family's mark.
 - No text or brand on a body, only thin pictograms. Labels near objects use the mono readout style.
-- Real UI lives on the machine's screens: Fumadocs' own components, rendered by the page.
+- Real UI is Fumadocs' own, rendered by the page. A machine's screen renders the components themselves. A device that is one piece of UI, like Details' search dialog, ports that UI's markup and keeps only the headless hooks of `fumadocs-core`, so the page doesn't load a package's client UI for one picture.
 
 ## Hero
 
@@ -74,15 +74,73 @@ The hero is drawn as the banner is: one large object and everything else small, 
 
 ## Stages
 
-A stage card shows the app on a device: one object on a set, seen by a real camera, and framed so the UI is what the reader reads first. The device holds the feature; it is never the thing for sale.
+A stage card shows the app through one object on a set, seen by a real camera and framed so the UI is what the reader reads first. The object holds the feature or is the feature, and it is never the thing for sale.
 
-- One object per card, posed with real depth: in mid-air, turned and tilted, never flat to the camera. Parts that belong to the object may leave it, such as rows rising off a screen or plates of an exploded stack. Several objects split the focus.
-- The screen is the largest thing in the card, and the text a row is about reads at the card's size: its lines sit at least 15 px apart on screen from a 1280 px page and 14 px on a phone, measured from the first characters of two lines. A row gets there by framing the screen closer, laying the UI out narrower and drawing it larger, or showing only the part that makes its point, as Write shows only the example and its failed check.
-- When a row's point is one piece of UI, it rises off the screen as its own plane, as Features' pane, Details' results and Start's cards do.
-- The set is rendered once in Blender and served as AVIF in `ui/studio`. It is a seamless room whose abstract art is made of light (a pool, a window, slats), and its light is the object's light. No runtime 3D: the browser draws only the object and its live UI.
-- A body that never moves at rest is `baked` (`Body` in `ui/stage.tsx`): its side walls and floor shadow are drawn in its set, captured from the page as the browser draws them, and the page draws only its face and what stands on it. Parts that move, such as the plates of an exploded stack, stay live.
+- One object per card, posed with real depth: turned, tilted or seen from above, so its thickness and its shadow show. Two face the camera square on: Proof's wall, as an installation photograph does, and Generate's monitor, since its screen is the subject. The monitor's shadow on the floor still shows its depth. Parts that belong to the object may leave it, such as rows rising off a screen or plates of an exploded stack. Several objects split the focus.
+- A card about many things, like Proof's sites, keeps one focus by light instead of by count: the works repeat, and the front one alone stands in the strongest light, so the eye lands there before it counts the rest.
+- The row's point is the largest thing in the card (a screen, Write's card and log, Details' dialog), and the text a row is about reads at the card's size: its lines sit at least 15 px apart on screen from a 1280 px page and 14 px on a phone, measured from the first characters of two lines. A row gets there by framing the screen closer, laying the UI out narrower and drawing it larger, or showing only the part that makes its point, as Write's log prints only the example and its failed check.
+- When a row's point is one piece of UI, it rises off the screen as its own plane, as Features' pane and Start's cards do, or the device is that UI, as Details' search dialog is.
+- The set is rendered once in Blender and served as AVIF in `ui/studio`. It is a seamless room or a bare wall whose only art is light (a pool, slats, a band of sun, hard shadows), and its light is the object's light. No runtime 3D: the browser draws only the object and its live UI.
+- A body that never moves at rest is `baked` (`Body` in `ui/stage.tsx`): its side walls and floor shadow are drawn in its set, captured from the page as the browser draws them, and the page draws only its face and what stands on it. Parts that move, such as the plates of an exploded stack, stay live. A static object can also be rendered whole in its set, with the page laying only its live parts into it, as Details' slab and Write's machine are. A live part that goes into the render is clipped where the render covers it, as Write's card is at its slot.
 - Each set has its own camera, value, light pattern and focus, so the cards vary like one campaign.
 - Each scene has one main scroll-in animation that plays its point, and one main click action whose control carries the page's hint (`Hint` in `ui/stage.tsx`: the fine pen draws an orange ring round the control once the point has played, then a tick; it fades once the control is used). Smaller interactive details stay but get no hint.
+
+## Write
+
+Write is a card plugged into a machine. The card is the page's MDX, the machine is the hero's own, lying on its back on the floor, and the build's log prints on the floor below them. A visitor sees the card first, then the log, ending on the failed check.
+
+- The camera looks down 46° at the machine, turned −8°, from close over the card. Only the controls strip, the screen's lower edge and the front wall are in frame, the upper row of keys whole: enough to know the hero's machine by its keys and dial, never the lead. The card is the largest thing in the picture, the log the next. The wide frame is 640 × 600, the tall one 360 × 530.
+- The card goes into a slot in the front wall, which faces the camera. Its tongue shows in the slot's mouth as it travels, the wall's shadow lies across its root, its near edge shows its thickness, and its own shadow falls on the floor a few millimetres out, so it reads as standing at the slot's height. Each shadow and edge tone is worked out from the set's key (`light` in `pose.ts`), not set by eye.
+- The machine is rendered whole in the set from the hero's measured parts, with the hero's face laid on it (`face` in `pose.ts`). The black edition engraves its dial in black, which the dark set's key loses in the body, so the set lifts those marks to the fader scale's grey. Only the card, its shadows, the light by the slot and the key's pictogram are live.
+- The card is white stock in either edition, printed with the real page in the docs' light theme: its title, description and body with the real `Callout`, the code block left to the log. In the dark it stays white stock under a stronger key, never self-lit, and is the brightest thing in the picture.
+- One hard key, the hero's own from the face's top left, so the front wall stands in the machine's shade and the card goes from the light into it.
+- The light by the slot comes on once the card is seated, in the hero's own lit colour (`--lit`): the machine has taken the page.
+- The replay is a key on the face's front margin, over the slot's other end, of the hero's keys' family with a ↺ pictogram. It sits on the face because the wall is in the machine's shade, where a key is lost in the dark edition. Its hit area reaches past its small cap to at least 24 px tall from a 320 px page.
+- The log is type on the floor, not UI on a screen. Its header names the page and the code block's line, as a build log does. The example's lines and the check's error follow, all taken from the page and Twoslash's report (`diagnose()`). The example is four short lines, so it prints whole and the error stays at `4:22`.
+- Behind the log the floor measures 205 to 225 in the light edition, about the paper's value or lighter, and 27 to 34 in the dark, so the log takes the page's own inks. The ink, the line numbers and the error measure 12.7:1, 5.9:1 and 4.9:1 in the light edition and 12.7:1, 5.6:1 and 13.9:1 in the dark.
+- In the wide frame the log is the readout's size on screen, 11 px on a 16 px line, and at most 14 px on the stage, which it reaches at 1280 px with its lines 15.1 px apart. The card's lines sit 15.1 px apart at 1280 px and 17.4 px at 1440 px. In the tall frame the log is 10.5 px. On a phone the log's lines sit 17.1 px apart at 390 px and 14 px at 320 px, the card's 15.9 px and 13 px.
+- The scroll-in slides the card in over 740 ms and latches its last 1.2 mm by 860 ms, when the light comes on. The log then prints line by line from 960 ms as a terminal does, the error last at 1560 ms, and the hint draws round the key at 2.5 s. Pressing the key plays it all again. Under reduced motion the seated card, the lit light and the whole log show.
+
+## Details
+
+Details is the search dialog made a machine: one slab of the family's body with three seats milled into it, the field, the results and a pocket for the hotkey. A visitor sees the answer first, then the query that found it, then the hotkey that runs the search again. The field is a working search box over the docs.
+
+- The slab has only the parts a search dialog has, so it reads as search with the heading covered: a field with the magnifier and the query, results under it with their matches marked, and ⌘K. It has no cursors, rails or frames round the dialog, which read as hardware.
+- The slab is the set's image: its chamfers, the two seats and the pocket (`device` in `pose.ts`, read by the set script). The page lays the live parts in them through the same pose: the field and the results port the markup of the docs' search dialog rather than importing its client UI, and the caps are the real `hotKey`, side by side in one pocket as one chord.
+- Before anyone types, the device shows a designed search for `hide prefix` in the shape of live results. Typing searches the docs as the dialog does, and the results replace it as they arrive. An empty field leaves the tray empty, and a search without results says so in one quiet line. More results than fit scroll in the tray, without a scrollbar: ↓ and ↑ bring the active one into view.
+- The answer is marked as the dialog marks it, as its active result with the docs' own selection fill. ↓ and ↑ in the field and the pointer move the selection, and Enter or a click opens its page.
+- The live parts carry the set's light: the script bakes the light on the seats' floors into one map of the face (`details-face-*.webp`), which multiplies their colours.
+- The set is a seamless room below the body, lit by one key from the upper left, which throws the slab's shadow on the room at its right.
+- In the light edition the key hangs far off and open, so the face is lit evenly and the room is a lit room: the slab measures 220 to 230, the room 208 to 226 and the slab's shadow 128 to 132, and the answer row 216 against the other results' 230. In the dark edition the key hangs nearer and gridded, so the room falls off round the graphite slab and its chamfers catch the light: the slab measures 47 to 56, the room 24 to 52 and the shadow under 5, and the answer row 63 against 48.
+- The set's light dims the dialog's small muted labels below AA, so the table's header takes the foreground. All text measures at least 4.7:1 from 320 to 1440 px in both editions.
+- The results are drawn at 1.2 times the dialog's size. Their lines sit 19.6 px apart on screen at 1280 px, 22.5 px at 1440, 20.3 px at 390 and 16.7 px at 320.
+- The scroll-in types the query into the field, then the results rise into the tray, the answer landing as the active row. Live results come in without it. The hotkey's caps carry the hint and press as one chord: pressing them brings back the designed search and plays the scroll-in again.
+- The phone's frame is shot wider and shorter, with the slab moved right so its near edge doesn't crowd the frame. The key moves with the slab, so the face's map serves both frames.
+
+## Generate
+
+Generate is a monitor facing the camera square on, its screen the real OpenAPI page of one endpoint. A visitor sees an API page first, then that it works (the schema opens, the playground runs), then that it follows the spec: a field lands in `openapi.json` and the page draws it in both places it shows.
+
+- The screen renders `fumadocs-openapi`'s page from `openapi.json`, a trimmed copy of Scalar's Galaxy API, laid out with `renderOperationLayout`: the endpoint bar and the response's Schema UI on the left, the example request and response on the right. Parameters and other operations are left out, since they add text and no point. The schema's root stays short enough for a phone's screen.
+- The playground is the page's own dialog. Try in Playground opens it on the screen, and Send goes through `/api/proxy` to the real API, which returns the planet the example shows.
+- The monitor is about 3:2, centred in the panorama with the set around it: the screen in a 16 px margin, and a chin under it with the readout, the key beside it and the grille. The phone's monitor is the same face, upright. It leans back as far as the camera looks down, so its screen is flat to the lens. A soft key from the upper left and the sweep wall make it a photograph.
+- The page is laid out 882 px wide, the narrowest that keeps the schema beside a whole cURL line, and drawn at 0.82 with code lines at 1.5. The schema's filter stacks under its breadcrumbs. The example's lines sit 15.1 px apart at 1280 px and 17.0 px at 1440. On a phone the screen holds the endpoint bar and the schema, 392 px wide at 0.754, their lines 17.3 px apart at 390 px and 14.2 px at 320.
+- The page's primary is the ink, so orange marks only the field: its schema row and its key in the example, through the CSS Custom Highlight API so the page's markup stays its own. The readout names the file, its revision and the change that made it (`+temperature`), which the screen doesn't show, so the key's plus or minus beside it reads as the next change.
+- The screen is off until the card is seen, and wakes as the page draws on it. The scroll-in renders the parts in (`move.render`), opens `physicalProperties` as a reader would, then lands the field. Each card keeps its frame, and its content draws again from the field's line down. The schema opens only while its card is whole in view, since the page scrolls an opened schema into view. The demo stops at the visitor's first pointer, key or focus on the card, and never moves focus or scrolls.
+- The key removes the field and adds it back. A removal mirrors the landing: the content goes up to the field's line, the revision commits, and the lines left below it draw in.
+- Without script the screen stays off. With reduced motion it opens the schema at once, the screen is on and nothing moves.
+- The API page's code loads once the monitor nears the viewport.
+
+## Proof
+
+Proof is a gallery wall seen square on, as an installation photograph: the featured sites from `lib/showcases.ts` hang as prints, the front one under the strongest light, its neighbours cropped by the card's edges, the floor in frame. The reader sees the front site first (a real site, legible), then the works either side (more teams), then the wall label that names the front site and the key that hangs the next one.
+
+- The gallery is made of the machines' materials: each print lies in a seat milled into a plate of the bead-blasted body (graphite in the dark edition), its edge chamfered to catch the light, standing off the wall on standoffs whose caps sit on the margin grid. The label is a plate of the same body with the mono readout and the `Key`. The room is a seamless set with a polished floor. Nothing on the plates operates, so no work reads as a device.
+- The light follows museum practice: an accent at 30° off the wall's plane on every work, aimed a quarter of the plate below its centre so its hot spot is the work and its arch on the wall above, the front one three times its neighbours'. Measured on the set, the front plate is the brightest surface, the neighbours' about 1:3.5 below it in the light edition and 1:4.5 to 1:6 in the dark, and the dark corners stay above the paper.
+- The wall faces the camera, so the live parts are flat: each print is the site's screenshot in a rect the set's camera puts it in (`hang` in `pose.ts`, read by the set script), under one overlay the set renders with it. The prints rendered white and black give the light's falloff and the paper's sheen, so the live screenshot carries the set's light; the overlay is a second background of the print, clipped with it.
+- The phone has its own frame: the front work, slivers of its neighbours, the label under it and the floor, after the heading.
+- The scroll-in prints the works into their seats, the front one first (`move.render`). The key hangs the next site and plays it again. The whole label presses it, since the key alone is small on a phone.
+- The set stays neutral; the only colour in the picture is the sites' own and the hint.
 
 ## Spine band
 
@@ -116,7 +174,7 @@ A control is a plate printed with the heavy pen (`Plate` in `ui/story.tsx`): a s
 
 - The page is static: metrics come from the source API at build time, and nothing waits on a request.
 - No runtime 3D. Sets and any static 3D are baked as images, and devices are CSS boxes.
-- Motion is smooth first: any CSS property may animate if it stays smooth at 60 fps in Chromium, WebKit and Gecko, such as a text path's `startOffset`, a `clip-path` or a dash offset. Transforms and opacity are the cheapest choice, but they aren't the only one. A move that plays while the page scrolls animates only what Chromium runs off the main thread (transforms, opacity, `clip-path`): a mask or a custom property repaints on the main thread every frame, and a budget phone drops those frames.
+- Motion is smooth first: any CSS property may animate if it stays smooth at 60 fps in Chromium, WebKit and Gecko, such as a text path's `startOffset`, a `clip-path` or a dash offset. Transforms and opacity are the cheapest choice, but they aren't the only one. A move that plays while the page scrolls animates only what Chromium runs off the main thread (transforms, opacity, `clip-path`): a mask or a custom property repaints on the main thread every frame, and a budget phone drops those frames. Chromium runs a `clip-path` animation off the main thread only when its keyframes give both ends: with only a `from`, it runs the whole animation on the main thread, the transforms in it included.
 - A scene's scroll-in plays once on the clock when half of it is in view (an `IntersectionObserver` that disconnects), and its click replays it. A `view()` timeline holds 3D layers at the raster scale they started at, so screen text stays soft. Flat parts without live text may use `animation-timeline: view()`. Without script, and under `prefers-reduced-motion`, the final state shows. Nothing animates at rest.
 - Measure a long or looping animation of a repainting property before keeping it: an SVG stroke animated in a loop cost Gecko +256% in a benchmark. Never put `container-type: size` under a transform that changes every frame.
 - Images are AVIF within a budget (about 60 to 130 KB for a wide set). Fonts load through `next/font`.
@@ -144,6 +202,7 @@ Each section returns its own Markdown when `asMarkdown()` is true, so `/index.md
 - `scripts/landing-maps.ts` bakes the materials' light maps. Run it after changing a profile or the light.
 - `node ./scripts/landing-sets/index.ts <set> [--preview] [--url=<docs>]` renders a stage set with Blender into `ui/studio/`, from its stage's camera and its object's pose in the code. Run it after changing either, with `--preview` (seconds) to place the light, then without it (under a minute a set).
 - A set with a baked body also needs the docs served at `--url` (by default `http://localhost:3000/`) and Chrome on `PATH` or in `CHROME`: it captures the body's walls and shadow from the page and lays them over the render. Run it again after changing such a body's pose, depth, radius or wall colours.
+- The proof set also writes `proof-prints-<frame>-<theme>.webp`, the light over its live prints, from two more renders with the prints white and black.
 - The render is deterministic: the same code gives the same files. Commit what it writes.
 - `node ./scripts/landing-thumbs.ts [url]` bakes the Features pads' thumbnails into `public/landing/features/` from each feature's real preview, in both themes, with the docs served and Chrome on `PATH` or in `CHROME`.
 - Run it after changing a feature or its preview. It is deterministic; commit what it writes.

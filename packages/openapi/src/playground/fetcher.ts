@@ -97,7 +97,7 @@ export function createBrowserFetcher(
         headers.append(key, param.value);
       }
 
-      if (data.bodyMediaType && data.body) {
+      if (data.bodyMediaType && data.body !== undefined) {
         const adapter = resolveMediaAdapter(data.bodyMediaType, adapters);
         if (!adapter)
           return {

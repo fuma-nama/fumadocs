@@ -7,10 +7,13 @@ import s from './stage.module.css';
 export function Stage({
   set,
   className,
+  overlay,
   children,
 }: {
   set: keyof typeof sets;
   className?: string;
+  /** flat on the picture, square to the frame, laid out in its px */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   // both frames' numbers; the card's container query picks one
@@ -24,6 +27,7 @@ export function Stage({
       <div data-stage={set} className={cn(s.card, s[set])} style={style as CSSProperties}>
         <div className={s.camera}>
           <div className={s.world}>{children}</div>
+          {overlay}
         </div>
       </div>
     </div>
@@ -235,6 +239,7 @@ export function Hint({
     <span
       ref={arm}
       aria-hidden
+      data-hint
       data-used={used || undefined}
       className={cn(s.hint, className)}
       style={style}
@@ -276,9 +281,10 @@ export function Pane({
 
 /**
  * The UI's primary is the signal, in its small-text tone, so a scene's orange lies on the feature
- * and not on the device; info stays the ink.
+ * and not on the device; info stays the ink. Generate's frame restates it in `frame.module.css`,
+ * on its page's body, where a selector must outrank `landing.css`'s tokens.
  */
-const palette = cn(
+export const palette = cn(
   '[--color-fd-card:var(--cap)] [--color-fd-popover:var(--cap)] [--color-fd-background:var(--cap)]',
   '[--color-fd-secondary:color-mix(in_oklab,var(--ink)_4%,var(--cap))] [--color-fd-muted:color-mix(in_oklab,var(--ink)_5%,var(--cap))]',
   '[--color-fd-border:color-mix(in_oklab,var(--ink)_12%,transparent)]',

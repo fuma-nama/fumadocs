@@ -1,0 +1,241 @@
+/* where the set draws the machine in either frame: the middle of its front wall's top edge, the face
+   up, in the machine's millimetres; `--n` is the millimetre as a number */
+.mount {
+  --n: var(--wmm);
+  --mm: calc(var(--n) * 1px);
+  --travel: calc(var(--mm) * 34);
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  transform: translate3d(
+      calc(var(--wx) * 1px),
+      calc(var(--floor) - var(--depth) * var(--mm)),
+      calc(var(--wz) * 1px)
+    )
+    rotateY(calc(var(--wturn) * 1deg)) rotateX(90deg);
+}
+
+.log {
+  left: var(--wl);
+  top: var(--wt);
+  width: var(--ww);
+}
+
+@container (width < 480px) {
+  .mount {
+    --n: var(--tmm);
+    transform: translate3d(
+        calc(var(--tx) * 1px),
+        calc(var(--floor) - var(--depth) * var(--mm)),
+        calc(var(--tz) * 1px)
+      )
+      rotateY(calc(var(--tturn) * 1deg)) rotateX(90deg);
+  }
+
+  .log {
+    left: var(--tl);
+    top: var(--tt);
+    width: var(--tw);
+  }
+}
+
+/* white stock in either edition, as the set's key lights it; a face the key misses takes the front
+   wall's shade, and what lies in the wall's or the machine's shadow the shade the set measures there */
+.mount {
+  --stock: #f6f5f1;
+  --unlit: 0.46;
+  --card-shade: 0.59;
+  --floor-shade: 0.62;
+}
+
+:global(.dark) .mount {
+  --unlit: 0.8;
+  --card-shade: 0.84;
+  --floor-shade: 0.95;
+}
+
+.stock {
+  background-color: var(--stock);
+  backface-visibility: hidden;
+}
+
+/* its rounded arris catches the key as the face does */
+.edge {
+  --a: calc(var(--dark) * var(--unlit));
+  background-image: linear-gradient(
+    var(--side),
+    transparent,
+    rgb(var(--shade) / var(--a)) calc(var(--mm) * 0.7),
+    rgb(var(--shade) / calc(var(--a) + 0.06))
+  );
+}
+
+/* the key falling off toward the camera, and its top lit edge, as the hero's body catches the key
+   on its rim */
+.face {
+  background-image: linear-gradient(transparent, rgb(var(--shade) / 0.1));
+  box-shadow:
+    inset calc(0.25 * var(--mm)) calc(0.25 * var(--mm)) calc(0.3 * var(--mm)) rgb(255 255 255 / 0.7),
+    inset calc(-0.2 * var(--mm)) calc(-0.2 * var(--mm)) calc(0.35 * var(--mm))
+      rgb(var(--shade) / 0.18);
+}
+
+/* the docs' light theme, printed on the stock, drawn at the size the card's millimetre gives */
+.page {
+  --color-fd-foreground: #191917;
+  --color-fd-card-foreground: #191917;
+  --color-fd-muted-foreground: #5f5e59;
+  --color-fd-border: #dcdad4;
+  --color-fd-card: #ebeae5;
+  --color-fd-muted: #e8e7e2;
+  --color-fd-secondary: #ebeae5;
+  --color-fd-primary: #6e4a00;
+  --color-fd-info: #191917;
+  color: var(--color-fd-foreground);
+  transform-origin: 0 0;
+  scale: calc(var(--n) / var(--print));
+}
+
+/* what lies in the wall's or the machine's shadow takes the floor's shade, its edge as soft as the
+   sun is broad */
+.shade {
+  background: linear-gradient(
+    rgb(var(--shade) / var(--card-shade)) calc(100% - var(--edge)),
+    transparent
+  );
+}
+
+.cast {
+  background: rgb(var(--shade) / var(--floor-shade));
+}
+
+.lee {
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to));
+}
+
+/* the connector's contacts, ribs of the stock pressed into its face */
+.contacts {
+  position: absolute;
+  inset: calc(var(--mm) * 2) calc(var(--mm) * 3) 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(var(--shade) / 0.16) 0 calc(var(--mm) * 1.2),
+    transparent 0 calc(var(--mm) * 2.54)
+  );
+}
+
+/* the hint lies on the face, which the camera sees foreshortened: drawn heavier to keep its line */
+.mount .hint::before {
+  border-width: calc(var(--mm) * 0.5);
+}
+
+.led {
+  background: radial-gradient(
+    closest-side,
+    white 8%,
+    var(--lit) 20%,
+    color-mix(in srgb, var(--lit) 55%, transparent) 26%,
+    color-mix(in srgb, var(--lit) 14%, transparent) 55%,
+    transparent
+  );
+}
+
+/* the card goes in to a millimetre short of its seat, then the slot takes it; the wall's shadow on
+   it stays where the wall is */
+@keyframes slide {
+  from {
+    translate: 0 var(--travel);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.15, 1);
+  }
+
+  86% {
+    translate: 0 calc(var(--mm) * 1.2);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 1);
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes still {
+  from {
+    translate: 0 calc(var(--travel) * -1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.15, 1);
+  }
+
+  86% {
+    translate: 0 calc(var(--mm) * -1.2);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 1);
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+/* the connector's part in the slot isn't drawn: given both ends, which Chromium composites */
+@keyframes plug {
+  from {
+    clip-path: inset(calc(var(--length) - var(--travel)) 0 0 0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.15, 1);
+  }
+
+  86% {
+    clip-path: inset(calc(var(--length) - var(--mm) * 1.2) 0 0 0);
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 1);
+  }
+
+  to {
+    clip-path: inset(var(--length) 0 0 0);
+  }
+}
+
+.tongue {
+  clip-path: inset(var(--length) 0 0 0);
+}
+
+@keyframes on {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-stage][data-armed]) .slide {
+    animation: slide 860ms backwards paused;
+  }
+
+  :global([data-stage][data-armed]) .still {
+    animation: still 860ms backwards paused;
+  }
+
+  :global([data-stage][data-armed]) .tongue {
+    animation: plug 860ms backwards paused;
+  }
+
+  :global([data-stage][data-armed]) .led {
+    animation: on 140ms ease-out 860ms backwards paused;
+  }
+
+  :global([data-stage][data-armed]) .line {
+    animation: on 120ms ease-out calc(var(--at) * 40ms) backwards paused;
+  }
+
+  :global([data-stage][data-armed]) .mount .hint::before {
+    animation-delay: 2500ms;
+  }
+
+  :global([data-stage][data-armed]) .mount .hint::after {
+    animation-delay: 3000ms;
+  }
+
+  :global([data-stage][data-seen]) :is(.slide, .still, .tongue, .led, .line) {
+    animation-play-state: running;
+  }
+}

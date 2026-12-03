@@ -1,7 +1,6 @@
 'use client';
 import { createContext, type ReactNode, use, useMemo, useSyncExternalStore } from 'react';
 import { useTranslations } from '@fuma-translate/react';
-import { idToTitle } from 'shared-api/utils/id-to-title';
 import { sample } from '@fumadocs/json-schema';
 import { joinURL } from 'shared-api/utils/url';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
@@ -23,9 +22,10 @@ import {
   pathnameFromRequest,
 } from '@/requests/generators';
 import { encodeRequestData } from '@/requests/media/encode';
-import { getExampleValue, getPreferredType, methodKeys } from '@/utils/schema';
+import { getExampleValue, getOperationTitle, getPreferredType, methodKeys } from '@/utils/schema';
 import { getExampleRequests } from '@/utils/get-example-requests';
-import { useOpenAPI } from '@/utils/create-page';
+import { useOpenAPI, useRenderContext } from '@/utils/create-page';
+import { getDefaultAuth } from '@/playground/auth';
 import { ServerProvider, useServer } from '@/utils/use-server';
 
 export interface OperationParameters {
@@ -180,6 +180,7 @@ export function OperationProvider({
   children,
 }: OperationProviderProps) {
   const runtime = useOpenAPI();
+  const { playground } = useRenderContext();
   const state = useMemo<OperationState>(() => {
     const { dereferenced, resolve } = runtime.doc;
 
@@ -271,6 +272,15 @@ export function OperationProvider({
       requestBody,
       parameters: resolvedParameters,
       mediaAdapters: runtime.mediaAdapters,
+      // the auth playgrounds start with, so code usages don't change once they mount
+      auth:
+        type === 'operation'
+          ? getDefaultAuth(runtime, {
+              operation,
+              providers: playground?.authProviders,
+              transform: playground?.transformAuthInputs,
+            })
+          : undefined,
     }) as ExampleRequest[];
     for (const item of examples) {
       item.pathname = pathnameFromRequest(path, item.encoded);
@@ -282,10 +292,7 @@ export function OperationProvider({
       method,
       operation,
       pathItem,
-      title:
-        operation.summary ||
-        pathItem.summary ||
-        (operation.operationId ? idToTitle(operation.operationId) : path),
+      title: getOperationTitle(operation, pathItem, path),
       description: operation.description ?? pathItem.description,
       requestBody,
       parameters,
@@ -306,7 +313,7 @@ export function OperationProvider({
         (data) => encodeRequestData(data, runtime.mediaAdapters, resolvedParameters),
       ),
     };
-  }, [runtime, type, path, method, operation, pathItem]);
+  }, [runtime, playground, type, path, method, operation, pathItem]);
 
   const content = <OperationContext value={state}>{children}</OperationContext>;
   const servers = operation.servers ?? pathItem.servers;

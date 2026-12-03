@@ -1,0 +1,64 @@
+/* the wall faces the camera, so the live parts are flat rects on it, placed in px from the frame's
+   centre of either frame */
+.at {
+  --left: var(--wx);
+  --top: var(--wy);
+  --width: var(--ww);
+  --height: var(--wh);
+  --size: var(--wsize);
+  --pos: var(--wpos);
+  position: absolute;
+  left: calc(var(--left) * 1px);
+  top: calc(var(--top) * 1px);
+  width: calc(var(--width) * 1px);
+  height: calc(var(--height) * 1px);
+}
+
+@container (width < 480px) {
+  .at {
+    --left: var(--tx);
+    --top: var(--ty);
+    --width: var(--tw);
+    --height: var(--th);
+    --size: var(--tsize);
+    --pos: var(--tpos);
+  }
+}
+
+/* the site under the light the set rendered on it: its falloff and the paper's sheen, as one
+   overlay cut from the frame */
+.print {
+  --prints: url(../../ui/studio/proof-prints-wide-light.webp);
+  background:
+    var(--prints) var(--pos) / var(--size) no-repeat,
+    var(--site) center / cover no-repeat #000;
+}
+
+:global(.dark) .print {
+  --prints: url(../../ui/studio/proof-prints-wide-dark.webp);
+}
+
+@container (width < 480px) {
+  .print {
+    --prints: url(../../ui/studio/proof-prints-tall-light.webp);
+  }
+
+  :global(.dark) .print {
+    --prints: url(../../ui/studio/proof-prints-tall-dark.webp);
+  }
+}
+
+/* the face of the plate the set rendered: the body's grain and light map, its rims inset, its
+   shadow in the set */
+.label {
+  --mm: calc(var(--width) * 1px / 60);
+  border-radius: calc(var(--mm) * 1.6);
+}
+
+.at.label {
+  box-shadow:
+    inset calc(0.3 * var(--mm)) calc(0.3 * var(--mm)) calc(0.4 * var(--mm)) calc(-0.1 * var(--mm))
+      var(--rim),
+    inset calc(-0.25 * var(--mm)) calc(-0.25 * var(--mm)) calc(0.45 * var(--mm))
+      rgb(var(--shade) / 0.4);
+}

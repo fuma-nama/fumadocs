@@ -566,18 +566,6 @@
   --floor-shadow: 1;
 }
 
-.details {
-  --edge-top: #e4e3df;
-  --edge-lit: #cececa;
-  --edge-side: #f8f7f2;
-}
-
-.write {
-  --edge-top: #c3c2bf;
-  --edge-lit: #d7d6d2;
-  --edge-side: #fbfaf6;
-}
-
 .layers {
   --edge-top: #afaeab;
   --edge-lit: #8d8c89;
@@ -631,18 +619,6 @@
   --edge-lit: #353432;
   --edge-side: #1b1b1a;
   --floor-shadow: 1.2;
-}
-
-:global(.dark) .details {
-  --edge-top: #30302f;
-  --edge-lit: #1b1b1a;
-  --edge-side: #4d4d4b;
-}
-
-:global(.dark) .write {
-  --edge-top: #1e1e1d;
-  --edge-lit: #292928;
-  --edge-side: #50504e;
 }
 
 :global(.dark) .layers {

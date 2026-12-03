@@ -1,0 +1,24 @@
+/* The stage's `palette` on the frame's root and body, so the page's portals (its selects, menus and
+   playground) take it too, with the ink as the primary: the signal marks only the field. Over
+   `landing.css`'s tokens in either theme. */
+:root:has(> body > :global(.landing).screen[data-stage]),
+:root:has(> body > :global(.landing).screen[data-stage]) body {
+  --color-fd-background: var(--cap);
+  --color-fd-card: var(--cap);
+  --color-fd-popover: var(--cap);
+  --color-fd-secondary: color-mix(in oklab, var(--ink) 4%, var(--cap));
+  --color-fd-muted: color-mix(in oklab, var(--ink) 5%, var(--cap));
+  --color-fd-border: color-mix(in oklab, var(--ink) 12%, transparent);
+  --color-fd-primary: var(--ink);
+  --color-fd-primary-foreground: var(--cap);
+  --color-fd-info: var(--ink);
+}
+
+:global(.landing).screen {
+  background-color: var(--cap);
+}
+
+/* the dev server's indicator */
+:root:has(> body > .screen) :global(nextjs-portal) {
+  display: none;
+}

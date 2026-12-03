@@ -121,6 +121,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "The id of the key",
           "infoTags": [],
+          "primitive": "string",
           "type": "primitive",
           "typeName": "string",
         },
@@ -130,6 +131,7 @@ test('test', async () => {
           "description": "Whether the key is valid or not.
     A key could be invalid for a number of reasons, for example if it has expired, has no more verifications left or if it has been deleted.",
           "infoTags": [],
+          "primitive": "boolean",
           "type": "primitive",
           "typeName": "boolean",
         },
@@ -138,6 +140,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "The name of the key, give keys a name to easily identify their purpose",
           "infoTags": [],
+          "primitive": "string",
           "type": "primitive",
           "typeName": "string",
         },
@@ -146,6 +149,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "The id of the tenant associated with this key. Use whatever reference you have in your system to identify the tenant. When verifying the key, we will send this field back to you, so you know who is accessing your API.",
           "infoTags": [],
+          "primitive": "string",
           "type": "primitive",
           "typeName": "string",
         },
@@ -169,6 +173,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": undefined,
           "infoTags": [],
+          "primitive": undefined,
           "type": "primitive",
           "typeName": "unknown",
         },
@@ -177,6 +182,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "The unix timestamp in milliseconds when the key will expire. If this field is null or undefined, the key is not expiring.",
           "infoTags": [],
+          "primitive": "number",
           "type": "primitive",
           "typeName": "number",
         },
@@ -210,6 +216,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "Maximum number of requests that can be made inside a window",
           "infoTags": [],
+          "primitive": "number",
           "type": "primitive",
           "typeName": "number",
         },
@@ -218,6 +225,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "Remaining requests after this verification",
           "infoTags": [],
+          "primitive": "number",
           "type": "primitive",
           "typeName": "number",
         },
@@ -226,6 +234,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "Unix timestamp in milliseconds when the ratelimit will reset",
           "infoTags": [],
+          "primitive": "number",
           "type": "primitive",
           "typeName": "number",
         },
@@ -234,6 +243,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "The number of requests that can be made with this key before it becomes invalid. If this field is null or undefined, the key has no request limit.",
           "infoTags": [],
+          "primitive": "number",
           "type": "primitive",
           "typeName": "number",
         },
@@ -264,6 +274,7 @@ test('test', async () => {
               ],
             },
           ],
+          "primitive": "string",
           "type": "primitive",
           "typeName": "string",
         },
@@ -272,6 +283,7 @@ test('test', async () => {
           "deprecated": undefined,
           "description": "Sets the key to be enabled or disabled. Disabled keys will not verify.",
           "infoTags": [],
+          "primitive": "boolean",
           "type": "primitive",
           "typeName": "boolean",
         },
@@ -330,6 +342,37 @@ test('explicit title of a composed schema is its alias (#3529)', () => {
   expect(payload.type === 'or' && payload.items.map((item) => item.name)).toEqual([
     'ChildA',
     'ChildB',
+  ]);
+});
+
+test('`oneOf` variants keep the required properties of the parent', () => {
+  const doc = createMagicProxy({
+    components: {
+      schemas: {
+        Payment: {
+          type: 'object',
+          required: ['amount'],
+          properties: { amount: { type: 'integer' } },
+          oneOf: [{ required: ['card'], properties: { card: { type: 'string' } } }],
+        },
+      },
+    },
+  }) as any;
+
+  const out = generateSchemaUI({
+    root: doc.components.schemas.Payment,
+    renderMarkdown: (md) => md,
+    renderCodeblock: () => null,
+  });
+  const { refs } = readAll(out);
+  const root = refs[out.$root];
+  expect(root.type).toBe('or');
+  const variant = root.type === 'or' ? refs[root.items[0].$type] : undefined;
+  expect(
+    variant?.type === 'object' && variant.props.map(({ name, required }) => ({ name, required })),
+  ).toEqual([
+    { name: 'amount', required: true },
+    { name: 'card', required: true },
   ]);
 });
 

@@ -4,58 +4,42 @@
     "title": "Scalar Galaxy",
     "version": "1.0.0"
   },
+  "servers": [{ "url": "https://galaxy.scalar.com" }],
   "paths": {
-    "/planets": {
+    "/planets/{planetId}": {
       "get": {
-        "summary": "Get all planets",
-        "description": "The planets of the galaxy, a page at a time.",
-        "operationId": "getAllData",
+        "summary": "Get a planet",
+        "operationId": "getPlanet",
         "parameters": [
           {
-            "name": "limit",
-            "in": "query",
-            "description": "The number of items to return",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            }
-          },
-          {
-            "name": "rings",
-            "in": "query",
-            "description": "Only planets with a ring system",
-            "schema": {
-              "type": "boolean"
-            },
-            "example": true
+            "name": "planetId",
+            "in": "path",
+            "required": true,
+            "description": "The ID of the planet to get",
+            "schema": { "type": "integer", "format": "int64", "examples": [1] }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Planet"
+                "schema": { "$ref": "#/components/schemas/Planet" },
+                "example": {
+                  "id": 1,
+                  "name": "Mars",
+                  "type": "terrestrial",
+                  "physicalProperties": {
+                    "mass": 0.107,
+                    "radius": 0.532,
+                    "gravity": 0.378,
+                    "temperature": { "min": 130, "max": 308, "average": 210 }
                   }
-                },
-                "example": [
-                  {
-                    "id": 1,
-                    "name": "Saturn",
-                    "type": "gas_giant"
-                  },
-                  {
-                    "id": 2,
-                    "name": "Neptune",
-                    "type": "ice_giant"
-                  }
-                ]
+                }
               }
             }
-          }
+          },
+          "404": { "description": "Planet not found" }
         }
       }
     }
@@ -66,15 +50,25 @@
         "type": "object",
         "required": ["id", "name"],
         "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "enum": ["terrestrial", "gas_giant", "ice_giant", "dwarf", "super_earth"]
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "physicalProperties": {
+            "type": "object",
+            "properties": {
+              "mass": { "type": "number", "description": "Mass in Earth masses" },
+              "radius": { "type": "number", "description": "Radius in Earth radii" },
+              "gravity": { "type": "number", "description": "Surface gravity in Earth g" },
+              "temperature": {
+                "type": "object",
+                "description": "Lowest, highest and average, in kelvin",
+                "properties": {
+                  "min": { "type": "number" },
+                  "max": { "type": "number" },
+                  "average": { "type": "number" }
+                }
+              }
+            }
           }
         }
       }
