@@ -213,7 +213,7 @@ function slugsKey(slugs: string[]): string {
   if (!key.includes('%')) return key;
 
   try {
-    return decodeURI(key);
+    return decodeURIComponent(key);
   } catch {
     return key;
   }

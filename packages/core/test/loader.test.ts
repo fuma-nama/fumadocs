@@ -317,6 +317,7 @@ test('Loader: get pages by encoded or decoded slugs', () => {
         { type: 'page', path: 'guide/hello world.md', data: { title: 'Hello' } },
         { type: 'page', path: '中文.md', data: { title: 'Chinese' } },
         { type: 'page', path: '100%.md', data: { title: 'Percent' } },
+        { type: 'page', path: 'c#/why?.md', data: { title: 'Reserved' } },
         { type: 'page', path: 'custom.md', data: { title: 'Custom', slug: 'custom/a b' } },
       ],
     },
@@ -329,6 +330,8 @@ test('Loader: get pages by encoded or decoded slugs', () => {
   expect(result.getPage(['中文'])?.data.title).toBe('Chinese');
   expect(result.getPage(['100%25'])?.data.title).toBe('Percent');
   expect(result.getPage(['100%'])?.data.title).toBe('Percent');
+  expect(result.getPage(['c%23', 'why%3F'])?.url).toBe('/docs/c%23/why%3F');
+  expect(result.getPage(['c#', 'why?'])?.data.title).toBe('Reserved');
   expect(result.getPage(['custom', 'a b'])?.data.title).toBe('Custom');
   expect(result.getPage(['custom', 'a%20b'])?.data.title).toBe('Custom');
   expect(result.getPage(['missing%'])).toBeUndefined();
