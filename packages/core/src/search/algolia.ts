@@ -27,6 +27,11 @@ export interface DocumentRecord {
   tag?: string;
 
   /**
+   * Locale to filter results
+   */
+  locale?: string;
+
+  /**
    * Data to be added to each section index
    */
   extra_data?: object;
@@ -49,6 +54,7 @@ export function toDocuments<C extends LoaderConfig>(
     url: index.url,
     structured: index.structuredData,
     tag: options.tag?.(page),
+    locale: page.locale,
   }));
 }
 
@@ -92,7 +98,7 @@ export async function setIndexSettings(client: Algoliasearch, indexName: string)
       ],
       searchableAttributes: ['title', 'section', 'content'],
       attributesToSnippet: [],
-      attributesForFaceting: ['tag'],
+      attributesForFaceting: ['tag', 'locale'],
     },
   });
 }
@@ -115,6 +121,7 @@ function toIndex(page: DocumentRecord): BaseIndex[] {
       url: page.url,
       page_id: page._id,
       tag: page.tag,
+      locale: page.locale,
       section,
       section_id: sectionId,
       content,
@@ -161,6 +168,7 @@ export interface BaseIndex {
   title: string;
   url: string;
   tag?: string;
+  locale?: string;
 
   /**
    * The id of page, used for distinct
