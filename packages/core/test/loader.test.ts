@@ -307,6 +307,10 @@ test('Loader: resolve encoded relative file paths', () => {
   if (!current) throw new Error('expected current page');
 
   expect(result.resolveHref('./hello%20world.md', current)).toBe('/docs/guide/hello%20world');
+  expect(result.resolveHref('./hello%20world.md?lang=tr%20TR#usage', current)).toBe(
+    '/docs/guide/hello%20world?lang=tr%20TR#usage',
+  );
+  expect(result.getPageByHref('/docs/guide/hello%20world?tab=examples#usage')?.hash).toBe('usage');
 });
 
 test('Loader: get pages by encoded or decoded slugs', () => {
