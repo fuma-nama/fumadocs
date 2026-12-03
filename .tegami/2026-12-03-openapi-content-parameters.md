@@ -5,4 +5,4 @@ packages:
 
 ### List parameters described with `content`
 
-A parameter that has `content` instead of `schema`, like a JSON-encoded query parameter, is now listed under its parameter section with the schema of its media type, as the playground and the example requests already do.
+- A parameter with `content` instead of `schema`, like a JSON-encoded query parameter, is listed with the schema of its media type.
