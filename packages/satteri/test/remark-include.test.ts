@@ -45,6 +45,7 @@ describe('remark-include', () => {
 
     expect(code).toContain('usage-marker');
     expect(code).toContain('more-usage-marker');
+    expect(code).toContain('usage-options-marker');
     expect(code).not.toContain('setup-marker');
     expect(code).not.toContain('setup-1-marker');
   });

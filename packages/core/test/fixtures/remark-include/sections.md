@@ -10,6 +10,10 @@ first-usage-marker
 
 second-usage-marker
 
+### Options
+
+options-marker
+
 ## End
 
 end-marker
