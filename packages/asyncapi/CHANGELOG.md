@@ -1,3 +1,10 @@
+## @fumadocs/asyncapi@0.6.5
+
+### Type labels by type
+
+- `SchemaData` of primitives keeps their JSON Schema type in `primitive`.
+- Type labels of the Schema UI have a `data-type` attribute, like `string` or `object`, for styling them by type.
+
 ## @fumadocs/asyncapi@0.6.4
 
 ### Playgrounds with blocked storage

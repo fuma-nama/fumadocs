@@ -1,3 +1,13 @@
+## @fumadocs/base-ui@16.19.10
+
+### Search highlights in table results on Safari
+
+- The search dialog highlights matches in the last column of table results on Safari, as it does on other browsers.
+
+### Keep the search dialog inside short viewports
+
+- On short screens, such as phones in landscape, the search dialog keeps a 1rem gap from the top of the viewport instead of moving above it.
+
 ## @fumadocs/base-ui@16.19.9
 
 ### Hide the TOC track from assistive technology

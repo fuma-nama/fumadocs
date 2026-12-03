@@ -1,3 +1,13 @@
+## fumadocs-core@16.19.10
+
+### Relative documentation links
+
+- Resolve relative Markdown links with query parameters and preserve their query and fragment.
+
+### Encode `#` and `?` in slugs
+
+- A page like `c#.mdx` gets the URL `/docs/c%23` instead of one the browser cuts at the `#`.
+
 ## fumadocs-core@16.19.9
 
 ### Steps and code tabs inside `<show>`
