@@ -178,7 +178,8 @@ function serializeQueryParameter(
   // write output
   output: Record<string, EncodedParameterMultiple>,
 ): void {
-  const { style, explode = true } = field;
+  // `explode` defaults to true only for the `form` style
+  const { style = 'form', explode = style === 'form' } = field;
 
   if (style === 'spaceDelimited' && !explode && Array.isArray(value)) {
     output[field.name!] = {
