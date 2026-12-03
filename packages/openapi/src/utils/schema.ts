@@ -67,5 +67,5 @@ export function pickExample(value: ExampleLike): unknown | undefined {
 
 /** the value of an Example Object, `dataValue` since OpenAPI 3.2 */
 export function getExampleValue(example: ExampleObject): unknown {
-  return getRaw(example.dataValue ?? example.value);
+  return getRaw(example.dataValue !== undefined ? example.dataValue : example.value);
 }
