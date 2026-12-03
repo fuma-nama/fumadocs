@@ -412,8 +412,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       pageTrees = v;
     },
     getPageByHref(href, { dir = '', language = i18n?.defaultLanguage } = {}) {
-      const [value] = href.split(/[?#]/, 1);
-      const hashIndex = href.indexOf('#');
+      const [beforeHash, hash] = href.split('#', 2);
+      const [value] = beforeHash.split('?', 1);
       let target;
 
       if (value.startsWith('./') || value.startsWith('../')) {
@@ -433,7 +433,7 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       if (target)
         return {
           page: target,
-          hash: hashIndex === -1 ? undefined : href.slice(hashIndex + 1),
+          hash,
         };
     },
     resolveHref(href, parent) {
@@ -441,10 +441,7 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       if (path && (href.startsWith('./') || href.startsWith('../'))) {
         const target = this.getPageByHref(href, { dir: dirname(path), language: parent.locale });
 
-        if (target) {
-          const suffixIndex = href.search(/[?#]/);
-          return suffixIndex === -1 ? target.page.url : target.page.url + href.slice(suffixIndex);
-        }
+        if (target) return href.replace(/^[^?#]*/, () => target.page.url);
       }
 
       return href;
