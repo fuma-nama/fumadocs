@@ -8,13 +8,14 @@ import type { RequestData } from '@/requests/types';
 describe('URL utilities', () => {
   describe('resolveRequestData', () => {
     test.each([
-      ['/api/users/{id}', '/api/users/123'],
-      ['/api/users/{id}/permissions/{id}', '/api/users/123/permissions/123'],
-    ])('substitutes path parameters in %s', (pathname, expected) => {
+      ['/api/users/{id}', '123', '/api/users/123'],
+      ['/api/users/{id}/permissions/{id}', '123', '/api/users/123/permissions/123'],
+      ['/api/users/{id}/permissions/{id}', 'a$$b', '/api/users/a$$b/permissions/a$$b'],
+    ])('substitutes path parameters in %s with %s', (pathname, value, expected) => {
       const requestData: RequestData = {
         method: 'get',
         path: {
-          id: { value: '123' },
+          id: { value },
         },
         query: {},
         header: {},
