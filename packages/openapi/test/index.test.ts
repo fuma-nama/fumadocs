@@ -47,6 +47,32 @@ describe('Generate documents', () => {
     expect(out[0].content).toContain(`"method":"query"`);
   });
 
+  test('path items that are a $ref (Per Operation)', async () => {
+    const out = await generateFilesOnly({
+      input: createOpenAPI({
+        input: {
+          refs: {
+            openapi: '3.2.0',
+            info: { title: 'Pets', version: '1.0.0' },
+            paths: {
+              '/pets': { $ref: '#/components/pathItems/Pets' },
+            },
+            components: {
+              pathItems: {
+                Pets: {
+                  get: { operationId: 'listPets', responses: { '200': { description: 'OK' } } },
+                },
+              },
+            },
+          },
+        },
+      }),
+      per: 'operation',
+    });
+
+    expect(out.map((file) => file.path)).toEqual(['listPets.mdx']);
+  });
+
   test('includeDescription writes the description of tag and file pages to the body', async () => {
     const input = createOpenAPI({
       input: {
