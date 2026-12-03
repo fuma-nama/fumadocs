@@ -718,6 +718,71 @@ export interface AuthFieldsOptions {
   transform?: (fields: AuthField[]) => AuthField[];
 }
 
+/** the security requirements of an operation, and the one selected first */
+function getRequirements(
+  { dereferenced, resolve }: OpenAPIRuntime['doc'],
+  operation?: OperationObject,
+) {
+  const requirements: AuthRequirement[][] = [];
+  const schemes = dereferenced.components?.securitySchemes ?? {};
+
+  for (const map of operation?.security ?? dereferenced.security ?? []) {
+    const list: AuthRequirement[] = [];
+
+    for (const [id, scopes] of Object.entries(map)) {
+      const scheme = resolve(schemes[id]);
+      if (scheme) list.push({ id, scopes, scheme });
+    }
+
+    if (list.length > 0) requirements.push(list);
+  }
+
+  const idx = requirements.findIndex((req) => req.every((item) => !item.scheme.deprecated));
+  return { requirements, selected: idx === -1 && requirements.length > 0 ? 0 : idx };
+}
+
+function createAuthFields(
+  requirement: AuthRequirement[] | undefined,
+  storageKeyPrefix: string,
+  { providers, transform }: AuthFieldsOptions,
+): AuthField[] {
+  if (!requirement) return [];
+  const out = requirement.map((item): AuthField => ({
+    schemeId: item.id,
+    scheme: item.scheme,
+    scopes: item.scopes,
+    fieldName: ['auth', item.id],
+    storageKey: `${storageKeyPrefix}auth-${item.id}`,
+    defaultValue: getDefaultValue(item.scheme),
+    provider: findProvider(providers, item),
+  }));
+
+  return transform ? transform(out) : out;
+}
+
+/** replace the values with `********`, for code usages */
+function mask(value: unknown): unknown {
+  if (value === undefined) return value;
+  return JSON.parse(JSON.stringify(value), (_, v) => (typeof v === 'string' && v ? '********' : v));
+}
+
+/**
+ * Encode the default values of the auth fields into request data like code usages, what playgrounds start with.
+ */
+export function getDefaultAuth(
+  { doc, storageKeyPrefix }: OpenAPIRuntime,
+  options: AuthFieldsOptions,
+): (data: RawRequestData) => RawRequestData {
+  const { requirements, selected } = getRequirements(doc, options.operation);
+  const fields = createAuthFields(requirements[selected], storageKeyPrefix, options);
+
+  return (data) => {
+    const out = structuredClone(data);
+    for (const field of fields) field.provider.onRequest!(out, mask(field.defaultValue), field);
+    return out;
+  };
+}
+
 /**
  * The auth fields of an API playground: the values it persists, and the request data they encode into.
  */
@@ -727,50 +792,15 @@ export function useAuthFields(
 ): AuthFields {
   const page = usePlaygroundAuth().stf.dataEngine;
   const { storageKeyPrefix, doc } = useOpenAPI();
-  const { dereferenced, resolve } = doc;
-  const schemes = dereferenced.components?.securitySchemes;
-
-  const requirements = useMemo<AuthRequirement[][]>(() => {
-    const out: AuthRequirement[][] = [];
-    if (!schemes) return out;
-
-    for (const map of operation?.security ?? dereferenced.security ?? []) {
-      const list: AuthRequirement[] = [];
-
-      for (const [id, scopes] of Object.entries(map)) {
-        const scheme = resolve(schemes[id]);
-        if (scheme) list.push({ id, scopes, scheme });
-      }
-
-      if (list.length > 0) out.push(list);
-    }
-
-    return out;
-  }, [dereferenced.security, operation?.security, resolve, schemes]);
-
-  const [selected, select] = useState(() => {
-    if (requirements.length === 0) return -1;
-    const idx = requirements.findIndex((req) => req.every((item) => !item.scheme.deprecated));
-
-    return idx !== -1 ? idx : 0;
-  });
-  const requirement = selected === -1 ? null : requirements[selected];
-
-  const fields = useMemo<AuthField[]>(() => {
-    if (!requirement) return [];
-
-    const out = requirement.map((item): AuthField => ({
-      schemeId: item.id,
-      scheme: item.scheme,
-      scopes: item.scopes,
-      fieldName: ['auth', item.id],
-      storageKey: `${storageKeyPrefix}auth-${item.id}`,
-      defaultValue: getDefaultValue(item.scheme),
-      provider: findProvider(providers, item),
-    }));
-
-    return transform ? transform(out) : out;
-  }, [requirement, storageKeyPrefix, providers, transform]);
+  const { requirements, selected: initial } = useMemo(
+    () => getRequirements(doc, operation),
+    [doc, operation],
+  );
+  const [selected, select] = useState(initial);
+  const fields = useMemo(
+    () => createAuthFields(requirements[selected], storageKeyPrefix, { providers, transform }),
+    [requirements, selected, storageKeyPrefix, providers, transform],
+  );
 
   useListener({
     stf: page,
@@ -800,11 +830,7 @@ export function useAuthFields(
         const auth = page.get(['auth']) ?? {};
         const cloned = structuredClone({
           ...values,
-          auth: masked
-            ? JSON.parse(JSON.stringify(auth), (_, v) =>
-                typeof v === 'string' && v ? '********' : v,
-              )
-            : auth,
+          auth: masked ? mask(auth) : auth,
         });
         const data = cloned as unknown as RawRequestData & { auth?: unknown };
         for (const field of fields)

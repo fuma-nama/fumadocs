@@ -25,7 +25,8 @@ import {
 import { encodeRequestData } from '@/requests/media/encode';
 import { getExampleValue, getPreferredType, methodKeys } from '@/utils/schema';
 import { getExampleRequests } from '@/utils/get-example-requests';
-import { useOpenAPI } from '@/utils/create-page';
+import { useOpenAPI, useRenderContext } from '@/utils/create-page';
+import { getDefaultAuth } from '@/playground/auth';
 import { ServerProvider, useServer } from '@/utils/use-server';
 
 export interface OperationParameters {
@@ -180,6 +181,7 @@ export function OperationProvider({
   children,
 }: OperationProviderProps) {
   const runtime = useOpenAPI();
+  const { playground } = useRenderContext();
   const state = useMemo<OperationState>(() => {
     const { dereferenced, resolve } = runtime.doc;
 
@@ -271,6 +273,15 @@ export function OperationProvider({
       requestBody,
       parameters: resolvedParameters,
       mediaAdapters: runtime.mediaAdapters,
+      // the auth playgrounds start with, so code usages don't change once they mount
+      auth:
+        type === 'operation'
+          ? getDefaultAuth(runtime, {
+              operation,
+              providers: playground?.authProviders,
+              transform: playground?.transformAuthInputs,
+            })
+          : undefined,
     }) as ExampleRequest[];
     for (const item of examples) {
       item.pathname = pathnameFromRequest(path, item.encoded);
@@ -306,7 +317,7 @@ export function OperationProvider({
         (data) => encodeRequestData(data, runtime.mediaAdapters, resolvedParameters),
       ),
     };
-  }, [runtime, type, path, method, operation, pathItem]);
+  }, [runtime, playground, type, path, method, operation, pathItem]);
 
   const content = <OperationContext value={state}>{children}</OperationContext>;
   const servers = operation.servers ?? pathItem.servers;

@@ -22,6 +22,7 @@ export function getExampleRequests({
   mediaAdapters,
   requestBody,
   parameters,
+  auth = (data) => data,
 }: {
   path: string;
   method: HttpMethods;
@@ -30,6 +31,8 @@ export function getExampleRequests({
   /** resolved parameters of the operation */
   parameters: ParameterObject[];
   mediaAdapters: Record<string, MediaAdapter>;
+  /** write auth into the encoded request, like the default values of auth fields */
+  auth?: (data: RawRequestData) => RawRequestData;
 }): ExampleRequestItem[] {
   const media = requestBody?.content ? getPreferredType(requestBody.content) : null;
   const bodyOfType = media ? dereference(requestBody!.content![media]) : null;
@@ -52,7 +55,7 @@ export function getExampleRequests({
         name: summary || key,
         description,
         data,
-        encoded: encodeRequestData(data, mediaAdapters, parameters),
+        encoded: encodeRequestData(auth(data), mediaAdapters, parameters),
       });
     }
 
@@ -67,7 +70,7 @@ export function getExampleRequests({
       name: 'Default',
       description: typeof schema === 'object' ? schema.description : undefined,
       data,
-      encoded: encodeRequestData(data, mediaAdapters, parameters),
+      encoded: encodeRequestData(auth(data), mediaAdapters, parameters),
     },
   ];
 }

@@ -4,6 +4,7 @@ import { prerender } from 'react-dom/static';
 import { expect, test, vi } from 'vitest';
 import { loadDocument } from '@/utils/document/load';
 import { createOpenAPIRenderer } from '@/index.browser';
+import type { CreateOpenAPIRendererOptions } from '@/utils/create-page';
 import type { PageOperationProps } from '@/operation';
 import { Operation } from '@/ui/operation';
 import {
@@ -44,9 +45,11 @@ async function render(
     operation: OperationObject;
     pathItem: PathItemObject;
   },
+  options?: Partial<CreateOpenAPIRendererOptions>,
 ) {
   const { bundled } = await loadDocument(museum);
   const OpenAPIPage = createOpenAPIRenderer({
+    ...options,
     codeUsages: registerDefault(createCodeUsageGeneratorRegistry()),
     components: {
       ...components,
@@ -458,6 +461,38 @@ test('encodes auth fields with their providers', async () => {
     { header: { Authorization: `Basic ${btoa('a:b')}` } },
     { header: { 'X-Token': 'token' } },
   ]);
+});
+
+test('example requests start with the auth of playgrounds', async () => {
+  let curl: string | undefined;
+  let header: unknown;
+
+  await render(
+    '/museum-hours',
+    'get',
+    () => {
+      curl = useCodeUsage('curl');
+      header = useExampleRequests().items[0].data.header;
+      return null;
+    },
+    undefined,
+    {
+      playground: {
+        authProviders: [
+          {
+            on: 'MuseumPlaceholderAuth',
+            onRequest(data) {
+              data.header['X-API-Key'] = 'YOUR-API-KEY';
+            },
+          },
+        ],
+      },
+    },
+  );
+
+  expect(curl).toContain(`-H 'X-API-Key: YOUR-API-KEY'`);
+  // the form of playgrounds starts without it
+  expect(header).toEqual({});
 });
 
 test('operations of methods `fetch()` forbids have no playground', () => {
