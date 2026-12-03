@@ -41,6 +41,8 @@ export type SchemaData = FieldBase &
   (
     | {
         type: 'primitive';
+        /** its JSON Schema type, like `string`, unset for schemas of any type */
+        primitive?: string;
       }
     | {
         type: 'object';
@@ -343,7 +345,11 @@ export function generateSchemaUI({
       };
     }
 
-    return { type: 'primitive', ...base(raw) };
+    return {
+      type: 'primitive',
+      primitive: typeof schema.type === 'string' ? schema.type : undefined,
+      ...base(raw),
+    };
   }
 
   return {
