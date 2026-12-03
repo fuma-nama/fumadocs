@@ -185,7 +185,7 @@ test('keeps falsy response examples', async () => {
   expect(tabs[0].examples?.[0].sample).toBe(0);
 });
 
-test('skips response examples without a value', async () => {
+test('keeps an explicit null response example and skips examples without a value', async () => {
   let tabs: ResponseTab[] = [];
 
   await render(
@@ -203,11 +203,12 @@ test('skips response examples without a value', async () => {
             description: 'ok',
             content: {
               'application/json': {
-                schema: { type: 'object' },
+                schema: { type: ['object', 'null'] },
                 examples: {
                   Default: {},
                   Populated: { value: { id: '1' } },
                   Data: { dataValue: { id: '2' } },
+                  Null: { dataValue: null },
                 },
               },
             },
@@ -218,7 +219,11 @@ test('skips response examples without a value', async () => {
     }),
   );
 
-  expect(tabs[0].examples?.map((example) => example.sample)).toEqual([{ id: '1' }, { id: '2' }]);
+  expect(tabs[0].examples?.map((example) => example.sample)).toEqual([
+    { id: '1' },
+    { id: '2' },
+    null,
+  ]);
 });
 
 test('generated response examples leave out writeOnly properties, like the response schema', async () => {

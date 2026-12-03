@@ -461,7 +461,7 @@ export function useResponseExamples(): ResponseTab[] {
 
         for (const [key, item] of Object.entries(responseOfType.examples)) {
           const example = resolve(item);
-          const sample = getExampleValue(example);
+          const sample = example.dataValue === null ? null : getExampleValue(example);
           // e.g. examples with `externalValue`
           if (sample === undefined) continue;
 

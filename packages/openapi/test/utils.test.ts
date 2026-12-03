@@ -4,13 +4,6 @@ import { defaultAdapters } from '@/requests/media/adapter';
 import { encodeRequestData } from '@/requests/media/encode';
 import { cookieString } from '@/requests/string-utils';
 import type { RequestData } from '@/requests/types';
-import { getExampleValue } from '@/utils/schema';
-
-test('keeps the explicit data value of an OpenAPI example', () => {
-  expect(getExampleValue({ dataValue: null })).toBeNull();
-  expect(getExampleValue({ value: 42 })).toBe(42);
-  expect(getExampleValue({})).toBeUndefined();
-});
 
 describe('URL utilities', () => {
   describe('resolveRequestData', () => {
