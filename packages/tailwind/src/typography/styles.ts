@@ -30,15 +30,15 @@ const colors = {
 		"color-mix(in oklab, var(--color-fd-foreground) 90%, transparent)",
 	"--tw-prose-headings": "var(--color-fd-foreground)",
 	"--tw-prose-lead": `var(--color-fd-foreground)`,
-	"--tw-prose-links": `var(--color-fd-link)` /* Link color */,
+	"--tw-prose-links": `var(--color-fd-primary)`,
 	"--tw-prose-bold": `var(--color-fd-foreground)`,
 	"--tw-prose-counters": `var(--color-fd-muted-foreground)`,
 	"--tw-prose-bullets": `var(--color-fd-muted-foreground)`,
 	"--tw-prose-hr": `var(--color-fd-border)`,
-	"--tw-prose-quotes": `var(--color-fd-foreground)`,
-	"--tw-prose-quote-borders": `var(--color-fd-border)`,
+	"--tw-prose-quotes": `var(--color-fd-primary)`,
+	"--tw-prose-quote-borders": `var(--color-fd-primary)`,
 	"--tw-prose-captions": `var(--color-fd-foreground)`,
-	"--tw-prose-code": `var(--color-fd-foreground)`,
+	"--tw-prose-code": `var(--color-fd-primary)`,
 	"--tw-prose-th-borders": `var(--color-fd-border)`,
 	"--tw-prose-td-borders": `var(--color-fd-border)`,
 	"--tw-prose-kbd": `var(--color-fd-foreground)`,
@@ -224,6 +224,14 @@ export const DEFAULT: Config = {
 				color: "var(--tw-prose-bold)",
 				fontWeight: "600",
 			},
+			mark: {
+				color: "var(--color-fd-primary-foreground)",
+				backgroundColor: "var(--color-fd-primary)",
+			},
+			ins: {
+				color: "var(--color-fd-primary)",
+				textDecorationColor: "var(--color-fd-primary)",
+			},
 			"a strong": {
 				color: "inherit",
 			},
@@ -408,9 +416,6 @@ export const DEFAULT: Config = {
 				fontSize: em(18, 20),
 			},
 			"h4 code": {
-				color: "inherit",
-			},
-			"blockquote code": {
 				color: "inherit",
 			},
 			"thead th code": {

@@ -73,9 +73,36 @@ describe('NotionRenderer', () => {
     expect(html.match(/<ul/g)).toHaveLength(1);
     expect(html.match(/<li/g)).toHaveLength(2);
     expect(html).toContain('<thead>');
+    expect(html).toContain('table-root--secondary');
+    expect(html).toContain('data-notion-table-scroll=""');
     expect(html).toMatch(/<th[^>]*scope="col"/);
+    expect(html).toContain('Mode');
+    expect(html).toContain('Fast');
     expect(html).toContain('<img alt="Diagram"');
     expect(html).toContain('src="/assets/image"');
+  });
+
+  it('preserves Notion row headers when there is no column header', async () => {
+    const table = block({
+      id: 'row-header-table',
+      type: 'table',
+      has_children: true,
+      table: { table_width: 2, has_column_header: false, has_row_header: true },
+      children: [
+        block({
+          id: 'row',
+          type: 'table_row',
+          parent: { type: 'block_id', block_id: 'row-header-table' },
+          table_row: { cells: [[richText('Name')], [richText('Value')]] },
+        }),
+      ],
+    });
+    const html = renderToStaticMarkup(await NotionRenderer({ blocks: [table] }));
+    expect(html).toContain('table-root--secondary');
+    expect(html).not.toContain('<thead>');
+    expect(html).toMatch(/<th[^>]*scope="row"/);
+    expect(html).toContain('Name');
+    expect(html).toContain('Value');
   });
 
   it('renders annotations without client-side JavaScript', () => {

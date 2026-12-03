@@ -1,5 +1,5 @@
 'use client';
-import { CopyCheckIcon, LinkIcon } from 'lucide-react';
+import { Check, LinkIcon } from 'lucide-react';
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/utils/cn';
 import { buttonVariants } from './ui/button';
@@ -38,11 +38,11 @@ export function Heading<T extends Types = 'h1'>({ as, ...props }: HeadingProps<T
               variant: 'ghost',
               size: 'icon-xs',
             }),
-            'not-prose -ml-6 shrink-0 text-fd-muted-foreground opacity-0 transition-opacity group-hover:opacity-100',
+            'not-prose -ml-6 shrink-0 cursor-pointer text-fd-muted-foreground opacity-0 transition-opacity hover:bg-transparent group-hover:opacity-100',
           )}
           onClick={onCopy}
         >
-          {isChecked ? <CopyCheckIcon /> : <LinkIcon />}
+          {isChecked ? <Check /> : <LinkIcon />}
         </button>
       </div>
       <a data-card="" href={`#${props.id}`}>

@@ -1,0 +1,57 @@
+/* HeroUI secondary table styling, scoped to native document tables. */
+.fd-hero-table {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fd-hero-table table {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+  font-size: 0.875rem;
+}
+.fd-hero-table thead {
+  border: 0;
+  background: transparent;
+}
+.fd-hero-table thead th {
+  position: relative;
+  padding: 0.625rem 1rem;
+  border: 0;
+  background: var(--color-fd-muted);
+  color: var(--color-fd-muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.fd-hero-table thead th:first-child {
+  border-start-start-radius: var(--radius-lg);
+  border-end-start-radius: var(--radius-lg);
+}
+.fd-hero-table thead th:last-child {
+  border-start-end-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+}
+.fd-hero-table tbody td,
+.fd-hero-table tbody th,
+.fd-hero-table tfoot td,
+.fd-hero-table tfoot th {
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-fd-border);
+  background: transparent;
+  vertical-align: top;
+}
+@media (hover: hover) {
+  .fd-hero-table tbody tr:hover > td,
+  .fd-hero-table tbody tr:hover > th {
+    background: var(--color-fd-accent);
+  }
+}
+
+.fd-hero-table :is(th, td):not([align]) {
+  text-align: start;
+}

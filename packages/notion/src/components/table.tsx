@@ -1,8 +1,6 @@
-import { cn } from 'cn';
+import { HeroTable } from './hero-table';
 import type { NotionBlockOfType } from '../blocks';
 import { NotionRichText } from '../rich-text';
-
-const cell = 'min-w-32 border border-fd-border px-3 py-2 text-start align-top';
 
 export function NotionTable({ block }: { block: NotionBlockOfType<'table'> }) {
   const rows = block.children?.filter(
@@ -14,13 +12,13 @@ export function NotionTable({ block }: { block: NotionBlockOfType<'table'> }) {
   const body = header ? rows.slice(1) : rows;
 
   return (
-    <div className="my-5 max-w-full overflow-x-auto" data-notion-table-scroll="">
-      <table className="w-full border-collapse text-sm" data-notion-block="table">
+    <HeroTable className="fd-hero-table my-5 max-w-full">
+      <table data-notion-block="table">
         {header ? (
           <thead>
             <tr>
               {header.table_row.cells.map((cells, index) => (
-                <th key={index} className={cn(cell, 'bg-fd-muted font-semibold')} scope="col">
+                <th key={index} scope="col">
                   <NotionRichText value={cells} />
                 </th>
               ))}
@@ -32,11 +30,11 @@ export function NotionTable({ block }: { block: NotionBlockOfType<'table'> }) {
             <tr key={row.id}>
               {row.table_row.cells.map((cells, index) =>
                 block.table.has_row_header && index === 0 ? (
-                  <th key={index} className={cn(cell, 'font-semibold')} scope="row">
+                  <th key={index} scope="row">
                     <NotionRichText value={cells} />
                   </th>
                 ) : (
-                  <td key={index} className={cell}>
+                  <td key={index}>
                     <NotionRichText value={cells} />
                   </td>
                 ),
@@ -45,6 +43,6 @@ export function NotionTable({ block }: { block: NotionBlockOfType<'table'> }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </HeroTable>
   );
 }

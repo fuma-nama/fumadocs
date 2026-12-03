@@ -31,6 +31,13 @@ describe('typography', () => {
     expect(css).not.toContain('border-radius: 5px;');
     expect(css).toContain('font-weight: 800;');
     expect(css).toContain('content: open-quote;');
+    expect(css).toContain('--tw-prose-links: var(--color-fd-primary);');
+    expect(css).toContain('--tw-prose-quotes: var(--color-fd-primary);');
+    expect(css).toContain('--tw-prose-quote-borders: var(--color-fd-primary);');
+    expect(css).toContain('--tw-prose-code: var(--color-fd-primary);');
+    expect(css).toContain('color: var(--tw-prose-code);');
+    expect(css).toContain('color: var(--color-fd-primary-foreground);');
+    expect(css).toContain('background-color: var(--color-fd-primary);');
     expect(css).not.toContain('border: solid calc(1px * var(--tw-prose-size));');
     expect(css).not.toContain('border-radius: calc(5px * var(--tw-prose-size));');
 

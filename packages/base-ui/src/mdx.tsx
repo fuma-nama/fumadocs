@@ -1,4 +1,5 @@
 import Link from 'fumadocs-core/link';
+import { HeroTable } from '@/components/hero-table';
 import type React from 'react';
 import type {
   AnchorHTMLAttributes,
@@ -47,9 +48,9 @@ function Image(props: ImgHTMLAttributes<HTMLImageElement>) {
 
 function Table(props: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="relative overflow-auto prose-no-margin my-6">
+    <HeroTable className="fd-hero-table prose-no-margin my-6">
       <table {...props} />
-    </div>
+    </HeroTable>
   );
 }
 
