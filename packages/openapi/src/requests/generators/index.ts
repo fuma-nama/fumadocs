@@ -7,7 +7,7 @@ export function pathnameFromRequest(pathname: string, { path, query }: RequestDa
   for (const key in path) {
     const param = path[key];
 
-    pathname = pathname.replace(`{${key}}`, param.value);
+    pathname = pathname.replaceAll(`{${key}}`, param.value);
   }
 
   // Check if pathname already contains query parameters (legacy API support)

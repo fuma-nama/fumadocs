@@ -7,7 +7,10 @@ import type { RequestData } from '@/requests/types';
 
 describe('URL utilities', () => {
   describe('resolveRequestData', () => {
-    test('basic path parameter substitution', () => {
+    test.each([
+      ['/api/users/{id}', '/api/users/123'],
+      ['/api/users/{id}/permissions/{id}', '/api/users/123/permissions/123'],
+    ])('substitutes path parameters in %s', (pathname, expected) => {
       const requestData: RequestData = {
         method: 'get',
         path: {
@@ -18,7 +21,7 @@ describe('URL utilities', () => {
         cookie: {},
       };
 
-      expect(pathnameFromRequest('/api/users/{id}', requestData)).toBe('/api/users/123');
+      expect(pathnameFromRequest(pathname, requestData)).toBe(expected);
     });
 
     test('multiple path parameters', () => {
