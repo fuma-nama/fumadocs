@@ -28,10 +28,11 @@ export function getPageComponents(page: Page) {
     });
     if (!found) return;
     const target = source.getPage(found.page.slugs, page.locale) ?? found.page;
+    const suffixIndex = href.search(/[?#]/);
 
     return {
       page: target,
-      href: found.hash ? `${target.url}#${found.hash}` : target.url,
+      href: suffixIndex === -1 ? target.url : target.url + href.slice(suffixIndex),
     };
   }
 
