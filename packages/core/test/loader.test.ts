@@ -334,6 +334,27 @@ test('Loader: get pages by encoded or decoded slugs', () => {
   expect(result.getPage(['missing%'])).toBeUndefined();
 });
 
+test('Loader: encode # and ? in slugs', () => {
+  const result = loader({
+    baseUrl: '/docs',
+    source: {
+      files: [
+        { type: 'page', path: 'c#-basics.md', data: { title: 'C#' } },
+        { type: 'page', path: 'guide/why?.md', data: { title: 'Why' } },
+      ],
+    },
+  });
+
+  const csharp = result.getPage(['c%23-basics']);
+  expect(csharp?.url).toBe('/docs/c%23-basics');
+  expect(result.getPage(['c#-basics'])).toBe(csharp);
+  expect(result.getPageByUrl('/docs/c%23-basics')).toBe(csharp);
+
+  const why = result.getPage(['guide', 'why%3F']);
+  expect(why?.url).toBe('/docs/guide/why%3F');
+  expect(result.getPage(['guide', 'why?'])).toBe(why);
+});
+
 test('Nested Directories', async () => {
   const result = loader({
     baseUrl: '/',

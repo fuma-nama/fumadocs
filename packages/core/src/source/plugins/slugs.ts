@@ -103,6 +103,11 @@ export function slugsFromData(key = 'slug'): SlugFn {
 
 const GroupRegex = /^\(.+\)$/;
 
+/** `encodeURI` keeps `#` and `?`, which would end the pathname of the URL */
+function encodeSlug(seg: string): string {
+  return encodeURI(seg).replaceAll('#', '%23').replaceAll('?', '%3F');
+}
+
 /**
  * Convert file path into slugs, also encode non-ASCII characters, so they can work in pathname
  */
@@ -113,13 +118,13 @@ export function getSlugs(file: string): string[] {
 
   for (const seg of dir.split('/')) {
     // filter empty names and file groups like (group_name)
-    if (seg.length > 0 && !GroupRegex.test(seg)) slugs.push(encodeURI(seg));
+    if (seg.length > 0 && !GroupRegex.test(seg)) slugs.push(encodeSlug(seg));
   }
 
   if (GroupRegex.test(name)) throw new Error(`Cannot use folder group in file names: ${file}`);
 
   if (name !== 'index') {
-    slugs.push(encodeURI(name));
+    slugs.push(encodeSlug(name));
   }
 
   return slugs;

@@ -213,7 +213,8 @@ function slugsKey(slugs: string[]): string {
   if (!key.includes('%')) return key;
 
   try {
-    return decodeURI(key);
+    // `decodeURI` keeps the escapes of reserved characters, `getSlugs` encodes `#` and `?`
+    return decodeURI(key).replace(/%23/gi, '#').replace(/%3F/gi, '?');
   } catch {
     return key;
   }
