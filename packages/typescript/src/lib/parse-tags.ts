@@ -24,14 +24,13 @@ export function parseTags(tags: RawTag[]): TypedTags {
     }
 
     if (key === 'param') {
-      const sepIdx = text.indexOf('-');
-      const param = sepIdx === -1 ? text.trim() : text.slice(0, sepIdx).trim();
-      const description = sepIdx === -1 ? '' : text.slice(sepIdx + 1).trim();
+      // `name description` or `name - description`
+      const [, name = '', description = ''] = /^\s*(\S*)\s*(?:-(?:\s+|$))?(.*)$/s.exec(text) ?? [];
 
       typed.params ??= [];
       typed.params.push({
-        name: param,
-        description,
+        name,
+        description: description.trim(),
       });
       continue;
     }
