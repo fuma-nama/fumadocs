@@ -16,66 +16,41 @@ function root(element: Element): Root {
   return { type: 'root', children: [element] };
 }
 
-const page = '/docs/headless/internationalization/config';
-const section = `${page}#hide-locale-prefix`;
+const url = '/docs/headless/internationalization/config#hide-locale-prefix';
+
+/** the row the device selects */
+export const answer = 'always';
 
 function row(mode: string, description: string): SearchResultRecord {
   return {
     id: mode,
     type: 'text',
-    url: section,
-    table: 'table-0',
-    content: `| Mode | Description |\n| --- | --- |\n| \`${mode}\` | ${description} |`,
+    url,
+    content: `| \`${mode}\` | ${description} |`,
     hastContent: root(
       h('table', h('tbody', h('tr', h('td', h('code', mode)), h('td', description)))),
     ),
   };
 }
 
-export const result: SearchResult = {
+/** the search the device shows before anyone types */
+export const seed: SearchResult = {
   query: 'hide prefix',
   items: [
     {
-      id: 'configuration',
-      type: 'page',
-      url: page,
-      content: 'Configuration',
-      breadcrumbs: ['Docs', 'Fumadocs Core', 'API References', 'Internationalization'],
-      hastContent: root(h('p', 'Configuration')),
-    },
-    {
       id: 'hide-locale-prefix',
       type: 'heading',
-      url: section,
+      url,
       content: 'Hide Locale Prefix',
       hastContent: root(h('p', 'Hide Locale Prefix')),
     },
     {
-      id: 'hide-locale-prefix-text',
-      type: 'text',
-      url: section,
-      content:
-        'To hide the locale prefix (e.g. `/en/page` -> `/page`), use the `hideLocale` option.',
-      hastContent: root(
-        h(
-          'p',
-          'To hide the locale prefix (e.g. ',
-          h('code', '/en/page'),
-          ' -> ',
-          h('code', '/page'),
-          '), use the ',
-          h('code', 'hideLocale'),
-          ' option.',
-        ),
-      ),
-    },
-    {
       type: 'table',
-      id: 'always',
+      id: answer,
       columns: 2,
       header: root(h('table', h('thead', h('tr', h('th', 'Mode'), h('th', 'Description'))))),
       rows: [
-        row('always', 'Always hide the prefix, detect locale from cookies'),
+        row(answer, 'Always hide the prefix, detect locale from cookies'),
         row('never', 'Never hide the prefix (default)'),
       ],
     },

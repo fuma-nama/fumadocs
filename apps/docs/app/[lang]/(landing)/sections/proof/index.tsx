@@ -7,8 +7,7 @@ import { row, url } from '../../markdown';
 import { fine, Go, heavy, type Metric, Section, text } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy, quotes } from '../../content';
-import { Machine, type Site } from './machine';
-import { pose } from './pose';
+import { Gallery, type Site } from './gallery';
 
 const { title, body } = copy.proof;
 
@@ -60,7 +59,7 @@ export async function Proof() {
       closure={<Go href="/showcase">Showcase</Go>}
     >
       <Stage set="proof">
-        <Machine wide={pose.wide} tall={pose.tall} sites={sites} />
+        <Gallery sites={sites} />
       </Stage>
       <div className="mt-12 grid gap-y-10 md:grid-cols-3 md:gap-x-(--col-gap) xl:mt-14">
         {quotes.map((quote) => (

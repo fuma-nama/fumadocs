@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { Grille, Key, mod } from '../ui/material';
 import m from '../ui/material.module.css';
 import { Body, Hint, type Pose } from '../ui/stage';
-import type { Site } from '../sections/proof/machine';
+import type { Site } from '../sections/proof/gallery';
 
 const millimetre = '[--mm:calc(var(--pw)*1px/220)] [--spacing:calc(var(--mm)/10)]';
 

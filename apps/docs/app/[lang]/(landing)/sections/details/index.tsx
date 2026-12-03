@@ -5,7 +5,6 @@ import { row } from '../../markdown';
 import { fine, heavy, Section } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy } from '../../content';
-import { pose } from './pose';
 import { SearchDevice, SearchKey } from './search';
 
 const { title, body } = copy.details;
@@ -55,7 +54,7 @@ export function Details() {
       closure={<SearchKey />}
     >
       <Stage set="details">
-        <SearchDevice wide={pose.wide} tall={pose.tall} />
+        <SearchDevice />
       </Stage>
     </Section>
   );

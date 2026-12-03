@@ -1,7 +1,8 @@
 import type { Frame } from '../../ui/sets';
 import type { Pose } from '../../ui/stage';
 
+// square to the camera: leaning back as far as the camera looks down
 export const pose = {
-  wide: { x: -20, z: 30, lift: 60, turn: -20, lean: 10, roll: 0, w: 866, h: 390 },
-  tall: { x: -12, z: 20, lift: 32, turn: -18, lean: 10, roll: 0, w: 300, h: 296 },
+  wide: { x: 0, z: 0, lift: 40, turn: 0, lean: 8, roll: 0, w: 770, h: 505 },
+  tall: { x: 0, z: 0, lift: 24, turn: 0, lean: 8, roll: 0, w: 326, h: 470 },
 } satisfies Record<Frame, Pose>;

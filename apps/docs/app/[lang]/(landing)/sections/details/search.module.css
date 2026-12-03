@@ -1,0 +1,60 @@
+/* a live part laid in its seat, under the set's light: the map multiplies its colours */
+.seat {
+  position: absolute;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.light {
+  --face: url(../../ui/studio/details-face-light.webp);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--face) calc(var(--seat-x) * -1px) calc(var(--seat-y) * -1px) /
+    calc(var(--face-w) * 1px) calc(var(--face-h) * 1px) no-repeat;
+  mix-blend-mode: multiply;
+}
+
+:global(.dark) .light {
+  --face: url(../../ui/studio/details-face-dark.webp);
+}
+
+/* the scroll-in: the query types into the field, then the designed results come in under it. The
+   query is 4.8em long in the field's font */
+@keyframes type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 calc(100% - 4.8em) 0 0);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-stage][data-armed]) .query {
+    animation: type 520ms steps(11, jump-none) backwards paused;
+  }
+
+  /* the rows carry the class: a universal subject under `[data-armed]` or `[data-seen]` makes Chromium
+     restyle every stage's whole subtree when its scroll-in starts */
+  :global([data-stage][data-armed]) .rise {
+    animation: rise 360ms 640ms cubic-bezier(0.2, 0, 0, 1) backwards paused;
+  }
+
+  :global([data-stage][data-armed]) .rise:nth-child(2) {
+    animation-delay: 760ms;
+  }
+
+  :global([data-stage][data-seen]) :is(.query, .rise) {
+    animation-play-state: running;
+  }
+}
