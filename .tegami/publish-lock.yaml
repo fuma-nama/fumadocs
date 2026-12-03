@@ -1,52 +1,58 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Code blocks in Astro\n\n- Show the title of code blocks.\n- Render the Markdown content of components imported in MDX files with the MDX components, like code blocks in `<Step>`.\n"
-    filename: 2026-12-02-astro-code-blocks.md
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n  fumadocs-openapi:\n    type: patch\n  \"@fumadocs/asyncapi\":\n    type: patch\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Type labels by type\n\n- `SchemaData` of primitives keeps their JSON Schema type in `primitive`.\n- Type labels of the Schema UI have a `data-type` attribute, like `string` or `object`, for styling them by type.\n"
+    filename: 2026-12-03-schema-data-type.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Hide the TOC track from assistive technology\n\n- The decorative track and step graphics of the default and Clerk TOC are no longer announced by screen readers.\n"
-    filename: 2026-11-23-toc-track-hidden.md
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Search highlights in table results on Safari\n\n- The search dialog highlights matches in the last column of table results on Safari, as it does on other browsers.\n"
+    filename: 2026-12-03-search-table-highlight-safari.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Layout styles with `@tailwindcss/postcss` on Vite\n\n- `preset.css` keeps its layout styles in a Vite app that runs Tailwind CSS through `@tailwindcss/postcss`.\n"
-    filename: 2026-12-01-preset-import-order.md
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Keep the search dialog inside short viewports\n\n- On short screens, such as phones in landscape, the search dialog keeps a 1rem gap from the top of the viewport instead of moving above it.\n"
+    filename: 2026-12-04-search-dialog-short-viewport.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Steps and code tabs inside `<show>`\n\n- Steps and code tabs inside a `<show>` branch join the list around it when Remark Steps or Remark Code Tab runs before Remark Show.\n"
-    filename: 2026-11-30-steps-before-show.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Relative documentation links\n\n- Resolve relative Markdown links with query parameters and preserve their query and fragment.\n"
+    filename: 2026-12-03-relative-links-with-query.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Relative links with the `dir` i18n parser\n\n- `resolveHref()` resolves relative file links in pages of the `dir` parser.\n"
-    filename: 2026-12-02-dir-parser-relative-links.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Encode `#` and `?` in slugs\n\n- A page like `c#.mdx` gets the URL `/docs/c%23` instead of one the browser cuts at the `#`.\n"
+    filename: 2026-12-03-slugs-reserved-characters.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Empty frontmatter\n\n- An empty frontmatter block (`---` right before `---`) is read as frontmatter, so a thematic break later in the content no longer ends it.\n"
-    filename: 2026-12-02-empty-frontmatter.md
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Keep the parent's `required` in `oneOf`/`anyOf` variants\n\nA `oneOf`/`anyOf` variant in the Schema UI takes the properties of its parent schema, and now its `required` list as well, so a required parent property is no longer shown as optional in each variant.\n"
+    filename: 2026-12-03-union-required.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Markdown frontmatter\n\n- Read frontmatter in Markdown files saved with a UTF-8 byte order mark.\n"
-    filename: 2026-12-02-frontmatter-bom.md
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### List parameters described with `content`\n\n- A parameter with `content` instead of `schema`, like a JSON-encoded query parameter, is listed with the schema of its media type.\n"
+    filename: 2026-12-03-openapi-content-parameters.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Search indexes of each locale\n\n- Default search indexes scope their ID by locale, so `createFromSource()` no longer throws `A document with id \"...\" already exists` with `hideLocale: 'always'`, and the Algolia and Orama Cloud `toDocuments()` keep the pages of every locale.\n"
-    filename: 2026-12-02-search-locale-ids.md
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Example requests include auth on the first render\n\n- Code usages show the auth of the playground's providers from the server render, instead of gaining it after hydration.\n"
+    filename: 2026-12-03-openapi-example-auth.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Sort folders without a title by name\n\n- With `pageTree.sort.by: 'name'`, a folder without a `meta.json` title or an index page title is sorted by the name it is shown with, not by its path.\n"
-    filename: 2026-12-02-sort-untitled-folders.md
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### OpenAPI JSON request bodies\n\n- Preserve `false`, `0`, empty strings, and `null` in request examples, generated snippets, and playground requests.\n"
+    filename: 2026-12-03-openapi-json-body-examples.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Bun plugin in `Bun.build`\n\n- The Bun plugin also works as a bundler plugin of `Bun.build`, including the Macro API.\n"
-    filename: 2026-12-01-mdx-bun-build.md
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Keep `null` examples\n\n- Examples with `dataValue: null` are shown instead of skipped.\n"
+    filename: 2026-12-03-openapi-null-example.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### `$schema` insertion of the JSON Schema plugin\n\n- With `insert: true`, the JSON Schema plugin only writes `$schema` into new JSON meta files, and leaves new `meta.ts`, `meta.js` and YAML meta files as they are.\n"
-    filename: 2026-12-02-json-schema-insert.md
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### OpenAPI operation headings\n\n- Include visible operation and webhook headings in the table of contents even when the spec omits `operationId`.\n"
+    filename: 2026-12-03-openapi-operation-headings.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Don't send a JSON body that doesn't parse\n\n- When the playground's JSON editor holds invalid JSON, Send (and Cmd/Ctrl+Enter) stops and shows the parse error, instead of sending the last valid body, which is often the example.\n"
-    filename: 2026-12-01-openapi-invalid-json-body.md
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Generate pages for path items that are a `$ref`\n\nGenerating a page per operation with the default names no longer throws for a path item that is a `$ref`, like `/pets: { $ref: './paths/pets.yaml' }` in a split document.\n"
+    filename: 2026-12-03-openapi-ref-path-item.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### OpenAPI request URLs\n\n- Substitute every occurrence of a path parameter in example requests and the API playground.\n"
+    filename: 2026-12-03-repeated-openapi-path-parameters.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-typescript:\n    type: patch\n---\n\n### Parse `@param` tags without a hyphen\n\nThe name of a `@param` tag ends at the first whitespace, so `@param value The new value` and descriptions with a `-` in them keep their name and description.\n"
+    filename: 2026-12-03-param-tag-description.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
-  - changelogIds:
-      - 2026-12-02-astro-code-blocks.md
-    id: npm:@fumadocs/astro
-    updated: true
-  - id: npm:@fumadocs/asyncapi
+  - id: npm:@fumadocs/astro
     updated: false
   - changelogIds:
-      - 2026-11-23-toc-track-hidden.md
-      - 2026-12-01-preset-import-order.md
+      - 2026-12-03-schema-data-type.md
+    id: npm:@fumadocs/asyncapi
+    updated: true
+  - changelogIds:
+      - 2026-12-03-search-table-highlight-safari.md
+      - 2026-12-04-search-dialog-short-viewport.md
     id: npm:@fumadocs/base-ui
     updated: true
   - id: npm:@fumadocs/basehub
@@ -60,12 +66,8 @@ core:packages:
   - id: npm:@fumadocs/content-collections
     updated: false
   - changelogIds:
-      - 2026-11-30-steps-before-show.md
-      - 2026-12-02-dir-parser-relative-links.md
-      - 2026-12-02-empty-frontmatter.md
-      - 2026-12-02-frontmatter-bom.md
-      - 2026-12-02-search-locale-ids.md
-      - 2026-12-02-sort-untitled-folders.md
+      - 2026-12-03-relative-links-with-query.md
+      - 2026-12-03-slugs-reserved-characters.md
     id: npm:fumadocs-core
     updated: true
   - id: npm:create-fumadocs-app
@@ -76,12 +78,17 @@ core:packages:
     updated: false
   - id: npm:fumadocs-epub
     updated: false
-  - id: npm:@fumadocs/graphql
-    updated: false
+  - changelogIds:
+      - 2026-12-03-schema-data-type.md
+    id: npm:@fumadocs/graphql
+    updated: true
   - id: npm:@fumari/image-size
     updated: false
-  - id: npm:@fumadocs/json-schema
-    updated: false
+  - changelogIds:
+      - 2026-12-03-schema-data-type.md
+      - 2026-12-03-union-required.md
+    id: npm:@fumadocs/json-schema
+    updated: true
   - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/local-content
@@ -90,11 +97,8 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - changelogIds:
-      - 2026-12-01-mdx-bun-build.md
-      - 2026-12-02-json-schema-insert.md
-    id: npm:fumadocs-mdx
-    updated: true
+  - id: npm:fumadocs-mdx
+    updated: false
   - id: npm:@fumadocs/mdx-remote
     updated: false
   - id: npm:@fumadocs/notion
@@ -102,7 +106,14 @@ core:packages:
   - id: npm:fumadocs-obsidian
     updated: false
   - changelogIds:
-      - 2026-12-01-openapi-invalid-json-body.md
+      - 2026-12-03-openapi-content-parameters.md
+      - 2026-12-03-openapi-example-auth.md
+      - 2026-12-03-openapi-json-body-examples.md
+      - 2026-12-03-openapi-null-example.md
+      - 2026-12-03-openapi-operation-headings.md
+      - 2026-12-03-openapi-ref-path-item.md
+      - 2026-12-03-repeated-openapi-path-parameters.md
+      - 2026-12-03-schema-data-type.md
     id: npm:fumadocs-openapi
     updated: true
   - id: npm:@fumadocs/openapi-standalone
@@ -112,32 +123,32 @@ core:packages:
   - id: npm:fumadocs-python
     updated: false
   - changelogIds:
-      - 2026-11-23-toc-track-hidden.md
-      - 2026-12-01-preset-import-order.md
+      - 2026-12-03-search-table-highlight-safari.md
+      - 2026-12-04-search-dialog-short-viewport.md
     id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/sanity
     updated: false
+  - id: npm:@fumadocs/satteri
+    updated: false
   - id: npm:@fumadocs/shadcn
     updated: false
   - id: npm:shared-api
-    updated: false
+    updated: true
   - id: npm:@fumari/stf
-    updated: false
-  - id: npm:@fumadocs/tailwind
     updated: false
   - id: npm:@fumadocs/story
     updated: false
+  - id: npm:@fumadocs/tailwind
+    updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - id: npm:fumadocs-typescript
-    updated: false
+  - changelogIds:
+      - 2026-12-03-param-tag-description.md
+    id: npm:fumadocs-typescript
+    updated: true
   - id: npm:@fumadocs/vite
     updated: false
-  - changelogIds:
-      - 2026-11-30-steps-before-show.md
-    id: npm:@fumadocs/satteri
-    updated: true
 npm:packages:
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
@@ -170,25 +181,27 @@ npm:packages:
   - id: npm:fumadocs-python
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/sanity
+  - id: npm:@fumadocs/satteri
   - id: npm:@fumadocs/shadcn
   - id: npm:shared-api
   - id: npm:@fumari/stf
-  - id: npm:@fumadocs/tailwind
   - id: npm:@fumadocs/story
+  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:@fumadocs/satteri
+  - id: npm:example-openapi
+  - id: npm:example-tanstack-start-openapi
   - id: npm:docs
-  - id: npm:example-astro-i18n
   - id: npm:example-astro
+  - id: npm:example-astro-i18n
   - id: npm:example-astro-min
   - id: npm:example-asyncapi
   - id: npm:example-base-ui
-  - id: npm:example-i18n
   - id: npm:example-content-collections
-  - id: npm:example-marble-cms
   - id: npm:example-graphql
+  - id: npm:example-i18n
+  - id: npm:example-marble-cms
   - id: npm:example-next
   - id: npm:example-next-local-html
   - id: npm:example-next-local-md
@@ -196,7 +209,6 @@ npm:packages:
   - id: npm:example-next-shadcn
   - id: npm:example-next-static
   - id: npm:example-obsidian
-  - id: npm:example-openapi
   - id: npm:example-python
   - id: npm:example-react-router
   - id: npm:example-react-router-i18n
@@ -207,7 +219,6 @@ npm:packages:
   - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
   - id: npm:example-tanstack-start-story
   - id: npm:example-waku

@@ -1,3 +1,10 @@
+## @fumadocs/graphql@0.5.4
+
+### Type labels by type
+
+- `SchemaData` of primitives keeps their JSON Schema type in `primitive`.
+- Type labels of the Schema UI have a `data-type` attribute, like `string` or `object`, for styling them by type.
+
 ## @fumadocs/graphql@0.5.3
 
 ### API docs fixes
