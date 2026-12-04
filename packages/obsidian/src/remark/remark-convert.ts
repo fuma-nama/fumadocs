@@ -9,7 +9,7 @@ import { replace } from '@/utils/mdast-replace';
 import { getFileHref, getHeadingHash } from '@/utils/get-refs';
 import { walk } from '@/utils/mdast-walk';
 
-const RegexCalloutHead = /^\[!(?<type>\w+)](?<collapsible>\+)?/;
+const RegexCalloutHead = /^\[!(?<type>\w+)](?<collapsible>[+-])?/;
 
 export interface RemarkConvertOptions {
   resolver: VaultResolver;
@@ -38,7 +38,7 @@ function resolveCallout(node: Blockquote, file: VFile) {
   }
 
   return createCallout(
-    match[1],
+    match[1].toLowerCase(),
     // a callout can have only a body
     title.every((node) => node.type === 'text' && node.value.length === 0)
       ? []

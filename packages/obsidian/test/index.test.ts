@@ -264,6 +264,21 @@ describe('obsidian source', () => {
     expect(html).toContain('href="./pic.md"');
   });
 
+  test('reads the callout type and fold marker like Obsidian', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), '> [!WARNING]- Folded\n> The body.\n');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+
+    expect(html).toContain('var(--color-fd-warning');
+    expect(html).toContain('<p>Folded</p>');
+  });
+
   test('renders unknown code fence languages as plain text', async () => {
     const dir = await createTempDir();
     await fs.writeFile(
