@@ -8,8 +8,9 @@ export function inputToString(value: unknown, format = 'application/json'): stri
   if (typeof value === 'string' && format !== 'application/json') return value;
 
   if (format === 'application/x-ndjson') {
-    const records = Array.isArray(value) ? value : [value];
-    return records.map((record) => JSON.stringify(record) + '\n').join('');
+    return Array.isArray(value)
+      ? value.map((v) => JSON.stringify(v)).join('\n')
+      : JSON.stringify(value);
   }
 
   if (format === 'application/x-www-form-urlencoded') return toSearchParams(value).toString();

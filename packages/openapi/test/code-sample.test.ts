@@ -117,9 +117,9 @@ describe('Code Sample Generators', () => {
   });
 
   test.each([
-    [{ id: 1 }, '{"id":1}\n'],
-    [[{ id: 1 }, { id: 2 }], '{"id":1}\n{"id":2}\n'],
-    ['{"id":1}\n{"id":2}\n', '{"id":1}\n{"id":2}\n'],
+    [{ id: 1 }, '{"id":1}'],
+    [[{ id: 1 }, { id: 2 }], '{"id":1}\n{"id":2}'],
+    ['{"id":1}\n{"id":2}', '{"id":1}\n{"id":2}'],
   ])('uses the same NDJSON payload in the playground and cURL sample (%j)', (body, expected) => {
     const request = {
       ...data,

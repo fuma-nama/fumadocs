@@ -3,6 +3,6 @@ packages:
   'fumadocs-openapi': patch
 ---
 
-### OpenAPI NDJSON requests
+### NDJSON request bodies
 
-- Send the same newline-delimited JSON records in request samples and the playground.
+- Code examples and the playground send the same NDJSON body, one compact record per line.
