@@ -93,6 +93,14 @@ const guideDocs = loader({
 });
 const renderTitle = (page: (typeof guideDocs)['$inferPage']) => `# ${page.data.title}`;
 
+test('llms: full follows the page tree order', async () => {
+  const output = llms(guideDocs, { renderPage: renderTitle });
+  const expected = '# Index\n\n# API\n\n# Get\n\n# Guide\n\n# Setup\n\n# Deep\n\n# Note';
+
+  await expect(output.full()).resolves.toBe(expected);
+  await expect((await output.serve('/llms-full.txt'))!.text()).resolves.toBe(expected);
+});
+
 test('llms: files', async () => {
   const output = llms(guideDocs, { renderPage: renderTitle });
 
@@ -270,6 +278,8 @@ test('llms: languages without the locale in URLs', async () => {
   expect(await text('/docs/guide/a.md', 'cn')).toBe('# 甲');
   expect(await text('/docs/guide/a.md', 'en')).toBe('# A');
   expect(await text('/llms.txt', 'cn')).not.toContain('[A]');
+  // both languages share the same URLs, but keep their own positions in the full file
+  expect(await (await output.serve('/llms-full.txt'))!.text()).toBe('# A\n\n# B\n\n# 甲\n\n# 乙');
 });
 
 test('llms: types', () => {
