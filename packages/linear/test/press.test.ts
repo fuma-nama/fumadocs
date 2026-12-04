@@ -5,7 +5,7 @@ import { renderToReadableStream } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createLinear } from '../src';
 import linearPlugin from '../src/press';
-import { createClient, doc } from './fixtures';
+import { createClient, doc, type TestDocument } from './fixtures';
 
 const content = `## Setup
 
@@ -20,8 +20,11 @@ const documents = [
   doc('b', 'Install', { parentDocument: { id: 'a' }, subDocumentSortOrder: 0 }),
 ];
 
-function createSite(fileRoute?: string) {
-  const fixture = createClient(documents, {
+function createSite({
+  fileRoute,
+  docs = documents,
+}: { fileRoute?: string; docs?: TestDocument[] } = {}) {
+  const fixture = createClient(docs, {
     signed: (value) => value.replaceAll(/(upload-\d)/g, '$1?signature=abc'),
   });
   const linear = createLinear({ client: fixture.client, rehypeCodeOptions: false, fileRoute });
@@ -31,7 +34,17 @@ function createSite(fileRoute?: string) {
     withBase: (pathname) => `/docs${pathname}`,
     getLoader: () => loader,
   };
-  return { ...fixture, ctx, plugin, loader };
+  return { ...fixture, linear, ctx, plugin, loader };
+}
+
+function requestFile(GET: (request: Request) => Response | Promise<Response>, path: string) {
+  return GET(
+    new Request(`https://site.test/docs/api/linear/file?${new URLSearchParams({ path })}`),
+  );
+}
+
+function signingCalls(site: ReturnType<typeof createSite>) {
+  return site.rawRequest.mock.calls.filter(([query]) => query.includes('FumadocsDocument('));
 }
 
 async function renderHtml(node: ReactNode): Promise<string> {
@@ -75,7 +88,7 @@ describe('linearPlugin', () => {
   });
 
   it('serves files from the file route of the integration', async () => {
-    const site = createSite('/files');
+    const site = createSite({ fileRoute: '/files' });
     const page = (await site.loader).getPage(['guide'])!;
 
     const body = await site.plugin.getPageBody!.call(site.ctx, page);
@@ -88,28 +101,58 @@ describe('linearPlugin', () => {
   it('redirects to signed URLs of the files of published documents', async () => {
     const site = createSite();
     const GET = await getRoute(site);
-    const request = (path: string) =>
-      GET(new Request(`https://site.test/docs/api/linear/file?${new URLSearchParams({ path })}`));
 
-    const response = await request('org/file-1/upload-1');
+    const response = await requestFile(GET, 'org/file-1/upload-1');
     expect(response.status).toBe(302);
     expect(response.headers.get('Location')).toBe(
       'https://uploads.linear.app/org/file-1/upload-1?signature=abc',
     );
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
 
-    const other = await request('org/file-2/upload-2');
+    const other = await requestFile(GET, 'org/file-2/upload-2');
     expect(other.headers.get('Location')).toBe(
       'https://uploads.linear.app/org/file-2/upload-2?signature=abc',
     );
 
     // the files of a document are signed by one request
-    const signing = site.rawRequest.mock.calls.filter(([query]) =>
-      query.includes('FumadocsDocument('),
-    );
-    expect(signing).toEqual([
+    expect(signingCalls(site)).toEqual([
       [expect.any(String), { id: 'a' }, { 'public-file-urls-expire-in': '3600' }],
     ]);
+  });
+
+  it('signs the files of a document again once it is updated', async () => {
+    const upload = (n: number) => `![File](https://uploads.linear.app/org/file-${n}/upload-${n})`;
+    const docs = [doc('a', 'Guide', { content: upload(1) })];
+    const site = createSite({ docs });
+    let loader = site.loader;
+    const GET = await getRoute({ ...site, ctx: { ...site.ctx, getLoader: () => loader } });
+    expect((await requestFile(GET, 'org/file-1/upload-1')).status).toBe(302);
+
+    docs[0] = {
+      ...docs[0],
+      content: `${upload(1)}\n\n${upload(2)}`,
+      updatedAt: '2026-12-03T00:00:00.000Z',
+    };
+    loader = dynamicLoader(site.linear.dynamicSource({ filter: {} }), { baseUrl: '/' }).get();
+    expect((await requestFile(GET, 'org/file-2/upload-2')).headers.get('Location')).toBe(
+      'https://uploads.linear.app/org/file-2/upload-2?signature=abc',
+    );
+    expect((await requestFile(GET, 'org/file-1/upload-1')).status).toBe(302);
+    expect(signingCalls(site)).toHaveLength(2);
+  });
+
+  it('handles only the pages of its own integration', async () => {
+    const site = createSite();
+    const page = (await site.loader).getPage(['guide'])!;
+    const other = {
+      ...site,
+      plugin: linearPlugin({ linear: createLinear({ client: site.client }) }),
+    };
+
+    expect(await other.plugin.getPageBody!.call(site.ctx, page)).toBeUndefined();
+    expect(await other.plugin.getPageText!.call(site.ctx, page)).toBeUndefined();
+    expect((await requestFile(await getRoute(other), 'org/file-1/upload-1')).status).toBe(404);
+    expect(signingCalls(site)).toHaveLength(0);
   });
 
   it('rejects files no published document shows', async () => {
@@ -123,8 +166,6 @@ describe('linearPlugin', () => {
       const response = await GET(new Request(url));
       expect(response.status).toBe(404);
     }
-    expect(site.rawRequest.mock.calls.some(([query]) => query.includes('FumadocsDocument('))).toBe(
-      false,
-    );
+    expect(signingCalls(site)).toHaveLength(0);
   });
 });

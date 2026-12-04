@@ -84,6 +84,27 @@ describe('dynamicSource', () => {
     ]);
   });
 
+  it('names each page apart from its siblings and the index of its folder', async () => {
+    const { client } = createClient([
+      doc('a', 'Guide'),
+      doc('b', 'Index', { parentDocument: { id: 'a' } }),
+      doc('c', 'FAQ e00000000000', { sortOrder: 1 }),
+      doc('d', 'FAQ', { sortOrder: 2 }),
+      doc('e', 'FAQ', { sortOrder: 3 }),
+    ]);
+    const files = await createLinear({ client }).dynamicSource({ filter: {} }).files();
+
+    expect(files.map((file) => file.path)).toEqual([
+      'guide/index.mdx',
+      'guide/index-b00000000000.mdx',
+      'guide/meta.json',
+      'faq-e00000000000.mdx',
+      'faq.mdx',
+      'faq-e00000000000-e00000000000.mdx',
+      'meta.json',
+    ]);
+  });
+
   it('builds a page tree with folders named after their document', async () => {
     const loader = await dynamicLoader(createSource().source, { baseUrl: '/docs' }).get();
 

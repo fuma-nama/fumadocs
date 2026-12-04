@@ -29,7 +29,7 @@ export default function linearPlugin<Config extends LoaderConfig = LoaderConfig>
       });
     },
     async getPageBody(page) {
-      const loaded = loadPage(page.data, this.withBase(linear.fileRoute));
+      const loaded = loadPage(page.data, linear, this.withBase(linear.fileRoute));
       if (!loaded) return;
       const [loader, { render }] = await Promise.all([this.getLoader(), loaded]);
       const { body } = render({
@@ -42,19 +42,19 @@ export default function linearPlugin<Config extends LoaderConfig = LoaderConfig>
       return { node: body };
     },
     async getPageToc({ data }) {
-      if (isLinearPageData(data)) return (await data.load()).render().toc;
+      if (isLinearPageData(data, linear)) return (await data.load()).render().toc;
     },
     getPageText({ data }) {
-      if (isLinearPageData(data)) return data.linear.content;
+      if (isLinearPageData(data, linear)) return data.linear.content;
     },
     getPageStructuredData({ data }) {
-      if (isLinearPageData(data)) return data.structuredData();
+      if (isLinearPageData(data, linear)) return data.structuredData();
     },
     getPageCreatedAt({ data }) {
-      if (isLinearPageData(data)) return data.linear.createdAt;
+      if (isLinearPageData(data, linear)) return data.linear.createdAt;
     },
     getPageLastModified({ data }) {
-      if (isLinearPageData(data)) return data.linear.updatedAt;
+      if (isLinearPageData(data, linear)) return data.linear.updatedAt;
     },
   };
 }

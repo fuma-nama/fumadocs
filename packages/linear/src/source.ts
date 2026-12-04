@@ -76,17 +76,28 @@ const documentsQuery = `query FumadocsDocuments($filter: DocumentFilter, $after:
 // Linear nests pages up to five levels, the top level included
 const maxDepth = 5;
 
-const compilers = new WeakMap<PageData, () => Promise<CompiledPage>>();
+// the integration that created a page, and its compiler
+const pages = new WeakMap<
+  PageData,
+  { integration: LinearIntegration; compile: () => Promise<CompiledPage> }
+>();
 
-export function isLinearPageData(data: PageData): data is LinearPageData {
-  return compilers.has(data);
+export function isLinearPageData(
+  data: PageData,
+  integration: LinearIntegration,
+): data is LinearPageData {
+  return pages.get(data)?.integration === integration;
 }
 
-/** `load()` of a page, with its files served from `fileRoute` */
-export function loadPage(data: PageData, fileRoute: string): Promise<LinearPageLoaded> | undefined {
-  return compilers
-    .get(data)?.()
-    .then((page) => page(fileRoute));
+/** `load()` of a page created by `integration`, with its files served from `fileRoute` */
+export function loadPage(
+  data: PageData,
+  integration: LinearIntegration,
+  fileRoute: string,
+): Promise<LinearPageLoaded> | undefined {
+  const page = pages.get(data);
+  if (page?.integration === integration)
+    return page.compile().then((compiled) => compiled(fileRoute));
 }
 
 export function createLinear({
@@ -139,11 +150,12 @@ export function createLinear({
         nested ? (doc.subDocumentSortOrder ?? doc.sortOrder) : doc.sortOrder;
       docs.sort((a, b) => order(a) - order(b));
 
-      const pages: string[] = [];
+      const names: string[] = [];
       for (const doc of docs) {
         let name = slugify(doc.title) || doc.slugId;
-        if (pages.includes(name)) name = `${name}-${doc.slugId}`;
-        pages.push(name);
+        // in a folder, `index` is the page of the folder's document
+        while (names.includes(name) || (nested && name === 'index')) name = `${name}-${doc.slugId}`;
+        names.push(name);
 
         const folder = dir ? `${dir}/${name}` : name;
         const subPages = children.get(doc.id);
@@ -174,19 +186,23 @@ export function createLinear({
             return (await load()).structuredData;
           },
         };
-        compilers.set(data, compilePage);
+        pages.set(data, { integration, compile: compilePage });
         files.push({ type: 'page', path, data });
 
         if (subPages) place(subPages, folder, true);
       }
-      files.push({ type: 'meta', path: dir ? `${dir}/meta.json` : 'meta.json', data: { pages } });
+      files.push({
+        type: 'meta',
+        path: dir ? `${dir}/meta.json` : 'meta.json',
+        data: { pages: names },
+      });
     }
 
     place(children.get(undefined) ?? [], '', false);
     return files;
   }
 
-  return {
+  const integration: LinearIntegration = {
     client,
     fileRoute,
     dynamicSource({ filter, baseDir }) {
@@ -198,6 +214,7 @@ export function createLinear({
       };
     },
   };
+  return integration;
 }
 
 function slugify(value: string): string {

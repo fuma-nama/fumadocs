@@ -196,10 +196,15 @@ export const linear = createLinear({
 A document with pages becomes a folder, and the sidebar follows the order of documents in Linear. URLs are generated from document titles, so renaming a document changes its URL. To keep URLs stable, generate them from the IDs of documents:
 
 ```ts title="lib/source.ts"
-const source = dynamicLoader(linear.dynamicSource({ filter }), {
-  baseUrl: '/docs',
-  slugs: (file) => [file.data.linear.slugId],
-});
+const source = dynamicLoader(
+  linear.dynamicSource({
+    filter: { project: { slugId: { eq: '1a2b3c4d5e6f' } } },
+  }),
+  {
+    baseUrl: '/docs',
+    slugs: (file) => [file.data.linear.slugId],
+  },
+);
 ```
 
 ## Markdown

@@ -1,6 +1,6 @@
 import type { LoaderOutput } from 'fumadocs-core/source';
 import { uploadUrls } from './markdown';
-import { isLinearPageData, type LinearIntegration } from './source';
+import { isLinearPageData, type LinearIntegration, type LinearPageData } from './source';
 
 const documentQuery = `query FumadocsDocument($id: String!) {
   document(id: $id) { content }
@@ -25,8 +25,11 @@ export function createLinearFileHandler(
   getSource: () => LoaderOutput | Promise<LoaderOutput>,
 ): (request: Request) => Promise<Response> {
   // the published document of each file path, per loader
-  const documentsOf = new WeakMap<LoaderOutput, Map<string, string>>();
-  const signed = new Map<string, { expires: number; urls: Promise<Map<string, string>> }>();
+  const documentsOf = new WeakMap<LoaderOutput, Map<string, LinearPageData['linear']>>();
+  const signed = new Map<
+    string,
+    { updatedAt: number; expires: number; urls: Promise<Map<string, string>> }
+  >();
 
   function getDocuments(loader: LoaderOutput) {
     let documents = documentsOf.get(loader);
@@ -34,24 +37,25 @@ export function createLinearFileHandler(
 
     documents = new Map();
     for (const { data } of loader.getPages()) {
-      if (!isLinearPageData(data)) continue;
+      if (!isLinearPageData(data, linear)) continue;
       for (const match of data.linear.content.matchAll(uploadUrls)) {
-        documents.set(match[1], data.linear.id);
+        documents.set(match[1], data.linear);
       }
     }
     documentsOf.set(loader, documents);
     return documents;
   }
 
-  // one request signs every file of a document
-  function getSignedUrls(documentId: string) {
-    const cached = signed.get(documentId);
-    if (cached && cached.expires > Date.now()) return cached.urls;
+  // one request signs every file of a document, again once the document is updated
+  function getSignedUrls(document: LinearPageData['linear']) {
+    const updatedAt = document.updatedAt.getTime();
+    const cached = signed.get(document.id);
+    if (cached && cached.updatedAt === updatedAt && cached.expires > Date.now()) return cached.urls;
 
     const urls = linear.client.client
       .rawRequest<{ document: { content?: string | null } }, { id: string }>(
         documentQuery,
-        { id: documentId },
+        { id: document.id },
         { 'public-file-urls-expire-in': String(signedFor) },
       )
       .then(({ data }) => {
@@ -61,16 +65,16 @@ export function createLinearFileHandler(
         }
         return out;
       });
-    signed.set(documentId, { expires: Date.now() + (signedFor - 60) * 1000, urls });
+    signed.set(document.id, { updatedAt, expires: Date.now() + (signedFor - 60) * 1000, urls });
     // failed requests, like rate limits, are retried on the next request
-    urls.catch(() => signed.delete(documentId));
+    urls.catch(() => signed.delete(document.id));
     return urls;
   }
 
   return async function handler(request) {
     const path = new URL(request.url).searchParams.get('path');
-    const documentId = path && getDocuments(await getSource()).get(path);
-    const url = documentId && (await getSignedUrls(documentId)).get(path);
+    const document = path && getDocuments(await getSource()).get(path);
+    const url = document && (await getSignedUrls(document)).get(path);
     if (!url) return new Response('Linear file not found', { status: 404 });
 
     return new Response(null, {
