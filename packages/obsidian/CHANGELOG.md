@@ -1,3 +1,21 @@
+## fumadocs-obsidian@1.2.4
+
+### Support block IDs with hyphens
+
+- `^my-block` at the end of a paragraph becomes the section ID, like `^abc123`.
+
+### Keep every line of a callout body
+
+- A callout body that continues the title paragraph keeps its third and later lines.
+
+### Read the callout type and fold marker like Obsidian
+
+- `> [!WARNING]- Title` renders a warning callout titled "Title".
+
+### Render a callout without a title
+
+- `> [!note]` followed by body lines keeps them in the body, without an empty title.
+
 ## fumadocs-obsidian@1.2.1
 
 ### Components per page in press plugins

@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-epub",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "EPUB export for Fumadocs documentation",
   "keywords": [
     "documentation",

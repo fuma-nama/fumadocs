@@ -1,3 +1,25 @@
+## fumadocs-openapi@12.6.11
+
+### Join `spaceDelimited` and `pipeDelimited` query parameters by default
+
+A query parameter with `style: spaceDelimited` or `pipeDelimited` and no `explode` is now sent as `id=3 4 5` or `id=3|4|5`, since `explode` only defaults to `true` for the `form` style. Before, it was sent as `id=3&id=4&id=5`. A non-exploded object parameter of these styles is now joined with `|` or a space as well, instead of a comma.
+
+### Merge `meta.json` of multiple schemas
+
+- Schemas that share a folder now list all their pages in one `meta.json`, instead of only one schema's pages.
+
+### C# request media types
+
+- C# examples send the declared media type, like `application/merge-patch+json`, instead of `application/json`.
+
+### Fix cURL examples for HEAD requests
+
+- cURL examples of `HEAD` operations use `--head`, so they no longer wait for a response body.
+
+### NDJSON request bodies
+
+- Code examples and the playground send the same NDJSON body, one compact record per line.
+
 ## fumadocs-openapi@12.6.10
 
 ### List parameters described with `content`

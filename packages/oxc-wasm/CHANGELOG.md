@@ -1,7 +1,4 @@
----
-packages:
-  '@fumari/oxc-wasm': minor
----
+## @fumari/oxc-wasm@0.1.0
 
 ### New package: `@fumari/oxc-wasm`
 
