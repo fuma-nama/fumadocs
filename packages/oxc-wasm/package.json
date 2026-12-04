@@ -1,6 +1,6 @@
 {
   "name": "@fumari/oxc-wasm",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Parse JavaScript and TypeScript with Oxc compiled to WebAssembly, and strip TypeScript types",
   "keywords": [
     "oxc",

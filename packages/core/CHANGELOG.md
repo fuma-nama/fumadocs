@@ -1,3 +1,25 @@
+## fumadocs-core@16.19.11
+
+### Filter Algolia search results by locale
+
+`toDocuments()` now stores the locale of each page and `sync()` makes it filterable, so the `locale` option of the Algolia search client returns results in that language only. Run the sync again to index the locales.
+
+### Include the sub-headings of a section
+
+`<include>file.mdx#heading</include>` now includes the content up to the next heading of the same or a higher level, so a `## Installation` section keeps its `### npm` and `### yarn` subsections. Before, it stopped at the first heading of any level.
+
+### Data URL images in `remarkImage`
+
+- Leave images with a `data:` URL as they are, instead of importing them as files.
+
+### `llms-full.txt` in page tree order
+
+- Order the root `llms-full.txt` like the page tree, as section files already are.
+
+### Read a step title that starts with inline content
+
+- `` ## 2. `npm install` `` and `## 3. **Configure** it` are steps, like `## 1. Install`.
+
 ## fumadocs-core@16.19.10
 
 ### Relative documentation links

@@ -1,3 +1,16 @@
+## @fumadocs/astro@0.3.2
+
+### Replace the deprecated yuku packages
+
+- Parse code with `@fumari/oxc-wasm`, one WebAssembly module for every platform.
+- `remarkTs2js()` and `remarkTypeScriptToJavaScript()` keep the code as written in the JavaScript tab, with its comments and blank lines, and drop imports that only types use.
+- A `ts2js` code block with an enum, a namespace with values or a parameter property fails with an error, while blocks that only `disableTrigger` converts stay TypeScript.
+
+### Frontmatter in code parsed like its page
+
+- `fumadocs-mdx` finds frontmatter in code with the parser of the page's compiler, including Sätteri with the Markdown features of its collection.
+- `@fumadocs/astro` parses frontmatter in code and link references with the Markdown features of the project, so pages with math or other enabled syntax load.
+
 ## @fumadocs/astro@0.3.1
 
 ### Code blocks in Astro

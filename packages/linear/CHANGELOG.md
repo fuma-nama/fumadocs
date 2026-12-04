@@ -1,7 +1,4 @@
----
-packages:
-  '@fumadocs/linear': minor
----
+## @fumadocs/linear@0.1.0
 
 ### New package: `@fumadocs/linear`
 

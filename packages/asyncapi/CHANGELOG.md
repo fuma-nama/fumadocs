@@ -1,3 +1,9 @@
+## @fumadocs/asyncapi@0.6.6
+
+### Merge `meta.json` of multiple schemas
+
+- Schemas that share a folder now list all their pages in one `meta.json`, instead of only one schema's pages.
+
 ## @fumadocs/asyncapi@0.6.5
 
 ### Type labels by type

@@ -1,3 +1,9 @@
+## fumadocs-typescript@5.6.5
+
+### Show boolean props as `boolean`
+
+- Simplify the type of a `boolean` prop, optional or not, to `boolean` instead of `union`.
+
 ## fumadocs-typescript@5.6.4
 
 ### Parse `@param` tags without a hyphen

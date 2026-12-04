@@ -1,3 +1,11 @@
+## fumadocs-docgen@3.2.1
+
+### Replace the deprecated yuku packages
+
+- Parse code with `@fumari/oxc-wasm`, one WebAssembly module for every platform.
+- `remarkTs2js()` and `remarkTypeScriptToJavaScript()` keep the code as written in the JavaScript tab, with its comments and blank lines, and drop imports that only types use.
+- A `ts2js` code block with an enum, a namespace with values or a parameter property fails with an error, while blocks that only `disableTrigger` converts stay TypeScript.
+
 ## fumadocs-docgen@3.2.0
 
 ### Markdown and search records from the authored source
