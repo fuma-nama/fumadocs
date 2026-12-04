@@ -93,6 +93,14 @@ const guideDocs = loader({
 });
 const renderTitle = (page: (typeof guideDocs)['$inferPage']) => `# ${page.data.title}`;
 
+test('llms: full follows the page tree order', async () => {
+  const output = llms(guideDocs, { renderPage: renderTitle });
+  const expected = '# Index\n\n# API\n\n# Get\n\n# Guide\n\n# Setup\n\n# Deep\n\n# Note';
+
+  await expect(output.full()).resolves.toBe(expected);
+  await expect((await output.serve('/llms-full.txt'))!.text()).resolves.toBe(expected);
+});
+
 test('llms: files', async () => {
   const output = llms(guideDocs, { renderPage: renderTitle });
 

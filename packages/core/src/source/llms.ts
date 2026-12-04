@@ -238,6 +238,42 @@ export function llms<C extends LoaderConfig = LoaderConfig>(
 
   const getPages = (loader: LoaderOutput<C>, lang?: string) => loader.getPages(lang).filter(filter);
 
+  /** the pages of `llms-full.txt`: the page tree order, with pages outside the tree in path order at the end */
+  function getPagesInTreeOrder(loader: LoaderOutput<C>, lang?: string): Page[] {
+    const pages = getPages(loader, lang);
+    const order = new Map<string, number>();
+    let index = 0;
+
+    function visit(node: PageTree.Node, language?: string) {
+      if (node.type === 'page') {
+        const page = loader.getNodePage(node, language);
+        if (page && !order.has(page.url)) order.set(page.url, index++);
+      } else if (node.type === 'folder') {
+        if (node.index) visit(node.index, language);
+        for (const child of node.children) visit(child, language);
+      }
+    }
+
+    const languages = lang === undefined && loader._i18n ? loader._i18n.languages : [lang];
+    for (const language of languages) {
+      for (const child of loader.getPageTree(language).children) visit(child, language);
+    }
+
+    const ordered = pages
+      .filter((page) => order.has(page.url))
+      .sort((a, b) => order.get(a.url)! - order.get(b.url)!);
+
+    for (const page of pages) {
+      if (order.has(page.url)) continue;
+      // a root folder's index page is not in the page tree: put it before the folder's pages
+      const at = ordered.findIndex((item) => item.url.startsWith(`${page.url}/`));
+      if (at === -1) ordered.push(page);
+      else ordered.splice(at, 0, page);
+    }
+
+    return ordered;
+  }
+
   /** the URL, collapse and pages of a folder, when it's a section */
   function sectionOf(folder: PageTree.Folder, ctx: RenderContext<C>) {
     const options = section(folder, ctx);
@@ -297,7 +333,7 @@ export function llms<C extends LoaderConfig = LoaderConfig>(
     lang?: string,
   ): Promise<string | undefined> {
     if (path === '/llms.txt') return formatIndex({ loader, lang, markdown: true });
-    if (path === '/llms-full.txt') return renderPages(getPages(loader, lang));
+    if (path === '/llms-full.txt') return renderPages(getPagesInTreeOrder(loader, lang));
     if (path.endsWith('.md')) {
       // `/docs/.md` and `/.md` from page URLs with a trailing slash
       let url = path.slice(0, -'.md'.length).replace(/(.)\/$/, '$1');
@@ -325,7 +361,7 @@ export function llms<C extends LoaderConfig = LoaderConfig>(
       return renderPage(page);
     },
     async full(lang) {
-      return withLoader((loader) => renderPages(getPages(loader, lang)));
+      return withLoader((loader) => renderPages(getPagesInTreeOrder(loader, lang)));
     },
     async files(lang) {
       return withLoader((loader) => {
