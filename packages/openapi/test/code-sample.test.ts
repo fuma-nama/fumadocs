@@ -90,6 +90,19 @@ describe('Code Sample Generators', () => {
     }
   });
 
+  test.each([
+    ['application/merge-patch+json', 'Encoding.UTF8, "application/merge-patch+json")'],
+    [
+      'application/merge-patch+json; charset=utf-8',
+      'Encoding.UTF8, "application/merge-patch+json")',
+    ],
+  ])('preserves the declared content type in the C# sample for %s', (bodyMediaType, expected) => {
+    const sample = csharp.generate({ ...data, method: 'patch', bodyMediaType }, context);
+    expect(sample).toContain(expected);
+    expect(sample).toContain('HttpMethod.Patch');
+    expect(sample).toContain('"id": "id"');
+  });
+
   test('form urlencoded bodies send the same fields in every language as the playground', () => {
     const form = {
       ...data,
