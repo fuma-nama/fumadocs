@@ -41,3 +41,14 @@ test('sample a map with maxProperties', () => {
     sample({ type: 'object', additionalProperties: { type: 'integer' }, maxProperties: 1 }),
   ).toEqual({ property1: 0 });
 });
+
+test.each([
+  [0.1, 0.9],
+  [0.9, 1],
+  [-0.9, -0.1],
+])('sample a number inside the exclusive range (%s, %s)', (exclusiveMinimum, exclusiveMaximum) => {
+  const value = sample({ type: 'number', exclusiveMinimum, exclusiveMaximum });
+
+  expect(value).toBeGreaterThan(exclusiveMinimum);
+  expect(value).toBeLessThan(exclusiveMaximum);
+});
