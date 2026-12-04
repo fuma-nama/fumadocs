@@ -43,20 +43,19 @@ try {
 
     for (const [i, name] of names.entries()) {
       const clip = await run(`(async () => {
-        document.querySelectorAll('#features button[aria-pressed]')[${i}].click();
-        await new Promise((r) => setTimeout(r, 1800));
-        // a preview whose code loads on demand has its part once it renders
-        for (let tries = 0; ; tries++) {
-          const live = document.querySelector('#features [inert]');
-          const target = live.querySelector('[data-pad]') ?? live;
-          if (!target.dataset.pad || target.querySelector(target.dataset.pad)) break;
-          if (tries === 50) throw new Error('the pad part of ${name} never rendered');
+        const pane = () => document.querySelector('#features [inert]');
+        const choice = document.querySelectorAll('#features button[aria-pressed]')[${i}];
+        const last = choice.ariaPressed === 'true' ? undefined : pane();
+        choice.click();
+        // the last pane stays up until the chosen one can rise whole
+        for (let tries = 0; pane() === last; tries++) {
+          if (tries === 50) throw new Error('the pane of ${name} never rose');
           await new Promise((r) => setTimeout(r, 200));
         }
         document.getElementById('thumb')?.remove();
-        const pad = document.querySelector('#features button[aria-pressed] img').parentElement;
+        const pad = document.querySelector('#features button[aria-pressed] > span > span');
         const aspect = pad.offsetWidth / pad.offsetHeight;
-        const flat = document.querySelector('#features [inert]').parentElement.cloneNode(true);
+        const flat = pane().parentElement.cloneNode(true);
         flat.id = 'thumb';
         Object.assign(flat.style, {
           position: 'fixed', left: '0', top: '0', width: 'auto', height: 'auto', zIndex: '99999',
@@ -65,6 +64,8 @@ try {
         const screen = flat.querySelector('[inert]');
         Object.assign(screen.style, { zoom: '1', animation: 'none', clipPath: 'none' });
         document.body.append(flat);
+        const images = [...flat.querySelectorAll('img')];
+        await Promise.all(images.map((image) => image.decode().catch(() => {})));
         await new Promise((r) => setTimeout(r, 300));
 
         const bounds = screen.getBoundingClientRect();
@@ -83,8 +84,8 @@ try {
           bottom = Math.max(bottom, Math.min(r.bottom, bounds.bottom));
         }
         let width, height, x, y;
-        if (parts.length === 1 && parts[0] instanceof HTMLImageElement) {
-          // an image fills the pad from its start, where an image's title begins
+        if (!target.dataset.pad) {
+          // a whole card fills the pad from its start, where its title begins
           width = Math.min(right - left, (bottom - top) * aspect);
           height = width / aspect;
           x = left;

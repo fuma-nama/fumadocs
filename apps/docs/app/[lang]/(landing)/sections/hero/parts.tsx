@@ -5,12 +5,11 @@ import {
   type PointerEvent,
   type ReactNode,
   useRef,
-  useSyncExternalStore,
 } from 'react';
 import { cn } from '@/lib/cn';
-import { Led, mod, turning } from '../../ui/material';
+import { Led, mod, Thumb, turning } from '../../ui/material';
 import m from '../../ui/material.module.css';
-import { type Screen, tabs } from './screen';
+import { type Screen, tabs, useScreen } from './screen';
 
 const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n));
 
@@ -242,17 +241,10 @@ export function Selector({ value, on, onChange, onEngage, className }: SelectorP
       <span className={cn(m.slot, 'absolute top-58 left-9 h-26 w-170')} />
       <span ref={travel} className="absolute inset-x-22 inset-y-0">
         {lights}
-        <span
-          className={cn(
-            m.thumb,
-            'top-60 -left-22 h-22 w-44 transition-[translate] duration-150 ease-out motion-reduce:transition-none',
-          )}
+        <Thumb
+          className="top-60 -left-22 h-22 w-44 transition-[translate] duration-150 ease-out motion-reduce:transition-none"
           style={{ translate: `calc(var(--mm) * ${value * 3.6})` }}
-        >
-          <svg aria-hidden viewBox="0 0 4.4 2.2" className="size-full">
-            <path d="M1.4 .45v1.3M2.2 .45v1.3M3 .45v1.3" strokeWidth={0.26} />
-          </svg>
-        </span>
+        />
       </span>
     </div>
   );
@@ -266,11 +258,7 @@ interface FaderProps {
 }
 
 export function Fader({ screen, onChange, onEngage, className }: FaderProps) {
-  const scroll = useSyncExternalStore(
-    screen.subscribe,
-    () => screen.get().scroll,
-    () => 0,
-  );
+  const scroll = useScreen(screen, 'scroll');
   const { travel, handlers } = useSlide(onChange, onEngage);
 
   let ticks = '';

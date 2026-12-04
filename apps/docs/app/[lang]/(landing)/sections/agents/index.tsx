@@ -9,7 +9,6 @@ import { docsPage, docsSource, row, url } from '../../markdown';
 import { fine, Go, heavy, plate, Section } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy } from '../../content';
-import { pose } from './pose';
 import { Reader } from './reader';
 
 const { title, body } = copy.agents;
@@ -21,10 +20,6 @@ class Tools extends McpServer {
     return super.registerTool(...args);
   }
 }
-
-const tools = new Tools({ name: 'fumadocs', version: '1.0.0' });
-registerSourceTools(tools, source, docsLlms);
-registerSearchTool(tools, search);
 
 const files = ['/llms.txt', '/llms-full.txt'];
 
@@ -46,6 +41,9 @@ export async function Agents() {
     return row(copy.agents, links.join(', '));
   }
 
+  const tools = new Tools({ name: 'fumadocs', version: '1.0.0' });
+  registerSourceTools(tools, source, docsLlms);
+  registerSearchTool(tools, search);
   const page = docsPage(shown);
   if (page.type !== 'docs') throw new Error(`no docs page at ${shown}`);
   const [markdown, { body: Mdx }, providers] = await Promise.all([
@@ -87,8 +85,6 @@ export async function Agents() {
     >
       <Stage set="agents">
         <Reader
-          wide={pose.wide}
-          tall={pose.tall}
           path={`${shown}.md`}
           size={`${new TextEncoder().encode(markdown).length.toLocaleString('en')} B`}
           markdown={markdown}

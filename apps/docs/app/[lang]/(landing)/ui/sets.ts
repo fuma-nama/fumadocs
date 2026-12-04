@@ -15,17 +15,21 @@ export interface Camera {
 }
 
 export const sets = {
-  // nearly level with the dialog's face, so the results read at the card's size
+  // high over the dialog lying on the floor, so its face is nearly square to the lens
   details: {
-    wide: { pitch: 10, d: 1500, floor: 172, w: 600, h: 480 },
-    tall: { pitch: 10, d: 1500, floor: 172, w: 420, h: 460 },
+    wide: { pitch: 62, d: 1400, floor: 0, w: 640, h: 440 },
+    tall: { pitch: 62, d: 1400, floor: 0, w: 470, h: 520 },
   },
   // over the page's card plugged into the machine's front wall, the machine lying on the floor beyond it
   write: {
     wide: { pitch: 46, d: 1600, floor: 100, w: 640, h: 600 },
     tall: { pitch: 46, d: 1100, floor: 45, w: 360, h: 530 },
   },
-  layers: { wide: { pitch: 34, d: 2600, floor: 180 }, tall: { pitch: 34, d: 1800, floor: 170 } },
+  // a little back from straight down, square to the stack, through a long lens
+  layers: {
+    wide: { pitch: 68, d: 2000, floor: 100, w: 720, h: 560 },
+    tall: { pitch: 68, d: 1000, floor: 65, w: 360, h: 420 },
+  },
   // square on to the monitor, a little above it
   generate: {
     wide: { pitch: 8, d: 2200, floor: 290, w: 1200, h: 600 },

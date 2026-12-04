@@ -2,18 +2,21 @@
 import {
   type ComponentProps,
   type CSSProperties,
-  lazy,
   type ReactNode,
   Suspense,
+  use,
+  useDeferredValue,
   useState,
 } from 'react';
 import { ArrowRight } from 'lucide-react';
+import type { AsyncAPIPageProps } from '@fumadocs/asyncapi/ui';
 import { Feedback } from '@/components/feedback/client';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import m from '../../ui/material.module.css';
 import { Body, Hint, move, near, Pane, Stage } from '../../ui/stage';
 import { Go, text } from '../../ui/story';
+import { story } from './planet/planet.story';
 import { pose } from './pose';
 
 export interface Feature {
@@ -35,10 +38,12 @@ function thumb(name: string, theme: 'light' | 'dark') {
 export function Console({ features }: { features: Feature[] }) {
   const [at, setAt] = useState(0);
   const [used, setUsed] = useState(false);
-  const chosen = features[at];
+  // a preview that suspends while its code or fonts load leaves the last pane up until it can rise
+  // whole
+  const chosen = features[useDeferredValue(at)];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4" onPointerEnter={prefetch} onFocus={prefetch}>
       <Stage set="features">
         <Body
           wide={pose.wide}
@@ -46,19 +51,27 @@ export function Console({ features }: { features: Feature[] }) {
           baked
           radius={22}
           out={
-            // keyed by the feature, so each choice rises again
-            <Pane
-              key={chosen.name}
-              rise={110}
-              className="pointer-events-none! -top-[60px] left-[56px] h-[230px] w-[340px] @max-[480px]:top-[14px] @max-[480px]:left-[20px] @max-[480px]:h-[150px] @max-[480px]:w-[200px]"
-            >
-              <div
-                inert
-                className="h-[270px] w-[400px] overflow-hidden p-5 text-sm [zoom:0.85] @max-[480px]:h-[300px] @max-[480px]:[zoom:0.5]"
+            <Suspense>
+              {/* keyed by the feature, so each choice rises again */}
+              <Pane
+                key={chosen.name}
+                rise={110}
+                className="pointer-events-none! -top-[60px] left-[56px] h-[230px] w-[340px] @max-[480px]:top-[14px] @max-[480px]:left-[20px] @max-[480px]:h-[150px] @max-[480px]:w-[200px]"
               >
-                {chosen.preview}
-              </div>
-            </Pane>
+                <div
+                  inert
+                  // WebKit's lazy loader takes a posed pane for out of view and never loads its images
+                  ref={(element) => {
+                    const images =
+                      element?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]');
+                    for (const image of images ?? []) image.loading = 'eager';
+                  }}
+                  className="h-[270px] w-[400px] overflow-hidden p-5 text-sm [zoom:0.85] @max-[480px]:h-[300px] @max-[480px]:[zoom:0.5]"
+                >
+                  {chosen.preview}
+                </div>
+              </Pane>
+            </Suspense>
           }
         >
           <div className="absolute top-[24px] bottom-[24px] left-[24px] grid w-[520px] grid-cols-4 grid-rows-3 gap-[12px] @max-[480px]:top-[12px] @max-[480px]:bottom-[12px] @max-[480px]:left-[12px] @max-[480px]:w-[246px] @max-[480px]:gap-[6px]">
@@ -136,29 +149,47 @@ export function Console({ features }: { features: Feature[] }) {
   );
 }
 
-/** heavy client code, loaded only when its pane rises */
-const AsyncAPIPage = lazy(() =>
-  import('@/components/asyncapi-page').then((mod) => ({ default: mod.AsyncAPIPage })),
-);
-const PlanetStory = lazy(() =>
-  import('./planet/planet.story').then((mod) => ({ default: mod.story.WithControl })),
-);
-
-export function AsyncAPIPreview(props: ComponentProps<typeof AsyncAPIPage>) {
-  return (
-    <Suspense>
-      <AsyncAPIPage {...props} />
-    </Suspense>
-  );
+/**
+ * The previews' on-demand code and fonts are fetched once a visitor reaches for the console: with
+ * the page, every visit would download them, and on the click, their panes would wait for them.
+ */
+function prefetch() {
+  fetchAsyncAPI();
+  fetchKaTeX();
 }
 
-export function StoryPreview() {
-  return (
-    <Suspense>
-      <PlanetStory />
-    </Suspense>
-  );
+let asyncapi: Promise<typeof import('@/components/asyncapi-page')> | undefined;
+
+function fetchAsyncAPI() {
+  asyncapi ??= import('@/components/asyncapi-page');
+  return asyncapi;
 }
+
+export function AsyncAPIPreview(props: AsyncAPIPageProps) {
+  const { AsyncAPIPage } = use(fetchAsyncAPI());
+  return <AsyncAPIPage {...props} />;
+}
+
+let katex: Promise<unknown> | undefined;
+
+/** the faces the Math preview's formulas are set in, which a browser fetches only once it draws them */
+function fetchKaTeX() {
+  // a face that fails to load leaves its formula in a fallback face, rather than the pane down
+  katex ??= Promise.all(
+    ['1em KaTeX_Main', 'italic 1em KaTeX_Math', '1em KaTeX_Size2'].map((font) =>
+      document.fonts.load(font),
+    ),
+  ).catch(() => undefined);
+  return katex;
+}
+
+/** KaTeX's faces hide their text until they arrive, so the pane waits for them */
+export function MathPreview(props: ComponentProps<'div'>) {
+  use(fetchKaTeX());
+  return <div {...props} />;
+}
+
+export const StoryPreview = story.WithControl;
 
 /** `Feedback` has no prop for an answer chosen, so the preview presses its Good button. */
 export function FeedbackPreview(props: ComponentProps<typeof Feedback>) {

@@ -4,12 +4,12 @@ import { Minus, Plus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import m from '../../ui/material.module.css';
-import { Body, Hint, onlyNear, type Pose, Screen } from '../../ui/stage';
-import { ADDED, field, path } from './demo';
+import { Body, Hint, onlyNear, Screen } from '../../ui/stage';
+import { ADDED, field, file, path } from './demo';
 import type { FrameMessage, FrameState, Header } from './frame';
-import s from './monitor.module.css';
+import { pose } from './pose';
 
-export function Monitor({ wide, tall, file }: { wide: Pose; tall: Pose; file: string }) {
+export function Monitor() {
   // the server renders the final revision, the state without script or motion
   const [revision, setRevision] = useState(ADDED);
   const [pressed, setPressed] = useState(false);
@@ -96,25 +96,20 @@ export function Monitor({ wide, tall, file }: { wide: Pose; tall: Pose; file: st
       } else if (message.type === 'generate:stop') stop();
     };
 
-    const near = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        near.disconnect();
-        element.src = '/story/demo/generate';
-      },
-      { rootMargin: '100% 0px' },
-    );
-    near.observe(element);
-
     // to the first revision under the screen that's still off
     if (state.armed) setRevision(1);
-    const seen = new MutationObserver(() => {
-      if (!card.hasAttribute('data-seen')) return;
-      seen.disconnect();
-      post({ seen: true });
-      begin();
-    });
-    if (state.armed) seen.observe(card, { attributes: true, attributeFilter: ['data-seen'] });
+    // the frame loads as the stage nears the view, and the scene moves once it's seen
+    const watch = () => {
+      if (card.hasAttribute('data-near') && !element.getAttribute('src'))
+        element.src = '/story/demo/generate';
+      if (state.armed && !state.seen && card.hasAttribute('data-seen')) {
+        post({ seen: true });
+        begin();
+      }
+    };
+    const observer = new MutationObserver(watch);
+    observer.observe(card, { attributes: true, attributeFilter: ['data-near', 'data-seen'] });
+    watch();
 
     // the demo stops once the visitor uses the key or the page; the frame reports its own
     const events = ['pointerdown', 'keydown', 'focusin'];
@@ -124,8 +119,7 @@ export function Monitor({ wide, tall, file }: { wide: Pose; tall: Pose; file: st
       stop();
       for (const type of events) card.removeEventListener(type, stop);
       removeEventListener('message', onMessage);
-      near.disconnect();
-      seen.disconnect();
+      observer.disconnect();
       sync.current = null;
     };
   }, []);
@@ -133,7 +127,7 @@ export function Monitor({ wide, tall, file }: { wide: Pose; tall: Pose; file: st
   useEffect(() => sync.current?.(revision), [revision]);
 
   return (
-    <Body wide={wide} tall={tall} radius={18} shadow={false} baked>
+    <Body {...pose} radius={18} shadow={false} baked>
       {/* a monitor's face: the screen in a 16 px margin, and a chin under it with the readout
           and the key. The page is laid out 882 px wide, the narrowest that keeps the schema beside
           a whole request, and drawn at a scale that reads at the card's size; a phone's screen
@@ -155,7 +149,7 @@ export function Monitor({ wide, tall, file }: { wide: Pose; tall: Pose; file: st
         <div
           aria-hidden
           data-on={on || undefined}
-          className={cn(s.off, 'pointer-events-none absolute inset-0 bg-[var(--glass)]')}
+          className="pointer-events-none absolute inset-0 bg-[var(--glass)] transition-opacity duration-350 ease-[ease-out] data-on:opacity-0 motion-reduce:transition-none"
         />
       </Screen>
       {/* the readout reports the schema's last change, and the key beside it makes the next */}
@@ -192,7 +186,8 @@ export function Monitor({ wide, tall, file }: { wide: Pose; tall: Pose; file: st
             />
             <Hint
               used={pressed}
-              className={cn(s.hint, 'top-1/2 left-1/2 size-124 -translate-1/2 rounded-full')}
+              wait={2700}
+              className="top-1/2 left-1/2 size-124 -translate-1/2 rounded-full"
             />
           </span>
         </div>

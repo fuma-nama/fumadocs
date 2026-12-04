@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import m from './material.module.css';
-import { frames, sets } from './sets';
+import { type Frame, frames, sets } from './sets';
 import s from './stage.module.css';
 
 export function Stage({
@@ -61,14 +61,28 @@ function shade({ x, z, lift = 0, turn = 0, lean = 0, w, h }: Pose, depth: number
   };
 }
 
+/**
+ * Numbers of either frame as `--w<key>` and `--t<key>`, which the card's container query picks
+ * between. Rounded: engines differ in the last digits, and a style must hydrate as the server wrote it.
+ */
+export function framed(values: Partial<Record<Frame, Record<string, number | string>>>) {
+  const style: Record<string, string> = {};
+  for (const frame of ['wide', 'tall'] as const)
+    for (const [key, value] of Object.entries(values[frame] ?? {}))
+      style[`--${frame[0]}${key}`] = typeof value === 'number' ? String(+value.toFixed(2)) : value;
+  return style;
+}
+
+function place({ lift = 0, turn = 0, lean = 0, roll = 0, ...rest }: Pose) {
+  return { ...rest, lift, turn, lean, roll };
+}
+
 /** without a `tall` pose, a body is hidden in the phone's frame */
 export function Body({
   wide,
   tall,
   depth = 24,
   radius = 16,
-  push,
-  from = 0,
   shadow: casts = true,
   baked = false,
   className,
@@ -79,8 +93,6 @@ export function Body({
   tall?: Pose;
   depth?: number;
   radius?: number;
-  push?: number;
-  from?: number;
   /** false when its group casts one shadow for it */
   shadow?: boolean;
   /**
@@ -92,23 +104,11 @@ export function Body({
   out?: ReactNode;
   children?: ReactNode;
 }) {
-  // numbers as the strings the server writes, so a body hydrates as it was rendered
-  const style: Record<string, string> = {
+  const style = {
     '--depth': String(depth),
     '--radius': `${radius}px`,
+    ...framed({ wide: place(wide), tall: tall && place(tall) }),
   };
-  const shadow: Record<string, string> = {};
-  for (const [frame, pose] of [
-    ['w', wide],
-    ['t', tall],
-  ] as const) {
-    if (!pose) continue;
-    const { lift = 0, turn = 0, lean = 0, roll = 0, ...rest } = pose;
-    for (const [key, value] of Object.entries({ ...rest, lift, turn, lean, roll }))
-      style[`--${frame}${key}`] = String(+value.toFixed(2));
-    for (const [key, value] of Object.entries(shade(pose, depth)))
-      shadow[`--${frame}${key}`] = String(+value.toFixed(2));
-  }
 
   const layers: ReactNode[] = [];
   for (let i = depth / 2; i >= 1; i--)
@@ -122,14 +122,6 @@ export function Body({
       />,
     );
 
-  const parts = (
-    <>
-      {layers}
-      <div className={cn(m.body, s.face, className)}>{children}</div>
-      {out && <div className={s.out}>{out}</div>}
-    </>
-  );
-
   return (
     <>
       {casts && (
@@ -138,26 +130,21 @@ export function Body({
           hidden={baked}
           data-shell={baked || undefined}
           className={cn(s.shadow, !tall && s.wideOnly)}
-          style={shadow as CSSProperties}
+          style={
+            framed({ wide: shade(wide, depth), tall: tall && shade(tall, depth) }) as CSSProperties
+          }
         />
       )}
       <div className={cn(s.body, !tall && s.wideOnly)} style={style as CSSProperties}>
-        {push === undefined ? (
-          parts
-        ) : (
-          <div
-            className={s.plate}
-            style={{ '--push': `${push}px`, '--from': `${from}px` } as CSSProperties}
-          >
-            {parts}
-          </div>
-        )}
+        {layers}
+        <div className={cn(m.body, s.face, className)}>{children}</div>
+        {out && <div className={s.out}>{out}</div>}
       </div>
     </>
   );
 }
 
-export const move = { seat: s.seat, render: s.render, arrive: s.arrive, scan: s.scan };
+export const move = { render: s.render, arrive: s.arrive, scan: s.scan };
 
 /** a part whose `background-image` loads with its set's image */
 export const near = s.near;
@@ -228,10 +215,13 @@ export function onlyNear(box: HTMLElement | null) {
 /** the mark of a scene's main control; it also arms the scene's moves */
 export function Hint({
   used,
+  wait,
   className,
   style,
 }: {
   used: boolean;
+  /** ms it waits for the scene's move before it draws, 1000 by default */
+  wait?: number;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -242,7 +232,7 @@ export function Hint({
       data-hint
       data-used={used || undefined}
       className={cn(s.hint, className)}
-      style={style}
+      style={wait === undefined ? style : ({ ...style, '--wait': `${wait}ms` } as CSSProperties)}
     />
   );
 }

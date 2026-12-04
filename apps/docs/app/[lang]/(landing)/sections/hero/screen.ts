@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import type { Preset } from './presets';
 
 export const layouts = [
@@ -294,3 +295,9 @@ export function createScreen(pages: string[]) {
 }
 
 export type Screen = ReturnType<typeof createScreen>;
+
+/** one value of the screen's state, which hydrates as its first */
+export function useScreen<K extends keyof ScreenState>(screen: Screen, key: K): ScreenState[K] {
+  const get = () => screen.get()[key];
+  return useSyncExternalStore(screen.subscribe, get, get);
+}
