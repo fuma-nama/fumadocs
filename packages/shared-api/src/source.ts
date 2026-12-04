@@ -92,7 +92,8 @@ export function mergeMetaFiles<F extends { type: string; path: string; data: unk
     const existing = metas.get(file.path);
     if (existing) {
       for (const page of data.pages ?? []) {
-        if (!existing.pages!.includes(page)) existing.pages!.push(page);
+        // separators start a group, keep them so the following pages stay in it
+        if (isSeparator(page) || !existing.pages!.includes(page)) existing.pages!.push(page);
       }
       continue;
     }
@@ -103,4 +104,8 @@ export function mergeMetaFiles<F extends { type: string; path: string; data: unk
   }
 
   return out;
+}
+
+function isSeparator(page: string): boolean {
+  return page.startsWith('---') && page.endsWith('---');
 }
