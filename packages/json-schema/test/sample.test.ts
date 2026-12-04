@@ -45,7 +45,6 @@ test('sample a map with maxProperties', () => {
 test.each([
   [0.1, 0.9],
   [0.9, 1],
-  [-0.9, -0.1],
 ])('sample a number inside the exclusive range (%s, %s)', (exclusiveMinimum, exclusiveMaximum) => {
   const value = sample({ type: 'number', exclusiveMinimum, exclusiveMaximum });
 

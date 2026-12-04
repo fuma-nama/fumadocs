@@ -5,4 +5,4 @@ packages:
 
 ### Sample numbers inside exclusive bounds
 
-- Keep generated examples inside fractional ranges such as `0.1 < confidence < 0.9`.
+- Sampled numbers stay inside narrow exclusive ranges, like `exclusiveMinimum: 0.1` with `exclusiveMaximum: 0.9`.
