@@ -39,17 +39,17 @@ function resolveCallout(node: Blockquote, file: VFile) {
 
   return createCallout(
     match[1],
-    [
-      {
-        type: 'paragraph',
-        // like Obsidian, a callout without a title is titled by its type
-        children: title.every((node) => node.type === 'text' && node.value.length === 0)
-          ? [{ type: 'text', value: match[1][0].toUpperCase() + match[1].slice(1).toLowerCase() }]
-          : (title as PhrasingContent[]),
-        // the title stands for the head in records
-        position: head.position,
-      },
-    ],
+    // a callout can have only a body
+    title.every((node) => node.type === 'text' && node.value.length === 0)
+      ? []
+      : [
+          {
+            type: 'paragraph',
+            children: title as PhrasingContent[],
+            // the title stands for the head in records
+            position: head.position,
+          },
+        ],
     body,
   );
 }

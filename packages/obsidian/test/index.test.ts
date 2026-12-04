@@ -116,7 +116,7 @@ describe('obsidian source', () => {
     const html = renderToStaticMarkup(
       (await (await page.data.load()).render(ObsidianComponents)).body,
     );
-    expect(html).toContain('<div class="font-medium prose-no-margin"><p>Note</p></div>');
+    expect(html).toContain('<div class="font-medium prose-no-margin empty:hidden"></div>');
     expect(html).toContain('<p>This is the body.</p></div>');
   });
 

@@ -5,4 +5,4 @@ packages:
 
 ### Render a callout without a title
 
-- `> [!note]` followed by body lines keeps them in the body, and the callout is titled "Note" like in Obsidian.
+- `> [!note]` followed by body lines keeps them in the body, without an empty title.
