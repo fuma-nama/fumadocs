@@ -5,7 +5,7 @@ import { walk } from '@/utils/mdast-walk';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
 
-const Regex = /(?<!\\)\^(?<block_id>\w+)$/m;
+const Regex = /(?<=^|\s)\^(?<block_id>[\w-]+)$/m;
 
 export function remarkBlockId(): Transformer<Root, Root> {
   return (tree, file) => {
@@ -15,7 +15,8 @@ export function remarkBlockId(): Transformer<Root, Root> {
 
       const textNode = lastText(node);
       const match = textNode ? Regex.exec(textNode.value) : null;
-      if (textNode && match) {
+      // the start of a text node is only a boundary when nothing comes before it
+      if (textNode && match && (match.index > 0 || node.children[0] === textNode)) {
         const value = textNode.value;
         id = match[1];
         textNode.value =

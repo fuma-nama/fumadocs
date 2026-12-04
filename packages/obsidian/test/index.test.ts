@@ -179,6 +179,32 @@ describe('obsidian source', () => {
     expect(html).toContain('href="./bad.md"');
   });
 
+  test('renders block IDs with hyphens', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), 'A paragraph. ^my-block\n');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('id="^my-block"');
+    expect(html).not.toContain('^my-block</p>');
+  });
+
+  test('keeps a caret inside text', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), 'The rate is 10^-3\n\nThe rate is **10**^-3\n');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<p>The rate is 10^-3</p>');
+    expect(html).toContain('<p>The rate is <strong>10</strong>^-3</p>');
+  });
+
   test('keeps malformed percent-encoded hrefs untouched', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'other.md'), '# Other');
