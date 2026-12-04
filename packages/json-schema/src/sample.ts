@@ -145,8 +145,8 @@ function sampleNumber(schema: JsonSchema): number {
   if (typeof schema.minimum === 'number') return schema.minimum;
   if (typeof schema.exclusiveMinimum === 'number') {
     res = Math.floor(schema.exclusiveMinimum) + 1;
-    if (res === schema.exclusiveMaximum) {
-      res = (res + Math.floor(schema.exclusiveMaximum) - 1) / 2;
+    if (typeof schema.exclusiveMaximum === 'number' && res >= schema.exclusiveMaximum) {
+      res = (schema.exclusiveMinimum + schema.exclusiveMaximum) / 2;
     }
   } else if (typeof schema.exclusiveMaximum === 'number') {
     res = Math.floor(schema.exclusiveMaximum) - 1;
