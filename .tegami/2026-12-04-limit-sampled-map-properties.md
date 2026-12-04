@@ -3,6 +3,6 @@ packages:
   '@fumadocs/json-schema': patch
 ---
 
-### Respect property limits in map examples
+### Respect `maxProperties` in map samples
 
-- Use the schema's maximum property count even when every map key is dynamic.
+- Sample at most `maxProperties` entries of an object with only `additionalProperties`.
