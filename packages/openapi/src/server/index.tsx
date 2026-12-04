@@ -11,9 +11,9 @@ import type {
   VirtualFile,
   Page,
 } from 'fumadocs-core/source';
-import { fromSchema, getPageProps } from '@/utils/pages/builder';
+import { fromSchema, getPageProps, type OutputEntry } from '@/utils/pages/builder';
 import { type InternalOpenAPIMeta, toStaticData } from '@/utils/pages/to-static-data';
-import { mergeMetaFiles, type SourceOptions, toVirtualFiles } from 'shared-api/source';
+import { type SourceOptions, toMetaFiles, toVirtualFiles } from 'shared-api/source';
 import type { OpenAPIPageProps_Preloaded, OpenAPIPageProps_Spec } from '@/ui';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
@@ -101,6 +101,7 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
     pageData: OpenAPIPageData;
     metaData: MetaData;
   }>;
+  type DocOutput = { entries: OutputEntry[]; files: OpenAPIVirtualFile[] };
   const docCache = new Map<string, Promise<LoadedDocument>>();
 
   let resolvedInput: SchemaRecord = {};
@@ -138,21 +139,16 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
   async function getVirtualFiles(
     server: OpenAPIServer,
     options: OpenAPISourceOptions,
-    docFilesCache?: WeakMap<LoadedDocument, OpenAPIVirtualFile[]>,
+    docFilesCache?: WeakMap<LoadedDocument, DocOutput>,
   ): Promise<OpenAPIVirtualFile[]> {
+    const entries: OutputEntry[][] = [];
     const files: OpenAPIVirtualFile[] = [];
 
     for (const [id, schema] of Object.entries(await server.getSchemas())) {
-      const cachedDocFiles = docFilesCache?.get(schema);
-      if (cachedDocFiles) {
-        files.push(...cachedDocFiles);
-        continue;
-      }
-
-      const entries = toVirtualFiles(
-        fromSchema(id, schema.bundled, createAutoPreset(options)),
-        options,
-        (entry) => {
+      let output = docFilesCache?.get(schema);
+      if (!output) {
+        const docEntries = fromSchema(id, schema.bundled, createAutoPreset(options));
+        const docFiles = toVirtualFiles(docEntries, options, (entry) => {
           const props = getPageProps(entry);
 
           return {
@@ -183,13 +179,17 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
               deprecated: entry.info.deprecated,
             },
           };
-        },
-      );
-      docFilesCache?.set(schema, entries);
-      files.push(...entries);
+        });
+        output = { entries: docEntries, files: docFiles };
+        docFilesCache?.set(schema, output);
+      }
+
+      entries.push(output.entries);
+      files.push(...output.files);
     }
 
-    return mergeMetaFiles(files);
+    files.push(...toMetaFiles(entries, options));
+    return files;
   }
 
   return {
@@ -220,7 +220,7 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
       };
     },
     dynamicSource(options = {}) {
-      const docFilesCache = new WeakMap<LoadedDocument, OpenAPIVirtualFile[]>();
+      const docFilesCache = new WeakMap<LoadedDocument, DocOutput>();
       return {
         cache: 'custom',
         files: () => getVirtualFiles(this, options, docFilesCache),

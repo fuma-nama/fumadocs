@@ -10,11 +10,11 @@ import type {
   VirtualFile,
   Page,
 } from 'fumadocs-core/source';
-import { fromSchema, getPageProps } from '@/utils/pages/builder';
+import { fromSchema, getPageProps, type OutputEntry } from '@/utils/pages/builder';
 import type { AsyncAPIPageProps_Preloaded, AsyncAPIPageProps_Spec } from '@/utils/create-page';
 import { toStaticData } from '@/utils/pages/to-static-data';
 import { toMarkdown } from '@/utils/pages/to-markdown';
-import { mergeMetaFiles, type SourceOptions, toVirtualFiles } from 'shared-api/source';
+import { type SourceOptions, toMetaFiles, toVirtualFiles } from 'shared-api/source';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { createAutoPreset, type SchemaToPagesOptions } from '@/utils/pages/preset-auto';
@@ -28,6 +28,7 @@ interface LoadedDocument {
   bundled: AsyncAPIObject;
 }
 type AsyncAPIVirtualFile = VirtualFile<{ pageData: AsyncAPIPageData; metaData: MetaData }>;
+type DocOutput = { entries: OutputEntry[]; files: AsyncAPIVirtualFile[] };
 
 export interface AsyncAPIOptions {
   input?: string[] | SchemaRecord;
@@ -106,12 +107,13 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
 
   async function getVirtualFiles(
     options: AsyncAPISourceOptions,
-    cache?: WeakMap<LoadedDocument, AsyncAPIVirtualFile[]>,
+    cache?: WeakMap<LoadedDocument, DocOutput>,
   ): Promise<AsyncAPIVirtualFile[]> {
     const preset = createAutoPreset(options);
 
-    function toFiles(id: string, bundled: AsyncAPIObject): AsyncAPIVirtualFile[] {
-      return toVirtualFiles(fromSchema(id, bundled, preset), options, (entry) => {
+    function toOutput(id: string, bundled: AsyncAPIObject): DocOutput {
+      const entries = fromSchema(id, bundled, preset);
+      const files = toVirtualFiles(entries, options, (entry) => {
         const props = getPageProps(entry);
 
         return {
@@ -132,20 +134,24 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
           },
         };
       });
+      return { entries, files };
     }
 
+    const entries: OutputEntry[][] = [];
     const files: AsyncAPIVirtualFile[] = [];
     for (const [id, schema] of Object.entries(await getSchemas())) {
-      let docFiles = cache?.get(schema);
-      if (!docFiles) {
-        docFiles = toFiles(id, schema.bundled);
-        cache?.set(schema, docFiles);
+      let output = cache?.get(schema);
+      if (!output) {
+        output = toOutput(id, schema.bundled);
+        cache?.set(schema, output);
       }
 
-      for (const file of docFiles) files.push(file);
+      entries.push(output.entries);
+      for (const file of output.files) files.push(file);
     }
 
-    return mergeMetaFiles(files);
+    for (const file of toMetaFiles(entries, options)) files.push(file);
+    return files;
   }
 
   return {
@@ -170,7 +176,7 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
       return { files: await getVirtualFiles(options) };
     },
     dynamicSource(options = {}) {
-      const cache = new WeakMap<LoadedDocument, AsyncAPIVirtualFile[]>();
+      const cache = new WeakMap<LoadedDocument, DocOutput>();
       return {
         cache: 'custom',
         files: () => getVirtualFiles(options, cache),

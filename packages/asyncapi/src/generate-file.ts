@@ -2,10 +2,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { generateDocument, type PagesToTextOptions, toText } from './utils/pages/to-text';
 import type { AsyncAPIServer } from '@/server';
-import { createGetUrl, getSlugs, PathUtils, type VirtualFile } from 'fumadocs-core/source';
+import { createGetUrl, getSlugs, PathUtils } from 'fumadocs-core/source';
 import { createAutoPreset, type SchemaToPagesOptions } from '@/utils/pages/preset-auto';
-import { fromSchema, type OutputGroup, type OutputEntry } from '@/utils/pages/builder';
-import { getMetaPages, mergeMetaFiles } from 'shared-api/source';
+import { fromSchema, type OutputEntry } from '@/utils/pages/builder';
+import { toMetaFiles } from 'shared-api/source';
 import type { DistributiveOmit } from './types';
 import { jsxString } from './utils/string-utils';
 
@@ -118,40 +118,12 @@ export async function generateFilesOnly(
     files.push(...writeIndexFiles(context, options));
   }
 
-  if (options.meta) {
-    files.push(...generateMeta(context, options.meta === true ? {} : options.meta));
+  for (const file of toMetaFiles(Object.values(context.generatedEntries), options)) {
+    files.push({ path: file.path, content: JSON.stringify(file.data, null, 2) });
   }
 
   await options.beforeWrite?.call(context, files);
   return files;
-}
-
-function generateMeta(context: BeforeWriteContext, options: MetaOptions): OutputFile[] {
-  const files: VirtualFile[] = [];
-  const folderStyle = options.folderStyle ?? 'folder';
-
-  function scan(entries: OutputEntry[], parent?: OutputGroup) {
-    for (const entry of entries) {
-      if (entry.type === 'group') scan(entry.entries, entry);
-    }
-
-    const pages = getMetaPages(entries, parent, folderStyle);
-    if (pages.length === 0) return;
-    files.push({
-      type: 'meta',
-      path: parent ? path.join(parent.path, 'meta.json') : 'meta.json',
-      data: { title: parent?.info.title, description: parent?.info.description, pages },
-    });
-  }
-
-  for (const entries of Object.values(context.generatedEntries)) {
-    scan(entries);
-  }
-
-  return mergeMetaFiles(files).map((file) => ({
-    path: file.path,
-    content: JSON.stringify(file.data, null, 2),
-  }));
 }
 
 function writeIndexFiles(

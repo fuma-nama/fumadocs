@@ -502,7 +502,7 @@ function twoSchemas() {
     ({
       openapi: '3.1.0',
       info: { title, version: '1.0.0' },
-      paths: { [`/${operationId}`]: { get: { operationId } } },
+      paths: { [`/${operationId}`]: { get: { operationId, tags: ['shop'] } } },
     }) as never;
 
   return createOpenAPI({
@@ -518,12 +518,16 @@ test('generates one `meta.json` for multiple schemas', async () => {
   expect(JSON.parse(metas[0].content)).toEqual({ pages: ['listUsers', 'listInvoices'] });
 });
 
-test('static source lists pages of multiple schemas in `meta.json`', async () => {
-  const { files } = await twoSchemas().staticSource({ meta: true });
-  const metas = files.filter((file) => file.type === 'meta');
+test('static source lists folders shared by multiple schemas once', async () => {
+  const { files } = await twoSchemas().staticSource({
+    groupBy: 'tag',
+    meta: { folderStyle: 'separator' },
+  });
 
-  expect(metas).toHaveLength(1);
-  expect(metas[0].data).toEqual({ pages: ['listUsers', 'listInvoices'] });
+  expect(files.filter((file) => file.type === 'meta').map((file) => file.data)).toEqual([
+    { pages: ['---Shop---', '...shop'] },
+    { title: 'Shop', pages: ['listUsers', 'listInvoices'] },
+  ]);
 });
 
 test('refuses documents not listed in input', async () => {

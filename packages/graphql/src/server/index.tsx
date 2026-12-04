@@ -15,6 +15,7 @@ import {
   getPageProps,
   GraphQLPageItem,
   schemaToPages,
+  type OutputEntry,
   type SchemaToPagesOptions,
 } from '@/utils/pages';
 import type { GraphQLLinks, GraphQLPageProps } from '@/utils/create-page';
@@ -23,7 +24,7 @@ import { toMarkdown } from '@/utils/to-markdown';
 import { loadExamples, type OperationExamples } from '@/utils/examples';
 import type { NamedTypeKind, OperationKind } from '@/utils/schema';
 import { KindLabel } from '@/ui/components/badge';
-import { mergeMetaFiles, type SourceOptions, toVirtualFiles } from 'shared-api/source';
+import { type SourceOptions, toMetaFiles, toVirtualFiles } from 'shared-api/source';
 
 type SchemaRecord = Record<string, GraphQLSchemaInput | (() => Awaitable<GraphQLSchemaInput>)>;
 
@@ -83,6 +84,7 @@ export function createGraphQL(options: GraphQLOptions = {}): GraphQLServer {
     pageData: GraphQLPageData;
     metaData: MetaData;
   }>;
+  type DocOutput = { entries: OutputEntry[]; files: GraphQLVirtualFile[] };
 
   let resolvedInput: SchemaRecord = {};
   if (Array.isArray(options.input)) {
@@ -150,24 +152,19 @@ export function createGraphQL(options: GraphQLOptions = {}): GraphQLServer {
   async function getVirtualFiles(
     options: GraphQLSourceOptions,
     getLinks: () => GraphQLLinks | undefined,
-    docFilesCache?: WeakMap<LoadedSchema, GraphQLVirtualFile[]>,
+    docFilesCache?: WeakMap<LoadedSchema, DocOutput>,
   ): Promise<GraphQLVirtualFile[]> {
+    const entries: OutputEntry[][] = [];
     const files: GraphQLVirtualFile[] = [];
 
     const schemas = await getSchemas();
     const examples = await getExamples(schemas);
 
     for (const [id, schema] of Object.entries(schemas)) {
-      const cached = docFilesCache?.get(schema);
-      if (cached) {
-        files.push(...cached);
-        continue;
-      }
-
-      const entries = toVirtualFiles(
-        schemaToPages(id, schema.schema, options),
-        options,
-        (entry) => {
+      let output = docFilesCache?.get(schema);
+      if (!output) {
+        const docEntries = schemaToPages(id, schema.schema, options);
+        const docFiles = toVirtualFiles(docEntries, options, (entry) => {
           const props = getPageProps(entry);
           let pageExamples: OperationExamples | undefined;
           for (const item of props.items ?? []) {
@@ -207,13 +204,17 @@ export function createGraphQL(options: GraphQLOptions = {}): GraphQLServer {
               items: props.items,
             },
           };
-        },
-      );
-      docFilesCache?.set(schema, entries);
-      files.push(...entries);
+        });
+        output = { entries: docEntries, files: docFiles };
+        docFilesCache?.set(schema, output);
+      }
+
+      entries.push(output.entries);
+      files.push(...output.files);
     }
 
-    return mergeMetaFiles(files);
+    files.push(...toMetaFiles(entries, options));
+    return files;
   }
 
   return {
@@ -231,7 +232,7 @@ export function createGraphQL(options: GraphQLOptions = {}): GraphQLServer {
     },
     dynamicSource(options = {}) {
       let links: GraphQLLinks | undefined;
-      const docFilesCache = new WeakMap<LoadedSchema, GraphQLVirtualFile[]>();
+      const docFilesCache = new WeakMap<LoadedSchema, DocOutput>();
 
       return {
         cache: 'custom',
