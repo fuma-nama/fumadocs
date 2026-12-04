@@ -94,7 +94,7 @@ describe('Code Sample Generators', () => {
     ['application/merge-patch+json', 'Encoding.UTF8, "application/merge-patch+json")'],
     [
       'application/merge-patch+json; charset=utf-8',
-      'MediaTypeHeaderValue.Parse("application/merge-patch+json; charset=utf-8")',
+      'Encoding.UTF8, "application/merge-patch+json")',
     ],
   ])('preserves the declared content type in the C# sample for %s', (bodyMediaType, expected) => {
     const sample = csharp.generate({ ...data, method: 'patch', bodyMediaType }, context);

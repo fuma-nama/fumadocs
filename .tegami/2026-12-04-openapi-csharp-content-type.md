@@ -3,6 +3,6 @@ packages:
   'fumadocs-openapi': patch
 ---
 
-### OpenAPI C# request media types
+### C# request media types
 
-- Use the declared content type when generating C# request examples for JSON variants and media types with parameters.
+- C# examples send the declared media type, like `application/merge-patch+json`, instead of `application/json`.

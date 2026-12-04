@@ -7,7 +7,7 @@ import {
   rubyString,
   rustString,
 } from 'shared-api/codegen';
-import { doubleQuote, formFields, inputToString, toSearchParams } from '@/requests/string-utils';
+import { formFields, inputToString, toSearchParams } from '@/requests/string-utils';
 import type { RequestData } from '@/requests/types';
 import { resolveMediaAdapter } from './resolve-adapter';
 // @ts-expect-error -- untyped
@@ -38,7 +38,8 @@ interface JavaContext extends BaseContext {
 interface CSharpContext extends BaseContext {
   lang: 'csharp';
   addImport: (specifier: string) => void;
-  contentType?: string;
+  /** the declared media type, like `application/merge-patch+json` */
+  bodyMediaType: string;
 }
 
 export type MediaContext =
@@ -267,18 +268,9 @@ function str(
       (ctx as JavaContext).addImport('java.net.http.HttpRequest.BodyPublishers');
       return `var body = BodyPublishers.ofString(${javaTextBlock(text)});`;
     case 'csharp': {
-      const { contentType = mediaType, addImport } = ctx as CSharpContext;
-      const body = csharpRawString(text);
-      const type = doubleQuote(contentType);
-      if (!contentType.includes(';'))
-        return `var body = new StringContent(${body}, Encoding.UTF8, ${type});`;
-
-      addImport('System.Net.Http.Headers');
-      return [
-        `var contentType = MediaTypeHeaderValue.Parse(${type});`,
-        'var encoding = Encoding.GetEncoding(contentType.CharSet?.Trim(\'"\') ?? "utf-8");',
-        `var body = new StringContent(${body}, encoding, contentType);`,
-      ].join('\n');
+      // `StringContent` refuses parameters, `Encoding.UTF8` writes the charset
+      const [type] = (ctx as CSharpContext).bodyMediaType.split(';', 1);
+      return `var body = new StringContent(${csharpRawString(text)}, Encoding.UTF8, "${type.trim()}");`;
     }
     case 'rust':
       return `let body = ${rustString(text)};`;

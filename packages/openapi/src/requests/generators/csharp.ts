@@ -10,7 +10,7 @@ export const csharp: CodeUsageGenerator = {
     const body = generateBodyExample(data, mediaAdapters, {
       lang: 'csharp',
       addImport: (name) => imports.add(name),
-      contentType: data.bodyMediaType,
+      bodyMediaType: data.bodyMediaType!,
     });
     const s = Array.from(imports, (name) => `using ${name};`);
 
