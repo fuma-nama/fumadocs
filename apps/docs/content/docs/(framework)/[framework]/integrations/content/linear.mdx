@@ -22,11 +22,9 @@ Create a personal API key in the [API settings](https://linear.app/docs/api-and-
 LINEAR_API_KEY=lin_api_...
 ```
 
-The key can read every document its user can access, while the site publishes only the documents you select in the next step.
-
 ### Content Source [step]
 
-Create the source with a [filter](https://linear.app/developers/filtering) of the documents to publish, and get its loader from `getSource()`:
+Create a loader with a [filter](https://linear.app/developers/filtering) of the Linear documents to publish:
 
 ```ts title="lib/source.ts"
 import { LinearClient } from '@linear/sdk';
@@ -50,7 +48,7 @@ export async function getSource() {
 }
 ```
 
-The pages of a document are published with it, so a filter by ID publishes one document and its pages:
+Sub-pages are published with their document. To publish one document and its sub-pages, filter by its slug ID:
 
 ```ts
 linear.dynamicSource({
@@ -61,7 +59,7 @@ linear.dynamicSource({
 
 ### Rendering Pages [step]
 
-`page.data.load()` compiles the Markdown of a page. Render it with your MDX components:
+Load the page, and render it with your MDX components:
 
 <show when={props.framework === 'next'}>
 
@@ -92,9 +90,9 @@ export default async function Page({ params }: PageProps<'/docs/[[...slug]]'>) {
   const { render } = await page.data.load();
   const { body, toc } = render(
     getMDXComponents({
-      // links between documents are relative file paths
+      // point links between documents to their pages
       a: createRelativeLink(source, page),
-      // `next/image` needs the size of images, which Linear doesn't provide
+      // Linear doesn't provide the image sizes that `next/image` needs
       img: 'img',
     }),
   );
@@ -139,7 +137,7 @@ export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
 
   const { render } = await page.data.load();
   const { body, toc } = render(
-    // links between documents are relative file paths
+    // point links between documents to their pages
     getMDXComponents({ a: createRelativeLink(source, page) }),
   );
 
@@ -158,7 +156,7 @@ export const getConfig = async () => ({ render: 'dynamic' }) as const;
 
 ### File Route [step]
 
-Linear serves uploaded files, like images, to signed-in users only. Pages point them to a route that redirects to a signed URL:
+Files uploaded to Linear, like images, are private. Pages load them from a route that redirects to a signed URL:
 
 <show when={props.framework === 'next'}>
 
@@ -182,18 +180,20 @@ export const GET = createLinearFileHandler(linear, getSource);
 
 </show>
 
-The route serves only the files of published pages. To serve it at another path, set `fileRoute`:
+The route only serves the files of published pages. To serve it at another path, set `fileRoute`:
 
 ```ts title="lib/source.ts"
 export const linear = createLinear({
   client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
-  fileRoute: '/linear/file',
+  fileRoute: '/linear/file', // [!code ++]
 });
 ```
 
 ## Page Tree
 
-A document with pages becomes a folder, and the sidebar follows the order of documents in Linear. URLs are generated from document titles, so renaming a document changes its URL. To keep URLs stable, generate them from the IDs of documents:
+A document with sub-pages becomes a folder, and the sidebar follows the order in Linear.
+
+Page URLs come from document titles, so renaming a document changes its URL. For stable URLs, use the slug IDs of documents instead:
 
 ```ts title="lib/source.ts"
 const source = dynamicLoader(
@@ -202,22 +202,37 @@ const source = dynamicLoader(
   }),
   {
     baseUrl: '/docs',
-    slugs: (file) => [file.data.linear.slugId],
+    slugs: (file) => [file.data.linear.slugId], // [!code ++]
   },
 );
 ```
 
 ## Markdown
 
-Pages support the Markdown of Linear, including tables and code blocks. Collapsible sections render as [accordions](/docs/ui/components/accordion), and the sections in a row form one group. To render them differently, pass `Accordions` and `Accordion` components to `render()`.
+Links to published documents point to their pages, and collapsible sections render as [accordions](/docs/ui/components/accordion). To customize the accordions, override them in your MDX components:
 
-A link to a published document points to its page, and a mention of the document shows its title.
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Accordion, Accordions } from '@/components/accordion'; // [!code ++]
 
-`createLinear()` accepts `remarkPlugins` and `rehypePlugins` to customize the compilation, and options of syntax highlighting:
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Accordions, // [!code ++]
+    Accordion, // [!code ++]
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+Pass remark and rehype plugins, and the Shiki options of code blocks, to `createLinear()`:
 
 ```ts title="lib/source.ts"
 export const linear = createLinear({
   client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+  remarkPlugins: [],
+  rehypePlugins: [],
   // or `false` to disable highlighting
   rehypeCodeOptions: {
     themes: { light: 'github-light', dark: 'github-dark' },
@@ -227,7 +242,7 @@ export const linear = createLinear({
 
 ## Revalidation
 
-The loader keeps the documents in memory. Revalidate it after editing Linear, for example from a [webhook](https://linear.app/developers/webhooks) of document changes:
+The loader keeps documents in memory. Revalidate it after editing Linear, for example from a [webhook](https://linear.app/developers/webhooks):
 
 ```ts title="lib/source.ts"
 export function revalidateLinear() {
