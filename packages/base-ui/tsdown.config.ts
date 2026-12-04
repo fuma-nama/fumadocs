@@ -38,9 +38,6 @@ export default defineConfig({
       nodeOptions: { stdio: 'inherit' },
     });
   },
-  deps: {
-    onlyBundle: ['react-medium-image-zoom'],
-  },
   exports: {
     exclude: ['mdx.server', 'tailwind/typography'],
     customExports: {
