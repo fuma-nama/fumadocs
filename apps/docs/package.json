@@ -13,8 +13,8 @@
     "start": "next start"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.98",
-    "@ai-sdk/react": "^4.0.193",
+    "@ai-sdk/openai-compatible": "^3.0.99",
+    "@ai-sdk/react": "^4.0.195",
     "@base-ui/react": "^1.9.0",
     "@floating-ui/react-dom": "^2.1.9",
     "@fumadocs/ai-chat": "workspace:*",
@@ -32,7 +32,7 @@
     "@orama/core": "^1.2.19",
     "@pierre/highlights": "^0.6.0",
     "@shikijs/transformers": "^4.6.0",
-    "ai": "^7.0.188",
+    "ai": "^7.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "d3-force": "^3.0.1",
