@@ -371,6 +371,18 @@ describe('Merge object schemas', () => {
       }),
     ).toEqual({ type: 'string' });
 
+    // every integer is a number
+    expect(
+      mergeAllOf({
+        allOf: [{ type: 'number' }, { type: 'integer' }],
+      }),
+    ).toEqual({ type: 'integer' });
+    expect(
+      mergeAllOf({
+        allOf: [{ type: ['integer', 'null'] }, { type: 'number' }],
+      }),
+    ).toEqual({ type: 'integer' });
+
     // disjoint type sets are genuinely impossible
     expect(
       mergeAllOf({

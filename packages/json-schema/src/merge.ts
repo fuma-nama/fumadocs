@@ -142,9 +142,20 @@ function fold(list: Schema[]): Record<string, unknown> | false {
           // `type` can be a scalar or an array (e.g. `nullable: true` becomes ['string', 'null'])
           // intersect both sets, only genuinely disjoint types are impossible
           const types = Array.isArray(value) ? value : [value];
-          const shared = (Array.isArray(result.type) ? result.type : [result.type]).filter((type) =>
-            types.includes(type),
-          );
+          const shared = [
+            ...new Set(
+              (Array.isArray(result.type) ? result.type : [result.type]).flatMap((type) => {
+                if (types.includes(type)) return [type];
+                // every integer is a number
+                if (
+                  (type === 'number' && types.includes('integer')) ||
+                  (type === 'integer' && types.includes('number'))
+                )
+                  return ['integer'];
+                return [];
+              }),
+            ),
+          ];
           if (shared.length === 0) return false;
           result.type = shared.length === 1 ? shared[0] : shared;
           break;
