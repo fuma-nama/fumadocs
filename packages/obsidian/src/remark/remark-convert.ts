@@ -24,7 +24,8 @@ function resolveCallout(node: Blockquote, file: VFile) {
   const match = RegexCalloutHead.exec(textNode.value);
   if (!match) return;
 
-  textNode.value = textNode.value.slice(match[0].length).trimStart();
+  // keep the line break after a callout without a title, it separates the title from the body
+  textNode.value = textNode.value.slice(match[0].length).replace(/^[ \t]+/, '');
   replaceSource(file, head, (s) => s.stringify(head).replace(RegexCalloutHead, '').trimStart());
 
   const [title, rest] = separate(/\r?\n/, head.children) ?? [head.children];
