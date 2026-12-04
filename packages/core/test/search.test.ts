@@ -13,6 +13,10 @@ import { buildDocuments } from '@/search/server/build-doc';
 import { loader } from '@/source';
 import { sync, toDocuments } from '@/search/meilisearch';
 import { meilisearchClient } from '@/search/client/meilisearch';
+import { sync as syncAlgolia, toDocuments as toAlgoliaDocuments } from '@/search/algolia';
+import { algoliaClient } from '@/search/client/algolia';
+import type { Algoliasearch } from 'algoliasearch';
+import type { LiteClient } from 'algoliasearch/lite';
 import type Mixedbread from '@mixedbread/sdk';
 import { createMixedbreadSearchAPI, sync as syncMixedbread } from '@/search/mixedbread';
 import { flexsearch, flexsearchI18n } from '@/search/flexsearch';
@@ -789,4 +793,53 @@ test('Orama Cloud: sync without autoDeploy hands back the open transaction', asy
   expect(calls).toEqual(['open docs', 'insert 1']);
   await transaction.commit();
   expect(calls).toEqual(['open docs', 'insert 1', 'commit docs']);
+});
+
+test('Algolia: sync and search by locale', async () => {
+  const source = loader({
+    baseUrl: '/docs',
+    i18n: { languages: ['en', 'ja'], defaultLanguage: 'en' },
+    source: {
+      files: [
+        {
+          type: 'page',
+          path: 'index.mdx',
+          data: { title: 'Home', structuredData: structure('Welcome.') },
+        },
+        {
+          type: 'page',
+          path: 'index.ja.mdx',
+          data: { title: 'ホーム', structuredData: structure('ようこそ。') },
+        },
+      ],
+    },
+  });
+  let settings: unknown;
+  let objects: { title: string; locale?: string }[] = [];
+  const admin = {
+    async setSettings(options: { indexSettings: unknown }) {
+      settings = options.indexSettings;
+    },
+    async replaceAllObjects(options: { objects: typeof objects }) {
+      objects = options.objects;
+    },
+  } as unknown as Algoliasearch;
+
+  await syncAlgolia(admin, { documents: await toAlgoliaDocuments(source) });
+  expect(settings).toMatchObject({ attributesForFaceting: ['tag', 'locale'] });
+  expect(objects.map((object) => [object.title, object.locale])).toEqual([
+    ['Home', 'en'],
+    ['ホーム', 'ja'],
+  ]);
+
+  let filters: string | undefined;
+  const client = {
+    async searchForHits(options: { requests: { filters?: string }[] }) {
+      filters = options.requests[0].filters;
+      return { results: [{ hits: [] }] };
+    },
+  } as unknown as LiteClient;
+
+  await algoliaClient({ client, indexName: 'document', tag: 'guide', locale: 'ja' }).search('x');
+  expect(filters).toBe('tag:guide AND locale:"ja"');
 });

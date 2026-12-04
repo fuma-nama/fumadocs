@@ -14,6 +14,9 @@ export interface AlgoliaOptions {
    */
   tag?: string;
 
+  /**
+   * Filter results with specific locale.
+   */
   locale?: string;
 
   onSearch?: (
@@ -58,6 +61,10 @@ async function searchAlgolia(options: AlgoliaOptions, query: string): Promise<So
   const { indexName, onSearch, client, locale, tag } = options;
   if (query.trim().length === 0) return [];
 
+  const filters: string[] = [];
+  if (tag) filters.push(`tag:${tag}`);
+  if (locale) filters.push(`locale:${JSON.stringify(locale)}`);
+
   const result = onSearch
     ? await onSearch(query, tag, locale)
     : await client.searchForHits<BaseIndex>({
@@ -68,7 +75,7 @@ async function searchAlgolia(options: AlgoliaOptions, query: string): Promise<So
             query,
             distinct: 5,
             hitsPerPage: 10,
-            filters: tag ? `tag:${tag}` : undefined,
+            filters: filters.length > 0 ? filters.join(' AND ') : undefined,
           },
         ],
       });
