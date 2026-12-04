@@ -123,6 +123,21 @@ describe('obsidian source', () => {
     expect(meta?.data.title).toBe('Vault');
   });
 
+  test('renders a callout without a title', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), '> [!note]\n> This is the body.');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+    expect(html).toContain('<div class="font-medium prose-no-margin empty:hidden"></div>');
+    expect(html).toContain('<p>This is the body.</p></div>');
+  });
+
   test('rebuilds cross-file links after invalidation', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'a.md'), '[[Target]]');

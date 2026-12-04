@@ -24,7 +24,8 @@ function resolveCallout(node: Blockquote, file: VFile) {
   const match = RegexCalloutHead.exec(textNode.value);
   if (!match) return;
 
-  textNode.value = textNode.value.slice(match[0].length).trimStart();
+  // not `trimStart()`, the line break ends an empty title
+  textNode.value = textNode.value.slice(match[0].length).replace(/^[ \t]+/, '');
   replaceSource(file, head, (s) => s.stringify(head).replace(RegexCalloutHead, '').trimStart());
 
   const [title, rest] = separate(/\r?\n/, head.children) ?? [head.children];
@@ -38,14 +39,17 @@ function resolveCallout(node: Blockquote, file: VFile) {
 
   return createCallout(
     match[1],
-    [
-      {
-        type: 'paragraph',
-        children: title as PhrasingContent[],
-        // the title stands for the head in records
-        position: head.position,
-      },
-    ],
+    // a callout can have only a body
+    title.every((node) => node.type === 'text' && node.value.length === 0)
+      ? []
+      : [
+          {
+            type: 'paragraph',
+            children: title as PhrasingContent[],
+            // the title stands for the head in records
+            position: head.position,
+          },
+        ],
     body,
   );
 }
