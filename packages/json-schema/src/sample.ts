@@ -332,11 +332,7 @@ function sampleObject(
     }).value;
   }
 
-  if (
-    schema.properties &&
-    schema.maxProperties !== undefined &&
-    Object.keys(res).length > schema.maxProperties
-  ) {
+  if (schema.maxProperties !== undefined && Object.keys(res).length > schema.maxProperties) {
     const filtered: Record<string, unknown> = {};
     let added = 0;
     const req = Array.isArray(schema.required) ? schema.required : [];
