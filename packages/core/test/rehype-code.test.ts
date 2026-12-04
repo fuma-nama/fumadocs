@@ -67,6 +67,19 @@ function findPre(tree: Root): Element | undefined {
   return pre;
 }
 
+test('inline code from the cache keeps its wrapper', async () => {
+  const processor = remark()
+    .use(remarkRehype)
+    .use(rehypeCode, { inline: 'tailing-curly-colon', cache: new Map() });
+  const source = '```ts\nconst x = 1\n```\n\nInline `const x = 1{:ts}`.';
+
+  for (let i = 0; i < 2; i++) {
+    const tree = (await processor.run(processor.parse(source))) as Root;
+    expect(countTokens(tree, 'pre')).toBeGreaterThan(0);
+    expect(countTokens(tree, 'code')).toBeGreaterThan(0);
+  }
+});
+
 describe('Rehype Code (custom highlighter)', () => {
   const source = [
     '```ts title="a.ts"',

@@ -148,10 +148,21 @@ export function rehypeCodeFromHighlighter(
       metaString = filterMetaString(metaString);
     }
 
-    const cacheKey = cache ? `${lang}:${metaString}:${code}` : '';
+    const cacheKey = cache ? `${parsed.structure}:${lang}:${metaString}:${code}` : '';
+    const toResult = (fragment: Root): Root | Element => {
+      if (parsed.structure === 'classic') return fragment;
+      return {
+        type: 'element',
+        tagName: 'code',
+        properties: {
+          class: 'shiki',
+        },
+        children: fragment.children as ElementContent[],
+      };
+    };
     const cachedValue = cache?.get(cacheKey);
     if (cachedValue) {
-      return () => cachedValue;
+      return () => toResult(cachedValue);
     }
 
     if (stripEndNewline && code.endsWith('\n')) code = code.slice(0, -1);
@@ -172,16 +183,7 @@ export function rehypeCodeFromHighlighter(
     return () => {
       const fragment = instance.codeToHast(code, codeOptions);
       cache?.set(cacheKey, fragment);
-
-      if (parsed.structure === 'classic') return fragment;
-      return {
-        type: 'element',
-        tagName: 'code',
-        properties: {
-          class: 'shiki',
-        },
-        children: fragment.children as ElementContent[],
-      };
+      return toResult(fragment);
     };
   }
 
