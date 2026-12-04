@@ -409,7 +409,7 @@ function allOfSample(
 
   for (const subSchema of children) {
     const { type, readOnly, writeOnly, value } = traverse(
-      typeof subSchema === 'object' ? { type: res.type, ...subSchema } : subSchema,
+      typeof subSchema === 'object' && res.type ? { type: res.type, ...subSchema } : subSchema,
       options,
       {
         ...context,
