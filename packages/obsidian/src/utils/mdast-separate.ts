@@ -1,7 +1,7 @@
 import type { RootContent } from 'mdast';
 
 export function separate(
-  splitter: RegExp | string,
+  splitter: RegExp,
   nodes: RootContent[],
 ): [before: RootContent[], after: RootContent[]] | undefined {
   for (let i = 0; i < nodes.length; i++) {
@@ -27,8 +27,10 @@ export function separate(
     }
 
     if (node.type === 'text') {
-      const [left, right] = node.value.split(splitter, 2);
-      if (right === undefined) continue;
+      const match = splitter.exec(node.value);
+      if (!match) continue;
+      const left = node.value.slice(0, match.index);
+      const right = node.value.slice(match.index + match[0].length);
 
       const before = nodes.slice(0, i);
       before.push({

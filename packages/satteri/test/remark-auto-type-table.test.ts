@@ -43,7 +43,7 @@ describe('remark-auto-type-table', () => {
                       description: _jsx(_Fragment, { children: "The visible name." })
                   },
                   "enabled": {
-                      type: _jsx(_Fragment, { children: "union" }),
+                      type: _jsx(_Fragment, { children: "boolean" }),
                       typeDescription: _jsx(_Fragment, { children: "boolean" }),
                       required: true,
                       description: _jsx(_Fragment, { children: "Whether it is enabled" })
@@ -88,8 +88,8 @@ describe('remark-auto-type-table', () => {
           "table": "type-table-type-table.ts-TestProps",
         },
         {
-          "content": "| \`enabled\` | \`union\` | Whether it is enabled |
-      | --------- | ------- | --------------------- |",
+          "content": "| \`enabled\` | \`boolean\` | Whether it is enabled |
+      | --------- | --------- | --------------------- |",
           "heading": "type-table-type-table.ts-TestProps-enabled",
           "table": "type-table-type-table.ts-TestProps",
         },

@@ -58,6 +58,24 @@ describe('obsidian source', () => {
     expect(toc.map((item) => item.url)).toContain('#introduction');
   });
 
+  test('keeps every line of a callout body', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '> [!warning] Title\n> line one\n> line two\n> line three',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+    expect(html).toContain('<p>Title</p>');
+    expect(html).toContain('<p>line one\nline two\nline three</p>');
+  });
+
   test('keeps Obsidian syntax out of search records', async () => {
     const source = await obsidian({ dir: fixturesDir, remarkImageOptions: false }).staticSource();
     const page = source.files.find((file) => file.path === 'Welcome.md');
@@ -105,6 +123,21 @@ describe('obsidian source', () => {
     expect(meta?.data.title).toBe('Vault');
   });
 
+  test('renders a callout without a title', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), '> [!note]\n> This is the body.');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+    expect(html).toContain('<div class="font-medium prose-no-margin empty:hidden"></div>');
+    expect(html).toContain('<p>This is the body.</p></div>');
+  });
+
   test('rebuilds cross-file links after invalidation', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'a.md'), '[[Target]]');
@@ -144,6 +177,32 @@ describe('obsidian source', () => {
     expect(bad?.data.title).toBe('2024');
     const html = renderToStaticMarkup((await (await good.data.load()).render()).body);
     expect(html).toContain('href="./bad.md"');
+  });
+
+  test('renders block IDs with hyphens', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), 'A paragraph. ^my-block\n');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('id="^my-block"');
+    expect(html).not.toContain('^my-block</p>');
+  });
+
+  test('keeps a caret inside text', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'page.md'), 'The rate is 10^-3\n\nThe rate is **10**^-3\n');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<p>The rate is 10^-3</p>');
+    expect(html).toContain('<p>The rate is <strong>10</strong>^-3</p>');
   });
 
   test('keeps malformed percent-encoded hrefs untouched', async () => {

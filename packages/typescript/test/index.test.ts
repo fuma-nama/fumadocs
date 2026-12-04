@@ -164,3 +164,19 @@ test('get simple forms', async () => {
     Simplified: union"
   `);
 });
+
+test('simplify boolean', async () => {
+  const out = await generator.generateDocumentation(
+    {
+      path: 'index.ts',
+      content: `export interface Props { open: boolean; enabled?: boolean; flag: boolean | null }`,
+    },
+    'Props',
+  );
+
+  expect(out[0].entries.map((entry) => [entry.name, entry.simplifiedType])).toEqual([
+    ['open', 'boolean'],
+    ['enabled', 'boolean'],
+    ['flag', 'union'],
+  ]);
+});
