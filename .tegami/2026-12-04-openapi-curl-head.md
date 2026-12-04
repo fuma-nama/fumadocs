@@ -5,4 +5,4 @@ packages:
 
 ### Fix cURL examples for HEAD requests
 
-Copying a cURL example for a bodyless `HEAD` operation now prints the response headers and exits successfully when the server reports a nonzero `Content-Length`.
+- cURL examples of `HEAD` operations use `--head`, so they no longer wait for a response body.
