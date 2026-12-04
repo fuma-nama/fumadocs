@@ -253,29 +253,21 @@ function sampleArray(
 ): unknown[] {
   if (typeof schema === 'boolean') return [];
   const depth = context?.depth ?? 1;
-  let arrayLength = Math.min(schema.maxItems ?? Number.POSITIVE_INFINITY, schema.minItems ?? 1);
-
-  const items = (schema.prefixItems ?? schema.items ?? schema.contains) as
+  const items = (schema.items ?? (schema.prefixItems ? undefined : schema.contains)) as
     | JsonSchema
     | JsonSchema[]
     | undefined;
-  if (Array.isArray(items)) {
-    arrayLength = Math.max(arrayLength, items.length);
-  }
-
-  const itemSchemaGetter = (i: number): JsonSchema => {
-    if (Array.isArray(items)) {
-      return items[i] ?? {};
-    } else {
-      return items ?? {};
-    }
-  };
+  const prefix = schema.prefixItems ?? (Array.isArray(items) ? items : undefined);
+  const remaining = Array.isArray(items) ? undefined : items;
+  const prefixLength = prefix?.length ?? 0;
+  const length = remaining === false ? prefixLength : Math.max(schema.minItems ?? 1, prefixLength);
+  const arrayLength = Math.min(schema.maxItems ?? Number.POSITIVE_INFINITY, length);
 
   const res: unknown[] = [];
-  if (!items) return res;
+  if (!prefix && !remaining) return res;
 
   for (let i = 0; i < arrayLength; i++) {
-    const itemSchema = itemSchemaGetter(i);
+    const itemSchema = prefix?.[i] ?? remaining ?? {};
     const { value } = traverse(itemSchema, options, {
       depth: depth + 1,
       propertyName: context?.propertyName,
