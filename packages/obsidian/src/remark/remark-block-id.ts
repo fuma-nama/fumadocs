@@ -5,7 +5,7 @@ import { walk } from '@/utils/mdast-walk';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
 
-const Regex = /(?<!\\)\^(?<block_id>\w+)$/m;
+const Regex = /(?<!\\)\^(?<block_id>[\w-]+)$/m;
 
 export function remarkBlockId(): Transformer<Root, Root> {
   return (tree, file) => {
