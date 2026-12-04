@@ -9,7 +9,7 @@ import type { Nodes, Root, RootContent } from 'mdast';
 import { type PostprocessOptions, remarkPostprocess } from './remark-postprocess';
 import { walk } from './mdast-utils';
 import { resolveLastModified } from './last-modified';
-import type { BuildMDXOptions } from './build';
+import type { BuildMDXOptions, ParseMDXOptions } from './build';
 
 type Processor = ReturnType<typeof createProcessor>;
 
@@ -43,9 +43,52 @@ export async function buildJSMDX(
     importsOnly = false,
   }: BuildMDXOptions,
 ) {
+  const getProcessor = await processorOf(core, collection, environment, isDevelopment, importsOnly);
+
+  let vfile = new VFile({
+    value: source,
+    path: filePath,
+    cwd: collection?.cwd,
+    // the outputs of a page in a collection render for its props
+    data: { frontmatter, _compiler, unstable_runtimeOutputs: collection !== undefined },
+  });
+
+  if (collection) {
+    vfile = await core.transformVFile({ collection, filePath, source }, vfile);
+  }
+  // the processor is cached per collection, so this per-file value rides the vfile instead.
+  // set after `transformVFile`, which may return a different vfile.
+  const lastModified = await resolveLastModified(collection, filePath);
+  if (lastModified) {
+    vfile.data['mdx-export'] ??= [];
+    vfile.data['mdx-export'].push({ name: 'lastModified', value: lastModified });
+  }
+
+  const out = await getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md').process(vfile);
+  return { code: String(out.value), map: out.map };
+}
+
+/** Parse a page into mdast with the processor of its collection. */
+export async function parseJSMDX(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  { source, environment, isDevelopment }: ParseMDXOptions,
+): Promise<Root> {
+  const getProcessor = await processorOf(core, collection, environment, isDevelopment, false);
+  return getProcessor('mdx').parse(source);
+}
+
+/** the processors of a collection by format, cached */
+async function processorOf(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  environment: BuildMDXOptions['environment'],
+  isDevelopment: boolean,
+  importsOnly: boolean,
+) {
   const mdxOptions = await getMDXOptions(core.getConfig(), collection, environment);
 
-  function getProcessor(format: 'md' | 'mdx') {
+  return function getProcessor(format: 'md' | 'mdx') {
     const cache = core.cache as Map<string, Processor>;
     const key = `build-mdx:${collection?.name ?? 'global'}:${format}:${importsOnly}`;
     let processor = cache.get(key);
@@ -72,29 +115,7 @@ export async function buildJSMDX(
     }
 
     return processor;
-  }
-
-  let vfile = new VFile({
-    value: source,
-    path: filePath,
-    cwd: collection?.cwd,
-    // the outputs of a page in a collection render for its props
-    data: { frontmatter, _compiler, unstable_runtimeOutputs: collection !== undefined },
-  });
-
-  if (collection) {
-    vfile = await core.transformVFile({ collection, filePath, source }, vfile);
-  }
-  // the processor is cached per collection, so this per-file value rides the vfile instead.
-  // set after `transformVFile`, which may return a different vfile.
-  const lastModified = await resolveLastModified(collection, filePath);
-  if (lastModified) {
-    vfile.data['mdx-export'] ??= [];
-    vfile.data['mdx-export'].push({ name: 'lastModified', value: lastModified });
-  }
-
-  const out = await getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md').process(vfile);
-  return { code: String(out.value), map: out.map };
+  };
 }
 
 /**

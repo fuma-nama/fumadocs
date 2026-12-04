@@ -17,13 +17,13 @@ import {
   type PluginFactoryContext,
 } from 'satteri';
 import { parse } from '@fumari/oxc-wasm';
-import type { ImportDeclaration, Node } from '@oxc-project/types';
-import { frontmatterModule } from '../../shared/frontmatter-code';
+import type { ImportDeclaration } from '@oxc-project/types';
+import { frontmatterModule, hasFrontmatterCode } from '../../shared/frontmatter-code';
 import { applySatteriPreset, type DefaultSatteriOptions } from '@fumadocs/satteri/preset';
 import { remarkInclude } from '@fumadocs/satteri/remark-include';
 import { remarkLlms, type LLMsOptions } from '@fumadocs/satteri/remark-llms';
 import { islandPlugin } from './island-plugin';
-import { dataKey, frontmatterQuery, hasFrontmatterCode, metaQuery } from './shared';
+import { dataKey, frontmatterQuery, metaQuery } from './shared';
 import { output } from './sitemap';
 import type * as RuntimeConfig from 'virtual:fumadocs/config';
 
@@ -131,10 +131,7 @@ function frontmatterCode(onModule?: (module: string) => void): MdastPluginInput 
         for (const statement of statements)
           if (statement.type === 'ImportDeclaration')
             imports.push([statement, value.slice(statement.start, statement.end)]);
-        const frontmatter = frontmatterModule(value, statements, imports, (node: Node) => [
-          node.start,
-          node.end,
-        ]);
+        const frontmatter = frontmatterModule(value, statements, imports);
         if (!frontmatter) return;
         onModule?.(frontmatter.module);
         const [start, end] = frontmatter.remove;
@@ -211,12 +208,13 @@ export default function fumadocs({
     hooks: {
       async 'astro:config:setup'({ config, injectScript, updateConfig }) {
         const root = fileURLToPath(config.root);
+        const satteri = getSatteriOptions(config);
         const context: SetupContext = {
           root,
-          satteri: getSatteriOptions(config),
+          satteri,
           include: remarkInclude({ cwd: root }),
           modules: {},
-          runtime: { loaders: {}, root },
+          runtime: { loaders: {}, root, features: satteri.features },
         };
 
         const resolved: ResolvedCollection[] = [];
@@ -236,7 +234,11 @@ document.addEventListener('astro:before-swap', onBeforeSwap);`,
         updateConfig({
           integrations: missingIntegrations(config.integrations),
           vite: {
-            plugins: [virtualPlugin(modules), frontmatterPlugin(), includes.plugin()],
+            plugins: [
+              virtualPlugin(modules),
+              frontmatterPlugin(context.satteri.features),
+              includes.plugin(),
+            ],
             optimizeDeps: { exclude: ['@fumadocs/astro'] },
             ssr: { noExternal: ['@fumadocs/astro'] },
           },
@@ -355,7 +357,7 @@ function runtimeConfigModule(runtime: typeof RuntimeConfig): string {
 }
 
 /** the frontmatter in code of an MDX file as a module, `frontmatter` is `undefined` without it */
-function frontmatterPlugin(): Plugin {
+function frontmatterPlugin(features: SatteriResolvedOptions['features']): Plugin {
   return {
     name: '@fumadocs/astro:frontmatter',
     load: {
@@ -363,7 +365,8 @@ function frontmatterPlugin(): Plugin {
       async handler(id) {
         let module = 'export const frontmatter = undefined;';
         mdxToMdast(await fs.promises.readFile(id.slice(0, -frontmatterQuery.length), 'utf8'), {
-          features: { frontmatter: true },
+          // the file is read with its YAML
+          features: { ...features, frontmatter: true },
           position: false,
           mdastPlugins: [frontmatterCode((code) => (module = code))],
         });

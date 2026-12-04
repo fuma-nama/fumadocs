@@ -73,17 +73,18 @@ export async function dynamic<Config, TC extends InternalTypeConfig>(
     const body: Record<string, () => Promise<unknown>> = {};
 
     async function compile({ info, data }: LazyEntry<unknown>) {
-      let content = await fs.readFile(info.fullPath, 'utf-8');
-      content = frontmatter(content).content;
-      // its frontmatter in code is in `data`
-      content = frontmatterCode(info.fullPath, content)?.content ?? content;
-
-      const compiled = await buildMDX(core, collection, {
+      const options = {
         filePath: info.fullPath,
-        source: content,
-        frontmatter: data as Record<string, unknown>,
+        source: frontmatter(await fs.readFile(info.fullPath, 'utf-8')).content,
         isDevelopment: false,
         environment: 'runtime',
+      } as const;
+      // its frontmatter in code is in `data`
+      const code = await frontmatterCode(core, collection, options);
+      const compiled = await buildMDX(core, collection, {
+        ...options,
+        source: code?.content ?? options.source,
+        frontmatter: data as Record<string, unknown>,
       });
 
       return (await executeMdx(compiled.code, {

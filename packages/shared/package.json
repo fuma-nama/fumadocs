@@ -8,6 +8,7 @@
   "devDependencies": {
     "@fumadocs/cli": "workspace:*",
     "@fumadocs/local-content": "workspace:*",
+    "@oxc-project/types": "^0.161.0",
     "@standard-schema/spec": "^1.1.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

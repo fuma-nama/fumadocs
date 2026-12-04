@@ -9,4 +9,6 @@ declare module 'virtual:fumadocs/config' {
   >;
   /** the root directory of the project */
   export const root: string;
+  /** the Markdown features of the Sätteri processor of Astro, without callbacks */
+  export const features: import('@astrojs/markdown-satteri').SatteriResolvedOptions['features'];
 }
