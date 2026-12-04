@@ -341,14 +341,21 @@ function extractSectionRaw(
 
   const slugger = new Slugger();
   let capturing = false;
+  let depth = 0;
   let start: number | undefined;
   let end: number | undefined;
 
   for (const node of children) {
     if (node.type === 'heading') {
+      // a section ends at the next heading of the same or a higher level
+      if (capturing && node.depth > depth) {
+        end = node.position?.end.offset ?? end;
+        continue;
+      }
       if (capturing) break;
       if (headingId(node, slugger) === section) {
         capturing = true;
+        depth = node.depth;
         start = node.position?.start.offset;
         // a section may consist of the heading alone
         end = node.position?.end.offset;

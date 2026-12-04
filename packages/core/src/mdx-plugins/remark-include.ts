@@ -200,15 +200,19 @@ function extractSection(tree: Root, section: string): RootContent[] | undefined 
   const slugger = new Slugger();
   let nodes: RootContent[] | undefined;
   let capturing = false;
+  let depth = 0;
 
   walk<Nodes>(tree, (node) => {
     if (nodes && !capturing) return 'skip';
 
     if (node.type === 'heading') {
-      if (capturing) capturing = false;
+      // a section ends at the next heading of the same or a higher level
+      if (capturing && node.depth > depth) nodes!.push(node);
+      else if (capturing) capturing = false;
       else if (headingId(node, slugger) === section) {
         nodes = [node];
         capturing = true;
+        depth = node.depth;
       }
       return 'skip';
     }
