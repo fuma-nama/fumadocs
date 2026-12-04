@@ -1,5 +1,6 @@
 import type { CodeUsageGenerator } from '@/requests/generators';
 import { generateBodyExample } from '@/requests/media/adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 import { doubleQuote } from '../string-utils';
 
 export const python: CodeUsageGenerator = {
@@ -10,9 +11,12 @@ export const python: CodeUsageGenerator = {
     const body = generateBodyExample(data, mediaAdapters, { lang: 'python' });
     const params = [`"${data.method.toUpperCase()}"`, 'url'];
     const headers: Record<string, string> = {};
+    const multipart =
+      data.bodyMediaType &&
+      resolveMediaType(data.bodyMediaType, mediaAdapters) === 'multipart/form-data';
 
     // requests sets the boundary of `files`
-    if (body && data.bodyMediaType === 'multipart/form-data') {
+    if (body && multipart) {
       params.push('files = body');
     } else if (body) {
       headers['Content-Type'] = data.bodyMediaType!;

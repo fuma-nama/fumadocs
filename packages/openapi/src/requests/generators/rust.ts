@@ -1,13 +1,16 @@
 import { cookieString, doubleQuote, indent, standardMethods } from '@/requests/string-utils';
 import type { CodeUsageGenerator } from '@/requests/generators';
 import { generateBodyExample } from '@/requests/media/adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 
 export const rust: CodeUsageGenerator = {
   label: 'Rust',
   lang: 'rust',
   generate(data, { mediaAdapters }) {
     const body = generateBodyExample(data, mediaAdapters, { lang: 'rust' });
-    const multipart = data.bodyMediaType === 'multipart/form-data';
+    const multipart =
+      data.bodyMediaType &&
+      resolveMediaType(data.bodyMediaType, mediaAdapters) === 'multipart/form-data';
     const method = standardMethods.has(data.method)
       ? `Method::${data.method.toUpperCase()}`
       : `Method::from_bytes(b${doubleQuote(data.method.toUpperCase())}).unwrap()`;

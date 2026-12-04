@@ -1,6 +1,7 @@
 import { cookieString, doubleQuote, formFields, indent } from '@/requests/string-utils';
 import type { CodeUsageGenerator } from '@/requests/generators';
 import { generateBodyExample } from '@/requests/media/adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 
 // java.net.http has no multipart API, so multipart bodies are written by hand
 const boundary = 'form-data-boundary';
@@ -15,7 +16,9 @@ export const java: CodeUsageGenerator = {
       'java.net.http.HttpRequest',
       'java.net.http.HttpResponse',
     ]);
-    const multipart = data.bodyMediaType === 'multipart/form-data';
+    const multipart =
+      data.bodyMediaType &&
+      resolveMediaType(data.bodyMediaType, mediaAdapters) === 'multipart/form-data';
     const body = multipart
       ? multipartBody(data.body)
       : generateBodyExample(data, mediaAdapters, {

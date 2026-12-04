@@ -2,7 +2,7 @@ import { safeParse } from 'fast-content-type-parse';
 import type { RequestData } from '@/requests/types';
 import { cookieString } from '@/requests/string-utils';
 import type { MediaAdapter } from '@/requests/media/adapter';
-import { resolveMediaAdapter } from '@/requests/media/resolve-adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 import type { Awaitable } from '@/types';
 
 export type FetchResult = FetchResponseResult | FetchErrorResult;
@@ -98,19 +98,19 @@ export function createBrowserFetcher(
       }
 
       if (data.bodyMediaType && data.body !== undefined) {
-        const adapter = resolveMediaAdapter(data.bodyMediaType, adapters);
-        if (!adapter)
+        const mediaType = resolveMediaType(data.bodyMediaType, adapters);
+        if (!mediaType)
           return {
             type: 'client_error',
             url,
             message: `[Fumadocs] No media adapter for ${data.bodyMediaType}, pass one to \`mediaAdapters\` of \`createOpenAPIPage()\`.`,
           };
 
-        if (data.bodyMediaType !== 'multipart/form-data') {
+        if (mediaType !== 'multipart/form-data') {
           headers.append('Content-Type', data.bodyMediaType);
         }
 
-        requestInit.body = adapter.encode(data as { body: unknown });
+        requestInit.body = adapters[mediaType].encode(data as { body: unknown });
       }
 
       // cookies

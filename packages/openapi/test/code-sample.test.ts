@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
+import { createBrowserFetcher } from '@/playground/fetcher';
 import type { RequestData } from '@/requests/types';
 import { defaultAdapters } from '@/requests/media/adapter';
 import { pathnameFromRequest } from '@/requests/generators';
@@ -115,6 +116,42 @@ describe('Code Sample Generators', () => {
       expect(generator.generate(form, context)).toContain(encoded);
     }
   });
+
+  test.each(['Multipart/Form-Data', 'multipart/form-data; boundary=example'])(
+    'generates multipart samples for %s',
+    (bodyMediaType) => {
+      for (const generator of [go, curl, python, javascript, csharp, java, rust, ruby]) {
+        expect(generator.generate({ ...multipart, bodyMediaType }, context)).toBe(
+          generator.generate(multipart, context),
+        );
+      }
+    },
+  );
+
+  test.each(['Multipart/Form-Data', 'multipart/form-data; boundary=example'])(
+    'sends form data with a matching boundary in the playground for %s',
+    async (bodyMediaType) => {
+      const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (url, init) => {
+        const request = new Request(url, init);
+        const fields = await request.formData();
+        expect(fields.get('name')).toBe(multipart.body.name);
+        return new Response(null, { status: 204 });
+      });
+      vi.stubGlobal('document', { baseURI: multipart.url });
+      vi.stubGlobal('fetch', fetch);
+
+      try {
+        const result = await createBrowserFetcher(defaultAdapters).fetch(multipart.url, {
+          ...multipart,
+          bodyMediaType,
+          cookie: {},
+        });
+        expect(result).toMatchObject({ type: 'response', status: 204 });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });
 
 test('multipart code usages send one part per array item, like the playground', () => {

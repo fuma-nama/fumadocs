@@ -1,6 +1,7 @@
 import { cookieString, doubleQuote, indent } from '@/requests/string-utils';
 import type { CodeUsageGenerator } from '@/requests/generators';
 import { generateBodyExample } from '@/requests/media/adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 
 export const javascript: CodeUsageGenerator = {
   label: 'JavaScript',
@@ -14,9 +15,12 @@ export const javascript: CodeUsageGenerator = {
       },
     });
     const headers: Record<string, string> = {};
+    const multipart =
+      data.bodyMediaType &&
+      resolveMediaType(data.bodyMediaType, mediaAdapters) === 'multipart/form-data';
 
     // `fetch()` sets the boundary of `FormData` bodies
-    if (body && data.bodyMediaType !== 'multipart/form-data') {
+    if (body && !multipart) {
       headers['Content-Type'] = data.bodyMediaType!;
     }
 

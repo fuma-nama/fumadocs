@@ -1,6 +1,7 @@
 import { rubyString } from 'shared-api/codegen';
 import type { CodeUsageGenerator } from '@/requests/generators';
 import { generateBodyExample } from '@/requests/media/adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 import { cookieString, standardMethods, toSearchParams } from '@/requests/string-utils';
 
 export const ruby: CodeUsageGenerator = {
@@ -21,7 +22,10 @@ export const ruby: CodeUsageGenerator = {
     const cookie = cookieString(data.cookie);
     if (cookie) request.push(`request['Cookie'] = ${rubyString(cookie)}`);
 
-    if (data.body && data.bodyMediaType === 'multipart/form-data') {
+    const multipart =
+      data.bodyMediaType &&
+      resolveMediaType(data.bodyMediaType, mediaAdapters) === 'multipart/form-data';
+    if (data.body && multipart) {
       // `set_form` writes the boundary, a key repeats for each item of an array
       const fields = Array.from(
         toSearchParams(data.body),

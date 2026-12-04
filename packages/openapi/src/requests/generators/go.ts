@@ -1,6 +1,7 @@
 import { cookieString, doubleQuote, indent } from '@/requests/string-utils';
 import type { CodeUsageGenerator } from '@/requests/generators';
 import { generateBodyExample } from '@/requests/media/adapter';
+import { resolveMediaType } from '@/requests/media/resolve-adapter';
 
 export const go: CodeUsageGenerator = {
   label: 'Go',
@@ -11,7 +12,9 @@ export const go: CodeUsageGenerator = {
       lang: 'go',
       addImport: (name) => imports.add(name),
     });
-    const multipart = data.bodyMediaType === 'multipart/form-data';
+    const multipart =
+      data.bodyMediaType &&
+      resolveMediaType(data.bodyMediaType, mediaAdapters) === 'multipart/form-data';
     const s = [
       `req, _ := http.NewRequest("${data.method.toUpperCase()}", url, ${body ? 'body' : 'nil'})`,
     ];
