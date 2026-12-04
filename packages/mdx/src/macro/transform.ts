@@ -1,20 +1,19 @@
 import path from 'node:path';
 import MagicString from 'magic-string';
-import type { Binding as YukuBinding, Module as YukuModule } from 'yuku-analyzer';
+import { analyze, ParseError, type ModuleSymbol } from '@fumari/oxc-wasm';
+import type {
+  CallExpression,
+  Expression,
+  ImportDeclaration,
+  ObjectPropertyKind,
+  Program,
+} from '@oxc-project/types';
 import { createCodegen, slash } from '@/utils/codegen';
 import { MacroModuleId } from './options';
 import { SupportedPatterns } from '@/config/build';
 
-type YukuNode = Parameters<YukuModule['parentOf']>[0];
-
 type MacroFn = 'defineDocs' | 'defineCollections';
-
-interface Node {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
-}
+type TopLevelStatement = Program['body'][number];
 
 interface MacroCall {
   /**
@@ -22,14 +21,18 @@ interface MacroCall {
    */
   name: string;
   fn: MacroFn;
-  node: Node;
-  options: Node | undefined;
+  node: CallExpression;
+  /**
+   * the top-level statement declaring the variable
+   */
+  statement: TopLevelStatement;
+  options: Expression | undefined;
 }
 
 interface ParsedMacroModule {
-  module: YukuModule;
-  program: Node;
-  imports: Node[];
+  program: Program;
+  symbols: ModuleSymbol[];
+  imports: ImportDeclaration[];
   calls: MacroCall[];
 }
 
@@ -97,44 +100,34 @@ export function parseMacroId(id: string): { cfg: string; name: string } | undefi
   return { cfg, name };
 }
 
-async function analyzeModule(code: string, file: string): Promise<YukuModule> {
-  const { analyze } = await import('yuku-analyzer');
-  const module = analyze(code, { path: file, sourceType: 'module' });
-  const errors = module.diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
-  if (errors.length > 0) {
-    const first = errors[0];
+function analyzeModule(code: string, file: string) {
+  try {
+    return analyze(code, file.endsWith('x') ? 'tsx' : 'ts');
+  } catch (error) {
+    if (!(error instanceof ParseError)) throw error;
     throw new MacroTransformError(
       file,
       code,
-      first.start,
-      `failed to parse module: ${first.message}`,
+      error.pos,
+      `failed to parse module: ${error.message}`,
     );
   }
-
-  return module;
-}
-
-function isNode(value: unknown): value is Node {
-  return typeof value === 'object' && value !== null && typeof (value as Node).type === 'string';
 }
 
 /**
  * extract statically analyzable values (JSON-like literals only)
  */
-function staticValue(node: Node): { ok: true; value: unknown } | { ok: false } {
+function staticValue(node: Expression): { ok: true; value: unknown } | { ok: false } {
   switch (node.type) {
     case 'Literal':
-      if ('regex' in node && node.regex) return { ok: false };
+      if ('regex' in node || 'bigint' in node) return { ok: false };
       return { ok: true, value: node.value };
-    case 'TemplateLiteral': {
-      const expressions = node.expressions as Node[];
-      const quasis = node.quasis as { value: { cooked?: string } }[];
-      if (expressions.length > 0) return { ok: false };
-      return { ok: true, value: quasis[0]?.value.cooked ?? '' };
-    }
+    case 'TemplateLiteral':
+      if (node.expressions.length > 0) return { ok: false };
+      return { ok: true, value: node.quasis[0]?.value.cooked ?? '' };
     case 'ArrayExpression': {
       const out: unknown[] = [];
-      for (const element of node.elements as (Node | null)[]) {
+      for (const element of node.elements) {
         if (!element || element.type === 'SpreadElement') return { ok: false };
         const item = staticValue(element);
         if (!item.ok) return item;
@@ -144,10 +137,10 @@ function staticValue(node: Node): { ok: true; value: unknown } | { ok: false } {
     }
     case 'ObjectExpression': {
       const out: Record<string, unknown> = {};
-      for (const property of node.properties as Node[]) {
+      for (const property of node.properties) {
         const key = propertyKey(property);
-        if (key === undefined) return { ok: false };
-        const item = staticValue(property.value as Node);
+        if (key === undefined || property.type !== 'Property') return { ok: false };
+        const item = staticValue(property.value);
         if (!item.ok) return item;
         out[key] = item.value;
       }
@@ -155,7 +148,7 @@ function staticValue(node: Node): { ok: true; value: unknown } | { ok: false } {
     }
     case 'UnaryExpression': {
       if (node.operator !== '-') return { ok: false };
-      const item = staticValue(node.argument as Node);
+      const item = staticValue(node.argument);
       if (!item.ok || typeof item.value !== 'number') return { ok: false };
       return { ok: true, value: -item.value };
     }
@@ -164,16 +157,16 @@ function staticValue(node: Node): { ok: true; value: unknown } | { ok: false } {
   }
 }
 
-function propertyKey(property: Node): string | undefined {
+function propertyKey(property: ObjectPropertyKind): string | undefined {
   if (property.type !== 'Property' || property.kind !== 'init' || property.computed) return;
-  const key = property.key as Node;
-  if (key.type === 'Identifier') return key.name as string;
+  const { key } = property;
+  if (key.type === 'Identifier') return key.name;
   if (key.type === 'Literal' && typeof key.value === 'string') return key.value;
 }
 
 function requireStatic<T>(
   ctx: { file: string; code: string },
-  node: Node | undefined,
+  node: Expression | undefined,
   name: string,
   check: (value: unknown) => value is T,
   expected: string,
@@ -198,18 +191,18 @@ const isBoolean = (value: unknown): value is boolean => typeof value === 'boolea
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(isString);
 
-async function parseMacroModule(code: string, file: string): Promise<ParsedMacroModule | null> {
-  const module = await analyzeModule(code, file);
-  const program = module.ast as unknown as Node;
+function parseMacroModule(code: string, file: string): ParsedMacroModule | null {
+  const { program, symbols } = analyzeModule(code, file);
+  const scope = new Map<string, ModuleSymbol>();
+  for (const symbol of symbols) scope.set(symbol.name, symbol);
+  /** the offsets of references to macro functions */
+  const macroReferences = new Map<number, MacroFn>();
+  const imports: ImportDeclaration[] = [];
 
-  const macroSymbols = new Map<YukuBinding, MacroFn>();
-  const imports: Node[] = [];
-
-  for (const statement of program.body as Node[]) {
+  for (const statement of program.body) {
     if (
       (statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportAllDeclaration') &&
-      isNode(statement.source) &&
-      statement.source.value === MacroModuleId
+      statement.source?.value === MacroModuleId
     ) {
       throw new MacroTransformError(
         file,
@@ -219,17 +212,15 @@ async function parseMacroModule(code: string, file: string): Promise<ParsedMacro
       );
     }
 
-    if (statement.type !== 'ImportDeclaration') continue;
-    const source = statement.source as Node;
-    if (source.value !== MacroModuleId) continue;
+    if (statement.type !== 'ImportDeclaration' || statement.source.value !== MacroModuleId)
+      continue;
     if (statement.importKind === 'type') {
       imports.push(statement);
       continue;
     }
 
-    for (const spec of statement.specifiers as Node[]) {
-      if (spec.type !== 'ImportSpecifier' || spec.importKind === 'type') {
-        if (spec.type === 'ImportSpecifier') continue;
+    for (const spec of statement.specifiers) {
+      if (spec.type !== 'ImportSpecifier') {
         throw new MacroTransformError(
           file,
           code,
@@ -237,46 +228,41 @@ async function parseMacroModule(code: string, file: string): Promise<ParsedMacro
           `only named imports are supported for ${MacroModuleId}.`,
         );
       }
+      if (spec.importKind === 'type') continue;
 
-      const imported = spec.imported as Node;
-      const name =
-        imported.type === 'Identifier' ? (imported.name as string) : (imported.value as string);
+      const name = spec.imported.type === 'Literal' ? spec.imported.value : spec.imported.name;
       if (name !== 'defineDocs' && name !== 'defineCollections') continue;
 
-      const symbol = module.bindingOf(spec.local as unknown as YukuNode);
-      if (symbol) macroSymbols.set(symbol, name);
+      for (const reference of scope.get(spec.local.name)?.references ?? [])
+        macroReferences.set(reference, name);
     }
 
     imports.push(statement);
   }
 
-  if (macroSymbols.size === 0) {
-    return imports.length > 0 ? { module, program, imports, calls: [] } : null;
+  if (macroReferences.size === 0) {
+    return imports.length > 0 ? { program, symbols, imports, calls: [] } : null;
   }
 
   // a macro collection is identified by its variable name, so it must be the initializer of a
   // top-level `const` declaration with a plain identifier binding.
   const calls: MacroCall[] = [];
-  const allowedCallees = new Set<Node>();
+  const allowedCallees = new Set<number>();
 
-  for (const statement of program.body as Node[]) {
+  for (const statement of program.body) {
     const target =
-      statement.type === 'ExportNamedDeclaration' && isNode(statement.declaration)
+      statement.type === 'ExportNamedDeclaration' && statement.declaration
         ? statement.declaration
         : statement;
     if (target.type !== 'VariableDeclaration') continue;
 
-    for (const declarator of target.declarations as Node[]) {
-      const init = declarator.init as Node | null;
-      if (!init || init.type !== 'CallExpression') continue;
-
-      const callee = init.callee as Node;
-      if (callee.type !== 'Identifier') continue;
-      const symbol = module.bindingOf(callee as unknown as YukuNode);
-      const fn = symbol ? macroSymbols.get(symbol) : undefined;
+    for (const declarator of target.declarations) {
+      const init = declarator.init;
+      if (init?.type !== 'CallExpression' || init.callee.type !== 'Identifier') continue;
+      const fn = macroReferences.get(init.callee.start);
       if (fn === undefined) continue;
 
-      const id = declarator.id as Node;
+      const id = declarator.id;
       if (id.type !== 'Identifier') {
         throw new MacroTransformError(
           file,
@@ -295,8 +281,8 @@ async function parseMacroModule(code: string, file: string): Promise<ParsedMacro
         );
       }
 
-      const args = init.arguments as Node[];
-      if (args.length > 1 || (args.length === 1 && args[0].type === 'SpreadElement')) {
+      const [options] = init.arguments;
+      if (init.arguments.length > 1 || options?.type === 'SpreadElement') {
         throw new MacroTransformError(
           file,
           code,
@@ -305,66 +291,62 @@ async function parseMacroModule(code: string, file: string): Promise<ParsedMacro
         );
       }
 
-      allowedCallees.add(callee);
-      calls.push({
-        name: id.name as string,
-        fn,
-        node: init,
-        options: args[0],
-      });
+      allowedCallees.add(init.callee.start);
+      calls.push({ name: id.name, fn, node: init, options, statement });
     }
   }
 
   // reject other references to macro functions (e.g. nested calls, aliasing)
-  for (const symbol of macroSymbols.keys()) {
+  for (const reference of macroReferences.keys()) {
+    if (!allowedCallees.has(reference)) {
+      throw new MacroTransformError(
+        file,
+        code,
+        reference,
+        `macros from ${MacroModuleId} can only be called as the initializer of a top-level \`const\` declaration, like \`const docs = defineDocs({ ... })\`.`,
+      );
+    }
+  }
+
+  return { program, symbols, imports, calls };
+}
+
+function topLevelStatement(program: Program, offset: number): TopLevelStatement | undefined {
+  const { body } = program;
+  let low = 0;
+  let high = body.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const statement = body[mid];
+    if (offset < statement.start) high = mid - 1;
+    else if (offset >= statement.end) low = mid + 1;
+    else return statement;
+  }
+}
+
+function retainMacroDependencies(parsed: ParsedMacroModule): Set<TopLevelStatement> {
+  // statements depend on other statements through top-level symbols only
+  const dependencies = new Map<TopLevelStatement, Set<TopLevelStatement>>();
+  for (const symbol of parsed.symbols) {
     for (const reference of symbol.references) {
-      if (!allowedCallees.has(reference.node as unknown as Node)) {
-        throw new MacroTransformError(
-          file,
-          code,
-          reference.node.start,
-          `macros from ${MacroModuleId} can only be called as the initializer of a top-level \`const\` declaration, like \`const docs = defineDocs({ ... })\`.`,
-        );
+      const statement = topLevelStatement(parsed.program, reference);
+      if (!statement) continue;
+
+      for (const declaration of symbol.declarations) {
+        const dependency = topLevelStatement(parsed.program, declaration);
+        if (!dependency || dependency === statement) continue;
+
+        let refs = dependencies.get(statement);
+        if (!refs) dependencies.set(statement, (refs = new Set()));
+        refs.add(dependency);
       }
     }
   }
 
-  return { module, program, imports, calls };
-}
-
-function topLevelStatement(module: YukuModule, node: Node): Node | undefined {
-  let current = node;
-  for (
-    let parent = module.parentOf(current as unknown as YukuNode);
-    parent;
-    parent = module.parentOf(current as unknown as YukuNode)
-  ) {
-    if (parent === module.ast) return current;
-    current = parent as Node;
-  }
-}
-
-function retainMacroDependencies(parsed: ParsedMacroModule): Set<Node> {
-  const dependencies = new Map<Node, Set<Node>>();
-
-  for (const reference of parsed.module.references) {
-    if (reference.inTypePosition || !reference.binding) continue;
-    const statement = topLevelStatement(parsed.module, reference.node as unknown as Node);
-    if (!statement) continue;
-
-    let refs = dependencies.get(statement);
-    if (!refs) dependencies.set(statement, (refs = new Set()));
-    for (const declaration of reference.binding.declarations) {
-      const dependency = topLevelStatement(parsed.module, declaration as Node);
-      if (dependency && dependency !== statement) refs.add(dependency);
-    }
-  }
-
-  const retained = new Set<Node>();
-  const pending: Node[] = [];
-  for (const call of parsed.calls) {
-    const statement = topLevelStatement(parsed.module, call.node);
-    if (statement && !retained.has(statement)) {
+  const retained = new Set<TopLevelStatement>();
+  const pending: TopLevelStatement[] = [];
+  for (const { statement } of parsed.calls) {
+    if (!retained.has(statement)) {
       retained.add(statement);
       pending.push(statement);
     }
@@ -395,13 +377,13 @@ export async function transformMacroModule({
   root,
   target,
 }: MacroTransformOptions): Promise<MacroTransformResult | null> {
-  const parsed = await parseMacroModule(code, file);
+  const parsed = parseMacroModule(code, file);
   if (!parsed || parsed.calls.length === 0) return null;
 
   const ctx = { file, code };
-  function getProperty(object: Node | undefined, name: string): Node | undefined {
-    if (!object || object.type !== 'ObjectExpression') return;
-    const properties = object.properties as Node[];
+  function getProperty(object: Expression | undefined, name: string): Expression | undefined {
+    if (object?.type !== 'ObjectExpression') return;
+    const { properties } = object;
 
     for (let i = properties.length - 1; i >= 0; i--) {
       const property = properties[i];
@@ -413,7 +395,7 @@ export async function transformMacroModule({
           `the options of a macro cannot be spread, since its \`${name}\` option affects how content files are bundled.`,
         );
       }
-      if (propertyKey(property) === name) return property.value as Node;
+      if (propertyKey(property) === name) return property.value;
     }
   }
 
@@ -452,7 +434,7 @@ export async function transformMacroModule({
     const base = path.resolve(root, dir);
     dirs.push(base);
 
-    function docGlobs(docOptions: Node | undefined) {
+    function docGlobs(docOptions: Expression | undefined) {
       const files = requireStatic(
         ctx,
         getProperty(docOptions, 'files'),
@@ -471,7 +453,7 @@ export async function transformMacroModule({
       return { files, isAsync };
     }
 
-    async function generateDocArgs(docOptions: Node | undefined): Promise<string[]> {
+    async function generateDocArgs(docOptions: Expression | undefined): Promise<string[]> {
       const { files, isAsync } = docGlobs(docOptions);
       const args: string[] = [];
 
@@ -502,7 +484,7 @@ export async function transformMacroModule({
       return args;
     }
 
-    async function generateMetaArg(metaOptions: Node | undefined): Promise<string> {
+    async function generateMetaArg(metaOptions: Expression | undefined): Promise<string> {
       const files = requireStatic(
         ctx,
         getProperty(metaOptions, 'files'),
@@ -603,13 +585,13 @@ export async function transformMacroConfigModule({
   cfg,
   registerKey,
 }: MacroConfigTransformOptions): Promise<string | null> {
-  const parsed = await parseMacroModule(code, file);
+  const parsed = parseMacroModule(code, file);
   if (!parsed) return null;
 
   const s = new MagicString(code);
   if (parsed.calls.length > 0) {
     const retained = retainMacroDependencies(parsed);
-    for (const statement of parsed.program.body as Node[]) {
+    for (const statement of parsed.program.body) {
       if (!retained.has(statement)) s.remove(statement.start, statement.end);
     }
   }
@@ -619,7 +601,7 @@ export async function transformMacroConfigModule({
   }
 
   for (const call of parsed.calls) {
-    const callee = call.node.callee as Node;
+    const { callee } = call.node;
     s.overwrite(
       callee.start,
       callee.end,

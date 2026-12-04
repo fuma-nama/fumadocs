@@ -110,6 +110,26 @@ export const docs = defineDocs({
     expect(result).toContain('function createOptions(');
   });
 
+  test('config target retains enums and namespaces, not imports used as types', async () => {
+    const result = await transformMacroConfigModule({
+      code: `import { defineDocs } from 'fumadocs-mdx/macro';
+import { Options } from 'types';
+enum Format { Mdx = 'mdx' }
+namespace Shared { export const schema = {} }
+const options: Options = { schema: Shared.schema, format: Format.Mdx };
+export const docs = defineDocs({ docs: options });
+export type DefineDocs = typeof defineDocs;`,
+      file: sourceFile,
+      cfg: path.relative(root, sourceFile),
+      registerKey: 'fumadocs-mdx:test',
+    });
+
+    expect(result).toContain('enum Format');
+    expect(result).toContain('namespace Shared');
+    expect(result).toContain('const options');
+    expect(result).not.toContain(`from 'types'`);
+  });
+
   test('ignore modules without macros', async () => {
     await expect(
       transformMacroModule({

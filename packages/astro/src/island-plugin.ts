@@ -6,7 +6,8 @@ import type {
   MdxJsxTextElementHast,
 } from 'satteri';
 import type { Program } from 'estree-jsx';
-import { parse, type JSXElement, type JSXFragment, type Node } from 'yuku-parser';
+import { parse } from '@fumari/oxc-wasm';
+import type { JSXElement, JSXFragment, Node } from '@oxc-project/types';
 import { showCondition } from '../../shared/show';
 
 const islandName = '_FumadocsIsland';
@@ -178,7 +179,7 @@ function serialize(nodes: HastNode[], locals: Set<string>) {
       case 'mdxTextExpression':
         if (/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*$/.test(node.value)) return;
         if (node.value.includes('<'))
-          assertLocalComponents(parse(`(${node.value})`, { lang: 'jsx' }).program, locals);
+          assertLocalComponents(parse(`(${node.value})`, 'jsx'), locals);
         return slot([node]);
     }
   }
@@ -210,7 +211,7 @@ function serialize(nodes: HastNode[], locals: Set<string>) {
   function expression(source: string): string {
     if (!source.includes('<')) return source;
     const code = `(${source})`;
-    const { program } = parse(code, { lang: 'jsx' });
+    const program = parse(code, 'jsx');
     assertLocalComponents(program, locals);
     const nodes = collectJsx(program);
     nodes.sort((a, b) => a.start - b.start);

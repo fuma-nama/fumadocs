@@ -1,4 +1,5 @@
 import { defineMdastPlugin } from 'satteri';
+import { stripTypes } from '@fumari/oxc-wasm';
 import {
   generateCodeBlockTabs,
   parseCodeBlockAttributes,
@@ -34,19 +35,23 @@ export function remarkTs2js({
 }: RemarkTs2jsOptions = {}) {
   return defineMdastPlugin({
     name: 'remark-typescript-to-javascript',
-    async code(node, ctx) {
+    code(node, ctx) {
       const lang = node.lang;
       if (lang !== 'ts' && lang !== 'tsx') return;
 
       const meta = parseCodeBlockAttributes(node.meta ?? '', ['ts2js']);
       if (!disableTrigger && !('ts2js' in meta.attributes)) return;
 
-      const [{ parse }, { generate }] = await Promise.all([
-        import('yuku-parser'),
-        import('yuku-codegen'),
-      ]);
-      const { program } = parse(node.value, { lang });
-      const result = generate(program, { strip: true });
+      let js: string;
+      try {
+        js = stripTypes(node.value, lang);
+      } catch (error) {
+        // a block that only `disableTrigger` converts stays TypeScript
+        if (!('ts2js' in meta.attributes)) return;
+        throw new Error(`[remark-ts2js] ${(error as Error).message} (${ctx.fileURL})`, {
+          cause: error,
+        });
+      }
 
       ctx.replaceNode(
         node,
@@ -83,7 +88,7 @@ export function remarkTs2js({
                   lang: lang === 'tsx' ? 'jsx' : 'js',
                   meta:
                     typeof meta.attributes.ts2js === 'string' ? meta.attributes.ts2js : meta.rest,
-                  value: result.code,
+                  value: js,
                 },
               ],
             },

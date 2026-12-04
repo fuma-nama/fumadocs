@@ -1,0 +1,46 @@
+{
+  "name": "@fumari/oxc-wasm",
+  "version": "0.0.0",
+  "description": "Parse JavaScript and TypeScript with Oxc compiled to WebAssembly, and strip TypeScript types",
+  "keywords": [
+    "oxc",
+    "parser",
+    "typescript",
+    "wasm"
+  ],
+  "homepage": "https://fumadocs.dev",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": "github:fuma-nama/fumadocs",
+  "files": [
+    "dist",
+    "oxc.wasm"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "build:wasm": "RUSTFLAGS=\"--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo\" cargo build --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/oxc_wasm.wasm oxc.wasm",
+    "clean": "rimraf dist",
+    "dev": "tsdown --watch",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "types:check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@oxc-project/types": "^0.161.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsconfig": "workspace:*",
+    "tsdown": "0.23.8",
+    "vitest": "^5.1.2"
+  }
+}

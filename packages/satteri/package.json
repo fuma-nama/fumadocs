@@ -62,6 +62,7 @@
   "dependencies": {
     "@fumadocs/local-content": "workspace:*",
     "@fumari/image-size": "workspace:^",
+    "@fumari/oxc-wasm": "workspace:^",
     "@standard-schema/spec": "^1.1.0",
     "estree-util-to-js": "^2.0.0",
     "fumadocs-typescript": "workspace:^",
@@ -71,26 +72,24 @@
     "npm-to-yarn": "^3.2.0",
     "satteri": "^0.11.7",
     "shiki": "^4.6.0",
-    "tinyglobby": "^0.2.17",
-    "yuku-codegen": "^0.19.0",
-    "yuku-parser": "^0.19.0"
+    "tinyglobby": "^0.2.17"
   },
   "devDependencies": {
-    "@types/estree": "^1.0.10",
+    "@types/estree": "^1.0.11",
     "@types/estree-jsx": "^1.0.5",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/mdx": "^2.0.14",
-    "@types/node": "26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "fumadocs-core": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@types/hast": "*",
