@@ -161,7 +161,7 @@ describe('obsidian source', () => {
 
   test('keeps a caret inside text', async () => {
     const dir = await createTempDir();
-    await fs.writeFile(path.join(dir, 'page.md'), 'The rate is 10^-3\n');
+    await fs.writeFile(path.join(dir, 'page.md'), 'The rate is 10^-3\n\nThe rate is **10**^-3\n');
 
     const source = await obsidian({ dir }).staticSource();
     const page = source.files.find((file) => file.path === 'page.md');
@@ -169,6 +169,7 @@ describe('obsidian source', () => {
     const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
 
     expect(html).toContain('<p>The rate is 10^-3</p>');
+    expect(html).toContain('<p>The rate is <strong>10</strong>^-3</p>');
   });
 
   test('keeps malformed percent-encoded hrefs untouched', async () => {
