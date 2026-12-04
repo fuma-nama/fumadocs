@@ -15,4 +15,6 @@ analyze('import { a } from "lib"; a();', 'ts');
 stripTypes('const a: number = 1;', 'ts');
 ```
 
+Install `@oxc-project/types` for the types of the AST.
+
 Rebuild `oxc.wasm` with `pnpm build:wasm`, which needs [rustup](https://rustup.rs), then embed it with `pnpm build`.

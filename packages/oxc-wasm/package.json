@@ -33,13 +33,19 @@
     "test": "vitest run",
     "types:check": "tsc --noEmit"
   },
-  "dependencies": {
-    "@oxc-project/types": "^0.161.0"
-  },
   "devDependencies": {
+    "@oxc-project/types": "^0.161.0",
     "@types/node": "26.6.11",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@oxc-project/types": "*"
+  },
+  "peerDependenciesMeta": {
+    "@oxc-project/types": {
+      "optional": true
+    }
   }
 }
