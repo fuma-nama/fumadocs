@@ -58,6 +58,24 @@ describe('obsidian source', () => {
     expect(toc.map((item) => item.url)).toContain('#introduction');
   });
 
+  test('keeps every line of a callout body', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '> [!warning] Title\n> line one\n> line two\n> line three',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+    expect(html).toContain('<p>Title</p>');
+    expect(html).toContain('<p>line one\nline two\nline three</p>');
+  });
+
   test('keeps Obsidian syntax out of search records', async () => {
     const source = await obsidian({ dir: fixturesDir, remarkImageOptions: false }).staticSource();
     const page = source.files.find((file) => file.path === 'Welcome.md');
