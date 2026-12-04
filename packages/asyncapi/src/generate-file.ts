@@ -2,10 +2,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { generateDocument, type PagesToTextOptions, toText } from './utils/pages/to-text';
 import type { AsyncAPIServer } from '@/server';
-import { createGetUrl, getSlugs, PathUtils } from 'fumadocs-core/source';
+import { createGetUrl, getSlugs, PathUtils, type MetaData } from 'fumadocs-core/source';
 import { createAutoPreset, type SchemaToPagesOptions } from '@/utils/pages/preset-auto';
 import { fromSchema, type OutputGroup, type OutputEntry } from '@/utils/pages/builder';
-import { getMetaPages } from 'shared-api/source';
+import { getMetaPages, mergeMetaFiles } from 'shared-api/source';
 import type { DistributiveOmit } from './types';
 import { jsxString } from './utils/string-utils';
 
@@ -127,7 +127,7 @@ export async function generateFilesOnly(
 }
 
 function generateMeta(context: BeforeWriteContext, options: MetaOptions): OutputFile[] {
-  const files: OutputFile[] = [];
+  const metas: { type: 'meta'; path: string; data: MetaData }[] = [];
   const folderStyle = options.folderStyle ?? 'folder';
 
   function scan(entries: OutputEntry[], parent?: OutputGroup) {
@@ -137,17 +137,10 @@ function generateMeta(context: BeforeWriteContext, options: MetaOptions): Output
 
     const pages = getMetaPages(entries, parent, folderStyle);
     if (pages.length === 0) return;
-    files.push({
+    metas.push({
+      type: 'meta',
       path: parent ? path.join(parent.path, 'meta.json') : 'meta.json',
-      content: JSON.stringify(
-        {
-          title: parent?.info.title,
-          description: parent?.info.description,
-          pages,
-        },
-        null,
-        2,
-      ),
+      data: { title: parent?.info.title, description: parent?.info.description, pages },
     });
   }
 
@@ -155,7 +148,11 @@ function generateMeta(context: BeforeWriteContext, options: MetaOptions): Output
     scan(entries);
   }
 
-  return files;
+  // schemas can share folders, like the root folder
+  return mergeMetaFiles(metas).map((file) => ({
+    path: file.path,
+    content: JSON.stringify(file.data, null, 2),
+  }));
 }
 
 function writeIndexFiles(

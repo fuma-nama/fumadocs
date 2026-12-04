@@ -74,3 +74,33 @@ export function getMetaPages(
 
   return pages;
 }
+
+/** merge `meta.json` files at the same path, like the root folder shared by multiple schemas */
+export function mergeMetaFiles<F extends { type: string; path: string; data: unknown }>(
+  files: F[],
+): F[] {
+  const metas = new Map<string, MetaData>();
+  const out: F[] = [];
+
+  for (const file of files) {
+    if (file.type !== 'meta') {
+      out.push(file);
+      continue;
+    }
+
+    const data = file.data as MetaData;
+    const existing = metas.get(file.path);
+    if (existing) {
+      for (const page of data.pages ?? []) {
+        if (!existing.pages!.includes(page)) existing.pages!.push(page);
+      }
+      continue;
+    }
+
+    const merged: MetaData = { ...data, pages: [...(data.pages ?? [])] };
+    metas.set(file.path, merged);
+    out.push({ ...file, data: merged });
+  }
+
+  return out;
+}
