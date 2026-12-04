@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { generateDocument, type PagesToTextOptions, toText } from './utils/pages/to-text';
 import type { OpenAPIServer } from '@/server';
-import { createGetUrl, getSlugs, PathUtils, type MetaData } from 'fumadocs-core/source';
+import { createGetUrl, getSlugs, PathUtils, type VirtualFile } from 'fumadocs-core/source';
 import { createAutoPreset, type SchemaToPagesOptions } from '@/utils/pages/preset-auto';
 import { fromSchema, type OutputGroup, type OutputEntry } from '@/utils/pages/builder';
 import { getMetaPages, mergeMetaFiles } from 'shared-api/source';
@@ -178,7 +178,7 @@ export async function generateFilesOnly(
 }
 
 function generateMeta(context: BeforeWriteContext, options: MetaOptions): OutputFile[] {
-  const metas: { type: 'meta'; path: string; data: MetaData }[] = [];
+  const files: VirtualFile[] = [];
   const folderStyle = options.folderStyle ?? 'folder';
 
   function scan(entries: OutputEntry[], parent?: OutputGroup) {
@@ -188,7 +188,7 @@ function generateMeta(context: BeforeWriteContext, options: MetaOptions): Output
 
     const pages = getMetaPages(entries, parent, folderStyle);
     if (pages.length === 0) return;
-    metas.push({
+    files.push({
       type: 'meta',
       path: parent ? path.join(parent.path, 'meta.json') : 'meta.json',
       data: { title: parent?.info.title, description: parent?.info.description, pages },
@@ -199,8 +199,7 @@ function generateMeta(context: BeforeWriteContext, options: MetaOptions): Output
     scan(entries);
   }
 
-  // schemas can share folders, like the root folder
-  return mergeMetaFiles(metas).map((file) => ({
+  return mergeMetaFiles(files).map((file) => ({
     path: file.path,
     content: JSON.stringify(file.data, null, 2),
   }));

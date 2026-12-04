@@ -189,7 +189,6 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
       files.push(...entries);
     }
 
-    // schemas can share folders, like the root folder
     return mergeMetaFiles(files);
   }
 

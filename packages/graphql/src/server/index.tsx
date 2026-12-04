@@ -23,7 +23,7 @@ import { toMarkdown } from '@/utils/to-markdown';
 import { loadExamples, type OperationExamples } from '@/utils/examples';
 import type { NamedTypeKind, OperationKind } from '@/utils/schema';
 import { KindLabel } from '@/ui/components/badge';
-import { type SourceOptions, toVirtualFiles } from 'shared-api/source';
+import { mergeMetaFiles, type SourceOptions, toVirtualFiles } from 'shared-api/source';
 
 type SchemaRecord = Record<string, GraphQLSchemaInput | (() => Awaitable<GraphQLSchemaInput>)>;
 
@@ -213,7 +213,7 @@ export function createGraphQL(options: GraphQLOptions = {}): GraphQLServer {
       files.push(...entries);
     }
 
-    return files;
+    return mergeMetaFiles(files);
   }
 
   return {

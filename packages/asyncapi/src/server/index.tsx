@@ -145,7 +145,6 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
       for (const file of docFiles) files.push(file);
     }
 
-    // schemas can share folders, like the root folder
     return mergeMetaFiles(files);
   }
 

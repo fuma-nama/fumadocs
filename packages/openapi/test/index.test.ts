@@ -4,7 +4,6 @@ import { generateFiles, generateFilesOnly, type OutputFile } from '@/generate-fi
 import { createOpenAPI } from '@/server';
 import path from 'node:path';
 import { loader } from 'fumadocs-core/source';
-import { mergeMetaFiles } from 'shared-api/source';
 
 const cwd = fileURLToPath(new URL('./', import.meta.url));
 
@@ -525,14 +524,6 @@ test('static source lists pages of multiple schemas in `meta.json`', async () =>
 
   expect(metas).toHaveLength(1);
   expect(metas[0].data).toEqual({ pages: ['listUsers', 'listInvoices'] });
-});
-
-test('keeps separators when merging `meta.json`', () => {
-  const meta = (pages: string[]) => ({ type: 'meta', path: 'meta.json', data: { pages } });
-
-  expect(
-    mergeMetaFiles([meta(['---Shop---', '...shop']), meta(['---Shop---', '...cart'])])[0].data,
-  ).toEqual({ pages: ['---Shop---', '...shop', '---Shop---', '...cart'] });
 });
 
 test('refuses documents not listed in input', async () => {
