@@ -90,6 +90,12 @@ describe('Code Sample Generators', () => {
     }
   });
 
+  test('cURL sends HEAD requests with `--head`', () => {
+    const sample = curl.generate({ ...data, method: 'head', body: undefined }, context);
+
+    expect(sample).toMatch(/^curl --head /);
+  });
+
   test.each([
     ['application/merge-patch+json', 'Encoding.UTF8, "application/merge-patch+json")'],
     [
