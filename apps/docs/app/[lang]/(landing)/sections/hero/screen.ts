@@ -36,9 +36,6 @@ export interface ScreenState {
 const STORY = '/story/';
 const DEMO = '/story/demo/';
 
-/** the stories' arguments: `<story.Frame />` renders nothing until it has them */
-const ARGS = { nav: { title: 'My Docs' } };
-
 /**
  * The frame's own rules under the preset's: neutral's sidebar rule gives way to the preset, and the
  * fader is the scrollbar; on a touch screen the only one, so a swipe across the screen scrolls the
@@ -173,7 +170,7 @@ export function createScreen(pages: string[]) {
     going = path;
     set({ busy: true });
     if (listening && storyOf(path) && storyOf(here)) {
-      post({ type: 'fumadocs-story:navigate', href: path, args: ARGS });
+      post({ type: 'fumadocs-story:navigate', href: path });
     } else if (frame.src) {
       listening = false;
       // in place of the frame's entry, so the back button leaves the page, not the screen
@@ -184,10 +181,8 @@ export function createScreen(pages: string[]) {
   function onMessage(e: MessageEvent) {
     if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
     const { type, path } = e.data ?? {};
-    if (type === 'fumadocs-story:ready') {
-      listening = true;
-      post({ type: 'fumadocs-story:args', args: ARGS });
-    } else if (type === 'fumadocs-story:rendered' && typeof path === 'string') rendered(path);
+    if (type === 'fumadocs-story:ready') listening = true;
+    else if (type === 'fumadocs-story:rendered' && typeof path === 'string') rendered(path);
   }
 
   /** a demo renders on the server: it has rendered once it loads */
