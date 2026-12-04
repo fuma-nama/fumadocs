@@ -31,6 +31,13 @@ export function resolveImageSrc(
     return `https:${src}`;
   }
 
+  // Markdown writes spaces and other characters in file names percent-encoded
+  try {
+    src = decodeURIComponent(src);
+  } catch {
+    // not percent-encoded, keep the path as written
+  }
+
   // Absolute path starting with / - could be from public dir
   if (src.startsWith('/')) {
     const resolved = path.join(publicDir, src.slice(1));
