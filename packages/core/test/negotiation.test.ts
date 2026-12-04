@@ -53,6 +53,14 @@ describe('media-preference', () => {
     expect(isMarkdownPreferred(accept('*/*;q=0.8, text/markdown'))).toBe(true);
   });
 
+  test.each([
+    ['text/html;q=0.1, text/markdown;q=0.5, */*;q=1', true],
+    ['text/*;q=0, text/markdown;q=0.5, */*;q=1', true],
+    ['text/*;q=0.8, text/markdown;q=0.5, */*;q=0.1', false],
+  ])('uses the most specific media range for HTML: %s', (header, preferred) => {
+    expect(isMarkdownPreferred(accept(header))).toBe(preferred);
+  });
+
   test('custom markdown media types', () => {
     const request = accept('text/html;q=0.9, application/vnd.custom+md');
 

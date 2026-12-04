@@ -67,20 +67,22 @@ export function isMarkdownPreferred(
   if (!accept) return false;
 
   let markdown = 0;
-  let html = 0;
+  const htmlRanges = new Map<string, number>();
 
   for (const { mediaType, quality } of parseAccept(accept)) {
-    if (quality <= 0) continue;
+    if (quality < 0) continue;
 
     if (markdownMediaTypes.includes(mediaType)) {
       markdown = Math.max(markdown, quality);
     } else if (mediaType === 'text/html' || mediaType === 'text/*' || mediaType === '*/*') {
       // a wildcard only says the client will accept Markdown, never that it wants it,
       // so it counts towards HTML — `Accept: */*` (curl, most bots) still gets HTML.
-      html = Math.max(html, quality);
+      htmlRanges.set(mediaType, Math.max(htmlRanges.get(mediaType) ?? 0, quality));
     }
   }
 
+  const html =
+    htmlRanges.get('text/html') ?? htmlRanges.get('text/*') ?? htmlRanges.get('*/*') ?? 0;
   // a tie means the client named a Markdown type without ranking HTML above it, so
   // `text/html, text/markdown` prefers Markdown while `text/html, text/markdown;q=0.1` doesn't.
   return markdown > 0 && markdown >= html;
