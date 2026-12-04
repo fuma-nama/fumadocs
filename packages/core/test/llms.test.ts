@@ -278,6 +278,8 @@ test('llms: languages without the locale in URLs', async () => {
   expect(await text('/docs/guide/a.md', 'cn')).toBe('# 甲');
   expect(await text('/docs/guide/a.md', 'en')).toBe('# A');
   expect(await text('/llms.txt', 'cn')).not.toContain('[A]');
+  // both languages share the same URLs, but keep their own positions in the full file
+  expect(await (await output.serve('/llms-full.txt'))!.text()).toBe('# A\n\n# B\n\n# 甲\n\n# 乙');
 });
 
 test('llms: types', () => {

@@ -260,8 +260,17 @@ export function llms<C extends LoaderConfig = LoaderConfig>(
     const languages = lang === undefined && loader._i18n ? loader._i18n.languages : [lang];
     for (const language of languages)
       treePages(loader.getPageTree(language), { loader, lang: language }, pages);
-    for (const page of getPages(loader, lang)) pages.add(page);
-    return Array.from(pages);
+
+    const ordered = Array.from(pages);
+    for (const page of getPages(loader, lang)) {
+      if (pages.has(page)) continue;
+      // a root folder's index page is not in the page tree: put it before the folder's pages
+      const prefix = page.url.endsWith('/') ? page.url : `${page.url}/`;
+      const at = ordered.findIndex((item) => item.url.startsWith(prefix));
+      if (at === -1) ordered.push(page);
+      else ordered.splice(at, 0, page);
+    }
+    return ordered;
   }
 
   /** the URL, collapse and pages of a folder, when it's a section */
