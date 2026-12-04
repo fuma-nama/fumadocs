@@ -46,7 +46,7 @@ function Header(props: ComponentProps<'header'>) {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner align="start" sideOffset={8} alignOffset={-4} className="z-50">
-              <Menu.Popup className="flex flex-col min-w-56 p-1 rounded-2xl border bg-fd-popover text-sm text-fd-popover-foreground shadow-lg outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-97 data-ending-style:duration-100 motion-reduce:transition-none">
+              <Menu.Popup className="flex flex-col min-w-56 p-1 rounded-xl border bg-fd-popover text-sm text-fd-popover-foreground shadow-lg outline-hidden origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-97 data-ending-style:duration-100 motion-reduce:transition-none">
                 {group.options.map((tab) => (
                   <Menu.LinkItem
                     key={tab.url}

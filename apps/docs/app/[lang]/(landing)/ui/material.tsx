@@ -49,6 +49,17 @@ export function Key({
   );
 }
 
+/** a slide's thumb, ribbed across for the finger */
+export function Thumb({ className, style }: { className: string; style?: CSSProperties }) {
+  return (
+    <span className={cn(m.thumb, className)} style={style}>
+      <svg aria-hidden viewBox="0 0 4.4 2.2" className="size-full">
+        <path d="M1.4 .45v1.3M2.2 .45v1.3M3 .45v1.3" strokeWidth={0.26} />
+      </svg>
+    </span>
+  );
+}
+
 /** a copy under them, moved toward the light's fall, is the light their far lips catch */
 export function Holes({
   viewBox,

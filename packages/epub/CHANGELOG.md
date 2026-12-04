@@ -1,3 +1,9 @@
+## fumadocs-epub@1.2.6
+
+### Keep images with percent-encoded paths
+
+- `![](my%20image.png)` now resolves to `my image.png` instead of being dropped from the book.
+
 ## fumadocs-epub@1.2.5
 
 ### Processed Markdown in EPUB chapters

@@ -475,3 +475,9 @@ test('subtypes listed in `oneOf` of the parent they extend (#3724)', () => {
     ['children', 'array<RuleNode>'],
   ]);
 });
+
+test('titled schema with a `type` array prints its types', () => {
+  const schema = { title: 'Age', type: ['integer', 'null'] } as const;
+  expect(stringify(schema)).toBe('integer | null');
+  expect(stringify(schema, { alias: true })).toBe('Age');
+});

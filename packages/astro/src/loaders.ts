@@ -6,9 +6,9 @@ import { glob, type Loader, type LoaderContext, type ParseDataOptions } from 'as
 import { mdxToMdast, type MdastNode } from 'satteri';
 import { getStaticParams, type MetaData, type Params } from 'fumadocs-core/source';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
-import { loaders, root } from 'virtual:fumadocs/config';
-import { metaModule } from '../../shared/frontmatter-code';
-import { frontmatterQuery, hasFrontmatterCode, metaQuery } from './shared';
+import { features, loaders, root } from 'virtual:fumadocs/config';
+import { hasFrontmatterCode, metaModule } from '../../shared/frontmatter-code';
+import { frontmatterQuery, metaQuery } from './shared';
 import type { ExtractedReference } from './source';
 
 function getOptions(collection: string) {
@@ -194,7 +194,7 @@ function withSet(store: Store, set: Store['set']): Store {
 
 function getReferences(source: string): ExtractedReference[] {
   const out: ExtractedReference[] = [];
-  const stack: MdastNode[] = [mdxToMdast(source)];
+  const stack: MdastNode[] = [mdxToMdast(source, { features })];
   let node: MdastNode | undefined;
   while ((node = stack.pop())) {
     if (node.type === 'link') out.push({ href: node.url });

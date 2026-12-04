@@ -1,3 +1,19 @@
+## @fumadocs/satteri@0.8.6
+
+### Include the sub-headings of a section
+
+`<include>file.mdx#heading</include>` now includes the content up to the next heading of the same or a higher level, so a `## Installation` section keeps its `### npm` and `### yarn` subsections. Before, it stopped at the first heading of any level.
+
+### Read a step title that starts with inline content
+
+- `` ## 2. `npm install` `` and `## 3. **Configure** it` are steps, like `## 1. Install`.
+
+### Replace the deprecated yuku packages
+
+- Parse code with `@fumari/oxc-wasm`, one WebAssembly module for every platform.
+- `remarkTs2js()` and `remarkTypeScriptToJavaScript()` keep the code as written in the JavaScript tab, with its comments and blank lines, and drop imports that only types use.
+- A `ts2js` code block with an enum, a namespace with values or a parameter property fails with an error, while blocks that only `disableTrigger` converts stay TypeScript.
+
 ## @fumadocs/satteri@0.8.5
 
 ### Steps and code tabs inside `<show>`

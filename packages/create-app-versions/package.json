@@ -1,21 +1,21 @@
 {
   "name": "create-fumadocs-versions",
-  "version": "16.3.13",
+  "version": "16.3.14",
   "private": true,
   "description": "Used to track dependency versions in create-fumadocs-app",
   "dependencies": {
-    "@biomejs/biome": "^2.6.6",
-    "@mixedbread/sdk": "^0.80.0",
+    "@biomejs/biome": "^2.6.10",
+    "@mixedbread/sdk": "^0.81.0",
     "@orama/core": "^1.2.19",
-    "algoliasearch": "^5.64.0",
+    "algoliasearch": "^5.65.1",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
     "fumadocs-ui": "workspace:*",
     "meilisearch": "^0.63.0",
-    "oxlint": "^1.93.0",
+    "oxlint": "^1.96.0",
     "react": "^19.3.1",
-    "takumi-js": "^2.20.0",
-    "typesense": "^3.2.0",
+    "takumi-js": "^2.22.1",
+    "typesense": "^3.3.0",
     "typesense-fumadocs-adapter": "^0.5.0"
   }
 }

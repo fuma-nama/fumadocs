@@ -13,9 +13,10 @@ import { Play } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Grille, Key } from '../../ui/material';
 import m from '../../ui/material.module.css';
-import { Body, Hint, move, Pane, type Pose, replay, Screen } from '../../ui/stage';
+import { Body, Hint, move, Pane, replay, Screen } from '../../ui/stage';
 import { text } from '../../ui/story';
 import { Command } from '../../ui/command';
+import { pose } from './pose';
 
 /** a file or folder the template creates, with what it's for */
 export interface Entry {
@@ -43,15 +44,7 @@ export function Templates({ children }: { children: ReactNode }) {
  */
 const zoom = 0.97;
 
-export function Starter({
-  templates,
-  wide,
-  tall,
-}: {
-  templates: Template[];
-  wide: Pose;
-  tall: Pose;
-}) {
+export function Starter({ templates }: { templates: Template[] }) {
   const [at, setAt] = use(Selected);
   const [used, setUsed] = useState(false);
   const template = templates[at];
@@ -59,8 +52,7 @@ export function Starter({
 
   return (
     <Body
-      wide={wide}
-      tall={tall}
+      {...pose}
       baked
       radius={22}
       out={cards.map((title, i) => (

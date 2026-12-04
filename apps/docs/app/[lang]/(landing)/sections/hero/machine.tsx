@@ -1,16 +1,9 @@
 'use client';
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Command, CornerDownLeft, Search, Sun } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { Preset } from './presets';
-import { createScreen, layouts, type Screen, tabs } from './screen';
+import { createScreen, layouts, type Screen, tabs, useScreen } from './screen';
 import { Grille, Key, Led, mod, Scale } from '../../ui/material';
 import { Hint, onlyNear } from '../../ui/stage';
 import m from '../../ui/material.module.css';
@@ -31,21 +24,9 @@ interface MachineProps {
 
 export function Machine({ presets, pages, version, className }: MachineProps) {
   const screen = useMemo(() => createScreen(pages), [pages]);
-  const ready = useSyncExternalStore(
-    screen.subscribe,
-    () => screen.get().ready,
-    () => false,
-  );
-  const busy = useSyncExternalStore(
-    screen.subscribe,
-    () => screen.get().busy,
-    () => true,
-  );
-  const dark = useSyncExternalStore(
-    screen.subscribe,
-    () => screen.get().dark,
-    () => false,
-  );
+  const ready = useScreen(screen, 'ready');
+  const busy = useScreen(screen, 'busy');
+  const dark = useScreen(screen, 'dark');
   // unbounded: the dial turns round and round, the preset is its detent modulo the presets
   const [turns, setTurns] = useState(0);
   const [layout, setLayout] = useState(0);
@@ -286,10 +267,5 @@ export function Machine({ presets, pages, version, className }: MachineProps) {
 }
 
 function Percent({ screen }: { screen: Screen }) {
-  const scroll = useSyncExternalStore(
-    screen.subscribe,
-    () => screen.get().scroll,
-    () => 0,
-  );
-  return Math.round(scroll * 100);
+  return Math.round(useScreen(screen, 'scroll') * 100);
 }

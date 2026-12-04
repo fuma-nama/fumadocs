@@ -1,3 +1,11 @@
+## fumadocs-ui@16.19.11
+
+### Image viewer on ramka
+
+- `ImageZoom` and `Lightbox` open a new viewer built on [ramka](https://ramka.dev), with zoom controls, captions and thumbnails.
+- Zoom in with a double click, pinch or the `+`/`-` keys, and swipe down to close on touch screens.
+- Deprecated the `rmiz` prop of `ImageZoom`, it has no effect.
+
 ## fumadocs-ui@16.19.10
 
 ### Search highlights in table results on Safari

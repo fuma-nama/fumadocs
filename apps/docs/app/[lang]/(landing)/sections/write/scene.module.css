@@ -16,12 +16,6 @@
     rotateY(calc(var(--wturn) * 1deg)) rotateX(90deg);
 }
 
-.log {
-  left: var(--wl);
-  top: var(--wt);
-  width: var(--ww);
-}
-
 @container (width < 480px) {
   .mount {
     --n: var(--tmm);
@@ -31,12 +25,6 @@
         calc(var(--tz) * 1px)
       )
       rotateY(calc(var(--tturn) * 1deg)) rotateX(90deg);
-  }
-
-  .log {
-    left: var(--tl);
-    top: var(--tt);
-    width: var(--tw);
   }
 }
 
@@ -225,14 +213,6 @@
 
   :global([data-stage][data-armed]) .line {
     animation: on 120ms ease-out calc(var(--at) * 40ms) backwards paused;
-  }
-
-  :global([data-stage][data-armed]) .mount .hint::before {
-    animation-delay: 2500ms;
-  }
-
-  :global([data-stage][data-armed]) .mount .hint::after {
-    animation-delay: 3000ms;
   }
 
   :global([data-stage][data-seen]) :is(.slide, .still, .tongue, .led, .line) {

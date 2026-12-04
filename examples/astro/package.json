@@ -1,6 +1,6 @@
 {
   "name": "example-astro",
-  "version": "0.0.65",
+  "version": "0.0.66",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,20 +12,20 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.7",
+    "@astrojs/react": "^7.1.9",
     "@fumadocs/astro": "workspace:*",
-    "astro": "^7.4.10",
+    "astro": "^7.4.14",
     "fumadocs-core": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.5",
-    "takumi-js": "^2.20.0"
+    "sharp": "^0.35.6",
+    "takumi-js": "^2.22.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdx": "^2.0.14",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"

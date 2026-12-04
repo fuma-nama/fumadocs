@@ -256,7 +256,12 @@ async function generateDynamicIndexFile(ctx: FileGenContext) {
     const parsed = frontmatter(content);
     const yaml = parsed.data as Record<string, unknown>;
     const data = await resolveFrontmatter({
-      code: frontmatterCode(absolutePath, parsed.content),
+      code: await frontmatterCode(core, collection, {
+        filePath: absolutePath,
+        source: parsed.content,
+        environment: 'runtime',
+        isDevelopment: false,
+      }),
       yaml,
       staticParams: getStaticParams(slash(path.relative(collection.dir, absolutePath)), {
         staticParams: (yaml as PageData).staticParams,
@@ -298,7 +303,7 @@ async function generateDynamicIndexFile(ctx: FileGenContext) {
       absolute: true,
     });
     const entries = await Promise.all(
-      files.map((file) => generateCollectionObjectEntry(collection, file)),
+      files.sort().map((file) => generateCollectionObjectEntry(collection, file)),
     );
 
     switch (parent.type) {

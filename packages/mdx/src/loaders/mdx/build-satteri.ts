@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import type { Core } from '@/core';
 import type { BuildEnvironment, DocCollectionItem, LoadedConfig } from '@/config/build';
-import type { BuildMDXOptions, CompiledMDXProperties } from '@/loaders/mdx/build';
+import type { BuildMDXOptions, CompiledMDXProperties, ParseMDXOptions } from '@/loaders/mdx/build';
 import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 import { resolveLastModified } from '@/loaders/mdx/last-modified';
 import type { MdxCompileOptions, Data, MdastPluginInput, MdastPluginDefinition } from 'satteri';
@@ -9,6 +9,7 @@ import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
 import { listCode } from '../../../../shared/code-output';
 import { showConditions } from '../../../../shared/show';
 import type { ExtraPluginHooks } from '@fumadocs/satteri/compile';
+import type { Root } from 'mdast';
 
 export type CompiledSatteriMDXProperties<Frontmatter = Record<string, unknown>> =
   CompiledMDXProperties<Frontmatter>;
@@ -69,6 +70,19 @@ export async function buildSatteriMDX(
   });
 
   return { code: result.code };
+}
+
+/** Parse a page into mdast with the Sätteri features of its collection. */
+export async function parseSatteriMDX(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  { source, environment }: ParseMDXOptions,
+): Promise<Root> {
+  const [{ features }, { mdxToMdast }] = await Promise.all([
+    getSatteriOptions(core.getConfig(), collection, environment),
+    import(/* turbopackOptional: true */ 'satteri'),
+  ]);
+  return mdxToMdast(source, { features, position: true });
 }
 
 declare module 'satteri' {

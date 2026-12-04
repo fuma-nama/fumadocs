@@ -38,6 +38,8 @@ interface JavaContext extends BaseContext {
 interface CSharpContext extends BaseContext {
   lang: 'csharp';
   addImport: (specifier: string) => void;
+  /** the declared media type, like `application/merge-patch+json` */
+  bodyMediaType: string;
 }
 
 export type MediaContext =
@@ -89,11 +91,7 @@ export const defaultAdapters = {
   },
   'application/x-ndjson': {
     encode(data) {
-      if (Array.isArray(data.body)) {
-        return data.body.map((v) => JSON.stringify(v)).join('\n');
-      }
-
-      return JSON.stringify(data.body);
+      return inputToString(data.body, 'application/x-ndjson');
     },
     generateExample(data, ctx) {
       return str(data.body, 'application/x-ndjson', ctx);
@@ -265,8 +263,11 @@ function str(
     case 'java':
       (ctx as JavaContext).addImport('java.net.http.HttpRequest.BodyPublishers');
       return `var body = BodyPublishers.ofString(${javaTextBlock(text)});`;
-    case 'csharp':
-      return `var body = new StringContent(${csharpRawString(text)}, Encoding.UTF8, "${mediaType}");`;
+    case 'csharp': {
+      // `StringContent` refuses parameters, `Encoding.UTF8` writes the charset
+      const [type] = (ctx as CSharpContext).bodyMediaType.split(';', 1);
+      return `var body = new StringContent(${csharpRawString(text)}, Encoding.UTF8, "${type.trim()}");`;
+    }
     case 'rust':
       return `let body = ${rustString(text)};`;
     case 'ruby':

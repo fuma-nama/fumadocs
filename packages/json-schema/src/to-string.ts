@@ -63,8 +63,10 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
 
     if (Array.isArray(schema.type)) {
       return union(
+        // members describe this schema's own types, not named schemas, so drop the title
         schema.type.map((type) => ({
           ...schema,
+          title: undefined,
           type,
         })),
         ' | ',

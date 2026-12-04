@@ -1,0 +1,257 @@
+---
+title: Linear
+description: Fumadocs で Linear のドキュメントを公開します。
+staticParams:
+  - framework: next
+  - framework: waku
+---
+
+`@fumadocs/linear` は [Linear のドキュメント](https://linear.app/docs/documents)を[コンテンツソース](/docs/headless/source-api)として読み込み、その Markdown をサーバー側でレンダリングします。
+
+## セットアップ [#setup]
+
+```package-install
+@fumadocs/linear @linear/sdk
+```
+
+### API キー [step] [#api-key]
+
+Linear の [API 設定](https://linear.app/docs/api-and-webhooks)で個人用の API キーを作成し、環境変数に追加してください：
+
+```ini title=".env.local"
+LINEAR_API_KEY=lin_api_...
+```
+
+### コンテンツソース [step] [#content-source]
+
+公開する Linear ドキュメントを絞り込む[フィルター](https://linear.app/developers/filtering)を指定して、ローダーを作成します。
+
+```ts title="lib/source.ts"
+import { LinearClient } from '@linear/sdk';
+import { dynamicLoader } from 'fumadocs-core/source';
+import { createLinear } from '@fumadocs/linear';
+
+export const linear = createLinear({
+  client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+});
+
+const source = dynamicLoader(
+  linear.dynamicSource({
+    // プロジェクトURLから取得: linear.app/acme/project/docs-1a2b3c4d5e6f
+    filter: { project: { slugId: { eq: '1a2b3c4d5e6f' } } },
+  }),
+  { baseUrl: '/docs' },
+);
+
+export async function getSource() {
+  return source.get();
+}
+```
+
+サブページは親ドキュメントと一緒に公開されます。特定のドキュメントとそのサブページを公開するには、そのドキュメントのスラッグIDでフィルタリングします。
+
+```ts
+linear.dynamicSource({
+  // ドキュメントの URL より: linear.app/acme/document/handbook-9f8e7d6c5b4a
+  filter: { slugId: { eq: '9f8e7d6c5b4a' } },
+});
+```
+
+### ページのレンダリング [step] [#rendering-pages]
+
+ページを読み込み、MDX コンポーネントを使ってレンダリングします。
+
+<show when={props.framework === 'next'}>
+  ```tsx tab="app/docs/layout.tsx"
+  import { getSource } from '@/lib/source';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+
+  export default async function Layout({ children }: LayoutProps<'/docs'>) {
+    const source = await getSource();
+
+    return <DocsLayout tree={source.getPageTree()}>{children}</DocsLayout>;
+  }
+  ```
+
+  ```tsx tab="app/docs/[[...slug]]/page.tsx"
+  import { notFound } from 'next/navigation';
+  import { createRelativeLink } from 'fumadocs-ui/mdx';
+  import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+  import { getMDXComponents } from '@/components/mdx';
+  import { getSource } from '@/lib/source';
+
+  export default async function Page({ params }: PageProps<'/docs/[[...slug]]'>) {
+    const { slug = [] } = await params;
+    const source = await getSource();
+    const page = source.getPage(slug);
+    if (!page) notFound();
+
+    const { render } = await page.data.load();
+    const { body, toc } = render(
+      getMDXComponents({
+        // ドキュメント間のリンクを対応するページへ向ける
+        a: createRelativeLink(source, page),
+        // Linear は `next/image` に必要な画像サイズを提供しないため
+        img: 'img',
+      }),
+    );
+
+    return (
+      <DocsPage toc={toc}>
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```tsx tab="src/pages/docs/_layout.tsx"
+  import type { ReactNode } from 'react';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+  import { getSource } from '@/lib/source';
+
+  export default async function Layout({ children }: { children: ReactNode }) {
+    const source = await getSource();
+
+    return <DocsLayout tree={source.getPageTree()}>{children}</DocsLayout>;
+  }
+  ```
+
+  ```tsx tab="src/pages/docs/[...slugs].tsx"
+  import type { PageProps } from 'waku/router';
+  import { unstable_notFound } from 'waku/router/server';
+  import { createRelativeLink } from 'fumadocs-ui/mdx';
+  import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+  import { getMDXComponents } from '@/components/mdx';
+  import { getSource } from '@/lib/source';
+
+  export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+    const source = await getSource();
+    const page = source.getPage(slugs);
+    if (!page) unstable_notFound();
+
+    const { render } = await page.data.load();
+    const { body, toc } = render(
+      // ドキュメント間のリンクを対応するページへ向ける
+      getMDXComponents({ a: createRelativeLink(source, page) }),
+    );
+
+    return (
+      <DocsPage toc={toc}>
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
+    );
+  }
+
+  export const getConfig = async () => ({ render: 'dynamic' }) as const;
+  ```
+</show>
+
+### ファイルルート [step] [#file-route]
+
+画像など、Linear にアップロードされたファイルは非公開です。ページはこれらのファイルを、署名付き URL へリダイレクトするルート経由で読み込みます。
+
+<show when={props.framework === 'next'}>
+  ```ts title="app/api/linear/file/route.ts"
+  import { createLinearFileHandler } from '@fumadocs/linear';
+  import { getSource, linear } from '@/lib/source';
+
+  export const GET = createLinearFileHandler(linear, getSource);
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```ts title="src/pages/_api/api/linear/file.ts"
+  import { createLinearFileHandler } from '@fumadocs/linear';
+  import { getSource, linear } from '@/lib/source';
+
+  export const GET = createLinearFileHandler(linear, getSource);
+  ```
+</show>
+
+このルートが配信するのは、公開済みページのファイルのみです。別のパスで配信するには、`fileRoute` を設定してください。
+
+```ts title="lib/source.ts"
+export const linear = createLinear({
+  client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+  fileRoute: '/linear/file', // [!code ++]
+});
+```
+
+## ページツリー [#page-tree]
+
+サブページを持つドキュメントはフォルダーになり、サイドバーは Linear での並び順に従います。
+
+ページの URL はドキュメントのタイトルから生成されるため、ドキュメント名を変更すると URL も変わります。URL を固定したい場合は、代わりにドキュメントのスラッグ ID を使用してください：
+
+```ts title="lib/source.ts"
+const source = dynamicLoader(
+  linear.dynamicSource({
+    filter: { project: { slugId: { eq: '1a2b3c4d5e6f' } } },
+  }),
+  {
+    baseUrl: '/docs',
+    slugs: (file) => [file.data.linear.slugId], // [!code ++]
+  },
+);
+```
+
+## Markdown [#markdown]
+
+公開済みドキュメントへのリンクは対応するページを指し、折りたたみ可能なセクションは[アコーディオン](/docs/ui/components/accordion)としてレンダリングされます。アコーディオンをカスタマイズするには、MDX コンポーネントでオーバーライドしてください。
+
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Accordion, Accordions } from '@/components/accordion'; // [!code ++]
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Accordions, // [!code ++]
+    Accordion, // [!code ++]
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+remark と rehype のプラグイン、およびコードブロックの Shiki オプションを `createLinear()` に渡します。
+
+```ts title="lib/source.ts"
+export const linear = createLinear({
+  client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+  remarkPlugins: [],
+  rehypePlugins: [],
+  // ハイライトを無効にする場合は `false` を指定
+  rehypeCodeOptions: {
+    themes: { light: 'github-light', dark: 'github-dark' },
+  },
+});
+```
+
+## 再検証 [#revalidation]
+
+ローダーはドキュメントをメモリ上に保持します。Linear でコンテンツを編集した後は、[Webhook](https://linear.app/developers/webhooks) などを使ってローダーを再検証してください。
+
+```ts title="lib/source.ts"
+export function revalidateLinear() {
+  return source.revalidate();
+}
+```
+
+プレビュー時など、リクエストのたびに最新のコンテンツを取得したい場合は、読み込む前にキャッシュを無効化してください。
+
+```ts title="lib/source.ts"
+export async function getSource() {
+  source.invalidate(); // [!code ++]
+  return source.get();
+}
+```
+
+## 制限事項 [#limitations]
+
+* ファイルルートにはサーバーが必要です。静的エクスポートでは、Linear にアップロードされたファイルは読み込まれません。
+* Issue、プロジェクト、ユーザーへのメンションは Linear へのリンクになるため、そのワークスペースのメンバーしか開けません。

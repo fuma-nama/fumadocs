@@ -6,6 +6,7 @@ import type { MDXProps } from 'mdx/types';
 import type { Core } from '@/core';
 import type { DocCollectionItem } from '@/config/build';
 import type { StructuredRecords } from '../../../../shared/structured-data';
+import type { Root } from 'mdast';
 
 export interface BuildMDXOptions {
   /**
@@ -23,6 +24,8 @@ export interface BuildMDXOptions {
   importsOnly?: boolean;
   _compiler?: CompilerOptions;
 }
+
+export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'environment' | 'isDevelopment'>;
 
 export interface CompilerOptions {
   addDependency: (file: string) => void;
@@ -55,14 +58,31 @@ export async function buildMDX(
   collection: DocCollectionItem | undefined,
   options: BuildMDXOptions,
 ): Promise<{ code: string; map?: unknown }> {
-  // files compiled without a collection (e.g. `page.mdx` routes) follow the global compiler
-  const compiler = collection ? collection.compiler : core.getConfig().global.compiler;
-
-  if (compiler === 'satteri') {
+  if (compilerOf(core, collection) === 'satteri') {
     const { buildSatteriMDX } = await import('./build-satteri');
     return buildSatteriMDX(core, collection, options);
   }
 
   const { buildJSMDX } = await import('./build-default');
   return buildJSMDX(core, collection, options);
+}
+
+/** Parse a page into mdast with the parser of its compiler, with the syntax that `buildMDX()` reads. */
+export async function parseMDX(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  options: ParseMDXOptions,
+): Promise<Root> {
+  if (compilerOf(core, collection) === 'satteri') {
+    const { parseSatteriMDX } = await import('./build-satteri');
+    return parseSatteriMDX(core, collection, options);
+  }
+
+  const { parseJSMDX } = await import('./build-default');
+  return parseJSMDX(core, collection, options);
+}
+
+// files compiled without a collection (e.g. `page.mdx` routes) follow the global compiler
+function compilerOf(core: Core, collection: DocCollectionItem | undefined) {
+  return collection ? collection.compiler : core.getConfig().global.compiler;
 }

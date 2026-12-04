@@ -1,0 +1,257 @@
+---
+title: Linear
+description: 使用 Fumadocs 發布 Linear 文件。
+staticParams:
+  - framework: next
+  - framework: waku
+---
+
+`@fumadocs/linear` 會將 [Linear 文件](https://linear.app/docs/documents)載入為[內容來源](/docs/headless/source-api)，並在伺服器端算繪其中的 Markdown。
+
+## 設定 [#setup]
+
+```package-install
+@fumadocs/linear @linear/sdk
+```
+
+### API 金鑰 [step] [#api-key]
+
+請在 Linear 的 [API 設定](https://linear.app/docs/api-and-webhooks)中建立個人 API 金鑰，並將其加入環境變數：
+
+```ini title=".env.local"
+LINEAR_API_KEY=lin_api_...
+```
+
+### 內容來源 [step] [#content-source]
+
+建立一個載入器，並透過[篩選條件](https://linear.app/developers/filtering)指定要發布的 Linear 文件：
+
+```ts title="lib/source.ts"
+import { LinearClient } from '@linear/sdk';
+import { dynamicLoader } from 'fumadocs-core/source';
+import { createLinear } from '@fumadocs/linear';
+
+export const linear = createLinear({
+  client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+});
+
+const source = dynamicLoader(
+  linear.dynamicSource({
+    // 取自專案 URL：linear.app/acme/project/docs-1a2b3c4d5e6f
+    filter: { project: { slugId: { eq: '1a2b3c4d5e6f' } } },
+  }),
+  { baseUrl: '/docs' },
+);
+
+export async function getSource() {
+  return source.get();
+}
+```
+
+子頁面會隨所屬文件一併發布。若要發布單一文件及其子頁面，請依該文件的 slug ID 進行篩選：
+
+```ts
+linear.dynamicSource({
+  // 取自文件 URL：linear.app/acme/document/handbook-9f8e7d6c5b4a
+  filter: { slugId: { eq: '9f8e7d6c5b4a' } },
+});
+```
+
+### 算繪頁面 [step] [#rendering-pages]
+
+載入頁面，並使用您的 MDX 元件進行算繪：
+
+<show when={props.framework === 'next'}>
+  ```tsx tab="app/docs/layout.tsx"
+  import { getSource } from '@/lib/source';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+
+  export default async function Layout({ children }: LayoutProps<'/docs'>) {
+    const source = await getSource();
+
+    return <DocsLayout tree={source.getPageTree()}>{children}</DocsLayout>;
+  }
+  ```
+
+  ```tsx tab="app/docs/[[...slug]]/page.tsx"
+  import { notFound } from 'next/navigation';
+  import { createRelativeLink } from 'fumadocs-ui/mdx';
+  import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+  import { getMDXComponents } from '@/components/mdx';
+  import { getSource } from '@/lib/source';
+
+  export default async function Page({ params }: PageProps<'/docs/[[...slug]]'>) {
+    const { slug = [] } = await params;
+    const source = await getSource();
+    const page = source.getPage(slug);
+    if (!page) notFound();
+
+    const { render } = await page.data.load();
+    const { body, toc } = render(
+      getMDXComponents({
+        // 將文件之間的連結指向對應的頁面
+        a: createRelativeLink(source, page),
+        // Linear 未提供 `next/image` 所需的圖片尺寸
+        img: 'img',
+      }),
+    );
+
+    return (
+      <DocsPage toc={toc}>
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```tsx tab="src/pages/docs/_layout.tsx"
+  import type { ReactNode } from 'react';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+  import { getSource } from '@/lib/source';
+
+  export default async function Layout({ children }: { children: ReactNode }) {
+    const source = await getSource();
+
+    return <DocsLayout tree={source.getPageTree()}>{children}</DocsLayout>;
+  }
+  ```
+
+  ```tsx tab="src/pages/docs/[...slugs].tsx"
+  import type { PageProps } from 'waku/router';
+  import { unstable_notFound } from 'waku/router/server';
+  import { createRelativeLink } from 'fumadocs-ui/mdx';
+  import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
+  import { getMDXComponents } from '@/components/mdx';
+  import { getSource } from '@/lib/source';
+
+  export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+    const source = await getSource();
+    const page = source.getPage(slugs);
+    if (!page) unstable_notFound();
+
+    const { render } = await page.data.load();
+    const { body, toc } = render(
+      // 將文件之間的連結指向對應的頁面
+      getMDXComponents({ a: createRelativeLink(source, page) }),
+    );
+
+    return (
+      <DocsPage toc={toc}>
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
+    );
+  }
+
+  export const getConfig = async () => ({ render: 'dynamic' }) as const;
+  ```
+</show>
+
+### 檔案路由 [step] [#file-route]
+
+上傳到 Linear 的檔案 (例如圖片) 皆為私有。頁面會透過一個路由載入這些檔案，該路由會重新導向至已簽署的 URL：
+
+<show when={props.framework === 'next'}>
+  ```ts title="app/api/linear/file/route.ts"
+  import { createLinearFileHandler } from '@fumadocs/linear';
+  import { getSource, linear } from '@/lib/source';
+
+  export const GET = createLinearFileHandler(linear, getSource);
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```ts title="src/pages/_api/api/linear/file.ts"
+  import { createLinearFileHandler } from '@fumadocs/linear';
+  import { getSource, linear } from '@/lib/source';
+
+  export const GET = createLinearFileHandler(linear, getSource);
+  ```
+</show>
+
+此路由只會提供已發布頁面的檔案。若要改用其他路徑提供此路由，請設定 `fileRoute`：
+
+```ts title="lib/source.ts"
+export const linear = createLinear({
+  client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+  fileRoute: '/linear/file', // [!code ++]
+});
+```
+
+## 頁面樹 [#page-tree]
+
+含有子頁面的文件會成為資料夾，側邊欄則會依照 Linear 中的順序排列。
+
+頁面 URL 是根據文件標題產生的，因此重新命名文件會改變其 URL。若需要固定不變的 URL，請改用文件的 slug ID：
+
+```ts title="lib/source.ts"
+const source = dynamicLoader(
+  linear.dynamicSource({
+    filter: { project: { slugId: { eq: '1a2b3c4d5e6f' } } },
+  }),
+  {
+    baseUrl: '/docs',
+    slugs: (file) => [file.data.linear.slugId], // [!code ++]
+  },
+);
+```
+
+## Markdown [#markdown]
+
+指向已發佈文件的連結會導向對應的頁面，可摺疊區塊則會算繪為[手風琴](/docs/ui/components/accordion)。若要自訂手風琴，請在您的 MDX 元件中覆寫它：
+
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Accordion, Accordions } from '@/components/accordion'; // [!code ++]
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Accordions, // [!code ++]
+    Accordion, // [!code ++]
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+將 remark 與 rehype 外掛，以及程式碼區塊的 Shiki 選項，傳入 `createLinear()`：
+
+```ts title="lib/source.ts"
+export const linear = createLinear({
+  client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+  remarkPlugins: [],
+  rehypePlugins: [],
+  // 或設為 `false` 以停用語法突顯
+  rehypeCodeOptions: {
+    themes: { light: 'github-light', dark: 'github-dark' },
+  },
+});
+```
+
+## 重新驗證 [#revalidation]
+
+載入器會將文件保留在記憶體中。在 Linear 中編輯內容後，請重新驗證載入器，例如透過 [webhook](https://linear.app/developers/webhooks) 觸發：
+
+```ts title="lib/source.ts"
+export function revalidateLinear() {
+  return source.revalidate();
+}
+```
+
+若要在每次請求時都取得最新內容 (例如預覽時) ，請在讀取前先讓快取失效：
+
+```ts title="lib/source.ts"
+export async function getSource() {
+  source.invalidate(); // [!code ++]
+  return source.get();
+}
+```
+
+## 限制 [#limitations]
+
+* 檔案路由需要伺服器。若採用靜態匯出，上傳至 Linear 的檔案將無法載入。
+* 內容中提及的 issue、專案與使用者會連結至 Linear，但只有該工作區的成員才能開啟。

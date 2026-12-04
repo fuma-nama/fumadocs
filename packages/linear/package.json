@@ -1,0 +1,79 @@
+{
+  "name": "@fumadocs/linear",
+  "version": "0.1.0",
+  "description": "The official Linear integration for Fumadocs",
+  "keywords": [
+    "Docs",
+    "Fumadocs",
+    "Linear"
+  ],
+  "homepage": "https://fumadocs.dev",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": "github:fuma-nama/fumadocs",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./press": {
+      "types": "./dist/press.d.ts",
+      "import": "./dist/press.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "clean": "rimraf dist",
+    "dev": "tsdown --watch",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "types:check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "mdast-util-to-string": "^4.0.0",
+    "remark": "^15.0.1",
+    "remark-rehype": "^11.1.2",
+    "vfile": "^6.0.3"
+  },
+  "devDependencies": {
+    "@linear/sdk": "^104.1.0",
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "fumadocs-core": "workspace:*",
+    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsconfig": "workspace:*",
+    "tsdown": "0.23.8",
+    "typescript": "^7.0.2",
+    "unified": "^11.0.5",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@linear/sdk": ">=104.0.0",
+    "@types/react": "*",
+    "fumadocs-core": "^16.19.10",
+    "fumadocs-ui": "^16.19.10",
+    "react": "^19.2.0",
+    "unified": "*"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "unified": {
+      "optional": true
+    }
+  }
+}

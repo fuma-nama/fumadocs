@@ -178,21 +178,9 @@ function serializeQueryParameter(
   // write output
   output: Record<string, EncodedParameterMultiple>,
 ): void {
-  const { style, explode = true } = field;
-
-  if (style === 'spaceDelimited' && !explode && Array.isArray(value)) {
-    output[field.name!] = {
-      values: [value.join(' ')],
-    };
-    return;
-  }
-
-  if (style === 'pipeDelimited' && !explode && Array.isArray(value)) {
-    output[field.name!] = {
-      values: [value.join('|')],
-    };
-    return;
-  }
+  // `explode` defaults to true only for the `form` style
+  const { style = 'form', explode = style === 'form' } = field;
+  const delimiter = style === 'pipeDelimited' ? '|' : style === 'spaceDelimited' ? ' ' : ',';
 
   if (style === 'deepObject' && !Array.isArray(value) && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
@@ -206,7 +194,7 @@ function serializeQueryParameter(
 
   if (Array.isArray(value)) {
     output[field.name!] = {
-      values: explode ? value : [value.join(',')],
+      values: explode ? value : [value.join(delimiter)],
     };
     return;
   }
@@ -222,7 +210,7 @@ function serializeQueryParameter(
 
   if (typeof value === 'object') {
     output[field.name!] = {
-      values: [Object.entries(value).flat().join(',')],
+      values: [Object.entries(value).flat().join(delimiter)],
     };
     return;
   }

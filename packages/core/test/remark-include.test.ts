@@ -28,6 +28,7 @@ test('extracts a section by its heading ID', async () => {
   const out = await include('<include>./sections.md#usage-2</include>');
 
   expect(out).toContain('second-usage-marker');
+  expect(out).toContain('options-marker');
   expect(out).not.toContain('first-usage-marker');
   expect(out).not.toContain('end-marker');
 });

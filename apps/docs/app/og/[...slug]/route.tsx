@@ -4,7 +4,6 @@ import { generate, getImageResponseOptions } from './generate';
 import { ImageResponse } from 'takumi-js/response';
 import { getPageImageUrl } from '@/lib/metadata';
 import { i18n } from '@/lib/i18n';
-import { getSection } from '@/lib/source/navigation';
 
 export const revalidate = false;
 
@@ -21,19 +20,7 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/[...slug]
       text += (item.data.title ?? '') + (item.data.description ?? '');
     return text;
   });
-  return new ImageResponse(
-    await generate(
-      {
-        title: page.data.title,
-        description: page.data.description,
-        section: getSection(page.slugs[0]),
-        url: page.url,
-        locale: page.locale,
-      },
-      options,
-    ),
-    options,
-  );
+  return new ImageResponse(await generate(page, options), options);
 }
 
 export function generateStaticParams(): {

@@ -4,8 +4,8 @@ import { generateDocument, type PagesToTextOptions, toText } from './utils/pages
 import type { AsyncAPIServer } from '@/server';
 import { createGetUrl, getSlugs, PathUtils } from 'fumadocs-core/source';
 import { createAutoPreset, type SchemaToPagesOptions } from '@/utils/pages/preset-auto';
-import { fromSchema, type OutputGroup, type OutputEntry } from '@/utils/pages/builder';
-import { getMetaPages } from 'shared-api/source';
+import { fromSchema, type OutputEntry } from '@/utils/pages/builder';
+import { toMetaFiles } from 'shared-api/source';
 import type { DistributiveOmit } from './types';
 import { jsxString } from './utils/string-utils';
 
@@ -118,43 +118,11 @@ export async function generateFilesOnly(
     files.push(...writeIndexFiles(context, options));
   }
 
-  if (options.meta) {
-    files.push(...generateMeta(context, options.meta === true ? {} : options.meta));
+  for (const file of toMetaFiles(Object.values(context.generatedEntries), options)) {
+    files.push({ path: file.path, content: JSON.stringify(file.data, null, 2) });
   }
 
   await options.beforeWrite?.call(context, files);
-  return files;
-}
-
-function generateMeta(context: BeforeWriteContext, options: MetaOptions): OutputFile[] {
-  const files: OutputFile[] = [];
-  const folderStyle = options.folderStyle ?? 'folder';
-
-  function scan(entries: OutputEntry[], parent?: OutputGroup) {
-    for (const entry of entries) {
-      if (entry.type === 'group') scan(entry.entries, entry);
-    }
-
-    const pages = getMetaPages(entries, parent, folderStyle);
-    if (pages.length === 0) return;
-    files.push({
-      path: parent ? path.join(parent.path, 'meta.json') : 'meta.json',
-      content: JSON.stringify(
-        {
-          title: parent?.info.title,
-          description: parent?.info.description,
-          pages,
-        },
-        null,
-        2,
-      ),
-    });
-  }
-
-  for (const entries of Object.values(context.generatedEntries)) {
-    scan(entries);
-  }
-
   return files;
 }
 

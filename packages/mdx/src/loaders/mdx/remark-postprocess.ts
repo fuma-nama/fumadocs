@@ -4,7 +4,7 @@ import { valueToEstree } from 'estree-util-value-to-estree';
 import { removePosition } from 'unist-util-remove-position';
 import { flattenNode, walk } from './mdast-utils';
 import type { LLMsOptions } from 'fumadocs-core/mdx-plugins';
-import { Parser } from 'acorn';
+import { parse } from '@fumari/oxc-wasm';
 import type { MdxjsEsm } from 'mdast-util-mdx';
 import { listCode } from '../../../../shared/code-output';
 import { walkBranches } from '../../../../shared/show';
@@ -78,10 +78,10 @@ export function remarkPostprocess({
         type: 'mdxjsEsm',
         value: '',
         data: {
-          estree: Parser.parse(`export const extractedReferences = ${listCode(items, false)};`, {
-            ecmaVersion: 'latest',
-            sourceType: 'module',
-          }) as unknown as NonNullable<MdxjsEsm['data']>['estree'],
+          estree: parse(
+            `export const extractedReferences = ${listCode(items, false)};`,
+            'js',
+          ) as unknown as NonNullable<MdxjsEsm['data']>['estree'],
         },
       });
     }

@@ -10,7 +10,7 @@ export function inputToString(value: unknown, format = 'application/json'): stri
   if (format === 'application/x-ndjson') {
     return Array.isArray(value)
       ? value.map((v) => JSON.stringify(v)).join('\n')
-      : JSON.stringify(value, null, 2);
+      : JSON.stringify(value);
   }
 
   if (format === 'application/x-www-form-urlencoded') return toSearchParams(value).toString();

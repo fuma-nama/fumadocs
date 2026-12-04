@@ -45,7 +45,7 @@ export function ObsidianCallout({ className, type = 'info', ...props }: CalloutP
 
 export function ObsidianCalloutTitle(props: ComponentProps<'p'>) {
   return (
-    <div {...props} className={cn('font-medium prose-no-margin', props.className)}>
+    <div {...props} className={cn('font-medium prose-no-margin empty:hidden', props.className)}>
       {props.children}
     </div>
   );

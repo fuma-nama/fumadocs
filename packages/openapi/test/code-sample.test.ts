@@ -90,6 +90,25 @@ describe('Code Sample Generators', () => {
     }
   });
 
+  test('cURL sends HEAD requests with `--head`', () => {
+    const sample = curl.generate({ ...data, method: 'head', body: undefined }, context);
+
+    expect(sample).toMatch(/^curl --head /);
+  });
+
+  test.each([
+    ['application/merge-patch+json', 'Encoding.UTF8, "application/merge-patch+json")'],
+    [
+      'application/merge-patch+json; charset=utf-8',
+      'Encoding.UTF8, "application/merge-patch+json")',
+    ],
+  ])('preserves the declared content type in the C# sample for %s', (bodyMediaType, expected) => {
+    const sample = csharp.generate({ ...data, method: 'patch', bodyMediaType }, context);
+    expect(sample).toContain(expected);
+    expect(sample).toContain('HttpMethod.Patch');
+    expect(sample).toContain('"id": "id"');
+  });
+
   test('form urlencoded bodies send the same fields in every language as the playground', () => {
     const form = {
       ...data,
@@ -114,6 +133,22 @@ describe('Code Sample Generators', () => {
     for (const generator of [go, curl, python, javascript, csharp, java, rust, ruby]) {
       expect(generator.generate(form, context)).toContain(encoded);
     }
+  });
+
+  test.each([
+    [{ id: 1 }, '{"id":1}'],
+    [[{ id: 1 }, { id: 2 }], '{"id":1}\n{"id":2}'],
+    ['{"id":1}\n{"id":2}', '{"id":1}\n{"id":2}'],
+  ])('uses the same NDJSON payload in the playground and cURL sample (%j)', (body, expected) => {
+    const request = {
+      ...data,
+      method: 'post',
+      body,
+      bodyMediaType: 'application/x-ndjson',
+    } satisfies typeof data;
+
+    expect(curl.generate(request, context)).toContain("-d '" + expected + "'");
+    expect(defaultAdapters['application/x-ndjson'].encode(request)).toBe(expected);
   });
 });
 

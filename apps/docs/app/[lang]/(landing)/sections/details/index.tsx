@@ -9,14 +9,14 @@ import { SearchDevice, SearchKey } from './search';
 
 const { title, body } = copy.details;
 
-// the pages under `headless/search`, besides its index
-let engines = 0;
-for (const page of source.getPages(i18n.defaultLanguage))
-  if (page.slugs[0] === 'headless' && page.slugs[1] === 'search' && page.slugs.length === 3)
-    engines++;
-
 export function Details() {
   if (asMarkdown()) return row(copy.details);
+
+  // the pages under `headless/search`, besides its index
+  let engines = 0;
+  for (const page of source.getPages(i18n.defaultLanguage))
+    if (page.slugs[0] === 'headless' && page.slugs[1] === 'search' && page.slugs.length === 3)
+      engines++;
 
   return (
     <Section

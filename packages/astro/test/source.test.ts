@@ -13,7 +13,11 @@ import fumadocs from '@/index';
 import { frontmatterQuery } from '@/shared';
 import { toFumadocsSource, type MetaEntry, type PageEntry } from '@/source';
 
-const config = vi.hoisted(() => ({ loaders: {} as Record<string, object>, root: '/' }));
+const config = vi.hoisted(() => ({
+  loaders: {} as Record<string, object>,
+  root: '/',
+  features: {} as object,
+}));
 vi.mock('virtual:fumadocs/config', () => config);
 /** the files of the collection, as `glob()` loads them */
 const files = vi.hoisted(() => [] as string[]);
@@ -63,7 +67,7 @@ async function setup() {
   const satteri = {
     mdastPlugins: [],
     hastPlugins: [],
-    features: {},
+    features: { math: true },
   } as unknown as SatteriResolvedOptions;
   let plugins: Plugin[] = [];
   await (
@@ -171,11 +175,16 @@ import { latest } from '../../../versions.ts';
 export const prefix = 'Install';
 export const frontmatter = { title: \`\${prefix} \${props.version === latest ? 'Latest' : props.version}\` };
 
-Run the installer.`,
+[Run the installer](/docs/installer), the page is parsed with the features of the project.
+
+$$
+{\\beta}
+$$`,
   );
   files.push('[version]/install.mdx');
   config.root = root;
-  config.loaders.docs = { dir: 'content/docs' };
+  config.loaders.docs = { dir: 'content/docs', extractLinkReferences: true };
+  config.features = { math: true };
 
   // the module of the frontmatter in code, as the plugin of Vite loads it
   const { plugins } = await setup();
@@ -221,6 +230,7 @@ Run the installer.`,
   expect(source.getPage(['v1', 'install'])!.data).toMatchObject({
     title: 'Install v1',
     description: 'Install it',
+    extractedReferences: [{ href: '/docs/installer' }],
     valid: true,
   });
   expect(source.getPage(['v2', 'install'])!.data).toMatchObject({

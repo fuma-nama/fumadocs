@@ -497,6 +497,39 @@ test.each(['dot', 'dir'] as const)('static source in every language, %s parser',
   });
 });
 
+function twoSchemas() {
+  const schema = (title: string, operationId: string) =>
+    ({
+      openapi: '3.1.0',
+      info: { title, version: '1.0.0' },
+      paths: { [`/${operationId}`]: { get: { operationId, tags: ['shop'] } } },
+    }) as never;
+
+  return createOpenAPI({
+    input: { users: schema('Users', 'listUsers'), billing: schema('Billing', 'listInvoices') },
+  });
+}
+
+test('generates one `meta.json` for multiple schemas', async () => {
+  const out = await generateFilesOnly({ input: twoSchemas(), meta: true });
+  const metas = out.filter((file) => file.path === 'meta.json');
+
+  expect(metas).toHaveLength(1);
+  expect(JSON.parse(metas[0].content)).toEqual({ pages: ['listUsers', 'listInvoices'] });
+});
+
+test('static source lists folders shared by multiple schemas once', async () => {
+  const { files } = await twoSchemas().staticSource({
+    groupBy: 'tag',
+    meta: { folderStyle: 'separator' },
+  });
+
+  expect(files.filter((file) => file.type === 'meta').map((file) => file.data)).toEqual([
+    { pages: ['---Shop---', '...shop'] },
+    { title: 'Shop', pages: ['listUsers', 'listInvoices'] },
+  ]);
+});
+
 test('refuses documents not listed in input', async () => {
   const server = createOpenAPI({ input: [path.join(cwd, './fixtures/petstore.yaml')] });
 

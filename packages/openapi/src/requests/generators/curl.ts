@@ -8,7 +8,9 @@ export const curl: CodeUsageGenerator = {
   lang: 'bash',
   generate(data, { mediaAdapters }) {
     const s: string[] = [];
-    s.push(`curl -X ${data.method.toUpperCase()} ${shellQuote(data.url)}`);
+    const method = data.method.toUpperCase();
+    // `-X HEAD` still waits for the body that `Content-Length` announces
+    s.push(`curl ${method === 'HEAD' ? '--head' : `-X ${method}`} ${shellQuote(data.url)}`);
 
     for (const header in data.header) {
       s.push(`-H ${shellQuote(`${header}: ${data.header[header].value}`)}`);

@@ -1,3 +1,9 @@
+## @fumadocs/graphql@0.5.5
+
+### Merge `meta.json` of multiple schemas
+
+- Schemas that share a folder now list all their pages in one `meta.json`, instead of only one schema's pages.
+
 ## @fumadocs/graphql@0.5.4
 
 ### Type labels by type

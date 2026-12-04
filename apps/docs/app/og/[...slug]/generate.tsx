@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import type { PageData } from 'fumadocs-core/source';
 import { measure } from 'takumi-js';
 import type { ImageResponseOptions } from 'takumi-js/response';
 import { type GoogleFontFamily, googleFonts } from 'takumi-js/helpers';
 import { headingBreak } from '@/lib/heading';
+import type { Page } from '@/lib/source';
+import { getSection } from '@/lib/source/navigation';
 import { command, copy, frameworks } from '@/app/[lang]/(landing)/content';
 
 // a sheet at the size a feed shows it, printed at 2x, so the landing's measures carry over
@@ -157,21 +158,13 @@ function Perforation() {
   );
 }
 
-export interface GenerateProps extends Pick<PageData, 'title' | 'description'> {
-  /** the page's docs section, from `getSection()` */
-  section: string;
-  url: string;
-  locale?: string;
-}
-
 const sign = 152;
 const gap = 32;
 const column = sheet.width - 2 * margin.x - sign - gap;
 
-export async function generate(
-  { title = '', description, section, url, locale }: GenerateProps,
-  { fonts }: ImageResponseOptions,
-) {
+export async function generate(page: Page, { fonts }: ImageResponseOptions) {
+  const { title = '', description } = page.data;
+  const { url, locale } = page;
   const style = {
     fontFamily: stack(didone.name, locale, 'serif'),
     fontSize: 46,
@@ -250,7 +243,7 @@ export async function generate(
             paddingTop: 7,
           }}
         >
-          <span style={{ ...readout, color: muted }}>{section}</span>
+          <span style={{ ...readout, color: muted }}>{getSection(page.slugs[0])}</span>
           <Sign size={sign} />
           <span
             style={{

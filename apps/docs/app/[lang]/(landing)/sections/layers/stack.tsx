@@ -1,218 +1,415 @@
 'use client';
-import { type RefObject, useCallback, useRef, useState } from 'react';
-import { Braces, Database, FileText } from 'lucide-react';
-import { cn } from '@/lib/cn';
-import { Body, Hint, onlyNear, type Pose } from '../../ui/stage';
-import { Board, Cartridge, Front, Switch, board, cartridge, light, mm } from './parts';
-import { DEPTH, face, GAP, plate } from './pose';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
+import { Led } from '../../ui/material';
+import type { Frame } from '../../ui/sets';
+import { Hint, Stage, framed } from '../../ui/stage';
+import { card } from '../write/pose';
+import { Card, Chip, type Part, mm } from './parts';
+import { bay, bodies, chip, leds, pose, spares } from './pose';
+import m from './parts.module.css';
 
-const sources = {
-  mdx: { name: 'Fumadocs MDX', icon: FileText },
-  cms: { name: 'A CMS', icon: Database },
-  own: { name: 'Your own source', icon: Braces },
+/**
+ * One kind of easing per kind of leg, each in and out, so a part rests for an instant at every
+ * corner: quick off a surface and settling at the top, a firm start and a long settle along the
+ * frame, fast into a seat or onto the floor, and a card drawn out of its reader.
+ */
+const ease = {
+  lift: 'cubic-bezier(0.3, 0, 0.2, 1)',
+  slide: 'cubic-bezier(0.45, 0, 0.2, 1)',
+  set: 'cubic-bezier(0.2, 0, 0, 1)',
+  pull: 'cubic-bezier(0.4, 0, 0.2, 1)',
 };
 
-type Source = keyof typeof sources;
+/** idle swaps, in ms: one every `every`, the first `first` after the scroll-in has landed */
+const idle = { every: 5000, first: 2500 };
 
-const band = face.h - board.h;
-const row = band + (board.h - cartridge.h) / 2;
-const bays: Record<Source, number> = { mdx: 50, cms: 110, own: 170 };
-const dock = 236;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// the plates cast the parts' shadows
-const parts = cn(light, '[--mm:calc(var(--pw)*1px/300)] [&>*]:shadow-none!');
+// a type, not an interface, so `framed()` takes it as a record
+type Point = {
+  x: number;
+  y: number;
+  z: number;
+};
 
-// as the hero's screen sends them
-const args = { nav: { title: 'My Docs' } };
-
-/** moves the display's story to a layout in place, as the hero's screen does */
-function navigate(frame: HTMLIFrameElement, layout: string) {
-  frame.contentWindow?.postMessage(
-    { type: 'fumadocs-story:navigate', href: `/story/${layout}`, args },
-    location.origin,
-  );
+/** where a part is, and `h`, the lift its cast shows: at most 12 mm, so it stays a cue */
+interface Spot extends Point {
+  h: number;
 }
 
-// The frame loads as the scene nears the view: `loading="lazy"` starts frames thousands of pixels
-// away. The knob moves its story in place: a new frame would leave the display empty as it loads.
-function Display({ layout, ref }: { layout: string; ref: RefObject<HTMLIFrameElement | null> }) {
-  const watch = useCallback(
-    (frame: HTMLIFrameElement | null) => {
-      if (!frame) return;
-      ref.current = frame;
-      const near = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
-          near.disconnect();
-          frame.src = `/story/${frame.dataset.layout}`;
-        },
-        { rootMargin: '100% 0px' },
-      );
-      near.observe(frame);
-      const onMessage = (e: MessageEvent) => {
-        if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
-        const { type, path } = (e.data ?? {}) as { type?: string; path?: string };
-        if (type !== 'fumadocs-story:ready') return;
-        frame.contentWindow?.postMessage({ type: 'fumadocs-story:args', args }, location.origin);
-        // turned while it loaded
-        const layout = frame.dataset.layout!;
-        if (path !== `/story/${layout}`) navigate(frame, layout);
-      };
-      addEventListener('message', onMessage);
-      return () => {
-        ref.current = null;
-        near.disconnect();
-        removeEventListener('message', onMessage);
-      };
-    },
-    [ref],
-  );
-
-  return (
-    <div
-      ref={onlyNear}
-      className="absolute overflow-hidden bg-fd-background"
-      style={{ left: mm(14), top: mm(14), width: mm(272), height: mm(167), borderRadius: mm(1.5) }}
-    >
-      {/* WebKit lays out the page of a zoomed frame at the zoomed size and draws it zoomed again, so
-          the frame undoes the camera's zoom and is scaled instead */}
-      <iframe
-        ref={watch}
-        data-layout={layout}
-        title={`${layout} layout`}
-        tabIndex={-1}
-        className="pointer-events-none absolute top-0 left-0 h-[472px] w-[768px] origin-top-left scale-[calc(var(--camera-zoom)*tan(atan2(calc(var(--mm)*272),768px)))] border-0 [zoom:calc(1/var(--camera-zoom))]"
-      />
-    </div>
-  );
+/** one move square to the frame, `ms` long, changing what `to` gives */
+interface Leg {
+  ms: number;
+  to: Partial<Spot>;
+  easing: string;
 }
 
-const layouts = ['docs', 'notebook', 'flux', 'glass', 'spacious'];
+/** a part's way: from `from`, `delay` ms after the swap starts, along its legs in turn */
+interface Way {
+  from: Spot;
+  delay: number;
+  legs: Leg[];
+}
 
-export function Stack({ wide, tall }: { wide: Omit<Pose, 'h'>; tall: Omit<Pose, 'h'> }) {
-  const [apart, setApart] = useState(true);
-  const [seated, setSeated] = useState<Source>('mdx');
-  const [layout, setLayout] = useState(0);
+/**
+ * How a part goes between a place on the floor in front of the stack and its seat, one leg at a
+ * time: up, along x in front of the stack, along y onto its layer at its seat's x, right of the layer
+ * above, and down. The arriving part sets off once the leaving one is on its way up, and the leaving
+ * one takes the upper lane, so it draws over the arriving one where they pass. A card crosses the
+ * reader at 12 mm and goes 8 mm along the rails into it.
+ */
+const cardWay = {
+  in: (from: Point, seat: Point): Way => ({
+    from: { ...from, h: 0 },
+    delay: 220,
+    legs: [
+      { ms: 120, to: { z: 12, h: 12 }, easing: ease.lift },
+      { ms: 200, to: { x: seat.x }, easing: ease.slide },
+      { ms: 200, to: { y: seat.y - 8 }, easing: ease.slide },
+      { ms: 100, to: { z: seat.z, h: 0 }, easing: ease.set },
+      { ms: 100, to: { y: seat.y }, easing: ease.set },
+    ],
+  }),
+  out: (seat: Point, to: Point): Way => ({
+    from: { ...seat, h: 0 },
+    delay: 0,
+    legs: [
+      { ms: 100, to: { y: seat.y - 8 }, easing: ease.pull },
+      { ms: 120, to: { z: 20, h: 12 }, easing: ease.lift },
+      { ms: 200, to: { y: to.y }, easing: ease.slide },
+      { ms: 180, to: { x: to.x }, easing: ease.slide },
+      { ms: 140, to: { z: to.z, h: 0 }, easing: ease.set },
+    ],
+  }),
+  enter: (seat: Point): Way => ({
+    from: { x: seat.x, y: seat.y - 8, z: 40, h: 12 },
+    delay: 240,
+    legs: [
+      { ms: 440, to: { z: seat.z, h: 0 }, easing: ease.set },
+      { ms: 100, to: { y: seat.y }, easing: ease.set },
+    ],
+  }),
+};
+
+/** a chip clears the socket's 2.6 mm frame at 6 mm and is pressed in along the normal */
+const chipWay = {
+  in: (from: Point, seat: Point): Way => ({
+    from: { ...from, h: 0 },
+    delay: 180,
+    legs: [
+      { ms: 140, to: { z: 6, h: 6 }, easing: ease.lift },
+      { ms: 200, to: { x: seat.x }, easing: ease.slide },
+      { ms: 200, to: { y: seat.y }, easing: ease.slide },
+      { ms: 160, to: { z: seat.z, h: 0 }, easing: ease.set },
+    ],
+  }),
+  out: (seat: Point, to: Point): Way => ({
+    from: { ...seat, h: 0 },
+    delay: 0,
+    legs: [
+      { ms: 160, to: { z: 16, h: 12 }, easing: ease.lift },
+      { ms: 200, to: { y: to.y }, easing: ease.slide },
+      { ms: 180, to: { x: to.x }, easing: ease.slide },
+      { ms: 160, to: { z: to.z, h: 0 }, easing: ease.set },
+    ],
+  }),
+  enter: (seat: Point): Way => ({
+    from: { ...seat, z: 40, h: 12 },
+    delay: 0,
+    legs: [
+      { ms: 440, to: { z: 6, h: 6 }, easing: ease.set },
+      { ms: 160, to: { z: seat.z, h: 0 }, easing: ease.set },
+    ],
+  }),
+};
+
+/**
+ * The seats you configure, each on its layer, named for what it takes. `at` is the seated part's top
+ * left and its height off the face, `radius` its corners', and `way` how its parts move. On the
+ * scroll-in the seated part comes down into its seat from 40 mm over it.
+ */
+const seats = {
+  search: {
+    label: 'Search engine',
+    layer: 'board',
+    w: chip.size,
+    h: chip.size,
+    thick: chip.thick,
+    radius: 1.4,
+    at: { x: chip.x - chip.size / 2, y: chip.y - chip.size / 2, z: 1.2 },
+    led: leds.board,
+    way: chipWay,
+  },
+  content: {
+    label: 'Content source',
+    layer: 'back',
+    w: card.w,
+    h: card.h,
+    thick: card.thick,
+    radius: 2.5,
+    at: { x: bay.x - card.w / 2, y: bay.y - card.h / 2, z: 0.3 },
+    led: leds.back,
+    way: cardWay,
+  },
+} as const;
+
+type Seat = keyof typeof seats;
+
+/** when the scroll-in has landed both parts, in ms */
+let landed = 0;
+for (const { at, way } of Object.values(seats)) {
+  const { delay, legs } = way.enter(at);
+  let end = delay;
+  for (const leg of legs) end += leg.ms;
+  landed = Math.max(landed, end);
+}
+
+const round = (n: number) => String(Math.round(n * 100) / 100);
+
+/** a seat's place `i`: the seat itself, then its spares on the floor */
+function place(seat: Seat, frame: Frame, i: number): Point {
+  const { layer, at } = seats[seat];
+  return i === 0 ? at : { ...spares[frame][layer][i - 1], z: spares.z[layer] };
+}
+
+/** a seat's layer in a frame: px to its mm, and its face's top left */
+function face(seat: Seat, frame: Frame) {
+  const { x, z, lift, push, w, h, mm } = bodies[frame].find(
+    (body) => body.layer === seats[seat].layer,
+  )!;
+  return {
+    mm,
+    at: `${round(x - w / 2)}px calc(var(--floor) - ${round(lift + push)}px) ${round(z - h)}px`,
+  };
+}
+
+/**
+ * A part's way as keyframes of `translate` from where it now stands, one per corner, each carrying the
+ * easing of the leg it starts, and its cast's, which leaves it by 0.495 mm per mm of lift, as the key
+ * falls, and fades as it goes. A leg that goes nowhere is dropped, and the later ones move up. It
+ * returns when the part lands, in ms from the start of the swap.
+ */
+function fly(part: HTMLElement, seat: Seat, frame: Frame, way: Way) {
+  const { thick } = seats[seat];
+  const k = pose[frame].mm;
+  const corners = [way.from];
+  const legs: Leg[] = [];
+  for (const leg of way.legs) {
+    const at = corners[corners.length - 1];
+    const next = { ...at, ...leg.to };
+    if (next.x === at.x && next.y === at.y && next.z === at.z && next.h === at.h) continue;
+    corners.push(next);
+    legs.push(leg);
+  }
+  const to = corners[corners.length - 1];
+  let duration = 0;
+  for (const leg of legs) duration += leg.ms;
+
+  const moves: Keyframe[] = [];
+  const casts: Keyframe[] = [];
+  let t = 0;
+  for (let i = 0; i < corners.length; i++) {
+    const { x, y, z, h } = corners[i];
+    const offset = duration && t / duration;
+    const easing = legs[i]?.easing ?? 'linear';
+    moves.push({
+      offset,
+      easing,
+      translate: `${round((x - to.x) * k)}px ${round((y - to.y) * k)}px ${round((z + thick) * k)}px`,
+    });
+    const c = 0.495 * (thick + h) * k;
+    casts.push({
+      offset,
+      easing,
+      translate: `${round(c)}px ${round(-c)}px ${round(-thick * k)}px`,
+      opacity: 1 - h / 40,
+    });
+    if (legs[i]) t += legs[i].ms;
+  }
+  const timing = { delay: way.delay, duration, fill: 'backwards' } as const;
+  part.animate(moves, timing);
+  part.querySelector(`.${m.cast}`)?.animate(casts, timing);
+  return way.delay + duration;
+}
+
+const frameOf = (inside: Element): Frame =>
+  inside.closest('[data-stage]')!.clientWidth < 480 ? 'tall' : 'wide';
+
+/**
+ * The machine taken apart, each configurable layer holding one part in its seat and its spares
+ * waiting over it; the parts, printed with their names, are the controls
+ */
+export function Stack({ options }: { options: Record<Seat, Part[]> }) {
+  // the options in each seat's places: the seated one first
+  const [order, setOrder] = useState({ search: [0, 1, 2], content: [0, 1, 2] });
+  // a seat's light is off while a part comes into it
+  const [lit, setLit] = useState({ search: true, content: true });
   const [used, setUsed] = useState(false);
-  const display = useRef<HTMLIFrameElement>(null);
-  const step = DEPTH + (apart ? GAP : 0);
+  const root = useRef<HTMLDivElement>(null);
+  const parts = useRef<Record<Seat, (HTMLElement | null)[]>>({ search: [], content: [] });
+  const swapping = useRef(new Set<Seat>());
+
+  const light = (seat: Seat, on: boolean) => setLit((lit) => ({ ...lit, [seat]: on }));
+
+  /** the chosen part goes into the seat, and the seated one takes its place among the spares */
+  function plug(seat: Seat, option: number) {
+    const from = order[seat];
+    const spare = from.indexOf(option);
+    if (spare === 0 || swapping.current.has(seat)) return;
+    const next = [...from];
+    next[0] = option;
+    next[spare] = from[0];
+    setOrder((order) => ({ ...order, [seat]: next }));
+    if (reduced()) return;
+
+    const frame = frameOf(root.current!);
+    const { at, way } = seats[seat];
+    const waiting = place(seat, frame, spare);
+    const leaving = parts.current[seat][from[0]];
+    const arriving = parts.current[seat][option];
+    let end = 0;
+    if (leaving) end = fly(leaving, seat, frame, way.out(at, waiting));
+    if (arriving) end = Math.max(end, fly(arriving, seat, frame, way.in(waiting, at)));
+    swapping.current.add(seat);
+    light(seat, false);
+    // the light comes back on as the last leg ends
+    setTimeout(() => {
+      swapping.current.delete(seat);
+      light(seat, true);
+    }, end);
+  }
+
+  // the scroll-in: the seated parts come down into their seats, and each light comes on as it lands
+  const land = useEffectEvent((stage: Element) => {
+    const frame = frameOf(stage);
+    for (const seat of ['search', 'content'] as const) {
+      const { at, way } = seats[seat];
+      const part = parts.current[seat][order[seat][0]];
+      if (!part) continue;
+      const enter = way.enter(at);
+      part.animate({ opacity: [0, 1] }, { duration: 160, delay: enter.delay, fill: 'backwards' });
+      setTimeout(() => light(seat, true), fly(part, seat, frame, enter));
+    }
+  });
+  useEffect(() => {
+    const stage = root.current?.closest('[data-stage]');
+    if (!stage?.hasAttribute('data-armed') || stage.hasAttribute('data-seen')) return;
+    setLit({ search: false, content: false });
+    const seen = new MutationObserver(() => {
+      if (!stage.hasAttribute('data-seen')) return;
+      seen.disconnect();
+      land(stage);
+    });
+    seen.observe(stage, { attributeFilter: ['data-seen'] });
+    return () => seen.disconnect();
+  }, []);
+
+  const turn = useEffectEvent((seat: Seat) =>
+    plug(seat, (order[seat][0] + 1) % options[seat].length),
+  );
+  // a swap at every turn while half in view, not while pointed at or focused, until the first choice
+  useEffect(() => {
+    const stage = root.current?.closest('[data-stage]');
+    if (!stage || used || reduced()) return;
+    let turns = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!stage.matches(':hover, :focus-within')) turn(turns++ % 2 === 0 ? 'content' : 'search');
+        wait(idle.every);
+      }, ms);
+    };
+    // the first waits for the scroll-in to end
+    const view = new IntersectionObserver(
+      ([entry]) =>
+        entry.intersectionRatio >= 0.5
+          ? wait(turns === 0 ? landed + idle.first : idle.every)
+          : clearTimeout(timer),
+      { threshold: 0.5 },
+    );
+    view.observe(stage);
+    return () => {
+      view.disconnect();
+      clearTimeout(timer);
+    };
+  }, [used]);
+
+  const world: ReactNode[] = [];
+  for (const seat of ['search', 'content'] as const) {
+    const { label, w, h, thick, radius, led } = seats[seat];
+    const mount = {
+      '--part-w': String(w),
+      '--part-h': String(h),
+      '--thick': String(thick),
+      '--radius': String(radius),
+      ...framed({ wide: face(seat, 'wide'), tall: face(seat, 'tall') }),
+    };
+
+    const items: ReactNode[] = [];
+    for (let i = 0; i < options[seat].length; i++) {
+      const part = options[seat][i];
+      const spot = order[seat].indexOf(i);
+      const style = framed({ wide: place(seat, 'wide', spot), tall: place(seat, 'tall', spot) });
+      items.push(
+        <button
+          key={part.name}
+          ref={(element) => {
+            parts.current[seat][i] = element;
+          }}
+          type="button"
+          aria-pressed={spot === 0}
+          className={m.part}
+          style={style as CSSProperties}
+          onClick={() => {
+            setUsed(true);
+            plug(seat, i);
+          }}
+        >
+          <span className={m.cast} />
+          <span className={m.lift}>
+            {seat === 'search' ? <Chip part={part} /> : <Card part={part} />}
+            <span className={m.ring} />
+            {/* the hint rings the first content spare */}
+            {seat === 'content' && spot === 1 && (
+              <Hint used={used} wait={1200} className={m.hint} />
+            )}
+          </span>
+        </button>,
+      );
+    }
+
+    world.push(
+      <div
+        key={seat}
+        role="group"
+        aria-label={label}
+        className={m.mount}
+        style={mount as CSSProperties}
+      >
+        <Led
+          on={lit[seat]}
+          r={leds.r}
+          className={m.led}
+          style={{ left: mm(led.x), top: mm(led.y) }}
+        />
+        {items}
+      </div>,
+    );
+  }
 
   return (
-    <>
-      <Body
-        wide={plate(wide)}
-        tall={plate(tall)}
-        depth={DEPTH}
-        radius={8}
-        push={0}
-        className={parts}
-      >
-        <button
-          type="button"
-          role="switch"
-          aria-checked={apart}
-          aria-label="Take apart"
-          onClick={() => {
-            setApart(!apart);
-            setUsed(true);
-          }}
-          className="absolute cursor-pointer rounded-[calc(var(--mm)*7)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
-          style={{ left: mm(12), top: mm(band + (board.h - 14) / 2) }}
-        >
-          <Switch on={apart} />
-        </button>
-        <Hint
-          used={used}
-          className="rounded-full"
-          style={{
-            left: mm(12 - 2),
-            top: mm(band + (board.h - 14) / 2 - 2),
-            width: mm(34),
-            height: mm(18),
-          }}
-        />
-        {(Object.keys(sources) as Source[]).map((source) => (
-          <span
-            key={source}
-            aria-hidden
-            className="absolute rounded-[calc(var(--mm)*3)] bg-seat shadow-[inset_1px_1px_1.5px_rgb(var(--shade)/0.3),inset_-0.5px_-0.5px_0_var(--rim)]"
-            style={{
-              left: mm(bays[source] - 1),
-              top: mm(row - 1),
-              width: mm(cartridge.w + 2),
-              height: mm(cartridge.h + 2),
-            }}
-          />
-        ))}
-        <span
-          aria-hidden
-          className="absolute rounded-[calc(var(--mm)*3)] bg-glass"
-          style={{
-            left: mm(dock - 1.5),
-            top: mm(row - 1.5),
-            width: mm(cartridge.w + 3),
-            height: mm(cartridge.h + 3),
-          }}
-        />
-        {(Object.keys(sources) as Source[]).map((source) => (
-          <button
-            key={source}
-            type="button"
-            aria-label={sources[source].name}
-            aria-pressed={seated === source}
-            onClick={() => setSeated(source)}
-            className="absolute top-0 left-0 cursor-pointer rounded-[calc(var(--mm)*2.5)] transition-[translate] duration-500 ease-[cubic-bezier(0.6,0,0.25,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange motion-reduce:transition-none"
-            style={{ translate: `${mm(seated === source ? dock : bays[source])} ${mm(row)}` }}
-          >
-            <Cartridge icon={sources[source].icon} />
-          </button>
-        ))}
-      </Body>
-      <Body
-        wide={plate(wide)}
-        tall={plate(tall)}
-        depth={DEPTH}
-        radius={8}
-        push={step}
-        from={DEPTH}
-        shadow={false}
-        className={parts}
-      >
-        <div className="absolute left-0" style={{ top: mm(band) }}>
-          <Board seated />
-        </div>
-      </Body>
-      <Body
-        wide={plate(wide)}
-        tall={plate(tall)}
-        depth={DEPTH}
-        radius={8}
-        push={step * 2}
-        from={DEPTH * 2}
-        shadow={false}
-        className={parts}
-      >
-        <Front />
-        <Display ref={display} layout={layouts[layout]} />
-        <span
-          aria-live="polite"
-          className="absolute flex items-center font-mono leading-none text-white/85"
-          style={{ left: mm(16.5), top: mm(199), height: mm(9), fontSize: mm(3.2) }}
-        >
-          {layouts[layout]}
-        </span>
-        <button
-          type="button"
-          aria-label="Next layout"
-          onClick={() => {
-            const next = (layout + 1) % layouts.length;
-            setLayout(next);
-            if (display.current) navigate(display.current, layouts[next]);
-          }}
-          className="absolute cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
-          style={{ left: mm(56.9 - 6.6), top: mm(221.4 - 6.6), width: mm(13.2), height: mm(13.2) }}
-        />
-      </Body>
-    </>
+    <Stage set="layers">
+      <div ref={root} className="[transform-style:preserve-3d]">
+        {world}
+      </div>
+    </Stage>
   );
 }

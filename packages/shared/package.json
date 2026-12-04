@@ -8,13 +8,14 @@
   "devDependencies": {
     "@fumadocs/cli": "workspace:*",
     "@fumadocs/local-content": "workspace:*",
+    "@oxc-project/types": "^0.161.0",
     "@standard-schema/spec": "^1.1.0",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "fuma-translate": "^1.0.2",
     "fumadocs-core": "workspace:*",
     "tsconfig": "workspace:*",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "^7.0.2"
   }
 }

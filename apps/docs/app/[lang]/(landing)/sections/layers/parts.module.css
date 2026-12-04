@@ -1,108 +1,234 @@
-.light {
-  --shade: 25 25 23;
-  --near: 0.16;
-  --far: 0.09;
-  --rim: rgb(255 255 255 / 0.75);
-  --gap: rgb(63 61 57);
-  --hole: #27261f;
-  /* metal and white plastic in either edition */
-  --metal: #d8d6d0;
-  --dish: radial-gradient(
-    circle at 44% 40%,
-    var(--cap) 48%,
-    color-mix(in oklab, var(--cap), rgb(var(--shade)) 10%)
-  );
+/* a seat's layer, lying face up: its face's top left in px of either frame (`--wat`, `--tat`), laid
+   out in the machine's millimetres, and the size of the parts it takes */
+.mount {
+  --mm: calc(var(--wmm) * 1px);
+  --spacing: calc(var(--mm) / 10);
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: var(--wat);
+  transform: rotateX(90deg);
+  transform-style: preserve-3d;
+  pointer-events: none;
 }
 
-:global(.dark) .light {
-  --shade: 0 0 0;
-  --near: 0.55;
-  --far: 0.35;
-  --rim: rgb(255 255 255 / 0.09);
-  --gap: #0c0c0b;
-  --hole: #050505;
+/* a part at its place on its layer, in mm of the frame's face, `--z` mm off it */
+.part {
+  --x: var(--wx);
+  --y: var(--wy);
+  --z: var(--wz);
+  position: absolute;
+  left: calc(var(--x) * var(--mm));
+  top: calc(var(--y) * var(--mm));
+  width: calc(var(--part-w) * var(--mm));
+  height: calc(var(--part-h) * var(--mm));
+  translate: 0 0 calc((var(--z) + var(--thick)) * var(--mm));
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
 }
 
-.solid {
-  --l: calc(var(--t) * var(--mm));
-  background: var(--grain), var(--body);
+.part[aria-pressed='true'] {
+  cursor: default;
+}
+
+.lift {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* what a part casts on the surface under it, leaving it by 0.495 mm per mm of height to the upper
+   right as the key from the front left falls */
+.cast {
+  --c: calc(0.495 * var(--thick));
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius) * var(--mm));
+  background: rgb(25 25 23 / 0.38);
+  filter: blur(calc(1.2 * var(--mm)));
+  translate: calc(var(--c) * var(--mm)) calc(var(--c) * var(--mm) * -1)
+    calc(var(--thick) * -1 * var(--mm));
+}
+
+/* a spare lifts off the floor under the pointer and under focus, and its cast shows it; the seated
+   part stays in */
+.part:not([aria-pressed='true']):is(:hover, :focus-visible) .lift {
+  translate: 0 0 calc(6 * var(--mm));
+}
+
+.part:not([aria-pressed='true']):is(:hover, :focus-visible) .cast {
+  --c: calc(0.495 * var(--thick) + 3);
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift,
+  .cast {
+    transition-property: translate, opacity;
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+  }
+
+  .part:not([aria-pressed='true']):is(:hover, :focus-visible) :is(.lift, .cast) {
+    transition-duration: 140ms;
+  }
+}
+
+/* focus lies on the part's top face, 1.5 mm out from its edges */
+.ring {
+  position: absolute;
+  inset: calc(-1.5 * var(--mm));
+  border: 2px solid var(--orange);
+  border-radius: calc((var(--radius) + 1.5) * var(--mm));
+  transform: translateZ(calc(0.05 * var(--mm)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.part:focus-visible .ring {
+  opacity: 1;
+}
+
+/* the phone's columns */
+@container (width < 480px) {
+  .mount {
+    --mm: calc(var(--tmm) * 1px);
+    translate: var(--tat);
+  }
+
+  .part {
+    --x: var(--tx);
+    --y: var(--ty);
+    --z: var(--tz);
+  }
+}
+
+/* the seats are empty until the scroll-in brings the parts down */
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-stage][data-armed]:not([data-seen])) .part[aria-pressed='true'] {
+    opacity: 0;
+  }
+}
+
+/* the hint rings the first content spare 2.5 mm out, and hides while a part moves into its seat */
+.hint {
+  inset: calc(-2.5 * var(--mm));
+  border-radius: calc(5 * var(--mm));
+  transform: translateZ(calc(0.05 * var(--mm)));
+}
+
+.led:not([data-on]) ~ .part .hint {
+  opacity: 0;
+}
+
+/* a seat's light goes out at once as its part leaves, and comes on as the next one lands */
+.led:not([data-on]) circle,
+.led:not([data-on])::before {
+  transition-duration: 80ms;
+}
+
+.led[data-on] circle,
+.led[data-on]::before {
+  transition-duration: 120ms;
+}
+
+/* a 2 mm light, over the shared 3 mm box, and its glow round it */
+.led svg {
+  overflow: visible;
+}
+
+.mount .led::before {
+  inset: calc(-1 * var(--mm));
+}
+
+/* ceramic in the body's tone, white on white and graphite on graphite */
+.ceramic {
+  background-color: var(--body);
+  backface-visibility: hidden;
+}
+
+/* pin 1 cut off at the top left */
+.package {
+  --sheen: rgb(255 255 255 / 0.35);
+  border-radius: calc(var(--radius) * var(--mm));
+  clip-path: polygon(calc(4 * var(--mm)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(4 * var(--mm)));
+  background-image: linear-gradient(135deg, var(--sheen), transparent 55%, rgb(25 25 23 / 0.06));
+}
+
+:global(.dark) .package {
+  --sheen: rgb(255 255 255 / 0.06);
+}
+
+/* nickel in either edition, lit by the key from the top left, its mark engraved dark */
+.lid {
+  border-radius: calc(1.6 * var(--mm));
+  background: linear-gradient(150deg, #e9e8e4, #b9b7b0 60%, #cfcdc6);
   box-shadow:
-    inset 1px 1px 0 var(--rim),
-    inset -1px -1px 0 rgb(var(--shade) / 0.07),
-    0 0 0 0.5px rgb(var(--shade) / 0.1),
-    calc(0.05 * var(--l)) calc(0.09 * var(--l)) calc(0.1 * var(--l)) rgb(var(--shade) / var(--near)),
-    calc(0.22 * var(--l)) calc(0.4 * var(--l)) calc(0.55 * var(--l)) rgb(var(--shade) / var(--far)),
-    calc(0.55 * var(--l)) calc(0.95 * var(--l)) calc(1.4 * var(--l)) rgb(var(--shade) / var(--far));
+    inset calc(0.3 * var(--mm)) calc(0.3 * var(--mm)) 0 rgb(255 255 255 / 0.5),
+    calc(0.4 * var(--mm)) calc(0.6 * var(--mm)) calc(0.8 * var(--mm)) rgb(25 25 23 / 0.25);
 }
 
-.cap {
-  --l: calc(var(--t, 2.5) * var(--mm));
-  background: var(--dish);
+.engraving {
+  fill: #3d3c38;
+}
+
+:global(.dark) .lid {
+  background: linear-gradient(150deg, #c9c6be, #9c9991 60%, #aeaba3);
+}
+
+/* white stock in either edition, as Write's card is */
+.stock {
+  background-color: #f6f5f1;
+  backface-visibility: hidden;
+}
+
+/* the key falling off toward the camera, and its top lit edge */
+.print {
+  border-radius: calc(var(--radius) * var(--mm));
+  background-image: linear-gradient(transparent, rgb(25 25 23 / 0.08));
   box-shadow:
-    0 0 0 0.75px rgb(var(--shade) / 0.55),
-    inset 0.75px 0.75px 0 var(--rim),
-    calc(0.12 * var(--l)) calc(0.22 * var(--l)) calc(0.3 * var(--l)) rgb(var(--shade) / var(--near)),
-    calc(0.35 * var(--l)) calc(0.65 * var(--l)) calc(0.9 * var(--l)) rgb(var(--shade) / var(--far));
+    inset calc(0.25 * var(--mm)) calc(0.25 * var(--mm)) calc(0.3 * var(--mm)) rgb(255 255 255 / 0.7),
+    inset calc(-0.2 * var(--mm)) calc(-0.2 * var(--mm)) calc(0.35 * var(--mm)) rgb(25 25 23 / 0.18);
 }
 
-.thumb {
-  background:
-    repeating-linear-gradient(to right, rgb(var(--shade) / 0.45) 0 1px, transparent 1px 33.4%)
-      center / 46% 56% no-repeat,
-    var(--dish);
+/* a part's sides, `--thick` mm deep under its top face, as the camera sees them from the layers'
+   right: its right side, and its top or bottom one; each takes the key or turns from it by `--tone` */
+.right,
+.top,
+.bottom {
+  position: absolute;
+  background-image: linear-gradient(var(--tone), var(--tone));
 }
 
-.glass {
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.09), transparent 32%), var(--glass);
-  box-shadow: inset 0.5px 0.5px 0 rgb(255 255 255 / 0.22);
+.right {
+  --tone: rgb(25 25 23 / 0.28);
+  top: 0;
+  left: 100%;
+  width: calc(var(--thick) * var(--mm));
+  height: 100%;
+  transform-origin: left;
+  transform: rotateY(90deg);
 }
 
-.seat {
-  background: var(--seat);
-  box-shadow:
-    inset 1px 1px 1.5px rgb(var(--shade) / 0.3),
-    inset -0.5px -0.5px 0 var(--rim);
+.top,
+.bottom {
+  left: 0;
+  width: 100%;
+  height: calc(var(--thick) * var(--mm));
 }
 
-/* the shadows are offset by the key light's slope */
-.key,
-.boss {
-  --l: calc(var(--t, 1) * var(--mm));
-  background: 0 0 / 100% 100% var(--cap);
-  background-blend-mode: hard-light;
-  box-shadow:
-    0 0 0 max(0.75px, calc(0.2 * var(--mm))) var(--gap),
-    calc(0.545 * var(--l)) calc(0.68 * var(--l)) calc(0.9 * var(--l)) rgb(var(--shade) / 0.3);
+.top {
+  --tone: rgb(255 255 255 / 0.14);
+  bottom: 100%;
+  transform-origin: bottom;
+  transform: rotateX(90deg);
 }
 
-.key {
-  background-image: url(./maps/cap.png);
-}
-
-.boss {
-  background-image: url(./maps/boss.png);
-  box-shadow:
-    calc(0.545 * var(--l)) calc(0.68 * var(--l)) calc(0.9 * var(--l)) rgb(var(--shade) / 0.3),
-    calc(0.12 * var(--l)) calc(0.15 * var(--l)) calc(0.25 * var(--l)) rgb(var(--shade) / 0.25);
-}
-
-.hole {
-  background: var(--hole);
-  box-shadow: 0.5px 0.5px 0 var(--rim);
-}
-
-.slot {
-  background: color-mix(in oklab, var(--body), rgb(var(--shade)) 16%);
-  box-shadow:
-    inset calc(1.2 * var(--mm)) calc(1.5 * var(--mm)) calc(1.8 * var(--mm)) rgb(var(--shade) / 0.4),
-    inset 0 -0.5px 0 var(--rim);
-}
-
-.groove {
-  background: rgb(var(--shade) / 0.32);
-  box-shadow: 0.5px 0.5px 0 var(--rim);
-}
-
-.fade {
-  transition: opacity 250ms linear;
+.bottom {
+  --tone: rgb(25 25 23 / 0.42);
+  top: 100%;
+  transform-origin: top;
+  transform: rotateX(-90deg);
 }

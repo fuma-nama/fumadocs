@@ -1,6 +1,6 @@
 {
   "name": "create-fumadocs-app",
-  "version": "16.3.13",
+  "version": "16.3.14",
   "description": "Create a new documentation site with Fumadocs",
   "keywords": [
     "Docs",
@@ -44,16 +44,16 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "@fumadocs/cli": "workspace:*",
-    "cac": "^7.1.0",
-    "tinyexec": "^1.3.1"
+    "cac": "^7.1.1",
+    "tinyexec": "^1.4.0"
   },
   "devDependencies": {
     "@types/cross-spawn": "^6.0.6",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "fuma-cli": "^0.3.4",
     "tinyglobby": "^0.2.17",
     "tsconfig": "workspace:*",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "^7.0.2"
   },
   "engines": {

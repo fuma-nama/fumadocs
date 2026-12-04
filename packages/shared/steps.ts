@@ -23,7 +23,7 @@ export interface StepsOptions<N> {
   searchSource: (node: N, text: (source: string) => string) => void;
 }
 
-const StepRegex = /^(\d+)\.\s(.+)$/;
+const StepRegex = /^(\d+)\.\s(.*)$/;
 const StepTag = '[step]';
 
 function removeTag(text: string): string {

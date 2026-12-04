@@ -84,5 +84,5 @@ export const face = {
   mm: 4,
   shown: `${prints}, ${prints} *`,
   parts:
-    '[class*="__key"], [class*="__boss"], [class*="__fader"], [class*="__thumb"], [class*="__glass"], [class*="__slot"], [class*="__switch"]',
+    '[class*="__key"], [class*="__boss"], [class*="__fader"], [class*="__thumb"], [class*="__glass"], [class*="__slot"]',
 };

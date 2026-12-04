@@ -14,6 +14,7 @@ import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import { createMetaLoader } from '@/loaders/meta';
 import { browser } from '@/runtime/browser';
 import { toFumadocsSource } from '@/runtime/server';
+import remarkMath from 'remark-math';
 
 test('the frontmatter and meta files in code', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
@@ -56,7 +57,7 @@ export const frontmatter = {
     `export const name = 'Home';\nexport const frontmatter = { title: name };\n`,
   );
   await fs.writeFile(files.invalid, `export const frontmatter = { title: 1 };\n`);
-  // JSX in the block, `props` on a static page, and syntax of other plugins in the content
+  // JSX in the block, `props` on a static page, and syntax of a plugin in the content
   await fs.writeFile(
     files.math,
     'export function Note() { return <b>note</b>; }\nexport const frontmatter = { title: props.title ?? "Math" };\n\n$x_{\\alpha}$\n',
@@ -72,11 +73,15 @@ export const frontmatter = {
     configPath: path.join(dir, 'source.config.ts'),
     outDir: dir,
   });
-  await core.init({ config: buildConfig({ docs: defineDocs({ dir }) }, dir) });
+  // the compiler of a collection parses its pages with the syntax of its plugins
+  const mdxOptions = applyMdxPreset({ remarkPlugins: [remarkMath] });
+  await core.init({
+    config: buildConfig({ docs: defineDocs({ dir, docs: { mdxOptions } }) }, dir),
+  });
   const mdx = createMdxLoader({ getCore: async () => core });
   const dependencies: string[] = [];
-  const load = async (filePath: string, query: Record<string, string>) =>
-    (await mdx.load({
+  const load = async (filePath: string, query: Record<string, string>, loader = mdx) =>
+    (await loader.load({
       filePath,
       query: { collection: 'docs', ...query },
       getSource: () => fs.readFile(filePath, 'utf-8'),
@@ -112,6 +117,21 @@ export const frontmatter = {
   expect(await load(files.named, { only: 'frontmatter' })).toContain(
     '"{\\"framework\\":\\"next\\"}":{"title":"Next.js"}',
   );
+
+  // Sätteri parses them with the features of the collection
+  const satteriCore = createCore({ environment: 'vite', outDir: dir });
+  const satteriOptions = { features: { math: true } };
+  await satteriCore.init({
+    config: buildConfig(
+      { docs: defineDocs({ dir, docs: { compiler: 'satteri', satteriOptions } }) },
+      dir,
+    ),
+  });
+  const satteri = createMdxLoader({ getCore: async () => satteriCore });
+  expect(await load(files.math, { only: 'frontmatter' }, satteri)).toContain('"title":"Math"');
+  const satteriPage = await load(files.deploy, {}, satteri);
+  expect(satteriPage).toContain('Deploy on Waku');
+  expect(satteriPage).not.toContain('names[props.framework]');
 
   // the meta loader runs a meta file in code for each folder of its params, validated by the schema
   const meta = createMetaLoader({ getCore: async () => core });

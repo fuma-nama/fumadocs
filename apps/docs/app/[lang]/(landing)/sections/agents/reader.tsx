@@ -3,19 +3,16 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { Bot, Eye } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import m from '../../ui/material.module.css';
-import { Body, Hint, move, type Pose, Screen } from '../../ui/stage';
-import { Grille } from '../../ui/material';
+import { Grille, Thumb } from '../../ui/material';
+import { Body, Hint, move, Screen } from '../../ui/stage';
+import { pose } from './pose';
 
 export function Reader({
-  wide,
-  tall,
   page,
   markdown,
   path,
   size,
 }: {
-  wide: Pose;
-  tall: Pose;
   page: ReactNode;
   markdown: string;
   path: string;
@@ -27,7 +24,7 @@ export function Reader({
     'transition-[clip-path,translate] duration-900 ease-[cubic-bezier(0.3,0,0.2,1)] motion-reduce:transition-none';
 
   return (
-    <Body wide={wide} tall={tall} radius={20} baked>
+    <Body {...pose} radius={20} baked>
       <Screen className="inset-x-[14px] top-[14px] bottom-[92px] @max-[480px]:bottom-[74px]">
         <div data-agent={agent || undefined} className="group/view relative overflow-hidden">
           <div className={cn(move.render, 'isolate h-full overflow-hidden p-4 [zoom:0.62]')}>
@@ -86,17 +83,12 @@ export function Reader({
         >
           <Eye aria-hidden strokeWidth={1.6} className="size-[13px] text-(--engrave)" />
           <span className={cn(m.slot, 'relative h-[12px] w-[40px]')}>
-            <span
+            <Thumb
               className={cn(
-                m.thumb,
                 '-top-[2px] left-0 h-[16px] w-[22px] transition-[translate] duration-300 ease-out motion-reduce:transition-none',
                 agent && 'translate-x-[18px]',
               )}
-            >
-              <svg aria-hidden viewBox="0 0 4.4 2.2" className="size-full">
-                <path d="M1.4 .45v1.3M2.2 .45v1.3M3 .45v1.3" strokeWidth={0.26} />
-              </svg>
-            </span>
+            />
           </span>
           <Bot aria-hidden strokeWidth={1.6} className="size-[13px] text-(--engrave)" />
           <Hint used={used} className="-inset-[5px] rounded-full" />

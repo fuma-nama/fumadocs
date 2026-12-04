@@ -32,11 +32,11 @@
   },
   "devDependencies": {
     "@fastify/deepmerge": "^3.2.4",
-    "@types/node": "^26.6.6",
-    "postcss-selector-parser": "^7.2.0",
+    "@types/node": "^26.6.11",
+    "postcss-selector-parser": "^7.2.1",
     "tailwindcss": "^4.3.5",
     "tsconfig": "workspace:*",
-    "tsdown": "0.23.7"
+    "tsdown": "0.23.8"
   },
   "peerDependencies": {
     "tailwindcss": "^4.0.0"
@@ -47,9 +47,8 @@
     }
   },
   "inlinedDependencies": {
-    "@fastify/deepmerge": "3.2.2",
-    "cssesc": "3.0.0",
-    "postcss-selector-parser": "7.1.7",
+    "@fastify/deepmerge": "3.2.4",
+    "postcss-selector-parser": "7.2.1",
     "util-deprecate": "1.0.2"
   }
 }
