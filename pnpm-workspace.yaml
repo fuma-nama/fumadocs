@@ -14,42 +14,6 @@ minimumReleaseAgeExclude:
   - '@fumari/json-schema-ts@1.0.2'
   - fuma-cli@0.3.1 || 0.3.3 || 0.3.4
   - takumi-js@2.1.1
-  - '@yuku-analyzer/binding-darwin-arm64@0.6.3'
-  - '@yuku-analyzer/binding-darwin-x64@0.6.3'
-  - '@yuku-analyzer/binding-freebsd-x64@0.6.3'
-  - '@yuku-analyzer/binding-linux-arm-gnu@0.6.3'
-  - '@yuku-analyzer/binding-linux-arm-musl@0.6.3'
-  - '@yuku-analyzer/binding-linux-arm64-gnu@0.6.3'
-  - '@yuku-analyzer/binding-linux-arm64-musl@0.6.3'
-  - '@yuku-analyzer/binding-linux-x64-gnu@0.6.3'
-  - '@yuku-analyzer/binding-linux-x64-musl@0.6.3'
-  - '@yuku-analyzer/binding-win32-arm64@0.6.3'
-  - '@yuku-analyzer/binding-win32-x64@0.6.3'
-  - yuku-analyzer@0.6.3
-  - '@yuku-codegen/binding-darwin-arm64@0.6.4'
-  - '@yuku-codegen/binding-darwin-x64@0.6.4'
-  - '@yuku-codegen/binding-freebsd-x64@0.6.4'
-  - '@yuku-codegen/binding-linux-arm-gnu@0.6.4'
-  - '@yuku-codegen/binding-linux-arm-musl@0.6.4'
-  - '@yuku-codegen/binding-linux-arm64-gnu@0.6.4'
-  - '@yuku-codegen/binding-linux-arm64-musl@0.6.4'
-  - '@yuku-codegen/binding-linux-x64-gnu@0.6.4'
-  - '@yuku-codegen/binding-linux-x64-musl@0.6.4'
-  - '@yuku-codegen/binding-win32-arm64@0.6.4'
-  - '@yuku-codegen/binding-win32-x64@0.6.4'
-  - '@yuku-parser/binding-darwin-arm64@0.6.4'
-  - '@yuku-parser/binding-darwin-x64@0.6.4'
-  - '@yuku-parser/binding-freebsd-x64@0.6.4'
-  - '@yuku-parser/binding-linux-arm-gnu@0.6.4'
-  - '@yuku-parser/binding-linux-arm-musl@0.6.4'
-  - '@yuku-parser/binding-linux-arm64-gnu@0.6.4'
-  - '@yuku-parser/binding-linux-arm64-musl@0.6.4'
-  - '@yuku-parser/binding-linux-x64-gnu@0.6.4'
-  - '@yuku-parser/binding-linux-x64-musl@0.6.4'
-  - '@yuku-parser/binding-win32-arm64@0.6.4'
-  - '@yuku-parser/binding-win32-x64@0.6.4'
-  - yuku-codegen@0.6.4
-  - yuku-parser@0.6.4
   - zbsearch@3.3.4
   - '@bruits/satteri-darwin-arm64@0.10.3'
   - '@bruits/satteri-darwin-x64@0.10.3'
@@ -75,10 +39,10 @@ allowBuilds:
   vue-demi: false
 
 catalog:
-  rolldown: ~1.3.1
+  rolldown: ~1.4.0
 
 # the docs lint passes the Rolldown plugin of fumadocs-mdx to unrun, both need the same Rolldown
 overrides:
   unrun>rolldown: 'catalog:'
 patchedDependencies:
-  next@16.4.6: patches/next@16.4.6.patch
+  next@16.5.0: patches/next@16.5.0.patch

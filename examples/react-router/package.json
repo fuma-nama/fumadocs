@@ -9,29 +9,29 @@
     "types:check": "react-router typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@react-router/node": "^8.5.1",
-    "@react-router/serve": "^8.5.1",
+    "@react-router/node": "^8.5.3",
+    "@react-router/serve": "^8.5.3",
     "cn": "^0.5.2",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
-    "isbot": "^5.2.3",
-    "lucide-react": "^1.71.0",
+    "isbot": "^5.2.5",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.1",
-    "takumi-js": "^2.20.0"
+    "react-router": "^8.5.3",
+    "takumi-js": "^2.22.1"
   },
   "devDependencies": {
-    "@react-router/dev": "^8.5.1",
+    "@react-router/dev": "^8.5.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdx": "^2.0.14",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "react-router-devtools": "^6.2.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.1"
   }
 }

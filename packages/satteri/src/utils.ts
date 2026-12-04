@@ -9,7 +9,7 @@ import {
   type MdxJsxTextElementHast,
 } from 'satteri';
 import type { Program } from 'estree-jsx';
-import { parse as parseCode } from 'yuku-parser';
+import { parse as parseCode } from '@fumari/oxc-wasm';
 import type {
   rehypeCodeFromHighlighter,
   RehypeCodeFromHighlighterOptions,
@@ -96,7 +96,7 @@ export function jsxToSource(hast: Nodes, components?: Set<string>): string {
 }
 
 export function parse(code: string): Program {
-  return parseCode(code, { lang: 'jsx', preserveParens: false }).program as Program;
+  return parseCode(code, 'jsx') as Program;
 }
 
 /** read the names declared by the ESM nodes of a document, from their code */

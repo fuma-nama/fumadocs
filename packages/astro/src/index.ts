@@ -16,7 +16,8 @@ import {
   type MdastPluginInput,
   type PluginFactoryContext,
 } from 'satteri';
-import { parse, type ImportDeclaration, type Node } from 'yuku-parser';
+import { parse } from '@fumari/oxc-wasm';
+import type { ImportDeclaration, Node } from '@oxc-project/types';
 import { frontmatterModule } from '../../shared/frontmatter-code';
 import { applySatteriPreset, type DefaultSatteriOptions } from '@fumadocs/satteri/preset';
 import { remarkInclude } from '@fumadocs/satteri/remark-include';
@@ -126,7 +127,7 @@ function frontmatterCode(onModule?: (module: string) => void): MdastPluginInput 
       mdxjsEsm(node, ctx) {
         if (done) return;
         const { value } = node;
-        const statements = parse(value, { lang: 'tsx' }).program.body;
+        const statements = parse(value, 'tsx').body;
         for (const statement of statements)
           if (statement.type === 'ImportDeclaration')
             imports.push([statement, value.slice(statement.start, statement.end)]);

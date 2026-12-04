@@ -36,31 +36,32 @@
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.1.4",
+    "@astrojs/mdx": "^8.1.6",
     "@fumadocs/satteri": "workspace:^",
-    "devalue": "^6.0.2",
-    "satteri": "^0.11.7",
-    "yuku-parser": "^0.19.0"
+    "@fumari/oxc-wasm": "workspace:^",
+    "devalue": "^6.0.4",
+    "satteri": "^0.11.7"
   },
   "devDependencies": {
-    "@astrojs/markdown-satteri": "^0.4.8",
-    "@astrojs/react": "^7.1.7",
+    "@astrojs/markdown-satteri": "^0.4.10",
+    "@astrojs/react": "^7.1.9",
+    "@oxc-project/types": "^0.161.0",
     "@types/estree-jsx": "^1.0.5",
     "@types/hast": "^3.0.5",
     "@types/mdx": "^2.0.14",
-    "@types/node": "26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "astro": "^7.4.10",
+    "astro": "^7.4.14",
     "fumadocs-core": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
-    "tsdown": "0.23.7",
+    "tsdown": "0.23.8",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@astrojs/react": "^7.0.0",

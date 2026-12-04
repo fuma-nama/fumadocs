@@ -1,6 +1,6 @@
 import type { MetaData, Params } from 'fumadocs-core/source';
 
-/** a node of ESTree, from acorn or yuku */
+/** a node of ESTree, from acorn or Oxc */
 interface EsmNode {
   type: string;
   specifiers?: readonly { local: { name?: string } }[];

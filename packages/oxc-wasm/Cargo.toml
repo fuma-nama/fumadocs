@@ -1,0 +1,23 @@
+[package]
+name = "oxc-wasm"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+oxc_allocator = "0.161.0"
+oxc_ast = { version = "0.161.0", features = ["serialize"] }
+oxc_ast_visit = { version = "0.161.0", features = ["serialize"] }
+oxc_parser = "0.161.0"
+oxc_semantic = "0.161.0"
+oxc_span = "0.161.0"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

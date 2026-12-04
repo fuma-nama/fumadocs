@@ -4,6 +4,7 @@ import {
   generateCodeBlockTabs,
   parseCodeBlockAttributes,
 } from 'fumadocs-core/mdx-plugins/codeblock-utils';
+import { stripTypes } from '@fumari/oxc-wasm';
 import { walk } from './utils';
 
 export interface TypeScriptToJavaScriptOptions {
@@ -45,13 +46,7 @@ export function remarkTypeScriptToJavaScript({
   defaultValue = 'ts',
   disableTrigger = false,
 }: TypeScriptToJavaScriptOptions = {}): Transformer<Root> {
-  return async (tree) => {
-    const [{ parse }, { generate }] = await Promise.all([
-      import('yuku-parser'),
-      import('yuku-codegen'),
-    ]);
-    const tasks: Promise<void>[] = [];
-
+  return (tree, file) => {
     walk<Nodes>(tree, (node) => {
       if (node.type !== 'code') return;
       const lang = node.lang;
@@ -60,58 +55,56 @@ export function remarkTypeScriptToJavaScript({
       const meta = parseCodeBlockAttributes(node.meta ?? '', ['ts2js']);
       if (!disableTrigger && !('ts2js' in meta.attributes)) return;
 
-      tasks.push(
-        (async () => {
-          const { program } = parse(node.value, { lang });
-          const result = generate(program, { strip: true });
+      let js: string;
+      try {
+        js = stripTypes(node.value, lang);
+      } catch (error) {
+        // a block that only `disableTrigger` converts stays TypeScript
+        if (!('ts2js' in meta.attributes)) return 'skip';
+        return file.fail(error as Error, node);
+      }
 
-          const replacement = generateCodeBlockTabs({
-            persist,
-            defaultValue,
-            triggers: [
+      const replacement = generateCodeBlockTabs({
+        persist,
+        defaultValue,
+        triggers: [
+          {
+            value: 'ts',
+            children: [{ type: 'text', value: 'TypeScript' }],
+          },
+          {
+            value: 'js',
+            children: [{ type: 'text', value: 'JavaScript' }],
+          },
+        ],
+        tabs: [
+          {
+            value: 'ts',
+            children: [
               {
-                value: 'ts',
-                children: [{ type: 'text', value: 'TypeScript' }],
-              },
-              {
-                value: 'js',
-                children: [{ type: 'text', value: 'JavaScript' }],
+                type: 'code',
+                lang: node.lang,
+                meta: meta.rest,
+                value: node.value,
               },
             ],
-            tabs: [
+          },
+          {
+            value: 'js',
+            children: [
               {
-                value: 'ts',
-                children: [
-                  {
-                    type: 'code',
-                    lang: node.lang,
-                    meta: meta.rest,
-                    value: node.value,
-                  },
-                ],
-              },
-              {
-                value: 'js',
-                children: [
-                  {
-                    type: 'code',
-                    lang: lang === 'tsx' ? 'jsx' : 'js',
-                    meta:
-                      typeof meta.attributes.ts2js === 'string' ? meta.attributes.ts2js : meta.rest,
-                    value: result.code,
-                  },
-                ],
+                type: 'code',
+                lang: lang === 'tsx' ? 'jsx' : 'js',
+                meta: typeof meta.attributes.ts2js === 'string' ? meta.attributes.ts2js : meta.rest,
+                value: js,
               },
             ],
-          });
+          },
+        ],
+      });
 
-          Object.assign(node, replacement);
-        })(),
-      );
-
+      Object.assign(node, replacement);
       return 'skip';
     });
-
-    await Promise.all(tasks);
   };
 }
