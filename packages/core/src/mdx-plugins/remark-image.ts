@@ -203,6 +203,8 @@ export function remarkImage({
 
     walk<Nodes>(tree, (node, _, parent) => {
       if (node.type !== 'image' || !parent) return;
+      // no file to import or measure, and the data may be invalid to `decodeURI()`
+      if (node.url.startsWith('data:')) return;
       const src = parseSrc(decodeURI(node.url), publicDir, file.dirname);
       if (!src) return;
 

@@ -336,6 +336,16 @@ test('Remark Image: `publicDir` with URL', async () => {
   );
 });
 
+test('Remark Image: data URL', async () => {
+  const url = 'data:image/png,%89PNG';
+  const processor = remark().use(remarkImage, { publicDir: path.resolve(cwd, './fixtures') });
+  const tree = await processor.run(processor.parse(`![dot](${url})`), {
+    path: path.resolve(cwd, './fixtures/page.md'),
+  });
+
+  expect(tree.children).toMatchObject([{ type: 'paragraph', children: [{ type: 'image', url }] }]);
+});
+
 test('Remark Image: hidden images', async () => {
   const value = 'A ![a](./missing.png) B ![b](./missing.png) C ![ref][r]\n\n[r]: ./missing.png\n';
   const run = async (options: object) => {
