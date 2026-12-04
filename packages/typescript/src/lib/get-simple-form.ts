@@ -54,11 +54,14 @@ export function getSimpleForm(
   }
 
   if (isUnionType(type)) {
+    let members = type.getTypes();
     if (noUndefined) {
-      const members = type.getTypes().filter((t) => (t.flags & TypeFlags.Undefined) === 0);
+      members = members.filter((t) => (t.flags & TypeFlags.Undefined) === 0);
       if (members.length === 0) return 'undefined';
       if (members.length === 1) return getSimpleForm(members[0], checker, location, options);
     }
+    // `boolean` is the union `true | false`
+    if (members.every((t) => (t.flags & TypeFlags.BooleanLiteral) !== 0)) return 'boolean';
 
     return 'union';
   }
