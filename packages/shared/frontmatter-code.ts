@@ -1,49 +1,44 @@
+import type { ImportDeclaration, Statement } from '@oxc-project/types';
 import type { MetaData, Params } from 'fumadocs-core/source';
 
-/** a node of ESTree, from acorn or Oxc */
-interface EsmNode {
-  type: string;
-  specifiers?: readonly { local: { name?: string } }[];
-  declaration?: EsmNode | null;
-  declarations?: readonly (EsmNode & { id: { type: string; name?: string } })[];
+/** whether an MDX file has frontmatter in code, `export const frontmatter = {...}` */
+export function hasFrontmatterCode(source: string): boolean {
+  return /^export const frontmatter\b/m.test(source);
 }
 
 /**
  * The frontmatter in code of an ESM block, `export const frontmatter = ...`, as the module of `frontmatter(props = {})`:
- * with the imports it reads and the exports before it in the block. `remove` is what to leave out of the content.
+ * with the imports it reads and the exports before it in the block. `remove` is what to leave out of the block.
  *
  * @param imports - the imports of the document with their code, they are hoisted
  */
 export function frontmatterModule(
-  source: string,
-  block: readonly object[],
-  imports: [object, string][],
-  range: (node: never) => [number, number],
+  block: string,
+  statements: Statement[],
+  imports: [ImportDeclaration, string][],
 ): { module: string; remove: [number, number] } | undefined {
   let body = '';
-  const declarations: EsmNode[] = [];
-  for (const statement of block as EsmNode[]) {
+  const declarations: Statement[] = [];
+  for (const statement of statements) {
+    if (statement.type !== 'ExportNamedDeclaration' || !statement.declaration) continue;
     const { declaration } = statement;
-    if (statement.type !== 'ExportNamedDeclaration' || !declaration) continue;
     // the declarations of exports run without `export`, like `export const name = ...`
-    body += `${source.slice(...range(declaration as never))}\n`;
+    body += `${block.slice(declaration.start, declaration.end)}\n`;
     declarations.push(declaration);
-    const [first, second] = declaration.declarations ?? [];
-    if (first?.id.type !== 'Identifier' || first.id.name !== 'frontmatter') continue;
+    if (declaration.type !== 'VariableDeclaration') continue;
+    const [first, second] = declaration.declarations;
+    if (first.id.type !== 'Identifier' || first.id.name !== 'frontmatter') continue;
 
     // only the imports it reads, the others are for the content, like components
     const names = new Set<string>();
     collectNames(declarations, names);
     let code = '';
-    for (const [item, text] of imports as [EsmNode, string][])
-      if (item.specifiers?.some(({ local }) => local.name && names.has(local.name)))
-        code += `${text}\n`;
+    for (const [item, text] of imports)
+      if (item.specifiers.some(({ local }) => names.has(local.name))) code += `${text}\n`;
     return {
       module: `${code}export const frontmatter = (props = {}) => {\n${body}return frontmatter;\n};`,
       // the other declarators of the statement stay
-      remove: second
-        ? [range(first as never)[0], range(second as never)[0]]
-        : range(statement as never),
+      remove: second ? [first.start, second.start] : [statement.start, statement.end],
     };
   }
 }

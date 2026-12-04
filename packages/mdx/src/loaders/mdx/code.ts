@@ -3,22 +3,13 @@ import { statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { compileFunction } from 'node:vm';
 import { buildSync } from 'esbuild';
+import { parse } from '@fumari/oxc-wasm';
+import type { ImportDeclaration, Statement } from '@oxc-project/types';
 import type { Params } from 'fumadocs-core/source';
-import { Parser } from 'acorn';
-import acornJsx from 'acorn-jsx';
-import { fromMarkdown } from 'mdast-util-from-markdown';
-import { mdxFromMarkdown, type MdxjsEsm } from 'mdast-util-mdx';
-import { mdxjsEsm } from 'micromark-extension-mdxjs-esm';
-import { frontmatterModule } from '../../../../shared/frontmatter-code';
-
-type Statement = NonNullable<NonNullable<MdxjsEsm['data']>['estree']>['body'][number];
-
-// only the ESM of MDX, the syntax of other plugins (e.g. math) stays text
-const esm = mdxjsEsm({
-  acorn: Parser.extend(acornJsx()),
-  acornOptions: { ecmaVersion: 'latest', sourceType: 'module' },
-  addResult: true,
-});
+import type { Core } from '@/core';
+import type { DocCollectionItem } from '@/config/build';
+import { parseMDX, type BuildMDXOptions, type ParseMDXOptions } from '@/loaders/mdx/build';
+import { frontmatterModule, hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 /** the last run of each module: its code, the modification times of the files it read, its exports */
 const modules = new Map<
@@ -80,24 +71,35 @@ function mtime(file: string): number {
 }
 
 /**
- * The frontmatter in the code of a page, `export const frontmatter = {...}`. It runs at build time with the imports it
- * reads, the statements before it in its ESM block and the params of a page as `props`, the content no longer has it.
+ * The frontmatter in the code of a page, `export const frontmatter = {...}`, from the ESM that the compiler of the page
+ * parses. It runs at build time with the imports it reads, the statements before it in its ESM block and the params of a
+ * page as `props`, the content no longer has it.
  */
-export function frontmatterCode(filePath: string, content: string) {
-  if (!filePath.endsWith('.mdx') || !/^export const frontmatter\b/m.test(content)) return;
-  const tree = fromMarkdown(content, { extensions: [esm], mdastExtensions: [mdxFromMarkdown()] });
-  const range = (node: Statement) => node.range!;
-  const imports: [Statement, string][] = [];
-  for (const node of tree.children)
-    if (node.type === 'mdxjsEsm')
-      for (const statement of node.data?.estree?.body ?? [])
-        if (statement.type === 'ImportDeclaration')
-          imports.push([statement, content.slice(...range(statement))]);
+export async function frontmatterCode(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  options: ParseMDXOptions & Pick<BuildMDXOptions, 'filePath'>,
+) {
+  const { filePath, source: content } = options;
+  if (!filePath.endsWith('.mdx') || !hasFrontmatterCode(content)) return;
+  const tree = await parseMDX(core, collection, options);
+  const blocks: { offset: number; value: string; statements: Statement[] }[] = [];
+  const imports: [ImportDeclaration, string][] = [];
   for (const node of tree.children) {
-    if (node.type !== 'mdxjsEsm' || !node.data?.estree) continue;
-    const frontmatter = frontmatterModule(content, node.data.estree.body, imports, range);
+    if (node.type !== 'mdxjsEsm') continue;
+    const { value } = node;
+    const statements = parse(value, 'tsx').body;
+    for (const statement of statements)
+      if (statement.type === 'ImportDeclaration')
+        imports.push([statement, value.slice(statement.start, statement.end)]);
+    blocks.push({ offset: node.position!.start.offset!, value, statements });
+  }
+
+  for (const { offset, value, statements } of blocks) {
+    const frontmatter = frontmatterModule(value, statements, imports);
     if (!frontmatter) continue;
-    const [start, end] = frontmatter.remove;
+    const start = offset + frontmatter.remove[0];
+    const end = offset + frontmatter.remove[1];
     return {
       // the lines stay, for the line numbers of errors
       content:
@@ -126,7 +128,7 @@ export async function resolveFrontmatter({
   addDependency,
   listed = true,
 }: {
-  code: ReturnType<typeof frontmatterCode>;
+  code: Awaited<ReturnType<typeof frontmatterCode>>;
   yaml: Record<string, unknown>;
   staticParams: Params[] | undefined;
   validate: (data: Record<string, unknown>) => unknown;

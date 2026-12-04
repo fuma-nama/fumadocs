@@ -10,6 +10,7 @@ import { slash } from '@/utils/codegen';
 import { getStaticParams, isDynamicPath, type PageData } from 'fumadocs-core/source';
 import { frontmatterCode, resolveFrontmatter } from '@/loaders/mdx/code';
 import { readStaticParams } from '@/loaders/meta';
+import { hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 const querySchema = z.looseObject({
   only: z.literal(['frontmatter', 'all']).default('all'),
@@ -45,9 +46,6 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       }
 
       let after: (() => Promise<void>) | undefined;
-      const code = frontmatterCode(filePath, matter.content);
-      if (code) matter.content = code.content;
-
       const { experimentalBuildCache = false } = core.getConfig().global;
       if (
         !isDevelopment &&
@@ -55,7 +53,7 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         experimentalBuildCache &&
         only === 'all' &&
         // the frontmatter in code depends on the files it imports, a dynamic file on meta files
-        !code &&
+        !hasFrontmatterCode(matter.content) &&
         !isDynamicPath(slash(filePath))
       ) {
         const cacheDir = experimentalBuildCache;
@@ -101,6 +99,14 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
             break;
         }
       }
+
+      const code = await frontmatterCode(core, docCollection, {
+        filePath,
+        source: matter.content,
+        environment: 'bundler',
+        isDevelopment,
+      });
+      if (code) matter.content = code.content;
 
       const validate = (data: Record<string, unknown>) =>
         docCollection
