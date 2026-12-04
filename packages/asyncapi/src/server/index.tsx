@@ -14,7 +14,7 @@ import { fromSchema, getPageProps } from '@/utils/pages/builder';
 import type { AsyncAPIPageProps_Preloaded, AsyncAPIPageProps_Spec } from '@/utils/create-page';
 import { toStaticData } from '@/utils/pages/to-static-data';
 import { toMarkdown } from '@/utils/pages/to-markdown';
-import { type SourceOptions, toVirtualFiles } from 'shared-api/source';
+import { mergeMetaFiles, type SourceOptions, toVirtualFiles } from 'shared-api/source';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { createAutoPreset, type SchemaToPagesOptions } from '@/utils/pages/preset-auto';
@@ -145,7 +145,7 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
       for (const file of docFiles) files.push(file);
     }
 
-    return files;
+    return mergeMetaFiles(files);
   }
 
   return {

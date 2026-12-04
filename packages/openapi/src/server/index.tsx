@@ -13,7 +13,7 @@ import type {
 } from 'fumadocs-core/source';
 import { fromSchema, getPageProps } from '@/utils/pages/builder';
 import { type InternalOpenAPIMeta, toStaticData } from '@/utils/pages/to-static-data';
-import { type SourceOptions, toVirtualFiles } from 'shared-api/source';
+import { mergeMetaFiles, type SourceOptions, toVirtualFiles } from 'shared-api/source';
 import type { OpenAPIPageProps_Preloaded, OpenAPIPageProps_Spec } from '@/ui';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
@@ -189,7 +189,7 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
       files.push(...entries);
     }
 
-    return files;
+    return mergeMetaFiles(files);
   }
 
   return {
