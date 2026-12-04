@@ -278,3 +278,29 @@ test('serializes cookie parameters by their style', () => {
   expect(cookie(['a b', 'c;d'])).toBe('color=a%20b&color=c%3Bd');
   expect(cookie('Hello%2C world!', 'cookie')).toBe('color=Hello%2C world!');
 });
+
+test('serializes delimited query parameters without exploding them by default', () => {
+  const query = (style: 'form' | 'spaceDelimited' | 'pipeDelimited', explode?: boolean) =>
+    encodeRequestData(
+      { method: 'get', path: {}, query: { id: [3, 4, 5] }, header: {}, cookie: {} },
+      defaultAdapters,
+      [{ name: 'id', in: 'query', style, explode }],
+    ).query.id.values;
+
+  // https://spec.openapis.org/oas/v3.2.0.html#style-examples
+  expect(query('spaceDelimited')).toEqual(['3 4 5']);
+  expect(query('pipeDelimited')).toEqual(['3|4|5']);
+  expect(query('pipeDelimited', true)).toEqual([3, 4, 5]);
+  expect(query('form')).toEqual([3, 4, 5]);
+
+  const object = (style: 'form' | 'spaceDelimited' | 'pipeDelimited') =>
+    encodeRequestData(
+      { method: 'get', path: {}, query: { color: { R: 100, G: 200 } }, header: {}, cookie: {} },
+      defaultAdapters,
+      [{ name: 'color', in: 'query', style, explode: false }],
+    ).query.color.values;
+
+  expect(object('spaceDelimited')).toEqual(['R 100 G 200']);
+  expect(object('pipeDelimited')).toEqual(['R|100|G|200']);
+  expect(object('form')).toEqual(['R,100,G,200']);
+});
