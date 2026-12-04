@@ -270,6 +270,36 @@ test('Remark Steps', async () => {
   );
 });
 
+test('Remark Steps: a step title that starts with inline content', async () => {
+  const processor = remark().use(remarkSteps).use(remarkMdx);
+  const result = await processor.process(
+    '## 1. Plain\n\ncontent\n\n## 2. `npm install`\n\ncontent\n\n## 3. **Configure** it\n\ncontent\n',
+  );
+
+  expect(String(result.value)).toMatchInlineSnapshot(`
+    "<div className="fd-steps">
+      <div className="fd-step">
+        ## Plain
+
+        content
+      </div>
+
+      <div className="fd-step">
+        ## \`npm install\`
+
+        content
+      </div>
+
+      <div className="fd-step">
+        ## **Configure** it
+
+        content
+      </div>
+    </div>
+    "
+  `);
+});
+
 test('Remark Steps: tags in search records only', async () => {
   const file = new VFile(
     '### Install [step]\n\nRun it.\n\n### Configure [step] [#config]\n\n> ### Quoted [step]\n',
