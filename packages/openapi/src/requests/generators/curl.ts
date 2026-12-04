@@ -7,8 +7,9 @@ export const curl: CodeUsageGenerator = {
   label: 'cURL',
   lang: 'bash',
   generate(data, { mediaAdapters }) {
-    const s: string[] = [];
-    s.push(`curl -X ${data.method.toUpperCase()} ${shellQuote(data.url)}`);
+    const method = data.method.toUpperCase();
+    const methodOption = method === 'HEAD' && data.body === undefined ? '--head' : `-X ${method}`;
+    const s = [`curl ${methodOption} ${shellQuote(data.url)}`];
 
     for (const header in data.header) {
       s.push(`-H ${shellQuote(`${header}: ${data.header[header].value}`)}`);

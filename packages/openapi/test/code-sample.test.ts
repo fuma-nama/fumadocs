@@ -90,6 +90,14 @@ describe('Code Sample Generators', () => {
     }
   });
 
+  test('cURL uses header-only response handling for a HEAD operation', () => {
+    const request = { ...data, method: 'head', body: undefined, bodyMediaType: undefined };
+    const sample = curl.generate(request, context);
+
+    expect(sample).toMatch(/^curl --head /);
+    expect(sample).toContain(`-H 'authorization: Bearer'`);
+  });
+
   test.each([
     ['application/merge-patch+json', 'Encoding.UTF8, "application/merge-patch+json")'],
     [
