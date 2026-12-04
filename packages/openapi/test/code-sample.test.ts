@@ -91,7 +91,12 @@ describe('Code Sample Generators', () => {
   });
 
   test('cURL uses header-only response handling for a HEAD operation', () => {
-    const request = { ...data, method: 'head', body: undefined, bodyMediaType: undefined };
+    const request = {
+      ...data,
+      method: 'head',
+      body: undefined,
+      bodyMediaType: undefined,
+    } satisfies typeof data;
     const sample = curl.generate(request, context);
 
     expect(sample).toMatch(/^curl --head /);
