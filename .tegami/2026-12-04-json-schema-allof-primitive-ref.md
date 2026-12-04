@@ -3,6 +3,6 @@ packages:
   '@fumadocs/json-schema': patch
 ---
 
-### Sample a primitive `$ref` wrapped in `allOf`
+### Sample a primitive `$ref` in `allOf`
 
-A schema like `{ allOf: [{ $ref: '#/components/schemas/Timestamp' }] }`, where the referenced schema is a string or a number, was sampled as `null`. It now samples as the referenced type.
+- Sample `{ allOf: [{ $ref }] }` of a string or number schema as its type instead of `null`.

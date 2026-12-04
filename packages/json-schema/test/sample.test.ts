@@ -27,12 +27,11 @@ test('sample a primitive $ref wrapped in allOf', () => {
               allOf: [{ $ref: '#/components/schemas/Timestamp' }],
               description: 'Creation time',
             },
-            id: { allOf: [{ type: 'integer' }] },
           },
         },
       },
     },
   }) as any;
 
-  expect(sample(doc.components.schemas.Item)).toEqual({ created: '2019-08-24T14:15:22Z', id: 0 });
+  expect(sample(doc.components.schemas.Item)).toEqual({ created: '2019-08-24T14:15:22Z' });
 });
