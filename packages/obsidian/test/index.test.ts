@@ -76,6 +76,26 @@ describe('obsidian source', () => {
     expect(html).toContain('<p>line one\nline two\nline three</p>');
   });
 
+  test('renders a custom callout with a hyphenated type', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '> [!Custom-Question-Type]- Custom title\n> Callout body',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+    expect(html).toContain('--color-fd-custom-question-type');
+    expect(html).toContain('<p>Custom title</p>');
+    expect(html).toContain('<p>Callout body</p>');
+    expect(html).not.toContain('[!Custom-Question-Type]');
+  });
+
   test('keeps Obsidian syntax out of search records', async () => {
     const source = await obsidian({ dir: fixturesDir, remarkImageOptions: false }).staticSource();
     const page = source.files.find((file) => file.path === 'Welcome.md');
