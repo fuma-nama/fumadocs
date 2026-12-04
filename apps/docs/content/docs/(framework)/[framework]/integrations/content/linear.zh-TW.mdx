@@ -16,17 +16,15 @@ staticParams:
 
 ### API 金鑰 [step] [#api-key]
 
-請在 Linear 的 [API 設定](https://linear.app/docs/api-and-webhooks)中建立個人 API 金鑰，並將其加入您的環境變數：
+請在 Linear 的 [API 設定](https://linear.app/docs/api-and-webhooks)中建立個人 API 金鑰，並將其加入環境變數：
 
 ```ini title=".env.local"
 LINEAR_API_KEY=lin_api_...
 ```
 
-此金鑰能讀取其使用者有權存取的所有文件，但網站只會發布您在下一步選取的文件。
-
 ### 內容來源 [step] [#content-source]
 
-建立來源時，請透過[篩選條件](https://linear.app/developers/filtering)指定要發布的文件，並從 `getSource()` 取得其載入器：
+建立一個載入器，並透過[篩選條件](https://linear.app/developers/filtering)指定要發布的 Linear 文件：
 
 ```ts title="lib/source.ts"
 import { LinearClient } from '@linear/sdk';
@@ -50,7 +48,7 @@ export async function getSource() {
 }
 ```
 
-文件的頁面會隨文件一併發布，因此依 ID 篩選時，會發布單一文件及其所有頁面：
+子頁面會隨所屬文件一併發布。若要發布單一文件及其子頁面，請依該文件的 slug ID 進行篩選：
 
 ```ts
 linear.dynamicSource({
@@ -61,7 +59,7 @@ linear.dynamicSource({
 
 ### 算繪頁面 [step] [#rendering-pages]
 
-`page.data.load()` 會編譯頁面的 Markdown。請使用您的 MDX 元件進行算繪：
+載入頁面，並使用您的 MDX 元件進行算繪：
 
 <show when={props.framework === 'next'}>
   ```tsx tab="app/docs/layout.tsx"
@@ -91,9 +89,9 @@ linear.dynamicSource({
     const { render } = await page.data.load();
     const { body, toc } = render(
       getMDXComponents({
-        // 文件之間的連結使用相對檔案路徑
+        // 將文件之間的連結指向對應的頁面
         a: createRelativeLink(source, page),
-        // `next/image` 需要圖片尺寸，但 Linear 並未提供
+        // Linear 未提供 `next/image` 所需的圖片尺寸
         img: 'img',
       }),
     );
@@ -136,7 +134,7 @@ linear.dynamicSource({
 
     const { render } = await page.data.load();
     const { body, toc } = render(
-      // 文件之間的連結使用相對檔案路徑
+      // 將文件之間的連結指向對應的頁面
       getMDXComponents({ a: createRelativeLink(source, page) }),
     );
 
@@ -154,7 +152,7 @@ linear.dynamicSource({
 
 ### 檔案路由 [step] [#file-route]
 
-Linear 只會將上傳的檔案 (例如圖片) 提供給已登入的使用者。因此，頁面會將這些檔案連結到一個路由，再由該路由重新導向至已簽署的 URL：
+上傳到 Linear 的檔案 (例如圖片) 皆為私有。頁面會透過一個路由載入這些檔案，該路由會重新導向至已簽署的 URL：
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/linear/file/route.ts"
@@ -179,13 +177,15 @@ Linear 只會將上傳的檔案 (例如圖片) 提供給已登入的使用者。
 ```ts title="lib/source.ts"
 export const linear = createLinear({
   client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
-  fileRoute: '/linear/file',
+  fileRoute: '/linear/file', // [!code ++]
 });
 ```
 
 ## 頁面樹 [#page-tree]
 
-含有子頁面的文件會成為資料夾，側邊欄則會依照文件在 Linear 中的順序排列。URL 是根據文件標題產生的，因此重新命名文件會改變其 URL。若要讓 URL 保持固定，請改用文件的 ID 來產生 URL：
+含有子頁面的文件會成為資料夾，側邊欄則會依照 Linear 中的順序排列。
+
+頁面 URL 是根據文件標題產生的，因此重新命名文件會改變其 URL。若需要固定不變的 URL，請改用文件的 slug ID：
 
 ```ts title="lib/source.ts"
 const source = dynamicLoader(
@@ -194,22 +194,37 @@ const source = dynamicLoader(
   }),
   {
     baseUrl: '/docs',
-    slugs: (file) => [file.data.linear.slugId],
+    slugs: (file) => [file.data.linear.slugId], // [!code ++]
   },
 );
 ```
 
 ## Markdown [#markdown]
 
-頁面支援 Linear 的 Markdown 語法，包括表格與程式碼區塊。可摺疊區段會算繪為[手風琴](/docs/ui/components/accordion)，連續相鄰的區段會組成同一個群組。若要改用其他方式算繪，請將 `Accordions` 與 `Accordion` 元件傳給 `render()`。
+指向已發佈文件的連結會導向對應的頁面，可摺疊區塊則會算繪為[手風琴](/docs/ui/components/accordion)。若要自訂手風琴，請在您的 MDX 元件中覆寫它：
 
-指向已發布文件的連結會導向該文件的頁面，提及文件時則會顯示其標題。
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Accordion, Accordions } from '@/components/accordion'; // [!code ++]
 
-`createLinear()` 接受 `remarkPlugins` 與 `rehypePlugins` 以自訂編譯流程，也接受語法突顯的相關選項：
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Accordions, // [!code ++]
+    Accordion, // [!code ++]
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+將 remark 與 rehype 外掛，以及程式碼區塊的 Shiki 選項，傳入 `createLinear()`：
 
 ```ts title="lib/source.ts"
 export const linear = createLinear({
   client: new LinearClient({ apiKey: process.env.LINEAR_API_KEY }),
+  remarkPlugins: [],
+  rehypePlugins: [],
   // 或設為 `false` 以停用語法突顯
   rehypeCodeOptions: {
     themes: { light: 'github-light', dark: 'github-dark' },
@@ -219,7 +234,7 @@ export const linear = createLinear({
 
 ## 重新驗證 [#revalidation]
 
-載入器會將文件保存在記憶體中。在 Linear 中編輯內容後，請重新驗證載入器，例如由文件變更的 [webhook](https://linear.app/developers/webhooks) 觸發：
+載入器會將文件保留在記憶體中。在 Linear 中編輯內容後，請重新驗證載入器，例如透過 [webhook](https://linear.app/developers/webhooks) 觸發：
 
 ```ts title="lib/source.ts"
 export function revalidateLinear() {
@@ -227,7 +242,7 @@ export function revalidateLinear() {
 }
 ```
 
-若要在每次請求時都取得最新內容 (例如用於預覽) ，請在讀取前先讓快取失效：
+若要在每次請求時都取得最新內容 (例如預覽時) ，請在讀取前先讓快取失效：
 
 ```ts title="lib/source.ts"
 export async function getSource() {
@@ -239,4 +254,4 @@ export async function getSource() {
 ## 限制 [#limitations]
 
 * 檔案路由需要伺服器。若採用靜態匯出，上傳至 Linear 的檔案將無法載入。
-* 提及的 issue、專案與使用者會連結至 Linear，且只有該工作區的成員才能開啟。
+* 內容中提及的 issue、專案與使用者會連結至 Linear，但只有該工作區的成員才能開啟。

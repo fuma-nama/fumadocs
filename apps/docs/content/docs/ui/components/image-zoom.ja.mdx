@@ -27,7 +27,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-これで、すべての画像で画像ズームが自動的に有効になります。
+これで、すべての画像が [ramka](https://ramka.dev) をベースにしたビューアーで開くようになります。ダブルクリック、ピンチ操作、または `+`/`-` キーで拡大でき、タッチスクリーンでは下にスワイプすると閉じます。
 
 ```mdx
 ![Test](/banner.png)
@@ -39,7 +39,7 @@ Next.js では、`<Image />` コンポーネントに [`sizes` プロパティ](
 
 ## Lightbox [#lightbox]
 
-`<Lightbox />` 内のズーム可能な画像は 1 つのビューアーで開かれ、矢印キーやスワイプ、左右のボタンで切り替えて閲覧できます。
+`<Lightbox />` 内のズーム可能な画像は、1つのビューアーにまとめて表示されます。矢印キー、スワイプ、またはサムネイルで画像を切り替えられます。
 
 <Wrapper>
   <Lightbox>
@@ -53,7 +53,7 @@ Next.js では、`<Image />` コンポーネントに [`sizes` プロパティ](
         alt="Notebook レイアウト"
         caption={
       <>
-        ナビゲーションモード: 上部（<a href="/docs/ui/layouts/notebook#nav-mode">Notebook レイアウト</a>を参照）
+        Nav モード: 上部（詳しくは <a href="/docs/ui/layouts/notebook#nav-mode">Notebook レイアウト</a> を参照してください）
       </>
     }
       />
@@ -99,7 +99,7 @@ import { Lightbox } from 'fumadocs-ui/components/image-zoom';
 
 ### ギャラリー [#gallery]
 
-一連の画像をまとめて個別に閲覧できるようにするには、それらを別の `<Lightbox />` で囲みます。たとえば、次のようにグリッド状に配置できます。
+一連の画像を独立したセットとして閲覧できるようにするには、それらを別の `<Lightbox />` でラップします。たとえば、次のようにグリッド状に並べられます。
 
 ```mdx
 <Lightbox>
