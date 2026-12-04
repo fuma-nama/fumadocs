@@ -1,6 +1,6 @@
 # @fumari/oxc-wasm
 
-Parse JavaScript and TypeScript with [Oxc](https://oxc.rs) compiled to WebAssembly, one 0.88 MB file for every platform.
+Parse JavaScript and TypeScript with [Oxc](https://oxc.rs) compiled to WebAssembly. The package embeds one 0.91 MB module for every platform.
 
 ```ts
 import { analyze, parse, stripTypes } from '@fumari/oxc-wasm';
@@ -15,4 +15,4 @@ analyze('import { a } from "lib"; a();', 'ts');
 stripTypes('const a: number = 1;', 'ts');
 ```
 
-Rebuild `oxc.wasm` with `pnpm build:wasm`, which needs [rustup](https://rustup.rs).
+Rebuild `oxc.wasm` with `pnpm build:wasm`, which needs [rustup](https://rustup.rs), then embed it with `pnpm build`.

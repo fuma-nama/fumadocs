@@ -1,5 +1,7 @@
-//! The parser of `src/index.ts`: the host writes UTF-8 source code into `input()`,
-//! calls `parse()`, and reads the result from `output()`.
+//! The functions of `src/index.ts`: the host writes UTF-8 source code into `input()`, calls
+//! `parse()` or `strip_types()`, and reads the result from `output()`.
+
+mod strip;
 
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -7,7 +9,7 @@ use std::fmt::Write;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Program;
 use oxc_ast_visit::utf8_to_utf16::{Utf8ToUtf16, Utf8ToUtf16Converter};
-use oxc_parser::{ParseOptions, Parser};
+use oxc_parser::{ParseOptions, Parser, ParserReturn, config::RuntimeParserConfig};
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, SourceType};
 
@@ -26,10 +28,39 @@ pub extern "C" fn input(len: usize) -> *mut u8 {
 }
 
 /// Parses the source code as a module. The output is ESTree JSON with UTF-16 offsets, or
-/// `{ program, symbols }` with `symbols`, and it returns -1. On a syntax error, the output is the
-/// error message and it returns the UTF-16 offset of the error.
+/// `{ program, symbols }` with `symbols`.
 #[unsafe(no_mangle)]
 pub extern "C" fn parse(typescript: bool, jsx: bool, symbols: bool) -> i32 {
+    run(typescript, jsx, false, |source, ret| {
+        let mut program = ret.program;
+        let utf16 = Utf8ToUtf16::new(source);
+        let symbols = symbols.then(|| module_symbols(&program, &utf16));
+        utf16.convert_program(&mut program);
+        let program = program.to_estree_json(typescript, true);
+        Ok(match symbols {
+            Some(symbols) => format!(r#"{{"program":{program},"symbols":{symbols}}}"#),
+            None => program,
+        })
+    })
+}
+
+/// Removes the TypeScript syntax of the source code. The output is the code as written without
+/// it.
+#[unsafe(no_mangle)]
+pub extern "C" fn strip_types(jsx: bool) -> i32 {
+    run(true, jsx, true, |source, ret| {
+        strip::strip_types(source, &ret.program, &ret.tokens)
+    })
+}
+
+/// Parses the input as a module and writes the output of `f`. It returns -1, or the UTF-16 offset
+/// of an error and writes its message.
+fn run(
+    typescript: bool,
+    jsx: bool,
+    tokens: bool,
+    f: impl FnOnce(&str, ParserReturn) -> Result<String, (u32, String)>,
+) -> i32 {
     INPUT.with_borrow(|input| {
         // SAFETY: the host writes it with `TextEncoder`, which always encodes valid UTF-8
         let source = unsafe { std::str::from_utf8_unchecked(input) };
@@ -39,32 +70,28 @@ pub extern "C" fn parse(typescript: bool, jsx: bool, symbols: bool) -> i32 {
             preserve_parens: false,
             ..ParseOptions::default()
         };
+        // one parser for both, with tokens decided at runtime
         let ret = Parser::new(&allocator, source, source_type)
             .with_options(options)
+            .with_config(RuntimeParserConfig::new(tokens))
             .parse();
-        let (pos, output) = match ret.diagnostics.errors().next() {
-            Some(error) => {
-                let offset = error
-                    .labels
-                    .first()
-                    .map_or(0, |label| label.offset() as usize);
-                (
-                    source[..offset].encode_utf16().count() as i32,
-                    error.to_string(),
-                )
-            }
-            None => {
-                let mut program = ret.program;
-                let utf16 = Utf8ToUtf16::new(source);
-                let symbols = symbols.then(|| module_symbols(&program, &utf16));
-                utf16.convert_program(&mut program);
-                let program = program.to_estree_json(typescript, true);
-                let output = match symbols {
-                    Some(symbols) => format!(r#"{{"program":{program},"symbols":{symbols}}}"#),
-                    None => program,
-                };
-                (-1, output)
-            }
+        let error = ret.diagnostics.errors().next().map(|error| {
+            let offset = error
+                .labels
+                .first()
+                .map_or(0, |label| label.offset() as u32);
+            (offset, error.to_string())
+        });
+        let result = match error {
+            Some(error) => Err(error),
+            None => f(source, ret),
+        };
+        let (pos, output) = match result {
+            Ok(output) => (-1, output),
+            Err((offset, message)) => (
+                source[..offset as usize].encode_utf16().count() as i32,
+                message,
+            ),
         };
         OUTPUT.set(output);
         pos

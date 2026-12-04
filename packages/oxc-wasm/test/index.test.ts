@@ -91,10 +91,33 @@ export const Card = <T,>({ children }: { children: ReactNode }) => <div>{childre
   ).toBe(`export const Card = ({ children }) => <div>{children}</div>;`);
 });
 
+test('stripTypes: imports and exports of types', () => {
+  expect(
+    stripTypes(
+      `import { A, type B, C } from 'a';
+import D = require('d');
+interface E {}
+export { A, type B };
+export { type F } from 'f';
+export default E;
+const x: C | D = A;`,
+      'ts',
+    ),
+  ).toBe(`import { A } from 'a';
+export { A };
+const x = A;`);
+});
+
 test('stripTypes: TypeScript with runtime semantics', () => {
-  expect(() => stripTypes('enum A { B }', 'ts')).toThrow('TSEnumDeclaration');
+  expect(() => stripTypes('const café = 1;\nenum A { B }', 'ts')).toThrow(
+    expect.objectContaining({
+      constructor: ParseError,
+      message: 'Cannot strip an enum, which has runtime semantics',
+      pos: 16,
+    }),
+  );
   expect(() => stripTypes('class A { constructor(private a: string) {} }', 'ts')).toThrow(
-    'TSParameterProperty',
+    'Cannot strip a parameter property',
   );
   expect(stripTypes('declare enum A { B }\nnamespace N { type T = string }', 'ts')).toBe('');
 });
