@@ -159,38 +159,15 @@
   pointer-events: none;
 }
 
-.plate {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-style: preserve-3d;
-  transform: translateZ(var(--push));
-  transition: transform 800ms cubic-bezier(0.6, 0, 0.25, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plate {
-    transition: none;
-  }
-}
-
 /* on the clock, not on a scroll timeline: a move that ends lets its layers go, so the screens'
    text is drawn again sharp at rest instead of held at the scale it started at */
 @media (prefers-reduced-motion: no-preference) {
-  [data-stage][data-armed] .plate {
-    animation-name: explode;
-  }
-
   [data-stage][data-armed] .pane {
     animation-name: rise;
   }
 
   [data-stage][data-armed] .paneShadow {
     animation-name: appear;
-  }
-
-  [data-stage][data-armed] .seat {
-    animation-name: seat;
   }
 
   [data-stage][data-armed] .render {
@@ -205,7 +182,7 @@
     animation-name: scan;
   }
 
-  [data-stage][data-armed] :is(.plate, .pane, .paneShadow, .seat, .render, .arrive, .scan) {
+  [data-stage][data-armed] :is(.pane, .paneShadow, .render, .arrive, .scan) {
     animation-duration: 900ms;
     animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
     animation-delay: calc(var(--at, 0) * 40ms);
@@ -214,23 +191,17 @@
   }
 
   [data-stage][data-armed] .hint::before {
-    animation: draw 500ms 1000ms backwards paused;
+    animation: draw 500ms var(--wait, 1000ms) backwards paused;
   }
 
   [data-stage][data-armed] .hint::after {
-    animation: stroke 160ms ease-out 1500ms backwards paused;
+    animation: stroke 160ms ease-out calc(var(--wait, 1000ms) + 500ms) backwards paused;
   }
 
-  [data-stage][data-seen] :is(.plate, .pane, .paneShadow, .seat, .render, .arrive, .scan),
+  [data-stage][data-seen] :is(.pane, .paneShadow, .render, .arrive, .scan),
   [data-stage][data-seen] .hint::before,
   [data-stage][data-seen] .hint::after {
     animation-play-state: running;
-  }
-}
-
-@keyframes explode {
-  from {
-    transform: translateZ(var(--from));
   }
 }
 
@@ -243,12 +214,6 @@
 @keyframes appear {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes seat {
-  from {
-    translate: 0 -36px;
   }
 }
 
@@ -566,12 +531,6 @@
   --floor-shadow: 1;
 }
 
-.layers {
-  --edge-top: #afaeab;
-  --edge-lit: #8d8c89;
-  --edge-side: #fbfaf6;
-}
-
 .generate {
   --edge-top: #dad9d5;
   --edge-lit: #cbcac7;
@@ -619,12 +578,6 @@
   --edge-lit: #353432;
   --edge-side: #1b1b1a;
   --floor-shadow: 1.2;
-}
-
-:global(.dark) .layers {
-  --edge-top: #1b1b1a;
-  --edge-lit: #121211;
-  --edge-side: #484846;
 }
 
 :global(.dark) .generate {

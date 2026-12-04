@@ -4,7 +4,6 @@ import { docsSource, row, shell } from '../../markdown';
 import { fine, heavy, Section } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { command, copy } from '../../content';
-import { pose } from './pose';
 import { type Entry, Project, Starter, type Template, Templates } from './starter';
 
 const { title } = copy.start;
@@ -133,7 +132,7 @@ export async function Start() {
         closure={<Project command={command} templates={templates} />}
       >
         <Stage set="start">
-          <Starter templates={templates} wide={pose.wide} tall={pose.tall} />
+          <Starter templates={templates} />
         </Stage>
       </Section>
     </Templates>

@@ -7,7 +7,7 @@ import type { ShowcaseObject } from '@/lib/showcases';
 import { Key, mod } from '../../ui/material';
 import m from '../../ui/material.module.css';
 import { type Frame, sets } from '../../ui/sets';
-import { Hint, move, near, replay } from '../../ui/stage';
+import { framed, Hint, move, near, replay } from '../../ui/stage';
 import { hang } from './pose';
 import s from './gallery.module.css';
 
@@ -58,21 +58,20 @@ function label(frame: Frame) {
 
 /** a rect of either frame as the vars `.at` reads, in px from the frame's centre */
 function at(rect: (frame: Frame) => Rect) {
-  const style: Record<string, string> = {};
-  for (const frame of ['wide', 'tall'] as const) {
+  const place = (frame: Frame) => {
     const { w: W, h: H } = sets.proof[frame];
     const r = rect(frame);
-    const f = frame[0];
-    style[`--${f}x`] = (r.x - W / 2).toFixed(2);
-    style[`--${f}y`] = (r.y - H / 2).toFixed(2);
-    style[`--${f}w`] = r.w.toFixed(2);
-    style[`--${f}h`] = r.h.toFixed(2);
-    // the frame's light over the print: the frame-sized overlay, placed so it lies where it was rendered
-    style[`--${f}size`] = `${((W / r.w) * 100).toFixed(3)}% ${((H / r.h) * 100).toFixed(3)}%`;
-    style[`--${f}pos`] =
-      `${((r.x / (W - r.w)) * 100).toFixed(3)}% ${((r.y / (H - r.h)) * 100).toFixed(3)}%`;
-  }
-  return style;
+    return {
+      x: r.x - W / 2,
+      y: r.y - H / 2,
+      w: r.w,
+      h: r.h,
+      // the frame's light over the print: the frame-sized overlay, placed so it lies where it was rendered
+      size: `${((W / r.w) * 100).toFixed(3)}% ${((H / r.h) * 100).toFixed(3)}%`,
+      pos: `${((r.x / (W - r.w)) * 100).toFixed(3)}% ${((r.y / (H - r.h)) * 100).toFixed(3)}%`,
+    };
+  };
+  return framed({ wide: place('wide'), tall: place('tall') });
 }
 
 /** the windows the frames show: the front work's, and one each side */

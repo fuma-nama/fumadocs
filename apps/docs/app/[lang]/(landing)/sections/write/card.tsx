@@ -225,6 +225,7 @@ export function Card({ children }: { children: ReactNode }) {
       </button>
       <Hint
         used={used}
+        wait={2500}
         className={cn(s.hint, 'rounded-full')}
         style={{
           left: mm(eject.x - machine.w / 2 - eject.w / 2 - 1.6),

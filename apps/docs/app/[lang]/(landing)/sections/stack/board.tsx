@@ -3,9 +3,10 @@ import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import m from '../../ui/material.module.css';
-import { Body, Hint, type Pose } from '../../ui/stage';
 import { Grille } from '../../ui/material';
+import { Body, Hint } from '../../ui/stage';
 import s from './board.module.css';
+import { pose } from './pose';
 
 export interface Row {
   label: string;
@@ -52,17 +53,7 @@ function Unit({ name, lang, at }: { name: string; lang?: string; at: number }) {
   );
 }
 
-export function Board({
-  rows,
-  combinations,
-  wide,
-  tall,
-}: {
-  rows: Row[];
-  combinations: Combination[];
-  wide: Pose;
-  tall: Pose;
-}) {
+export function Board({ rows, combinations }: { rows: Row[]; combinations: Combination[] }) {
   const [at, setAt] = useState(0);
   const [pulled, setPulled] = useState(false);
   const knob = useRef<HTMLSpanElement>(null);
@@ -70,7 +61,7 @@ export function Board({
   const combination = combinations[at];
 
   return (
-    <Body wide={wide} tall={tall} radius={16} baked>
+    <Body {...pose} radius={16} baked>
       <div className="absolute top-[22px] right-[84px] bottom-[52px] left-[20px] grid grid-rows-3 gap-[12px] @max-[480px]:right-[58px] @max-[480px]:bottom-[40px] @max-[480px]:left-[14px] @max-[480px]:gap-[8px]">
         {rows.map((row, i) => {
           const item = row.reel[combination.at[i]];

@@ -17,6 +17,7 @@ import { openChrome } from '../chrome.ts';
 
 const landing = join(import.meta.dirname, '../../app/[lang]/(landing)');
 const preview = process.argv.includes('--preview');
+const scale = preview ? 0.5 : 2;
 const url =
   process.argv.find((arg) => arg.startsWith('--url='))?.slice('--url='.length) ??
   'http://localhost:3000/';
@@ -166,6 +167,8 @@ async function measure(stage: string, selector: string) {
   })()`);
 }
 
+// another stage's object laid on a body of a set, drawn flat at `face.mm`: once per theme
+const faces: Record<string, string | undefined> = {};
 const parts: Record<string, unknown> = {};
 
 try {
@@ -180,19 +183,17 @@ try {
       face,
     } = await import(pathToFileURL(join(landing, dir, 'pose.ts')).href);
     const page = new URL(dir === set ? set : '', url).href;
-    // an object laid on a body of the set, drawn flat at `face.mm`: one per theme
-    const faces: Record<string, string | undefined> = {};
     for (const frame of ['wide', 'tall'] as const)
       for (const theme of ['light', 'dark']) {
-        const out = join(landing, `ui/studio/${set}-${frame}-${theme}.avif`);
-        const scale = preview ? 0.5 : 2;
-        const { w, h } = { ...frames[frame], ...cameras[frame] };
-        const fit = frame === 'tall' ? Math.ceil(w / 479) : 1;
+        const name = `${set}-${frame}-${theme}`;
+        const out = join(landing, `ui/studio/${name}.avif`);
+        const camera = { ...frames[frame], ...cameras[frame] };
+        const fit = frame === 'tall' ? Math.ceil(camera.w / 479) : 1;
         const job = {
           set,
           frame,
           theme,
-          camera: { ...frames[frame], ...cameras[frame] },
+          camera,
           bodies: bodies[frame],
           hang: hang?.[frame],
           samples: preview ? 16 : 64,
@@ -207,12 +208,12 @@ try {
             // captured smaller and finer
             width: frame === 'wide' ? 1440 : 390,
             scale: scale * fit,
-            fit: { w: w / fit, h: h / fit },
-            file: `${set}-${frame}-${theme}.png`,
+            fit: { w: camera.w / fit, h: camera.h / fit },
+            file: `${name}.png`,
           }),
           face:
             face &&
-            (faces[theme] ??= await capture({
+            (faces[`${face.stage}-${theme}`] ??= await capture({
               page,
               element: `[data-stage="${face.stage}"]`,
               shown: face.shown ?? `[data-stage="${face.stage}"], [data-stage="${face.stage}"] *`,
@@ -242,13 +243,9 @@ try {
           { encoding: 'utf8' },
         );
         if (run.status !== 0)
-          throw new Error(
-            `Blender failed on ${set}-${frame}-${theme}:\n${run.stderr || run.stdout}`,
-          );
+          throw new Error(`Blender failed on ${name}:\n${run.stderr || run.stdout}`);
         const seconds = ((performance.now() - start) / 1000).toFixed(1);
-        console.log(
-          `${set}-${frame}-${theme}.avif  ${(statSync(out).size / 1024).toFixed(1)} KB  ${seconds}s`,
-        );
+        console.log(`${name}.avif  ${(statSync(out).size / 1024).toFixed(1)} KB  ${seconds}s`);
       }
   }
 } finally {

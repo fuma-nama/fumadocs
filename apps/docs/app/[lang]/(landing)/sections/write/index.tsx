@@ -5,7 +5,7 @@ import { bundledLanguagesInfo } from 'shiki';
 import { cn } from '@/lib/cn';
 import { row } from '../../markdown';
 import { fine, heavy, Pen, Section, text } from '../../ui/story';
-import { Stage } from '../../ui/stage';
+import { framed, Stage } from '../../ui/stage';
 import { copy } from '../../content';
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Card } from './card';
@@ -15,33 +15,12 @@ import s from './scene.module.css';
 
 const { title, body } = copy.write;
 
-// `fumadocs-core` ships each remark and rehype plugin as its own export
-let plugins = 0;
-for (const entry of Object.keys(core.exports))
-  if (/^\.\/mdx-plugins\/(remark|rehype)-[a-z-]+$/.test(entry)) plugins++;
-
 /** a wave of the fine pen under `n` characters, one to a character */
 function squiggle(n: number) {
   let d = 'M0 3';
   for (let i = 0; i < n; i++) d += `Q${i * 10 + 2.5} 0.5 ${i * 10 + 5} 3T${i * 10 + 10} 3`;
   return d;
 }
-
-/** the machine's place and millimetre in either frame, for `.mount` */
-const mount: Record<string, string> = { '--depth': String(machine.depth) };
-for (const frame of ['wide', 'tall'] as const)
-  for (const [key, value] of Object.entries(pose[frame]))
-    mount[`--${frame[0]}${key}`] = String(value);
-
-/** the log's top left and width in each frame, on the floor clear of the card */
-const log = {
-  '--wl': '28px',
-  '--wt': '440px',
-  '--ww': '584px',
-  '--tl': '14px',
-  '--tt': '354px',
-  '--tw': '332px',
-};
 
 export async function Write() {
   const Page = page.body;
@@ -59,6 +38,10 @@ export async function Write() {
     );
 
   const gutter = String(error.code.length).length + 1;
+  // `fumadocs-core` ships each remark and rehype plugin as its own export
+  let plugins = 0;
+  for (const entry of Object.keys(core.exports))
+    if (/^\.\/mdx-plugins\/(remark|rehype)-[a-z-]+$/.test(entry)) plugins++;
 
   return (
     <Section
@@ -105,16 +88,10 @@ export async function Write() {
       <Stage
         set="write"
         overlay={
-          // the build's log, flat over the picture: the page's code block, and the check that
-          // failed on it. The wide frame sets it at the readout's size on screen, up to the 14 px
-          // type the floor clear of the card holds; on a phone that size would wrap the example.
-          <pre
-            className={cn(
-              s.log,
-              'absolute font-mono text-[min(14px,11px/var(--camera-zoom))] leading-[min(20px,16px/var(--camera-zoom))] whitespace-pre-wrap text-ink [font-variant-ligatures:none] @max-[480px]:text-[10.5px] @max-[480px]:leading-[17.5px]',
-            )}
-            style={log as CSSProperties}
-          >
+          // the build's log, flat over the picture on the floor clear of the card: the page's code
+          // block, and the check that failed on it. The wide frame sets it at the readout's size on
+          // screen, up to the 14 px type the floor holds; on a phone that size would wrap the example.
+          <pre className="absolute top-[440px] left-[28px] w-[584px] font-mono text-[min(14px,11px/var(--camera-zoom))] leading-[min(20px,16px/var(--camera-zoom))] whitespace-pre-wrap text-ink [font-variant-ligatures:none] @max-[480px]:top-[354px] @max-[480px]:left-[14px] @max-[480px]:w-[332px] @max-[480px]:text-[10.5px] @max-[480px]:leading-[17.5px]">
             {/* the page and the code block in it, as a build names them */}
             <span
               className={cn(s.line, 'block text-ink-muted')}
@@ -154,7 +131,10 @@ export async function Write() {
         }
       >
         {/* where the set draws the machine: the middle of its face's bottom edge, the face up */}
-        <div className={s.mount} style={mount as CSSProperties}>
+        <div
+          className={s.mount}
+          style={{ '--depth': String(machine.depth), ...framed(pose) } as CSSProperties}
+        >
           <Card>
             {/* the page as the docs render it, down to its example, which the log prints */}
             <h1 className="mb-2 text-[1.75em] leading-tight font-semibold">{page.title}</h1>

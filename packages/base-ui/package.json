@@ -127,7 +127,6 @@
     "./utils/use-footer-items": "./dist/utils/use-footer-items.js",
     "./utils/use-is-scroll-top": "./dist/utils/use-is-scroll-top.js",
     "./package.json": "./package.json",
-    "./components/image-zoom2.css": "./dist/components/image-zoom2.css",
     "./style.css": "./dist/style.css",
     "./css/*": "./css/*"
   },
@@ -145,6 +144,7 @@
     "@base-ui/react": "^1.9.0",
     "@fuma-translate/react": "^1.0.2",
     "@fumadocs/tailwind": "workspace:*",
+    "@ramka/react": "^0.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.71.0",
@@ -165,7 +165,6 @@
     "@types/react-dom": "^19.3.0",
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
-    "react-medium-image-zoom": "^5.4.9",
     "tailwindcss": "^4.3.5",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.7"
@@ -192,8 +191,5 @@
     "@types/react": {
       "optional": true
     }
-  },
-  "inlinedDependencies": {
-    "react-medium-image-zoom": "5.4.9"
   }
 }

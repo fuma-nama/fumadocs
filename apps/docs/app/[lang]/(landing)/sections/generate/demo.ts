@@ -1,3 +1,5 @@
+/** the schema, as the readout names it */
+export const file = 'openapi.json';
 /** the field the schema gains */
 export const field = 'temperature';
 export const path = '/planets/{planetId}';
