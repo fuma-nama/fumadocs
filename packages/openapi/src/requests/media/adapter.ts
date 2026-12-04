@@ -89,11 +89,7 @@ export const defaultAdapters = {
   },
   'application/x-ndjson': {
     encode(data) {
-      if (Array.isArray(data.body)) {
-        return data.body.map((v) => JSON.stringify(v)).join('\n');
-      }
-
-      return JSON.stringify(data.body);
+      return inputToString(data.body, 'application/x-ndjson');
     },
     generateExample(data, ctx) {
       return str(data.body, 'application/x-ndjson', ctx);

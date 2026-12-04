@@ -115,6 +115,22 @@ describe('Code Sample Generators', () => {
       expect(generator.generate(form, context)).toContain(encoded);
     }
   });
+
+  test.each([
+    [{ id: 1 }, '{"id":1}\n'],
+    [[{ id: 1 }, { id: 2 }], '{"id":1}\n{"id":2}\n'],
+    ['{"id":1}\n{"id":2}\n', '{"id":1}\n{"id":2}\n'],
+  ])('uses the same NDJSON payload in the playground and cURL sample (%j)', (body, expected) => {
+    const request = {
+      ...data,
+      method: 'post',
+      body,
+      bodyMediaType: 'application/x-ndjson',
+    } satisfies typeof data;
+
+    expect(curl.generate(request, context)).toContain("-d '" + expected + "'");
+    expect(defaultAdapters['application/x-ndjson'].encode(request)).toBe(expected);
+  });
 });
 
 test('multipart code usages send one part per array item, like the playground', () => {
