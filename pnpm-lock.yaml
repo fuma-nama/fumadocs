@@ -3186,6 +3186,67 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/linear:
+    dependencies:
+      mdast-util-to-string:
+        specifier: ^4.0.0
+        version: 4.0.0
+      remark:
+        specifier: ^15.0.1
+        version: 15.0.1(supports-color@8.1.1)
+      remark-rehype:
+        specifier: ^11.1.2
+        version: 11.1.2
+      vfile:
+        specifier: ^6.0.3
+        version: 6.0.3
+    devDependencies:
+      '@linear/sdk':
+        specifier: ^104.1.0
+        version: 104.1.0(graphql@17.1.0)
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
+      '@types/node':
+        specifier: 26.6.6
+        version: 26.6.6
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      fumadocs-core:
+        specifier: workspace:*
+        version: link:../core
+      fumadocs-ui:
+        specifier: workspace:@fumadocs/base-ui@*
+        version: link:../base-ui
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      tsconfig:
+        specifier: workspace:*
+        version: link:../tsconfig
+      tsdown:
+        specifier: 0.23.7
+        version: 0.23.7(@tsdown/css@0.23.7)(oxc-resolver@11.24.2)(typescript@7.0.2)(unrun@0.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
   packages/local-content:
     dependencies:
       chokidar:
@@ -6444,6 +6505,11 @@ packages:
   '@generaltranslation/vue-extractor@0.1.26':
     resolution: {integrity: sha512-5x+MLRQ0+ohEY5ALKCR1PovGB8qejuvIQxKWC6o2hZP1BgvjAB6F23Tmz+P51QIDaLCX5AmkkzNGJNkPIctI8Q==}
 
+  '@graphql-typed-document-node/core@3.2.0':
+    resolution: {integrity: sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ==}
+    peerDependencies:
+      graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+
   '@headlessui/tailwindcss@0.2.2':
     resolution: {integrity: sha512-xNe42KjdyA4kfUKLLPGzME9zkH7Q3rOZ5huFihWNWOQFxnItxPB3/67yBI8/qBfY8nwBRx5GHn4VprsoluVMGw==}
     engines: {node: '>=10'}
@@ -6966,6 +7032,10 @@ packages:
 
   '@lezer/yaml@1.0.4':
     resolution: {integrity: sha512-2lrrHqxalACEbxIbsjhqGpSW8kWpUKuY6RHgnSAFZa6qK62wvnPxA8hGOwOoDbwHcOFs5M4o27mjGu+P7TvBmw==}
+
+  '@linear/sdk@104.1.0':
+    resolution: {integrity: sha512-9xXN9QD2GO86QFo+ABDV/UmtaZZ4/FvLwl9p88no/eCHpL0R7EKkB84JHa1187tmyQqRzIRxP22rjB+DezY3XQ==}
+    engines: {node: ^20.19.0 || >=22.12.0}
 
   '@llmgateway/ai-sdk-provider@4.1.0':
     resolution: {integrity: sha512-M0aguEDbwWJR/zF6y5F+6JmPOESYcOoP3JRwU/A+xSByiZvsiBZggIJOIEfnrGoSq2bi6+54eq9z54lpkIorvQ==}
@@ -17787,6 +17857,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@graphql-typed-document-node/core@3.2.0(graphql@17.1.0)':
+    dependencies:
+      graphql: 17.1.0
+
   '@headlessui/tailwindcss@0.2.2(tailwindcss@4.3.5)':
     dependencies:
       tailwindcss: 4.3.5
@@ -18243,6 +18317,12 @@ snapshots:
       '@lezer/common': 1.5.2
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.10
+
+  '@linear/sdk@104.1.0(graphql@17.1.0)':
+    dependencies:
+      '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
+    transitivePeerDependencies:
+      - graphql
 
   '@llmgateway/ai-sdk-provider@4.1.0(ai@7.0.169(zod@4.6.7))(zod@4.6.7)':
     dependencies:
