@@ -36,7 +36,7 @@ export function findNeighbour(
   if (tree.fallback) roots.push(tree.fallback);
 
   for (const root of roots) {
-    const list = flattenTree(root.children);
+    const list = flattenTree(root.children).filter((item) => !item.external);
     const idx = list.findIndex((item) => item.url === url);
     if (idx === -1) continue;
 

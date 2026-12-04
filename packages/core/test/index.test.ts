@@ -38,6 +38,26 @@ test('Find Neighbours', () => {
   });
 });
 
+test('Find Neighbours: skip external links', () => {
+  const tree: Root = {
+    name: 'Docs',
+    children: [
+      { type: 'page', name: 'hello', url: '/hello' },
+      { type: 'page', name: 'GitHub', url: 'https://github.com', external: true },
+      { type: 'page', name: 'world', url: '/world' },
+    ],
+  };
+
+  expect(findNeighbour(tree, '/hello')).toStrictEqual({
+    previous: undefined,
+    next: { type: 'page', name: 'world', url: '/world' },
+  });
+  expect(findNeighbour(tree, '/world')).toStrictEqual({
+    previous: { type: 'page', name: 'hello', url: '/hello' },
+    next: undefined,
+  });
+});
+
 test('Find Projection', () => {
   const version = (name: string, children: Folder['children']): Folder => ({
     type: 'folder',
