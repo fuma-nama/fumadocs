@@ -564,7 +564,7 @@ export async function transformMacroModule({
   const banner = [
     `import * as ${runtimeName} from "fumadocs-mdx/runtime/macro";`,
     // hoisted glob imports (target: 'import')
-    ...codegen.lines,
+    ...codegen.imports.flat(),
     '',
   ];
   s.prepend(banner.join('\n'));

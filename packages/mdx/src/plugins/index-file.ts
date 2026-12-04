@@ -298,7 +298,7 @@ async function generateDynamicIndexFile(ctx: FileGenContext) {
       absolute: true,
     });
     const entries = await Promise.all(
-      files.map((file) => generateCollectionObjectEntry(collection, file)),
+      files.sort().map((file) => generateCollectionObjectEntry(collection, file)),
     );
 
     switch (parent.type) {

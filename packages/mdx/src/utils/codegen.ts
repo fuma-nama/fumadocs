@@ -29,7 +29,6 @@ export function createCodegen({
   jsExtension = false,
   globCache = new Map(),
 }: Partial<CodeGenOptions>) {
-  let eagerImportId = 0;
   const banner: string[] = ['// @ts-nocheck'];
 
   if (target === 'vite') {
@@ -42,6 +41,8 @@ export function createCodegen({
       outDir,
     } as CodeGenOptions,
     lines: [] as string[],
+    /** eager imports of each glob, in call order */
+    imports: [] as string[][],
     addImport(statement: string) {
       this.lines.unshift(statement);
     },
@@ -96,14 +97,17 @@ export function createCodegen({
         globCache.set(cacheKey, files);
       }
 
+      // taken before awaiting, so the output doesn't depend on which glob settles first
+      const imports: string[] = [];
+      const id = this.imports.push(imports) - 1;
       const search = stringifyQuery(query);
       let code: string = '{';
-      for (const item of await files) {
+      for (const [i, item] of (await files).entries()) {
         const fullPath = path.join(base, item);
         const importPath = this.formatImportPath(fullPath) + search;
         if (eager) {
-          const name = `__fd_glob_${eagerImportId++}`;
-          this.lines.unshift(
+          const name = `__fd_glob_${id}_${i}`;
+          imports.push(
             importName
               ? `import { ${importName} as ${name} } from ${JSON.stringify(importPath)}`
               : `import * as ${name} from ${JSON.stringify(importPath)}`,
@@ -141,7 +145,7 @@ export function createCodegen({
       return `./${importPath}`;
     },
     toString() {
-      return [...banner, ...this.lines].join('\n');
+      return [...banner, ...this.imports.flat(), ...this.lines].join('\n');
     },
   };
 }
