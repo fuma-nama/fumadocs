@@ -35,3 +35,13 @@ test('sample a primitive $ref wrapped in allOf', () => {
 
   expect(sample(doc.components.schemas.Item)).toEqual({ created: '2019-08-24T14:15:22Z' });
 });
+
+test.each([
+  [0, {}],
+  [1, { property1: 0 }],
+  [2, { property1: 0, property2: 0 }],
+])('samples a map with maxProperties %s', (maxProperties, expected) => {
+  expect(
+    sample({ type: 'object', additionalProperties: { type: 'integer' }, maxProperties }),
+  ).toEqual(expected);
+});
