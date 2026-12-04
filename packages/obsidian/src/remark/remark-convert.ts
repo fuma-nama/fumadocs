@@ -24,7 +24,7 @@ function resolveCallout(node: Blockquote, file: VFile) {
   const match = RegexCalloutHead.exec(textNode.value);
   if (!match) return;
 
-  // keep the line break after a callout without a title, it separates the title from the body
+  // not `trimStart()`, the line break ends an empty title
   textNode.value = textNode.value.slice(match[0].length).replace(/^[ \t]+/, '');
   replaceSource(file, head, (s) => s.stringify(head).replace(RegexCalloutHead, '').trimStart());
 
@@ -42,7 +42,10 @@ function resolveCallout(node: Blockquote, file: VFile) {
     [
       {
         type: 'paragraph',
-        children: title as PhrasingContent[],
+        // like Obsidian, a callout without a title is titled by its type
+        children: title.every((node) => node.type === 'text' && node.value.length === 0)
+          ? [{ type: 'text', value: match[1][0].toUpperCase() + match[1].slice(1).toLowerCase() }]
+          : (title as PhrasingContent[]),
         // the title stands for the head in records
         position: head.position,
       },
