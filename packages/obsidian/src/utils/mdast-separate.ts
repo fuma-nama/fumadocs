@@ -27,8 +27,10 @@ export function separate(
     }
 
     if (node.type === 'text') {
-      const [left, right] = node.value.split(splitter, 2);
-      if (right === undefined) continue;
+      const [left, next] = node.value.split(splitter, 2);
+      if (next === undefined) continue;
+      // `split()` with a limit drops everything after the second part
+      const right = node.value.slice(left.length).replace(splitter, '');
 
       const before = nodes.slice(0, i);
       before.push({
