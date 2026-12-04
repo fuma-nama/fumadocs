@@ -286,6 +286,8 @@ function getImportPath(file: string, dir: string): string {
  * @param dir - dir to resolve relative paths
  */
 function parseSrc(src: string, publicDir: string, dir?: string): Source | undefined {
+  // inline images have no file to import or measure
+  if (src.startsWith('data:')) return;
   if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
 
   if (EXTERNAL_URL_REGEX.test(src)) {
