@@ -203,6 +203,8 @@ export function remarkImage({
 
     walk<Nodes>(tree, (node, _, parent) => {
       if (node.type !== 'image' || !parent) return;
+      // inline images have no file to import or measure, and their data may not be valid to `decodeURI()`
+      if (/^data:/i.test(node.url)) return;
       const src = parseSrc(decodeURI(node.url), publicDir, file.dirname);
       if (!src) return;
 
@@ -286,8 +288,6 @@ function getImportPath(file: string, dir: string): string {
  * @param dir - dir to resolve relative paths
  */
 function parseSrc(src: string, publicDir: string, dir?: string): Source | undefined {
-  // inline images have no file to import or measure
-  if (src.startsWith('data:')) return;
   if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
 
   if (EXTERNAL_URL_REGEX.test(src)) {

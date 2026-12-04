@@ -336,8 +336,11 @@ test('Remark Image: `publicDir` with URL', async () => {
   );
 });
 
-test('Remark Image: data URLs', async () => {
-  const url = 'data:image/png;base64,iVBORw0KGgo=';
+test.each([
+  'data:image/png;base64,iVBORw0KGgo=',
+  'DATA:image/png;base64,iVBORw0KGgo=',
+  'data:image/png,%89PNG',
+])('Remark Image: data URL %s', async (url) => {
   const processor = remark().use(remarkImage, { publicDir: path.resolve(cwd, './fixtures') });
   const tree = await processor.run(processor.parse(`![dot](${url})`), {
     path: path.resolve(cwd, './fixtures/page.md'),
