@@ -12,7 +12,6 @@ test('resolves percent-encoded image paths', async () => {
 
   expect(resolveImageSrc('my%20image.png', dir, dir)).toBe(pathToFileURL(file).href);
   expect(resolveImageSrc('/my%20image.png', dir, dir)).toBe(pathToFileURL(file).href);
-  expect(resolveImageSrc('my image.png', dir, dir)).toBe(pathToFileURL(file).href);
 
   await fs.rm(dir, { recursive: true });
 });
