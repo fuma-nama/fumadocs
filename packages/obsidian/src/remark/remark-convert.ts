@@ -4,7 +4,7 @@ import type { VFile } from 'vfile';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
 import { separate } from '@/utils/mdast-separate';
 import { createCallout } from '@/utils/mdast-create';
-import { decodeLinkFragment, resolveInternalHref, VaultResolver } from '@/build-resolver';
+import { resolveInternalHref, VaultResolver } from '@/build-resolver';
 import { replace } from '@/utils/mdast-replace';
 import { getFileHref, getHeadingHash } from '@/utils/get-refs';
 import { walk } from '@/utils/mdast-walk';
@@ -70,9 +70,15 @@ export function remarkConvert({ resolver }: RemarkConvertOptions): Transformer<R
       if (node.type === 'link' || node.type === 'image') {
         if (node.type === 'link' && node.data?.isWikiLink) return 'skip';
 
-        const url = node.url;
+        let url = node.url;
+        try {
+          // a fragment can encode reserved characters, like `R%26D`
+          url = decodeURIComponent(url);
+        } catch {
+          // not percent-encoded, resolve the href as written
+        }
         if (node.type === 'link' && url.startsWith('#')) {
-          const heading = decodeLinkFragment(url.slice(1));
+          const heading = url.slice(1);
           node.url = `#${getHeadingHash(heading)}`;
         } else {
           const [ref, heading] = resolveInternalHref(url, sourceFile, resolver);

@@ -100,23 +100,6 @@ export function resolveInternalHref(
   sourceFile: ParsedFile,
   resolver: VaultResolver,
 ): [ParsedFile | undefined, hash: string | undefined] {
-  const [encodedName, hash] = href.split('#', 2);
-  let name = encodedName;
-  try {
-    name = decodeURI(encodedName);
-  } catch {
-    // Resolve malformed percent escapes as written.
-  }
-  return [
-    resolver.resolveAny(name, sourceFile.path),
-    hash === undefined ? undefined : decodeLinkFragment(hash),
-  ];
-}
-
-export function decodeLinkFragment(fragment: string): string {
-  try {
-    return decodeURIComponent(fragment);
-  } catch {
-    return fragment;
-  }
+  const [name, hash] = href.split('#', 2);
+  return [resolver.resolveAny(name, sourceFile.path), hash];
 }
