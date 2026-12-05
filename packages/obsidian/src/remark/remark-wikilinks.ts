@@ -27,7 +27,7 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
     const sourceFile = file.data.source;
 
     walk<Nodes>(tree, (node, index, parent) => {
-      if (node.type !== 'paragraph' && node.type !== 'heading') return;
+      if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
       if (typeof index !== 'number' || !parent) return;
 
       const replaceParagraph: RootContent[] = [node];
@@ -44,7 +44,8 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
 
           parents[0].children.splice(insertIdx, 1);
           for (const item of output) {
-            if (item.inParagraph) {
+            // a table cell can't be split, its embeds stay inside
+            if (item.inParagraph || node.type === 'tableCell') {
               parents[0].children.splice(insertIdx, 0, ...item.children);
               insertIdx += item.children.length;
             } else {
