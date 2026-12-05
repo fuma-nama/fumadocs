@@ -130,6 +130,24 @@ describe('obsidian source', () => {
     expect(html).toContain('href="#read-the-guide"');
   });
 
+  test('resolves wikilinks inside table cells', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), '# Note');
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '| Link | Example |\n| --- | --- |\n| **[[note\\|the guide]]** | `[[note]]` |\n| ![[note]] | |',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
+    expect(html).toContain('<code>[[note]]</code>');
+    expect(html).toContain('<td>![[note]]</td>');
+  });
+
   test('compiles a page once', async () => {
     let compiles = 0;
     const source = await obsidian({
