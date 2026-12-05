@@ -16,6 +16,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./ar": "./dist/ar.js",
     "./ja": "./dist/ja.js",
     "./zh-cn": "./dist/zh-cn.js",
     "./zh-tw": "./dist/zh-tw.js",
