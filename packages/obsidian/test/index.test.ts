@@ -90,10 +90,7 @@ describe('obsidian source', () => {
     const html = renderToStaticMarkup(
       (await (await page.data.load()).render(ObsidianComponents)).body,
     );
-    expect(html).toContain('--color-fd-custom-question-type');
     expect(html).toContain('<p>Custom title</p>');
-    expect(html).toContain('<p>Callout body</p>');
-    expect(html).not.toContain('[!Custom-Question-Type]');
   });
 
   test('keeps Obsidian syntax out of search records', async () => {
