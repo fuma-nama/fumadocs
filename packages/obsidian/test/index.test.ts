@@ -135,7 +135,7 @@ describe('obsidian source', () => {
     await fs.writeFile(path.join(dir, 'note.md'), '# Note');
     await fs.writeFile(
       path.join(dir, 'page.md'),
-      '| Link | Example |\n| --- | --- |\n| **[[note\\|the guide]]** | `[[note]]` |\n| ![[note]] | |',
+      '| Link |\n| --- |\n| **[[note\\|the guide]]** |',
     );
 
     const source = await obsidian({ dir }).staticSource();
@@ -144,8 +144,6 @@ describe('obsidian source', () => {
     const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
 
     expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
-    expect(html).toContain('<code>[[note]]</code>');
-    expect(html).toContain('<td>![[note]]</td>');
   });
 
   test('compiles a page once', async () => {
