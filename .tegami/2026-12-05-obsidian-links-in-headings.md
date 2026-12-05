@@ -1,8 +1,8 @@
 ---
 packages:
-  fumadocs-obsidian: patch
+  'fumadocs-obsidian': patch
 ---
 
 ### Resolve Obsidian wikilinks in headings
 
-- Render links inside headings and build their anchors from the displayed heading text.
+- Wikilinks in headings render as links, and heading IDs use their displayed text.

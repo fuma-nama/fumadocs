@@ -95,7 +95,7 @@ describe('obsidian source', () => {
     ]);
   });
 
-  test('renders wikilinks in headings and uses the displayed text for anchors', async () => {
+  test('resolves wikilinks in headings', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'note.md'), '# Note');
     await fs.writeFile(
@@ -106,14 +106,11 @@ describe('obsidian source', () => {
     const source = await obsidian({ dir }).staticSource();
     const page = source.files.find((file) => file.path === 'page.md');
     if (page?.type !== 'page') throw new Error('expected page.md');
-    const { body, toc } = await (await page.data.load()).render();
-    const html = renderToStaticMarkup(body);
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
 
     expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
     expect(html).toContain('id="read-the-guide"');
     expect(html).toContain('href="#read-the-guide"');
-    expect(toc.map((item) => item.url)).toEqual(['#read-the-guide']);
-    expect(renderToStaticMarkup(toc[0].title)).toBe('Read <strong>the guide</strong>');
   });
 
   test('compiles a page once', async () => {

@@ -30,17 +30,15 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
       if (node.type !== 'paragraph' && node.type !== 'heading') return;
       if (typeof index !== 'number' || !parent) return;
 
-      const allowBlockEmbeds = node.type === 'paragraph';
-      const replacement: RootContent[] = [node];
+      const replaceParagraph: RootContent[] = [node];
       let parents: Parent[] = [];
 
       function traverse(cur: RootContent) {
-        if (cur.type === 'link' || cur.type === 'linkReference') return;
         if (cur.type === 'text') {
           if (!cur.value.includes('[[')) return;
           replaceSource(file, cur, (s) => toText(s.stringify(cur)));
 
-          const output = resolveParagraphText(cur.value, sourceFile, resolver, allowBlockEmbeds);
+          const output = resolveParagraphText(cur.value, sourceFile, resolver);
           const idx = parents[0].children.indexOf(cur);
           let insertIdx = idx;
 
@@ -50,13 +48,13 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
               parents[0].children.splice(insertIdx, 0, ...item.children);
               insertIdx += item.children.length;
             } else {
-              replacement.push(...item.children);
+              replaceParagraph.push(...item.children);
               // clone parents
               parents = structuredClone(parents);
               // removed inserted elements
               parents[0].children.splice(idx, insertIdx - idx);
               insertIdx = idx;
-              replacement.push(parents.at(-1) as Paragraph);
+              replaceParagraph.push(parents.at(-1) as Paragraph);
             }
           }
 
@@ -73,7 +71,7 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
       }
 
       traverse(node);
-      parent.children.splice(index, 1, ...replacement);
+      parent.children.splice(index, 1, ...replaceParagraph);
     });
   };
 }
@@ -99,7 +97,6 @@ function resolveParagraphText(
   text: string,
   sourceFile: ParsedFile,
   resolver: VaultResolver,
-  allowBlockEmbeds: boolean,
 ): ResolveParagraphTextResult[] {
   const output: ResolveParagraphTextResult[] = [];
   let concat: PhrasingContent[] = [];
@@ -117,13 +114,7 @@ function resolveParagraphText(
   }
 
   while ((result = RegexWikilink.exec(text))) {
-    const resolved = resolveWikilink(
-      result[0].startsWith('!'),
-      result[1],
-      sourceFile,
-      resolver,
-      allowBlockEmbeds,
-    );
+    const resolved = resolveWikilink(result[0].startsWith('!'), result[1], sourceFile, resolver);
     if (!resolved) continue;
     if (lastIndex < result.index) {
       concat.push({
@@ -162,7 +153,6 @@ function resolveWikilink(
   content: string,
   sourceFile: ParsedFile,
   resolver: VaultResolver,
-  allowBlockEmbeds: boolean,
 ): RootContent | undefined {
   const match = RegexContent.exec(content);
   if (!match?.groups) return;
@@ -184,7 +174,6 @@ function resolveWikilink(
     }
 
     if (ref.format === 'content') {
-      if (!allowBlockEmbeds) return;
       console.warn(
         'some features of embed content blocks are not supported yet, use at your own risk.',
       );

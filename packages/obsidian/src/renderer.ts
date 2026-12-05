@@ -60,15 +60,16 @@ export function createRenderer(options: ObsidianRendererOptions): ObsidianRender
       },
     };
 
-    function render(tree: Root, mapping = components as Partial<Components>): ReactNode {
-      return toJsx(tree, { components: mapping, evaluator });
+    function render(tree: Root): ReactNode {
+      return toJsx(tree, { components: components as Partial<Components>, evaluator });
     }
 
-    // TOC items are already links to the heading.
-    const tocComponents: Partial<Components> = { ...components, a: ({ children }) => children };
     const toc = rehypeToc.map((item): TOCItemType => ({
       ...item,
-      title: render({ type: 'root', children: item.title.children }, tocComponents),
+      title: render({
+        type: 'root',
+        children: item.title.children,
+      }),
     }));
 
     return {
