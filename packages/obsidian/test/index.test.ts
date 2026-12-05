@@ -112,6 +112,24 @@ describe('obsidian source', () => {
     ]);
   });
 
+  test('resolves wikilinks in headings', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), '# Note');
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '## Read **[[note|the guide]]**\n\nGo to [[#Read the guide]].',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
+    expect(html).toContain('id="read-the-guide"');
+    expect(html).toContain('href="#read-the-guide"');
+  });
+
   test('compiles a page once', async () => {
     let compiles = 0;
     const source = await obsidian({

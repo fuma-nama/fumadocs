@@ -27,7 +27,8 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
     const sourceFile = file.data.source;
 
     walk<Nodes>(tree, (node, index, parent) => {
-      if (node.type !== 'paragraph' || typeof index !== 'number' || !parent) return;
+      if (node.type !== 'paragraph' && node.type !== 'heading') return;
+      if (typeof index !== 'number' || !parent) return;
 
       const replaceParagraph: RootContent[] = [node];
       let parents: Parent[] = [];
