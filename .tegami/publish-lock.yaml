@@ -1,98 +1,25 @@
 core:changelogs:
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n  \"@fumadocs/astro\":\n    type: patch\n  fumadocs-docgen:\n    type: patch\n---\n\n### Replace the deprecated yuku packages\n\n- Parse code with `@fumari/oxc-wasm`, one WebAssembly module for every platform.\n- `remarkTs2js()` and `remarkTypeScriptToJavaScript()` keep the code as written in the JavaScript tab, with its comments and blank lines, and drop imports that only types use.\n- A `ts2js` code block with an enum, a namespace with values or a parameter property fails with an error, while blocks that only `disableTrigger` converts stay TypeScript.\n"
-    filename: 2026-12-05-drop-yuku.md
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Resolve percent-encoded heading links\n\n- Markdown links to headings with encoded characters, like `#R%26D`, point to the heading.\n"
+    filename: 2026-12-05-obsidian-encoded-heading-links.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Frontmatter in code parsed like its page\n\n- `fumadocs-mdx` finds frontmatter in code with the parser of the page's compiler, including Sätteri with the Markdown features of its collection.\n- `@fumadocs/astro` parses frontmatter in code and link references with the Markdown features of the project, so pages with math or other enabled syntax load.\n"
-    filename: 2026-12-05-frontmatter-code-parser.md
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Preserve custom Obsidian callouts\n\n- Render callouts with hyphenated type names as callouts.\n"
+    filename: 2026-12-05-obsidian-hyphenated-callouts.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n  \"@fumadocs/asyncapi\":\n    type: patch\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Merge `meta.json` of multiple schemas\n\n- Schemas that share a folder now list all their pages in one `meta.json`, instead of only one schema's pages.\n"
-    filename: 2026-12-04-api-meta-multiple-schemas.md
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Resolve Obsidian wikilinks in headings\n\n- Wikilinks in headings render as links, and heading IDs use their displayed text.\n"
+    filename: 2026-12-05-obsidian-links-in-headings.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Image viewer on ramka\n\n- `ImageZoom` and `Lightbox` open a new viewer built on [ramka](https://ramka.dev), with zoom controls, captions and thumbnails.\n- Zoom in with a double click, pinch or the `+`/`-` keys, and swipe down to close on touch screens.\n- Deprecated the `rmiz` prop of `ImageZoom`, it has no effect.\n"
-    filename: 2026-12-05-image-zoom-ramka.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Filter Algolia search results by locale\n\n`toDocuments()` now stores the locale of each page and `sync()` makes it filterable, so the `locale` option of the Algolia search client returns results in that language only. Run the sync again to index the locales.\n"
-    filename: 2026-12-03-algolia-locale.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Include the sub-headings of a section\n\n`<include>file.mdx#heading</include>` now includes the content up to the next heading of the same or a higher level, so a `## Installation` section keeps its `### npm` and `### yarn` subsections. Before, it stopped at the first heading of any level.\n"
-    filename: 2026-12-03-include-heading-subsections.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Data URL images in `remarkImage`\n\n- Leave images with a `data:` URL as they are, instead of importing them as files.\n"
-    filename: 2026-12-04-core-remark-image-data-url.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### `llms-full.txt` in page tree order\n\n- Order the root `llms-full.txt` like the page tree, as section files already are.\n"
-    filename: 2026-12-04-llms-full-tree-order.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Read a step title that starts with inline content\n\n- `` ## 2. `npm install` `` and `## 3. **Configure** it` are steps, like `## 1. Install`.\n"
-    filename: 2026-12-04-steps-inline-title.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Keep images with percent-encoded paths\n\n- `![](my%20image.png)` now resolves to `my image.png` instead of being dropped from the book.\n"
-    filename: 2026-12-04-epub-encoded-image-src.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Sample a primitive `$ref` in `allOf`\n\n- Sample `{ allOf: [{ $ref }] }` of a string or number schema as its type instead of `null`.\n"
-    filename: 2026-12-04-json-schema-allof-primitive-ref.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Print the types of a titled `type` array\n\n- `stringify()` prints `{ title: 'Age', type: ['integer', 'null'] }` as `integer | null` instead of `Age`.\n"
-    filename: 2026-12-04-json-schema-stringify-type-array.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Respect `maxProperties` in map samples\n\n- Sample at most `maxProperties` entries of an object with only `additionalProperties`.\n"
-    filename: 2026-12-04-limit-sampled-map-properties.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Sample numbers inside exclusive bounds\n\n- Sampled numbers stay inside narrow exclusive ranges, like `exclusiveMinimum: 0.1` with `exclusiveMaximum: 0.9`.\n"
-    filename: 2026-12-04-sample-exclusive-number-ranges.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/linear\":\n    type: minor\n---\n\n### New package: `@fumadocs/linear`\n\n- Publish Linear documents as a content source, with their pages as folders in the order of Linear.\n- Render their Markdown with collapsible sections as accordions, and links between documents pointing to their pages.\n- Serve the images uploaded to Linear with `createLinearFileHandler()`.\n- Use it as a framework plugin with `@fumadocs/linear/press`.\n"
-    filename: 2026-12-04-linear.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Deterministic `.source` files\n\n- Generate the same `.source` files for the same content, including the order of dynamic collections.\n"
-    filename: 2026-12-04-mdx-deterministic-index.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Support block IDs with hyphens\n\n- `^my-block` at the end of a paragraph becomes the section ID, like `^abc123`.\n"
-    filename: 2026-12-04-obsidian-block-id-hyphen.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Keep every line of a callout body\n\n- A callout body that continues the title paragraph keeps its third and later lines.\n"
-    filename: 2026-12-04-obsidian-callout-body-lines.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Read the callout type and fold marker like Obsidian\n\n- `> [!WARNING]- Title` renders a warning callout titled \"Title\".\n"
-    filename: 2026-12-04-obsidian-callout-fold-marker.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Render a callout without a title\n\n- `> [!note]` followed by body lines keeps them in the body, without an empty title.\n"
-    filename: 2026-12-04-obsidian-callout-without-title.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Join `spaceDelimited` and `pipeDelimited` query parameters by default\n\nA query parameter with `style: spaceDelimited` or `pipeDelimited` and no `explode` is now sent as `id=3 4 5` or `id=3|4|5`, since `explode` only defaults to `true` for the `form` style. Before, it was sent as `id=3&id=4&id=5`. A non-exploded object parameter of these styles is now joined with `|` or a space as well, instead of a comma.\n"
-    filename: 2026-12-03-openapi-delimited-explode.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### C# request media types\n\n- C# examples send the declared media type, like `application/merge-patch+json`, instead of `application/json`.\n"
-    filename: 2026-12-04-openapi-csharp-content-type.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Fix cURL examples for HEAD requests\n\n- cURL examples of `HEAD` operations use `--head`, so they no longer wait for a response body.\n"
-    filename: 2026-12-04-openapi-curl-head.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### NDJSON request bodies\n\n- Code examples and the playground send the same NDJSON body, one compact record per line.\n"
-    filename: 2026-12-04-openapi-ndjson-requests.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumari/oxc-wasm\":\n    type: minor\n---\n\n### New package: `@fumari/oxc-wasm`\n\n- Parse JavaScript and TypeScript into ESTree with Oxc, compiled to one WebAssembly module for every platform.\n- Read the symbols of a module scope and their value references with `analyze()`.\n- Strip the types of TypeScript code and keep the code as written with `stripTypes()`.\n"
-    filename: 2026-12-05-oxc-wasm.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-typescript:\n    type: patch\n---\n\n### Show boolean props as `boolean`\n\n- Simplify the type of a `boolean` prop, optional or not, to `boolean` instead of `union`.\n"
-    filename: 2026-12-04-typescript-boolean-simple-form.md
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Resolve Obsidian wikilinks in tables\n\n- Wikilinks in table cells render as links, including aliases written as `[[note\\|alias]]`.\n"
+    filename: 2026-12-05-obsidian-table-wikilinks.md
     v: 0.0.0
 core:packages:
+  - id: npm:@fumadocs/astro
+    updated: false
   - id: npm:@fumadocs/ai-chat
     updated: false
-  - changelogIds:
-      - 2026-12-05-drop-yuku.md
-      - 2026-12-05-frontmatter-code-parser.md
-    id: npm:@fumadocs/astro
-    updated: true
-  - changelogIds:
-      - 2026-12-04-api-meta-multiple-schemas.md
-    id: npm:@fumadocs/asyncapi
-    updated: true
-  - changelogIds:
-      - 2026-12-05-image-zoom-ramka.md
-    id: npm:@fumadocs/base-ui
-    updated: true
+  - id: npm:@fumadocs/asyncapi
+    updated: false
+  - id: npm:@fumadocs/base-ui
+    updated: false
   - id: npm:@fumadocs/basehub
     updated: false
   - id: npm:@fumadocs/changelog
@@ -103,102 +30,65 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - changelogIds:
-      - 2026-12-03-algolia-locale.md
-      - 2026-12-03-include-heading-subsections.md
-      - 2026-12-04-core-remark-image-data-url.md
-      - 2026-12-04-llms-full-tree-order.md
-      - 2026-12-04-steps-inline-title.md
-    id: npm:fumadocs-core
-    updated: true
+  - id: npm:fumadocs-core
+    updated: false
   - id: npm:create-fumadocs-app
-    updated: true
+    updated: false
   - id: npm:create-fumadocs-versions
-    updated: true
-  - changelogIds:
-      - 2026-12-05-drop-yuku.md
-    id: npm:fumadocs-docgen
-    updated: true
-  - changelogIds:
-      - 2026-12-04-epub-encoded-image-src.md
-    id: npm:fumadocs-epub
-    updated: true
-  - changelogIds:
-      - 2026-12-04-api-meta-multiple-schemas.md
-    id: npm:@fumadocs/graphql
-    updated: true
+    updated: false
+  - id: npm:fumadocs-docgen
+    updated: false
+  - id: npm:fumadocs-epub
+    updated: false
   - id: npm:@fumari/image-size
     updated: false
-  - changelogIds:
-      - 2026-12-04-json-schema-allof-primitive-ref.md
-      - 2026-12-04-json-schema-stringify-type-array.md
-      - 2026-12-04-limit-sampled-map-properties.md
-      - 2026-12-04-sample-exclusive-number-ranges.md
-    id: npm:@fumadocs/json-schema
-    updated: true
+  - id: npm:@fumadocs/graphql
+    updated: false
+  - id: npm:@fumadocs/json-schema
+    updated: false
   - id: npm:@fumadocs/language
     updated: false
-  - changelogIds:
-      - 2026-12-04-linear.md
-    id: npm:@fumadocs/linear
-    updated: true
+  - id: npm:@fumadocs/linear
+    updated: false
   - id: npm:@fumadocs/local-content
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - changelogIds:
-      - 2026-12-04-mdx-deterministic-index.md
-      - 2026-12-05-drop-yuku.md
-      - 2026-12-05-frontmatter-code-parser.md
-    id: npm:fumadocs-mdx
-    updated: true
   - id: npm:@fumadocs/mdx-remote
+    updated: false
+  - id: npm:fumadocs-mdx
     updated: false
   - id: npm:@fumadocs/notion
     updated: false
   - changelogIds:
-      - 2026-12-04-obsidian-block-id-hyphen.md
-      - 2026-12-04-obsidian-callout-body-lines.md
-      - 2026-12-04-obsidian-callout-fold-marker.md
-      - 2026-12-04-obsidian-callout-without-title.md
+      - 2026-12-05-obsidian-encoded-heading-links.md
+      - 2026-12-05-obsidian-hyphenated-callouts.md
+      - 2026-12-05-obsidian-links-in-headings.md
+      - 2026-12-05-obsidian-table-wikilinks.md
     id: npm:fumadocs-obsidian
-    updated: true
-  - changelogIds:
-      - 2026-12-03-openapi-delimited-explode.md
-      - 2026-12-04-api-meta-multiple-schemas.md
-      - 2026-12-04-openapi-csharp-content-type.md
-      - 2026-12-04-openapi-curl-head.md
-      - 2026-12-04-openapi-ndjson-requests.md
-    id: npm:fumadocs-openapi
     updated: true
   - id: npm:@fumadocs/openapi-standalone
     updated: false
-  - changelogIds:
-      - 2026-12-05-oxc-wasm.md
-    id: npm:@fumari/oxc-wasm
-    updated: true
+  - id: npm:fumadocs-openapi
+    updated: false
+  - id: npm:@fumari/oxc-wasm
+    updated: false
   - id: npm:fumadocs-preview
     updated: false
   - id: npm:fumadocs-python
     updated: false
-  - changelogIds:
-      - 2026-12-05-image-zoom-ramka.md
-    id: npm:fumadocs-ui
-    updated: true
-  - changelogIds:
-      - 2026-12-03-include-heading-subsections.md
-      - 2026-12-04-steps-inline-title.md
-      - 2026-12-05-drop-yuku.md
-    id: npm:@fumadocs/satteri
-    updated: true
-  - id: npm:@fumadocs/shadcn
+  - id: npm:fumadocs-ui
+    updated: false
+  - id: npm:@fumadocs/satteri
     updated: false
   - id: npm:@fumadocs/sanity
     updated: false
   - id: npm:shared-api
-    updated: true
+    updated: false
+  - id: npm:@fumadocs/shadcn
+    updated: false
   - id: npm:@fumari/stf
     updated: false
   - id: npm:@fumadocs/story
@@ -207,15 +97,13 @@ core:packages:
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - changelogIds:
-      - 2026-12-04-typescript-boolean-simple-form.md
-    id: npm:fumadocs-typescript
-    updated: true
+  - id: npm:fumadocs-typescript
+    updated: false
   - id: npm:@fumadocs/vite
     updated: false
 npm:packages:
-  - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
+  - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/base-ui
   - id: npm:@fumadocs/basehub
@@ -228,64 +116,32 @@ npm:packages:
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-docgen
   - id: npm:fumadocs-epub
-  - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/graphql
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
-  - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
+  - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
-  - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
+  - id: npm:fumadocs-openapi
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/satteri
-  - id: npm:@fumadocs/shadcn
   - id: npm:@fumadocs/sanity
   - id: npm:shared-api
+  - id: npm:@fumadocs/shadcn
   - id: npm:@fumari/stf
   - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:docs
-  - id: npm:example-astro
-  - id: npm:example-astro-i18n
-  - id: npm:example-astro-min
-  - id: npm:example-asyncapi
-  - id: npm:example-base-ui
-  - id: npm:example-content-collections
-  - id: npm:example-graphql
-  - id: npm:example-i18n
-  - id: npm:example-marble-cms
-  - id: npm:example-next
-  - id: npm:example-next-local-html
-  - id: npm:example-next-local-md
-  - id: npm:example-next-min
-  - id: npm:example-next-shadcn
-  - id: npm:example-next-static
   - id: npm:example-obsidian
-  - id: npm:example-openapi
-  - id: npm:example-python
-  - id: npm:example-react-router
-  - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-min
-  - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-spa
-  - id: npm:example-tanstack-start
-  - id: npm:example-tanstack-start-i18n
-  - id: npm:example-tanstack-start-local-md
-  - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-tanstack-start-spa
-  - id: npm:example-tanstack-start-story
-  - id: npm:example-waku-i18n
-  - id: npm:example-waku

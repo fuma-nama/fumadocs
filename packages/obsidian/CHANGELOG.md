@@ -1,3 +1,21 @@
+## fumadocs-obsidian@1.2.5
+
+### Resolve percent-encoded heading links
+
+- Markdown links to headings with encoded characters, like `#R%26D`, point to the heading.
+
+### Preserve custom Obsidian callouts
+
+- Render callouts with hyphenated type names as callouts.
+
+### Resolve Obsidian wikilinks in headings
+
+- Wikilinks in headings render as links, and heading IDs use their displayed text.
+
+### Resolve Obsidian wikilinks in tables
+
+- Wikilinks in table cells render as links, including aliases written as `[[note\|alias]]`.
+
 ## fumadocs-obsidian@1.2.4
 
 ### Support block IDs with hyphens
