@@ -146,6 +146,23 @@ describe('obsidian source', () => {
     expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
   });
 
+  test.each([
+    ['#R%26D', '#rd'],
+    ['note.md#R%26D', './note.md#rd'],
+  ])('resolves the encoded Markdown heading in %s', async (href, expectedHref) => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), '## R&D');
+    await fs.writeFile(path.join(dir, 'page.md'), `## R&D\n\n[Go to the heading](${href})`);
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('id="rd"');
+    expect(html).toContain(`href="${expectedHref}"`);
+  });
+
   test('compiles a page once', async () => {
     let compiles = 0;
     const source = await obsidian({

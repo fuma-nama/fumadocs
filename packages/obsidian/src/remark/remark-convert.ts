@@ -72,7 +72,8 @@ export function remarkConvert({ resolver }: RemarkConvertOptions): Transformer<R
 
         let url = node.url;
         try {
-          url = decodeURI(url);
+          // a fragment can encode reserved characters, like `R%26D`
+          url = decodeURIComponent(url);
         } catch {
           // not percent-encoded, resolve the href as written
         }
