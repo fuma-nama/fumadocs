@@ -13,5 +13,6 @@ packages:
 - `fumadocs-mdx`: removed the `fumadocs-mdx` command, `postInstall()`, and the `emit` and `configureServer` plugin hooks.
 - `fumadocs-mdx`: added the `lastModified` option of doc collections, which reads the last Git commit date of each file.
 - `fumadocs-mdx`: schemas validate where the collection is imported, and their defaults and transforms apply to frontmatter in code and meta files in code.
-- `fumadocs-mdx`: schemas must validate synchronously, and the context of a schema function no longer has `source`.
+- `fumadocs-mdx`: the context of a schema function no longer has `source`.
+- `fumadocs-mdx`: `getPage(path, params)` returns `undefined` at params that the file doesn't list.
 - `fumadocs-mdx`: frontmatter in code and meta files in code run as modules of your app, not at build time.

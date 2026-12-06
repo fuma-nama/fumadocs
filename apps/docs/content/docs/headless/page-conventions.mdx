@@ -356,9 +356,9 @@ A folder named `[name]` is generated for each value of the param. List the value
 | --------------------------------- | ------------------------------------------- |
 | `./[framework]/deploy.mdx`        | `['waku', 'deploy']`, `['astro', 'deploy']` |
 
-The meta file applies to every generated folder. Pages receive their params as [props](/docs/markdown#props), and as `page.params` from `loader()`.
+Pages receive their params as [props](/docs/markdown#props), and as `page.params` from `loader()`.
 
-In `meta.ts`, you can export a function of the params instead, with `staticParams` as a named export:
+In `meta.ts`, you can export a function of the params instead, with `staticParams` as a named export. It runs for each generated folder:
 
 ```ts title="[framework]/meta.ts"
 const names = { waku: 'Waku', astro: 'Astro' };
@@ -378,7 +378,7 @@ A `[name]` folder stays a normal folder when nothing lists its values.
 
 ### Page Params
 
-A page can also list `staticParams` in its frontmatter. When its folder lists them too, the page is only generated for the values in both.
+A page can list `staticParams` in its frontmatter, which replace the list of its folder. This page is only generated for `waku`:
 
 ```mdx title="[framework]/fumadocs-mdx.mdx"
 ---
@@ -388,17 +388,23 @@ staticParams:
 ---
 ```
 
+Each `[name]` takes its values from the nearest list that has it: the page's frontmatter, then the meta file of its folder, then the meta files of parent folders up to the root. Different params can come from different levels, like `[version]` from `[version]/meta.json` and `[framework]` from the page.
+
+A folder is only generated for the values of its pages. When `deploy.mdx` lists only `waku` too, the `astro` folder isn't generated. A meta file without `staticParams`, like one that only sets the title, still applies to each generated folder.
+
 ### Static Paths
 
 Files at a literal path take priority over generated ones. For example, `astro/deploy.mdx` replaces the `astro` page of `[framework]/deploy.mdx`. The same applies to meta files.
 
 ### Localized Pages
 
-With [i18n](#i18n-routing), the files of a locale take priority over those of its fallback locale. For `/cn/docs/astro/deploy`, the first existing file is used:
+With [i18n](#i18n-routing), the files of a locale take priority over the [shared files](/docs/headless/internationalization/config#fallback-language) of every locale, and shared files take priority over the files of the fallback locale. For `/cn/docs/astro/deploy`, the first existing file is used:
 
 1. `astro/deploy.cn.mdx`
 2. `[framework]/deploy.cn.mdx`
-3. `astro/deploy.mdx`
-4. `[framework]/deploy.mdx`
+3. `astro/deploy.$.mdx`
+4. `[framework]/deploy.$.mdx`
+5. `astro/deploy.mdx`
+6. `[framework]/deploy.mdx`
 
-Localized pages read `staticParams` from `meta.cn.json` first. With the `dir` parser, each language folder lists its own values.
+In each folder, a localized page like `deploy.cn.mdx` reads `staticParams` from `meta.cn.json` first, then from the shared `meta.$.json`, then from `meta.json`. A dynamic folder is generated for the values of its pages in every language, and its meta files apply to each generated folder like in a normal folder. With the `dir` parser, each language folder, like `cn/[framework]`, is generated for the values of its own pages.

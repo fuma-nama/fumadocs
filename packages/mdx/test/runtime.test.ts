@@ -72,14 +72,44 @@ test('a schema function receives the file', async () => {
   expect(paths).toEqual(['content/docs/meta.json']);
 });
 
-test('schemas validate synchronously', async () => {
-  const schema: StandardSchemaV1 = {
-    '~standard': { version: 1, vendor: 'test', validate: async (value) => ({ value }) },
+test('async schemas validate every file, the loader reads them synchronously', async () => {
+  const schema: StandardSchemaV1<object, object> = {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate: async (value) => ({ value: { ...(value as object), checked: true } }),
+    },
   };
+  const collection = await docs({
+    base: 'content/docs',
+    docs: {
+      entries: {
+        'index.mdx': compiled({ title: 'Home' }),
+        '[framework]/deploy.mdx': compiled({
+          _frontmatterCode: ({ framework }: { framework: string }) => ({ title: framework }),
+        }),
+      },
+      schema,
+    },
+    meta: {
+      entries: {
+        '[framework]/meta.ts': {
+          staticParams: [{ framework: 'waku' }],
+          default: ({ framework }: { framework: string }) => ({ title: framework.toUpperCase() }),
+        },
+      },
+      schema,
+    },
+  });
+  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
 
-  await expect(
-    doc({ base: 'content/docs', entries: { 'index.mdx': compiled({}) }, schema }),
-  ).rejects.toThrow(/content\/docs\/index\.mdx validates asynchronously/);
+  expect(source.getPage([])!.data).toMatchObject({ title: 'Home', checked: true });
+  expect(source.getPage(['waku', 'deploy'])!.data).toMatchObject({ title: 'waku', checked: true });
+  expect(source.getPageTree().children[1]).toMatchObject({ name: 'WAKU' });
+  expect(collection.getPage('[framework]/deploy.mdx', { framework: 'waku' })).toMatchObject({
+    title: 'waku',
+    checked: true,
+  });
 });
 
 test('the pages of a dynamic file are validated at their params', async () => {
@@ -87,8 +117,7 @@ test('the pages of a dynamic file are validated at their params', async () => {
   const deploy = {
     title: 'Deploy',
     staticParams: [{ framework: 'next' }, { framework: 'waku' }],
-    _frontmatterCode: (props: { framework?: string }) =>
-      props.framework === 'waku' ? { title: 1 } : { description: `on ${props.framework}` },
+    _frontmatterCode: (props: { framework?: string }) => ({ description: `on ${props.framework}` }),
   };
   const metaFile = {
     staticParams: [{ framework: 'next' }],
@@ -115,14 +144,96 @@ test('the pages of a dynamic file are validated at their params', async () => {
     framework: 'none',
     lastModified: new Date(1),
   });
-  expect(() => collection.getPage('[framework]/deploy.mdx', { framework: 'waku' })).toThrow(
-    /invalid frontmatter in content\/docs\/\[framework\]\/deploy\.mdx:\n- title/,
+  // a page exists only at the params that the file lists
+  expect(collection.getPage('[framework]/deploy.mdx', { framework: 'astro' })).toBeUndefined();
+
+  // its own list replaces its folder's, the meta file runs at the params of its pages
+  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+  expect(source.getPage(['waku', 'deploy'])!.data.description).toBe('on waku');
+  expect(source.getPageTree().children.map((node) => node.name)).toEqual(['NEXT', 'WAKU']);
+
+  // a page that the file lists is validated with the collection
+  await expect(
+    docs({
+      base: 'content/docs',
+      docs: {
+        entries: {
+          '[framework]/deploy.mdx': compiled({ ...deploy, _frontmatterCode: () => ({ title: 1 }) }),
+        },
+        schema,
+      },
+      meta: { entries: {} },
+    }),
+  ).rejects.toThrow(/invalid frontmatter in content\/docs\/\[framework\]\/deploy\.mdx:\n- title/);
+});
+
+test('pages are listed by the data that the loader reads', async () => {
+  const collection = await docs({
+    base: 'content/docs',
+    docs: {
+      entries: {
+        '[framework]/deploy.mdx': compiled({
+          title: 'Deploy',
+          staticParams: [{ framework: 'next' }],
+        }),
+        '[framework]/code.mdx': compiled({
+          title: 'Code',
+          _frontmatterCode: ({ framework }: { framework: string }) => ({ title: framework }),
+        }),
+      },
+      // drops `staticParams`
+      schema: z.object({ title: z.string() }),
+    },
+    meta: {
+      entries: {
+        '[framework]/meta.json': {
+          default: { staticParams: [{ framework: 'next' }, { framework: 'waku' }] },
+        },
+      },
+    },
+  });
+  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+
+  expect(source.getPages().map((page) => page.url)).toEqual([
+    '/next/deploy',
+    '/waku/deploy',
+    '/next/code',
+    '/waku/code',
+  ]);
+  expect(source.getPage(['waku', 'deploy'])!.data).toBe(
+    collection.getPage('[framework]/deploy.mdx', { framework: 'waku' }),
   );
 
-  // the folder lists only `next`
+  // the loader reads the params of files outside the collection
+  const files = collection.toFumadocsSource().files;
+  expect(() =>
+    loader({
+      baseUrl: '/',
+      source: {
+        files: [
+          ...files,
+          {
+            type: 'meta',
+            path: '[framework]/meta.json',
+            data: { staticParams: [{ framework: 'astro' }] },
+          },
+        ],
+      },
+    }),
+  ).toThrow(/\[framework\]\/deploy\.mdx doesn't list the params \{"framework":"astro"\}/);
+});
+
+test('a meta file in code outside dynamic folders lists the params it returns', async () => {
+  const collection = await docs({
+    base: 'content/docs',
+    docs: { entries: { '[framework]/deploy.mdx': compiled({ title: 'Deploy' }) } },
+    meta: {
+      entries: { 'meta.ts': { default: () => ({ staticParams: [{ framework: 'waku' }] }) } },
+    },
+  });
   const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
-  expect(source.getPage(['next', 'deploy'])!.data.description).toBe('on next');
-  expect(source.getPageTree().children.map((node) => node.name)).toEqual(['NEXT']);
+
+  expect(source.getPages().map((page) => page.url)).toEqual(['/waku/deploy']);
 });
 
 test('a dynamic file that no params fill is at no params', async () => {
@@ -146,10 +257,19 @@ test('a dynamic file that no params fill is at no params', async () => {
       },
       schema: pageSchema,
     },
-    meta: { entries: { 'meta.json': { default: { staticParams: [{ lang: 'en' }] } } } },
+    meta: {
+      entries: {
+        'meta.json': { default: { staticParams: [{ lang: 'en' }] } },
+        // its pages are at no params, so is the meta file
+        '[framework]/meta.ts': {
+          default: ({ framework = 'Framework' }: { framework?: string }) => ({ title: framework }),
+        },
+      },
+    },
   });
   const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
 
   expect(source.getPage(['[framework]'])!.data.title).toBe('Code');
   expect(source.getPage(['en'])!.data.title).toBe('EN');
+  expect(source.getPageTree().children[1]).toMatchObject({ type: 'folder', name: 'Framework' });
 });

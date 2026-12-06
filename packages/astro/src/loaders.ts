@@ -4,7 +4,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { DataEntryType } from 'astro';
 import { glob, type Loader, type LoaderContext, type ParseDataOptions } from 'astro/loaders';
 import { mdxToMdast, type MdastNode } from 'satteri';
-import { getStaticParams, type MetaData, type Params } from 'fumadocs-core/source';
+import {
+  getFolderParams,
+  getStaticParams,
+  isDynamicPath,
+  type MetaData,
+  type PageData,
+  type Params,
+} from 'fumadocs-core/source';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { features, loaders, root } from 'virtual:fumadocs/config';
 import { hasFrontmatterCode, metaModule } from '../../shared/frontmatter-code';
@@ -110,18 +117,28 @@ type EntryTypes = Map<string, DataEntryType>;
 /**
  * The listed params of a dynamic file, with the meta files in its folders parsed like the meta collection. `undefined`
  * when the file isn't dynamic.
+ *
+ * @param lists - the `staticParams` of the meta files read so far by their paths without extension, for files that
+ * share folders
  */
 async function listParams(
   context: LoaderContext,
   base: string,
   file: string,
   staticParams?: Params[],
+  lists = new Map<string, Params[] | undefined>(),
 ): Promise<Params[] | undefined> {
   const { entryTypes } = context as LoaderContext & { entryTypes: EntryTypes };
-  const lists = new Map<string, Params[] | undefined>();
-  // the meta files that it reads, without its own list as it can lack the names they list, then their contents
-  getStaticParams(file, { readStaticParams: (meta) => void lists.set(meta, undefined) });
-  for (const meta of lists.keys())
+  // the meta files that it reads, without its own list as it can lack the names they list
+  const unread: string[] = [];
+  getStaticParams(file, {
+    readStaticParams(meta) {
+      if (lists.has(meta)) return;
+      lists.set(meta, undefined);
+      unread.push(meta);
+    },
+  });
+  for (const meta of unread)
     for (const ext of ['.json', '.yaml', '.ts', '.js']) {
       const fileUrl = pathToFileURL(path.join(base, meta + ext));
       const contents = await fs.readFile(fileUrl, 'utf8').catch(() => undefined);
@@ -134,11 +151,31 @@ async function listParams(
   return getStaticParams(file, { staticParams, readStaticParams: (meta) => lists.get(meta) });
 }
 
+/** The params of a dynamic folder: those that the pages under it fill. */
+async function listFolderParams(
+  context: LoaderContext,
+  base: string,
+  folder: string,
+): Promise<Params[]> {
+  const { entryTypes } = context as LoaderContext & { entryTypes: EntryTypes };
+  const pages = new Map<string, Params[] | undefined>();
+  const lists = new Map<string, Params[] | undefined>();
+  for await (const entry of fs.glob('**/*.mdx', { cwd: path.join(base, folder) })) {
+    const file = `${folder}/${entry.replaceAll(path.sep, '/')}`;
+    // like `pageLoader()` parses it
+    const fileUrl = pathToFileURL(path.join(base, file));
+    const contents = await fs.readFile(fileUrl, 'utf8');
+    const { data } = await entryTypes.get('.mdx')!.getEntryInfo({ contents, fileUrl });
+    pages.set(file, await listParams(context, base, file, (data as PageData).staticParams, lists));
+  }
+  return getFolderParams(pages).get(folder) ?? [];
+}
+
 /**
  * Load the meta files (`meta.json`) of a Fumadocs collection, entry IDs are the file paths.
  *
  * Like Fumadocs MDX, a meta file can be a module, like `meta.ts`, whose default export can be a function of the params
- * of its folder: it runs for each listed params.
+ * of its folder: it runs at the params of the pages of its folder, or at `{}` outside dynamic folders.
  *
  * Their schema is `metaSchema`, unless the content collection defines one.
  */
@@ -161,8 +198,10 @@ export function metaLoader(collection = 'docs'): Loader & { schema: typeof metaS
         const dataAt = dataAts.get(data);
         if (!dataAt) return context.parseData(props);
         const file = path.relative(base, props.filePath!).replaceAll(path.sep, '/');
+        if (!isDynamicPath(file))
+          return context.parseData({ ...props, data: { ...data, ...dataAt({}) } });
         const at: Record<string, unknown> = {};
-        for (const params of (await listParams(context, base, file)) ?? [])
+        for (const params of await listFolderParams(context, base, path.posix.dirname(file)))
           at[JSON.stringify(params)] = await context.parseData({
             ...props,
             data: { ...data, ...dataAt(params) },

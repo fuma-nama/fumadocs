@@ -109,7 +109,7 @@ export const blog = defineCollections({
 
 The schema runs where the collection is imported, on the server, or in the browser when client code imports the collection. Its defaults and transforms apply to every page and meta file, including [frontmatter in code](/docs/mdx#customize-frontmatter) and meta files in code.
 
-Schemas must validate synchronously. Importing the collection throws an error on invalid data:
+Schemas can validate asynchronously, like async refinements. Importing the collection throws an error on invalid data:
 
 ```txt
 [MDX] invalid frontmatter in content/docs/index.mdx:

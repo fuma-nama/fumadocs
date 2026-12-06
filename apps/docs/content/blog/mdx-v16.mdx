@@ -123,9 +123,11 @@ Then remove the `collections/*` path from your `tsconfig.json`. Client code impo
 
 ### Runtime Validation
 
-Schemas run in your app, so they must validate synchronously. A collection imported by client code, like on React Router or TanStack Start in SPA mode, bundles its schema library in the browser.
+Schemas run in your app when the collection is imported. A collection imported by client code, like on React Router or TanStack Start in SPA mode, bundles its schema library in the browser.
 
 The context of a schema function no longer has `source`. Its `path` is now the file path from the project root, like `content/docs/index.mdx`.
+
+`docs.getPage(path, params)` returns `undefined` at params that the file doesn't list.
 
 ### `lastModified` Option
 

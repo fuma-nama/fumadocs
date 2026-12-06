@@ -125,7 +125,7 @@ Dynamic sources can only be consumed by [`dynamicLoader()`](/docs/headless/sourc
 
 ## Path Params
 
-To support [path params](/docs/headless/page-conventions#path-params) in your source, pass a file like `[framework]/deploy.mdx` as one virtual file. The loader generates a page for each value, with the data from `dataAt()`, or `data` without it. Meta files work the same way:
+To support [path params](/docs/headless/page-conventions#path-params) in your source, pass a file like `[framework]/deploy.mdx` as one virtual file. The loader generates a page for each value, with the data from `dataAt()`, or `data` without it. A meta file of a dynamic folder works the same way, for each folder generated for its pages:
 
 ```ts twoslash
 import type { StaticSource } from 'fumadocs-core/source';
@@ -148,21 +148,32 @@ const files: StaticSource['files'] = [
 
 ### Listing Params
 
-To resolve the data of each value ahead of the loader, like frontmatter in code, `getStaticParams()` lists the params with the same rules. It reads the `staticParams` of meta files from your storage, by their paths without extension:
+To resolve the data of each value ahead of the loader, like frontmatter in code, list the params with the loader's rules. `getStaticParams()` lists the params of a page, reading the `staticParams` of meta files from your storage. `getFolderParams()` takes the params of every page and returns those of each dynamic folder, so you can run the meta files of a folder for each of them:
 
 ```ts twoslash
-import { getStaticParams, type Params } from 'fumadocs-core/source';
+import { getFolderParams, getStaticParams, type Params } from 'fumadocs-core/source';
 
-declare const frontmatter: { staticParams?: Params[] };
+// frontmatter by page path, like `[framework]/deploy.mdx`
+declare const pages: Map<string, { staticParams?: Params[] }>;
+// meta files by path without extension, like `[framework]/meta`
 declare const metaFiles: Map<string, { staticParams?: Params[] }>;
-// ---cut---
-const params = getStaticParams('[framework]/deploy.mdx', {
-  staticParams: frontmatter.staticParams,
-  readStaticParams: (path) => metaFiles.get(path)?.staticParams,
-});
+
+const pageParams = new Map<string, Params[] | undefined>();
+for (const [path, frontmatter] of pages) {
+  pageParams.set(
+    path,
+    getStaticParams(path, {
+      staticParams: frontmatter.staticParams,
+      readStaticParams: (meta) => metaFiles.get(meta)?.staticParams,
+    }),
+  );
+}
+
+// like `[framework]` -> `[{ framework: 'waku' }]`
+const folderParams = getFolderParams(pageParams);
 ```
 
-It returns `undefined` when nothing lists the values. The file is then one page at its literal path.
+`getStaticParams()` returns `undefined` when nothing lists the values. The file is then one page at its literal path.
 
 ### Custom Props
 

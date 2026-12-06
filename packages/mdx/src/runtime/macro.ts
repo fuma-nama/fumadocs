@@ -1,5 +1,8 @@
 import {
+  getFolderParams,
   getStaticParams,
+  isDynamicPath,
+  PathUtils,
   type MetaData,
   type PageData,
   type Params,
@@ -233,27 +236,19 @@ function fileInfo(file: string, base: string): FileInfo {
   };
 }
 
-/**
- * Validate the data of a file with the schema of its collection, where the collection is imported. It is synchronous,
- * the pages of a dynamic file are read synchronously.
- */
-function validate(
+/** Validate the data of a file with the schema of its collection, where the collection is imported. */
+async function validate(
   schema: CollectionSchema | undefined,
   data: object,
   info: FileInfo,
   name: string,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   if (!schema) return data as Record<string, unknown>;
   const resolved =
     typeof schema === 'function' && !('~standard' in schema)
       ? schema({ path: info.fullPath })
       : (schema as StandardSchemaV1);
-  const result = resolved['~standard'].validate(data);
-  if (result instanceof Promise)
-    throw new Error(
-      `[MDX] the schema of ${info.fullPath} validates asynchronously, schemas of collections must be synchronous`,
-    );
-
+  const result = await resolved['~standard'].validate(data);
   if (result.issues) {
     let message = `[MDX] invalid ${name} in ${info.fullPath}:`;
     for (const issue of result.issues) {
@@ -268,59 +263,72 @@ function validate(
   return result.value as Record<string, unknown>;
 }
 
-/** the frontmatter of the pages of a dynamic file with frontmatter in code, at their params */
-const frontmatterAtOf = new WeakMap<object, (params: Params) => object>();
-
 /** the `staticParams` of meta files by their paths without extension */
 type ReadStaticParams = (meta: string) => Params[] | undefined;
 
+/** an entry of a dynamic file -> its params, and its page or folder at each, by `JSON.stringify(params)` */
+const instancesOf = new WeakMap<object, { list: Params[]; at: Map<string, object> }>();
+
 /**
- * The entry of a page. A dynamic file with frontmatter in code that params fill has its frontmatter only at the params
- * of its pages, the loader reads no other.
+ * Make the instances of a dynamic file when the collection is imported: the loader reads them synchronously, while
+ * schemas can validate asynchronously.
  */
-function createDoc<Doc>(
+async function setInstances(
+  entry: object,
+  list: Params[],
+  at: (params: Params) => Promise<object>,
+): Promise<void> {
+  const values = await Promise.all(list.map(at));
+  const instances = new Map<string, object>();
+  for (let i = 0; i < list.length; i++) instances.set(JSON.stringify(list[i]), values[i]);
+  instancesOf.set(entry, { list, at: instances });
+}
+
+function instanceAt<T>(entry: object, params: Params): T | undefined {
+  return instancesOf.get(entry)?.at.get(JSON.stringify(params)) as T | undefined;
+}
+
+/** the loader reads the params of its files, which differ from the collection's when it has other files */
+function notListed(info: FileInfo, params: Params): never {
+  throw new Error(
+    `[MDX] ${info.fullPath} doesn't list the params ${JSON.stringify(params)}, pass the files of the collection to the loader as their own source`,
+  );
+}
+
+/**
+ * The entry of a page. Like the loader, a dynamic file makes a page at each params it lists, and a file that nothing
+ * lists is a page at its own path, with its frontmatter in code at `{}`.
+ */
+async function createDoc<Doc extends object>(
   file: DocFile,
   head: PageHead,
   schema: CollectionSchema | undefined,
   readStaticParams: ReadStaticParams,
-): Doc {
+): Promise<Doc> {
   const {
     frontmatter: { _frontmatterCode: code, ...data },
     lastModified,
   } = head as PageHead & {
     frontmatter: { _frontmatterCode?: (props: Props) => Record<string, unknown> };
   };
-  const at = (params: Params) => {
-    const value = validate(schema, { ...data, ...code?.(params) }, file.info, 'frontmatter');
+  const at = async (params: Params) => {
+    const value = await validate(schema, { ...data, ...code?.(params) }, file.info, 'frontmatter');
     return lastModified ? { ...value, lastModified } : value;
   };
-  const staticParams = (data as PageData).staticParams;
-  if (!code || !getStaticParams(file.info.path, { staticParams, readStaticParams }))
-    return createDocAt(file, undefined, at({}));
-
-  const entry = createDocAt<Doc & object>(
-    file,
-    undefined,
-    lastModified ? { ...data, lastModified } : data,
-  );
-  frontmatterAtOf.set(entry, at);
+  // the data of the entry, which the loader reads `staticParams` from
+  const own: PageData = code ? (lastModified ? { ...data, lastModified } : data) : await at({});
+  const list = getStaticParams(file.info.path, {
+    staticParams: own.staticParams,
+    readStaticParams,
+  });
+  // without code, the frontmatter is the same at every params
+  const base = code && !list ? await at({}) : own;
+  const entry = createDocAt<Doc>(file, undefined, base);
+  if (list)
+    await setInstances(entry, list, async (params) =>
+      createDocAt(file, params, code ? await at(params) : base),
+    );
   return entry;
-}
-
-const docAtCache = new WeakMap<object, Map<string, unknown>>();
-
-/** the page of a dynamic file at some params, the same object for the same params */
-function docAt<Doc extends DocMethods>(doc: Doc, params: Params): Doc {
-  const key = JSON.stringify(params);
-  let pages = docAtCache.get(doc);
-  if (!pages) docAtCache.set(doc, (pages = new Map()));
-  let page = pages.get(key) as Doc | undefined;
-  if (!page) {
-    const frontmatterAt = frontmatterAtOf.get(doc);
-    page = createDocAt<Doc>(doc, params, frontmatterAt ? frontmatterAt(params) : doc);
-    pages.set(key, page);
-  }
-  return page;
 }
 
 /** the data of compiled exports for props, see {@link defineOutputs} */
@@ -405,24 +413,42 @@ function createDocMethods(
   };
 }
 
-/** the data of the folders of a dynamic meta file in code, at their params */
-const metaAtOf = new WeakMap<object, (params: Params) => object>();
-
-function createMetas(base: string, { entries, schema }: MetaArgs): Promise<MacroMetaEntry[]> {
-  return Promise.all(
+/**
+ * The entries of meta files, validated before pages read their `staticParams`. A meta file in code runs at `{}`, or
+ * in a dynamic folder, at the params of its pages, see `getFolderParams()`.
+ */
+async function createMetas(base: string, { entries, schema }: MetaArgs) {
+  /** the meta files in code of dynamic folders, they run once the params of their pages are known */
+  const pending = new Map<MacroMetaEntry, (params: Params) => Promise<object>>();
+  const metas: MacroMetaEntry[] = await Promise.all(
     Object.entries(entries).map(async ([k, v]) => {
       const info = fileInfo(k, base);
       const { data, dataAt } = metaModule((typeof v === 'function' ? await v() : v) as MetaExports);
-      if (!dataAt) return { info, ...validate(schema, data, info, 'data') };
-
-      const entry = { info, ...data };
-      metaAtOf.set(entry, (params) => ({
+      const at = async (params: Params) => ({
         info,
-        ...validate(schema, { ...data, ...dataAt(params) }, info, 'data'),
-      }));
+        ...(await validate(schema, dataAt ? { ...data, ...dataAt(params) } : data, info, 'data')),
+      });
+      if (!dataAt || !isDynamicPath(info.path)) return at({});
+      const entry = { info, ...data };
+      pending.set(entry, at);
       return entry;
     }),
   );
+  return {
+    metas,
+    readStaticParams: metaParams(metas),
+    async runForPages(pages: DocMethods[]): Promise<void> {
+      const folders = getFolderParams(
+        pages.map((page) => [page.info.path, instancesOf.get(page)?.list]),
+      );
+      await Promise.all(
+        Array.from(pending, ([entry, at]) => {
+          const list = folders.get(PathUtils.dirname(entry.info.path));
+          return list && setInstances(entry, list, at);
+        }),
+      );
+    },
+  };
 }
 
 function createDocs(
@@ -490,7 +516,7 @@ function toFumadocsSource<Page extends DocMethods & PageData, Meta extends MetaM
       dataAt: (params, custom) =>
         custom
           ? createDocAt(entry, { ...params, ...custom.props }, custom.data)
-          : docAt(entry, params),
+          : (instanceAt<Page>(entry, params) ?? notListed(entry.info, params)),
     });
   }
 
@@ -500,7 +526,9 @@ function toFumadocsSource<Page extends DocMethods & PageData, Meta extends MetaM
       path: entry.info.path,
       absolutePath: entry.info.fullPath,
       data: entry,
-      dataAt: metaAtOf.get(entry) as ((params: Params) => Meta) | undefined,
+      dataAt: instancesOf.has(entry)
+        ? (params) => instanceAt<Meta>(entry, params) ?? notListed(entry.info, params)
+        : undefined,
     });
   }
 
@@ -531,7 +559,7 @@ function docsCollection<Doc extends DocMethods & PageData>(docs: Doc[], meta: Ma
     meta,
     getPage(path: string, params?: Params): Doc | undefined {
       const entry = getDoc.get(path);
-      return entry && params ? docAt(entry, params) : entry;
+      return entry && params ? instanceAt(entry, params) : entry;
     },
     getMeta: getMeta.get,
     toFumadocsSource(options?: ToFumadocsSourceOptions) {
@@ -566,7 +594,7 @@ export async function docAsync({
 }
 
 export async function meta({ base, ...args }: BaseArgs & MetaArgs): Promise<MacroMetaCollection> {
-  return accessor(await createMetas(base, args));
+  return accessor((await createMetas(base, args)).metas);
 }
 
 export async function docs({
@@ -574,10 +602,11 @@ export async function docs({
   docs,
   meta,
 }: BaseArgs & { docs: DocArgs; meta: MetaArgs }): Promise<MacroDocsCollection> {
-  const metaEntries = await createMetas(base, meta);
-  const docEntries = await createDocs(base, docs, metaParams(metaEntries));
+  const { metas, readStaticParams, runForPages } = await createMetas(base, meta);
+  const docEntries = await createDocs(base, docs, readStaticParams);
+  await runForPages(docEntries);
 
-  return docsCollection(docEntries as MacroDocEntry<PageData>[], metaEntries);
+  return docsCollection(docEntries as MacroDocEntry<PageData>[], metas);
 }
 
 export async function docsAsync({
@@ -585,8 +614,9 @@ export async function docsAsync({
   docs,
   meta,
 }: BaseArgs & { docs: DocAsyncArgs; meta: MetaArgs }): Promise<MacroAsyncDocsCollection> {
-  const metaEntries = await createMetas(base, meta);
-  const docEntries = await createAsyncDocs(base, docs, metaParams(metaEntries));
+  const { metas, readStaticParams, runForPages } = await createMetas(base, meta);
+  const docEntries = await createAsyncDocs(base, docs, readStaticParams);
+  await runForPages(docEntries);
 
-  return docsCollection(docEntries as MacroAsyncDocEntry<PageData>[], metaEntries);
+  return docsCollection(docEntries as MacroAsyncDocEntry<PageData>[], metas);
 }

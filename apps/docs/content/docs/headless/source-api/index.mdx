@@ -140,7 +140,7 @@ const page = source.getPage(['slug', 'of', 'page'], {
 });
 ```
 
-The page data is generated with these props, including the content and the table of contents. MDX components are props too. Pass them when processed Markdown should render your components:
+These props render the content and its outputs, like the table of contents, while frontmatter in code receives only the path params. MDX components are props too. Pass them when processed Markdown should render your components:
 
 ```ts
 import { getMDXComponents } from '@/components/mdx';

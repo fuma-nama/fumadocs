@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { loader } from 'fumadocs-core/source';
+import { loader, type MetaData, type PageData } from 'fumadocs-core/source';
 import { createLocalSource, type ContentIntegration } from '@/index';
 
 let dir: string;
@@ -218,4 +218,31 @@ describe('createLocalSource', () => {
     const { files } = await source.staticSource();
     expect(files.map((file) => file.path)).toEqual(['index.md']);
   });
+});
+
+test('a meta file in code runs at the params of the pages of its folder', async () => {
+  const content = await fs.mkdtemp(path.join(os.tmpdir(), 'local-content-params-'));
+  await fs.mkdir(path.join(content, '[framework]'));
+  // it lists nothing, its page does
+  await fs.writeFile(path.join(content, '[framework]/meta.json'), '{}');
+  await fs.writeFile(path.join(content, '[framework]/deploy.md'), 'deploy');
+  const source = createLocalSource<PageData, MetaData>({
+    dir: content,
+    integration: {
+      include: ['**/*.md', '**/*.json'],
+      async parse(file) {
+        if (file.path.endsWith('.json'))
+          return {
+            type: 'meta',
+            data: {},
+            dataAt: async (params) => ({ title: params.framework.toUpperCase() }),
+          };
+        return { type: 'page', data: { title: 'Deploy', staticParams: [{ framework: 'waku' }] } };
+      },
+    },
+  });
+
+  const tree = loader({ source: await source.staticSource(), baseUrl: '/' }).getPageTree();
+  expect(tree.children.map((node) => node.name)).toEqual(['WAKU']);
+  await fs.rm(content, { recursive: true, force: true });
 });
