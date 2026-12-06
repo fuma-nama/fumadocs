@@ -481,3 +481,8 @@ test('titled schema with a `type` array prints its types', () => {
   expect(stringify(schema)).toBe('integer | null');
   expect(stringify(schema, { alias: true })).toBe('Age');
 });
+
+test('`const` schemas print their value', () => {
+  expect(stringify({ oneOf: [{ const: 'asc' }, { const: 'desc' }] })).toBe('"asc" | "desc"');
+  expect(stringify({ type: 'string', const: 'dog' })).toBe('"dog"');
+});

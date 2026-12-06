@@ -42,13 +42,14 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
     if (schema === true) return 'any';
     else if (schema === false) return 'never';
 
-    if (schema.enum?.length === 1) {
-      switch (typeof schema.enum[0]) {
+    const values = schema.const !== undefined ? [schema.const] : schema.enum;
+    if (values?.length === 1) {
+      switch (typeof values[0]) {
         case 'bigint':
         case 'boolean':
         case 'number':
         case 'string':
-          return JSON.stringify(schema.enum[0]);
+          return JSON.stringify(values[0]);
       }
     }
 
