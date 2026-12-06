@@ -20,7 +20,7 @@ export type DocCollectionEntry<
   Name extends string = string,
   Frontmatter = unknown,
   TC extends InternalTypeConfig = InternalTypeConfig,
-> = DocData & DocMethods & Frontmatter & TC['DocData'][Name];
+> = DocData & DocMethods & Frontmatter & TC['DocData'][Name] & TC['DocHead'][Name];
 
 interface ToFumadocsSourceOptions {
   /** base directory for virtual file paths */
@@ -36,7 +36,8 @@ export type AsyncDocCollectionEntry<
   /** render the structured data, with the MDX components of the page props */
   structuredData: () => Promise<StructuredData>;
 } & DocMethods &
-  Frontmatter;
+  Frontmatter &
+  TC['DocHead'][Name];
 
 export interface DocsCollectionEntry<
   Name extends string = string,

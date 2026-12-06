@@ -5,7 +5,7 @@ description: Generate a RSS feed for your docs/blog.
 
 ## Setup
 
-You can create the feed object:
+Create the feed object. The page dates come from the [`lastModified`](/docs/mdx/last-modified) plugin of Fumadocs MDX, or the `lastModified: true` option of the Astro integration.
 
 ```ts title="lib/rss.ts"
 import { Feed } from 'feed';
@@ -13,7 +13,7 @@ import { source } from '@/lib/source';
 
 const baseUrl = 'https://fumadocs.dev';
 
-export async function getRSS() {
+export function getRSS() {
   const feed = new Feed({
     title: 'Fumadocs Blog',
     id: `${baseUrl}/blog`,
@@ -26,14 +26,12 @@ export async function getRSS() {
   });
 
   for (const page of source.getPages()) {
-    const { lastModified } = await page.data.load();
-
     feed.addItem({
       id: page.url,
       title: page.data.title,
       description: page.data.description,
       link: `${baseUrl}${page.url}`,
-      date: lastModified ?? new Date(),
+      date: page.data.lastModified ?? new Date(),
 
       author: [
         {
@@ -56,8 +54,8 @@ import { getRSS } from '@/lib/rss';
 
 export const revalidate = false;
 
-export async function GET() {
-  return new Response(await getRSS());
+export function GET() {
+  return new Response(getRSS());
 }
 ```
 
@@ -68,8 +66,8 @@ export async function GET() {
 ```ts tab="app/routes/rss.ts"
 import { getRSS } from '@/lib/rss';
 
-export async function loader() {
-  return new Response(await getRSS());
+export function loader() {
+  return new Response(getRSS());
 }
 ```
 
@@ -93,7 +91,7 @@ import { getRSS } from '@/lib/rss';
 export const Route = createFileRoute('/rss.xml')({
   server: {
     handlers: {
-      GET: async () => new Response(await getRSS()),
+      GET: () => new Response(getRSS()),
     },
   },
 });
@@ -106,11 +104,11 @@ export const Route = createFileRoute('/rss.xml')({
 ```ts title="src/pages/_api/rss.xml.ts"
 import { getRSS } from '@/lib/rss';
 
-export async function GET() {
-  return new Response(await getRSS());
+export function GET() {
+  return new Response(getRSS());
 }
 
-export async function getConfig() {
+export function getConfig() {
   return {
     render: 'static' as const,
   } as const;
@@ -125,7 +123,7 @@ export async function getConfig() {
 import type { APIRoute } from 'astro';
 import { getRSS } from '@/lib/rss';
 
-export const GET: APIRoute = async () => new Response(await getRSS());
+export const GET: APIRoute = () => new Response(getRSS());
 ```
 
 </show>

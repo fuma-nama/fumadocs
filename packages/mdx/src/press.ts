@@ -75,10 +75,9 @@ export default function mdxPlugin<Config extends LoaderConfig = LoaderConfig>({
       if (typeof data.date === 'string') return new Date(data.date);
     },
     // from the `last-modified` plugin
-    async getPageLastModified(page) {
-      if (!isEntry(page.data)) return;
-      const data = await load(page.data);
-      if ('lastModified' in data && data.lastModified instanceof Date) return data.lastModified;
+    getPageLastModified({ data }) {
+      if (isEntry(data) && 'lastModified' in data && data.lastModified instanceof Date)
+        return data.lastModified;
     },
   };
 }

@@ -17,7 +17,7 @@ export const blog = await __fdm.docAsync({ base: "test/fixtures/generate-index",
   "base": "./../generate-index",
   "query": "?macro_id=test%2Ffixtures%2Fmacro%2Fsource%2Ets%23blog&only=frontmatter",
   "eager": true,
-  "import": "frontmatter"
+  "import": "default"
 }), body: import.meta.glob(["./**/*.{mdx,md}"], {
   "base": "./../generate-index",
   "query": "?macro_id=test%2Ffixtures%2Fmacro%2Fsource%2Ets%23blog"

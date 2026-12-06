@@ -3,7 +3,7 @@
 import * as Base from '@/components/sidebar/base';
 import { cn } from '@/utils/cn';
 import { useHotKey } from '@/utils/hotkey';
-import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
+import { type ComponentProps, type ReactNode, useRef } from 'react';
 import { cva } from 'class-variance-authority';
 import {
   createPageTreeRenderer,
@@ -97,7 +97,6 @@ export function SidebarTrigger(props: ComponentProps<'button'>) {
 
 function SidebarContent({ ref: refProp, className, children, ...props }: ComponentProps<'aside'>) {
   const ref = useRef<HTMLElement>(null);
-  const [blockScroll, setBlockScroll] = useState(false);
   const { open, setOpen } = useSidebar();
 
   useHotKey(
@@ -110,20 +109,14 @@ function SidebarContent({ ref: refProp, className, children, ...props }: Compone
     { enabled: open },
   );
 
-  if (open && !blockScroll) setBlockScroll(true);
-
   return (
-    <RemoveScroll enabled={blockScroll}>
+    <RemoveScroll enabled={open}>
       <div
         className={cn(
           'fixed inset-0 py-10 z-30 backdrop-blur-md bg-fd-background/60 transition-opacity duration-300 ease-[ease]',
           !open && 'pointer-events-none opacity-0',
         )}
         inert={!open}
-        // keep the scroll lock until the overlay fades out
-        onTransitionEnd={(e) => {
-          if (!open && e.target === e.currentTarget) setBlockScroll(false);
-        }}
         onClick={() => {
           setOpen(false);
         }}

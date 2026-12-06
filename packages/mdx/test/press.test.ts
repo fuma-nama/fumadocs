@@ -29,7 +29,7 @@ async function createSite(async: boolean, options?: MdxPluginOptions) {
     ? await create.docLazy(
         'docs',
         'content',
-        { 'index.mdx': compiled.frontmatter },
+        { 'index.mdx': { ...compiled.frontmatter, lastModified } },
         { 'index.mdx': async () => compiled },
       )
     : await create.doc('docs', 'content', { 'index.mdx': compiled });

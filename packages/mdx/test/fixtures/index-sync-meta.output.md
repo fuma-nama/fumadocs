@@ -6,7 +6,9 @@ import type * as Config from './config';
 
 const create = server<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
   DocData: {
-  }
+  },
+  DocHead: {
+  },
 }>();
 
 export const docs = await create.meta("docs", "packages/mdx/test/fixtures/generate-index", {"meta.json": __fd_glob_0_0, });
@@ -19,7 +21,9 @@ import type * as Config from './config';
 
 const create = browser<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
   DocData: {
-  }
+  },
+  DocHead: {
+  },
 }>();
 const browserCollections = {
 };

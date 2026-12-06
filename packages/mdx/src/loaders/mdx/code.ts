@@ -42,10 +42,11 @@ export async function runModule(
     // concurrent calls share the first new run
     run = modules.get(file);
     if (run === cached) {
+      const started = Date.now();
       run = core.evaluate(file, { code }).then(({ exports, inputs }) => ({
         code,
         exports,
-        inputs: inputs.map((input): [string, number] => [input, mtime(input)]),
+        inputs: stamp(inputs, started),
       }));
       modules.set(file, run);
     }
@@ -65,6 +66,17 @@ export function compileCode(code: string, lang: 'ts' | 'tsx'): string {
 
 export function mtime(file: string): number {
   return statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? -1;
+}
+
+/**
+ * The modification times of the files that a run read, to reuse the run until they change. A file modified after the
+ * run started may have been read before the change, its time is `NaN` so it never matches.
+ */
+export function stamp(files: Iterable<string>, started: number): [string, number][] {
+  return Array.from(files, (file) => {
+    const time = mtime(file);
+    return [file, time < started ? time : NaN];
+  });
 }
 
 /**
@@ -161,8 +173,7 @@ export async function resolveFrontmatter({
   listed?: boolean;
 }): Promise<{ data: Record<string, unknown>; code?: string }> {
   if (!code) return { data: (await validate(yaml)) as Record<string, unknown> };
-  const keys = new Set<string>();
-  const resolve = async (value: Record<string, unknown>) =>
+  const resolve = async (value: Record<string, unknown>, keys: Set<string>) =>
     withoutCode(
       filePath,
       value,
@@ -170,22 +181,27 @@ export async function resolveFrontmatter({
       keys,
     );
   if (!staticParams) {
-    const data = await resolve((await code.compile(addDependency))());
+    const keys = new Set<string>();
+    const data = await resolve((await code.compile(addDependency))(), keys);
     return { data, code: keys.size > 0 ? `...${pickCode(keys)}((${code.fn})())` : undefined };
   }
 
   const frontmatterAt: Record<string, unknown> = {};
+  const keysAt = new Map<string, Set<string>>();
   if (listed) {
     const run = await code.compile(addDependency);
     for (const item of staticParams) {
-      frontmatterAt[JSON.stringify(item)] = await resolve(run(item));
+      const key = JSON.stringify(item);
+      const keys = new Set<string>();
+      frontmatterAt[key] = await resolve(run(item), keys);
+      if (keys.size > 0) keysAt.set(key, keys);
     }
   }
   return {
     data: { ...yaml, _frontmatterAt: frontmatterAt },
     code:
-      keys.size > 0
-        ? `_frontmatterCode: (props) => ${pickCode(keys)}((${code.fn})(props))`
+      keysAt.size > 0
+        ? `_frontmatterCode: (props) => ${pickCodeAt(keysAt)}[JSON.stringify(props)]?.((${code.fn})(props))`
         : undefined,
   };
 }
@@ -223,6 +239,15 @@ export function pickCode(keys: Set<string>): string {
     return `${name}: v[${name}]`;
   });
   return `((v) => ({ ${members.join(', ')} }))`;
+}
+
+/**
+ * The code of an object with the {@link pickCode} of each params, by the JSON of params: the keys of values in code
+ * differ between params, the other params keep their validated data.
+ */
+export function pickCodeAt(keysAt: Map<string, Set<string>>): string {
+  const members = Array.from(keysAt, ([key, keys]) => `${JSON.stringify(key)}: ${pickCode(keys)}`);
+  return `({ ${members.join(', ')} })`;
 }
 
 /** whether a value is the data that the output serializes, like YAML */

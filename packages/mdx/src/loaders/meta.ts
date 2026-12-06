@@ -3,7 +3,7 @@ import type { ConfigLoader } from '@/loaders/config';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import type { MetaCollectionItem } from '@/config/build';
-import { compileCode, pickCode, runModule, withoutCode } from '@/loaders/mdx/code';
+import { compileCode, pickCode, pickCodeAt, runModule, withoutCode } from '@/loaders/mdx/code';
 import { parse as parseCode } from '@fumari/oxc-wasm';
 import { slash } from '@/utils/codegen';
 import { getStaticParams, type MetaData, type Params } from 'fumadocs-core/source';
@@ -94,19 +94,22 @@ function collectionQuery({ query }: LoaderInput): z.infer<typeof querySchema> | 
 }
 
 /**
- * The module of a meta file in code, with its default export as `_meta` and the default export of `members`: the
- * values in code that aren't data are read from the code.
+ * The module of a meta file in code with the default export of `members`, they read the values in code that aren't
+ * data from its default export.
+ *
+ * @param members - the members by the expression of its default export
  */
-function metaCode(filePath: string, source: string, members: string): string {
+function metaCode(filePath: string, source: string, members: (meta: string) => string): string {
   const lang = /x$/.test(filePath) ? 'tsx' : 'ts';
   const statement = parseCode(source, lang).body.find(
     (node) => node.type === 'ExportDefaultDeclaration',
   );
   if (!statement)
     throw new Error(`${filePath}: values that aren't data need the data in \`export default\``);
+  const { declaration } = statement;
   return compileCode(
-    `${source.slice(0, statement.start)}const _meta = ${source.slice(statement.declaration.start)}
-export default { ${members} };`,
+    `${source.slice(0, statement.start)}${source.slice(statement.end)}
+export default { ${members(`(${source.slice(declaration.start, declaration.end)})`)} };`,
     lang,
   );
 }
@@ -165,39 +168,45 @@ export function createMetaLoader(
     if (!metaCollection) return serialize(data);
 
     const options = { collection: metaCollection, filePath, source };
-    const keys = new Set<string>();
     let out: Record<string, unknown>;
-    let members: string;
+    let members: ((meta: string) => string) | undefined;
     if (dataAt) {
       // the data in each folder of its params
       const { dir } = metaCollection;
       const at: Record<string, unknown> = {};
+      const keysAt = new Map<string, Set<string>>();
       const list = await readFileParams(core, dir, filePath, undefined, compiler.addDependency);
       for (const params of list ?? []) {
+        const key = JSON.stringify(params);
+        const keys = new Set<string>();
         const value = dataAt(params);
-        at[JSON.stringify(params)] = withoutCode(
+        at[key] = withoutCode(
           filePath,
           value as Record<string, unknown>,
           (await core.transformMeta(options, { ...data, ...value })) as Record<string, unknown>,
           keys,
         );
+        if (keys.size > 0) keysAt.set(key, keys);
       }
       out = { ...data, _dataAt: at };
-      members = `_dataCode: (params) => ${pickCode(keys)}(_meta(params))`;
+      if (keysAt.size > 0)
+        members = (meta) =>
+          `_dataCode: (params) => ${pickCodeAt(keysAt)}[JSON.stringify(params)]?.(${meta}(params))`;
     } else {
+      const keys = new Set<string>();
       out = withoutCode(
         filePath,
         data as Record<string, unknown>,
         (await core.transformMeta(options, data)) as Record<string, unknown>,
         keys,
       );
-      members = `...${pickCode(keys)}(_meta)`;
+      if (keys.size > 0) members = (meta) => `...${pickCode(keys)}(${meta})`;
     }
 
-    if (keys.size === 0) return serialize(out);
+    if (!members) return serialize(out);
     return {
       moduleType: 'js' as const,
-      code: metaCode(filePath, source, `...${JSON.stringify(out)}, ${members}`),
+      code: metaCode(filePath, source, (meta) => `...${JSON.stringify(out)}, ${members(meta)}`),
     };
   }
 

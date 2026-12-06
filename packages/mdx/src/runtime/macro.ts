@@ -126,7 +126,10 @@ interface BaseArgs {
 }
 
 function create() {
-  return server<Record<string, never>, { DocData: Record<string, never> }>();
+  return server<
+    Record<string, never>,
+    { DocData: Record<string, never>; DocHead: Record<string, never> }
+  >();
 }
 
 function normalize(file: string): string {

@@ -541,7 +541,11 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
 describe('lastModified collection option', () => {
   const filePath = path.join(root, 'test/fixtures/generate-index-docs/index.mdx');
 
-  async function compile(collection: Record<string, unknown>, plugins?: unknown[]) {
+  async function compile(
+    collection: Record<string, unknown>,
+    plugins?: unknown[],
+    query: Record<string, string> = {},
+  ) {
     const core = createCore({
       environment: 'vite',
       configPath: path.join(root, 'source.config.ts'),
@@ -559,7 +563,7 @@ describe('lastModified collection option', () => {
 
     const result = await createMdxLoader({ getCore: async () => core }).load({
       filePath,
-      query: { collection: 'docs' },
+      query: { collection: 'docs', ...query },
       getSource: () => fs.readFile(filePath, 'utf-8'),
       development: false,
       compiler: { addDependency: () => undefined },
@@ -574,6 +578,12 @@ describe('lastModified collection option', () => {
 
   test('exports the date for config collections too', async () => {
     expect(await compile({ lastModified: true })).toContain('export let lastModified = new Date(');
+  });
+
+  test('is in the head of lazy pages', async () => {
+    const head = await compile({ lastModified: true }, undefined, { only: 'frontmatter' });
+    expect(head).toMatch(/^export default \{ \.\.\.\{.+\}, lastModified: new Date\(\d+\) \};$/);
+    expect(await compile({}, undefined, { only: 'frontmatter' })).not.toContain('lastModified');
   });
 
   test('does not double-export alongside the lastModified plugin', async () => {

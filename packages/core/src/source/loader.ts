@@ -377,7 +377,7 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
 
   let pageTrees: Record<string, PageTree.Root> | PageTree.Root | undefined;
   // non-RSC frameworks serialize the page tree in the loader of every page
-  const serializedTrees = new WeakMap<PageTree.Root, Promise<SerializedPageTree>>();
+  const serializedTrees = new WeakMap<PageTree.Root, SerializedPageTree>();
   function getPageTrees() {
     if (pageTrees) return pageTrees;
     const { plugins, url, pageTree: pageTreeConfig } = loaderConfig;
@@ -518,9 +518,29 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       }
       return params;
     },
-    serializePageTree(tree) {
+    async serializePageTree(tree) {
+      const { renderToString } = await import('react-dom/server.edge');
       let out = serializedTrees.get(tree);
-      if (!out) serializedTrees.set(tree, (out = serializePageTree(tree)));
+      if (out) return out;
+
+      out = {
+        $fumadocs_loader: 'page-tree',
+        data: visit(tree, (node) => {
+          node = { ...node };
+          if ('icon' in node && node.icon) {
+            node.icon = renderToString(node.icon);
+          }
+          if (node.name) {
+            node.name = renderToString(node.name);
+          }
+          if ('children' in node) {
+            node.children = [...node.children];
+          }
+
+          return node;
+        }),
+      };
+      serializedTrees.set(tree, out);
       return out;
     },
   };
@@ -534,28 +554,6 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
   }
 
   return out as never;
-}
-
-async function serializePageTree(tree: PageTree.Root): Promise<SerializedPageTree> {
-  const { renderToString } = await import('react-dom/server.edge');
-
-  return {
-    $fumadocs_loader: 'page-tree',
-    data: visit(tree, (node) => {
-      node = { ...node };
-      if ('icon' in node && node.icon) {
-        node.icon = renderToString(node.icon);
-      }
-      if (node.name) {
-        node.name = renderToString(node.name);
-      }
-      if ('children' in node) {
-        node.children = [...node.children];
-      }
-
-      return node;
-    }),
-  };
 }
 
 function resolveConfig(

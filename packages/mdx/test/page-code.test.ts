@@ -222,7 +222,10 @@ test('page props render the content and outputs of a page', async () => {
   const { server, toFumadocsSource: toSource } = await import('@/runtime/server');
   const { asMarkdown, jsxComponents } = await import('fumadocs-core/server');
   type Props = { framework: string; name?: string; components?: Record<string, FC> };
-  const create = server<{ docs: DocCollection }, { DocData: { docs: unknown } }>();
+  const create = server<
+    { docs: DocCollection },
+    { DocData: { docs: unknown }; DocHead: { docs: unknown } }
+  >();
   const frontmatter = { title: 'Home', staticParams: [{ framework: 'next' }] };
   const file = '[framework]/index.mdx';
   const compiled = {
@@ -307,7 +310,10 @@ test('page props render the content and outputs of a page', async () => {
 
 test('the client loader types the exports of a page', () => {
   const config = { docs: defineDocs({}) };
-  const create = browser<typeof config, { DocData: { docs: { lastModified?: Date } } }>();
+  const create = browser<
+    typeof config,
+    { DocData: Record<string, unknown>; DocHead: { docs: { lastModified?: Date } } }
+  >();
 
   create.doc('docs', {}).createClientLoader({
     component({ frontmatter, default: MDX, toc, lastModified }) {
@@ -344,17 +350,19 @@ test('values in code that are not data', async () => {
   );
   await fs.writeFile(
     files.page,
-    `---\ntitle: Page\n---\n\nimport { Icon } from '../icon';\nexport const frontmatter = { icon: <Icon name={props.framework} /> };\n`,
+    // an element for one params, the YAML for the other
+    `---\ntitle: Page\nicon: Book\n---\n\nimport { Icon } from '../icon';\nexport const frontmatter = props.framework === 'next' ? { icon: <Icon name="next" /> } : {};\n`,
   );
   await fs.writeFile(
     files.meta,
     `import { Icon } from '../icon';
 export const staticParams = [{ framework: 'next' }, { framework: 'waku' }];
-export default ({ framework }: { framework: string }) => ({ title: framework, icon: <Icon name={framework} /> });`,
+export default ({ framework }: { framework: string }) => ({ title: framework, icon: framework === 'next' ? 'Rocket' : <Icon name={framework} /> });`,
   );
   await fs.writeFile(
     files.folder,
-    `import { Icon } from '../icon';\nexport default { title: 'Folder', icon: <Icon name="folder" /> };`,
+    // a parenthesized default export, and a binding named like the generated one
+    `import { Icon } from '../icon';\nconst _meta = 'Folder';\nexport default ({ title: _meta, icon: <Icon name="folder" /> });`,
   );
   await fs.writeFile(
     files.transformed,
@@ -395,17 +403,16 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
 
   try {
     // the elements are from the code, the other values from the validated data
-    for (const exports of [
-      await load(files.home, { only: 'frontmatter' }, 'mdx'),
-      await load(files.home, {}, 'mdx'),
-      await load(files.home, { collection: 'satteri' }, 'mdx'),
-    ]) {
-      const frontmatter = exports.frontmatter as Record<string, unknown>;
+    for (const frontmatter of [
+      (await load(files.home, { only: 'frontmatter' }, 'mdx')).default,
+      (await load(files.home, {}, 'mdx')).frontmatter,
+      (await load(files.home, { collection: 'satteri' }, 'mdx')).frontmatter,
+    ] as Record<string, unknown>[]) {
       expect(frontmatter).toMatchObject({ title: 'Home', description: 'Hi' });
       expect(isValidElement(frontmatter.icon)).toBe(true);
     }
 
-    const head = (await load(files.page, { only: 'frontmatter' }, 'mdx')).frontmatter;
+    const head = (await load(files.page, { only: 'frontmatter' }, 'mdx')).default;
     const meta = (await load(files.meta, {}, 'meta')).default as MetaData;
     const folder = (await load(files.folder, {}, 'meta')).default as MetaData;
     expect(folder.title).toBe('Folder');
@@ -430,10 +437,13 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
     const nodes = source.getPageTree().children as { name: string; icon: unknown }[];
     expect(nodes.map((node) => node.name)).toEqual(['Folder', 'next', 'waku']);
     expect(name(nodes[0].icon)).toBe('folder');
+    // the values in code of one params don't replace the data of the others
+    expect(nodes[1].icon).toBe('Rocket');
     expect(name(nodes[2].icon)).toBe('waku');
-    const page = source.getPage(['waku', 'page'])!.data;
+    const page = source.getPage(['next', 'page'])!.data;
     expect(page.title).toBe('Page');
-    expect(name(page.icon)).toBe('waku');
+    expect(name(page.icon)).toBe('next');
+    expect(source.getPage(['waku', 'page'])!.data.icon).toBe('Book');
 
     // the schema can validate them but not transform them
     await expect(

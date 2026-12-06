@@ -66,7 +66,7 @@
     "@types/react": "*",
     "ai": "^7.0.0",
     "fumadocs-core": "^16.17.8",
-    "fumadocs-ui": "^16.10.0",
+    "fumadocs-ui": "^16.17.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

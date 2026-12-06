@@ -27,9 +27,12 @@ type DocMacroFlags = {
   lastModified: boolean;
 };
 
-type GetExtras<T extends DocMacroFlags> = (T['lastModified'] extends true
+/** lazy entries have it before loading */
+type LastModifiedData<LastModified extends boolean> = LastModified extends true
   ? { lastModified?: Date | undefined }
-  : unknown) & {
+  : unknown;
+
+type Extras = {
   extractedReferences?: ExtractedReference[];
 };
 
@@ -155,22 +158,14 @@ export function defineDocs<
   ? StandardSchemaV1.InferOutput<MetaSchema> extends MetaData
     ? Async extends true
       ? MacroAsyncDocsCollection<
-          StandardSchemaV1.InferOutput<DocSchema>,
+          StandardSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
           StandardSchemaV1.InferOutput<MetaSchema>,
-          GetExtras<{
-            schema: DocSchema;
-            async: Async;
-            lastModified: LastModified;
-          }>
+          Extras
         >
       : MacroDocsCollection<
-          StandardSchemaV1.InferOutput<DocSchema>,
+          StandardSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
           StandardSchemaV1.InferOutput<MetaSchema>,
-          GetExtras<{
-            schema: DocSchema;
-            async: Async;
-            lastModified: LastModified;
-          }>
+          Extras
         >
     : never
   : never {
@@ -193,20 +188,12 @@ export function defineCollections<
   }>,
 ): Async extends true
   ? MacroAsyncDocCollection<
-      StandardJSONSchemaV1.InferOutput<DocSchema>,
-      GetExtras<{
-        schema: DocSchema;
-        async: Async;
-        lastModified: LastModified;
-      }>
+      StandardJSONSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
+      Extras
     >
   : MacroDocCollection<
-      StandardJSONSchemaV1.InferOutput<DocSchema>,
-      GetExtras<{
-        schema: DocSchema;
-        async: Async;
-        lastModified: LastModified;
-      }>
+      StandardJSONSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
+      Extras
     >;
 
 /**

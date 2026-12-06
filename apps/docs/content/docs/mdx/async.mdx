@@ -9,20 +9,52 @@ This shortens dev server start times on large sites, as bundlers with lazy compi
 
 ## Usage
 
-Frontmatter properties are available on `page.data`. Call `load()` for the compiled content and its exports, like `toc`:
+Frontmatter properties are available on `page.data`. Call `load()` for the compiled content and its exports, like `toc`.
 
-```tsx title="page.tsx"
+With React Server Components (Next.js, Waku), await it in the page. React Router and TanStack Start render the content in the browser with the [Macro API](/docs/mdx/macro#browser), so preload it in the route loader and read it with `use()`.
+
+```tsx tab="Server Components" title="page.tsx"
 import { source } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
-const page = source.getPage(['...']);
+export default async function Page() {
+  const page = source.getPage(['...']);
+  if (!page) return null;
 
-if (page) {
-  console.log(page.data.title);
+  const { body: MDX } = await page.data.load();
 
-  const { body: MDX, toc } = await page.data.load();
+  return (
+    <article>
+      <h1>{page.data.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
+}
+```
 
-  return <MDX components={getMDXComponents()} />;
+```tsx tab="Route Loader" title="page.tsx"
+import { use } from 'react';
+import { docs } from '@/lib/source';
+import { getMDXComponents } from '@/components/mdx';
+
+// `path` is the `page.path` of `source.getPage()`
+export async function loader({ path }: { path: string }) {
+  await docs.getPage(path)?.preload();
+  return { path };
+}
+
+export default function Page({ path }: { path: string }) {
+  const page = docs.getPage(path);
+  if (!page) return null;
+
+  const { body: MDX } = use(page.load());
+
+  return (
+    <article>
+      <h1>{page.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
 }
 ```
 

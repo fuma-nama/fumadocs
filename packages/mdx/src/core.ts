@@ -424,23 +424,20 @@ function postprocessPlugin(): Plugin {
   return {
     'index-file': {
       generateTypeConfig() {
-        const lines: string[] = [];
-        lines.push('{');
-        lines.push('  DocData: {');
+        const data: string[] = [];
+        // lazy entries have it before loading
+        const head: string[] = [];
         for (const collection of this.core.getCollections()) {
           const docs = docCollectionOf(collection);
           if (!docs) continue;
 
-          const extras: string[] = [];
-          if (docs.postprocess?.extractLinkReferences) extras.push(LinkReferenceTypes);
-          if (docs.lastModified) extras.push(LastModifiedTypes);
-          if (extras.length === 0) continue;
-
-          lines.push(ident(`${collection.name}: ${extras.join(' & ')},`, 2));
+          if (docs.postprocess?.extractLinkReferences)
+            data.push(ident(`${collection.name}: ${LinkReferenceTypes},`, 2));
+          if (docs.lastModified) head.push(ident(`${collection.name}: ${LastModifiedTypes},`, 2));
         }
-        lines.push('  }');
-        lines.push('}');
-        return lines.join('\n');
+        return ['{', '  DocData: {', ...data, '  },', '  DocHead: {', ...head, '  },', '}'].join(
+          '\n',
+        );
       },
     },
   };

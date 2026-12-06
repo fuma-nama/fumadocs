@@ -164,7 +164,7 @@ function labelProps(index: number, current: number): ComponentProps<'span'> {
   return {
     'aria-hidden': index !== current || undefined,
     className: cn(
-      'col-start-1 row-start-1 transition-[translate,opacity] duration-100 ease-out motion-reduce:transition-none',
+      'col-start-1 row-start-1 truncate transition-[translate,opacity] duration-100 ease-out motion-reduce:transition-none',
       // a literal `translate`, Safari ignores the variables of Tailwind's `translate-*` in `@starting-style`
       'starting:[translate:0_--spacing(2.5)] starting:opacity-0',
       index === current ? 'delay-100' : 'opacity-0',
@@ -196,7 +196,7 @@ function PageTOCPopoverTrigger({ className, ...props }: ComponentProps<'button'>
         max={1}
         className={cn('shrink-0', open && 'text-fd-primary')}
       />
-      <span className={cn('grid', open && 'text-fd-popover-foreground')}>
+      <span className={cn('grid flex-1', open && 'text-fd-popover-foreground')}>
         <span key={path?.$id ?? ':toc'} {...labelProps(-1, current)}>
           {path ? path.name : t('On this page')}
         </span>
@@ -207,7 +207,7 @@ function PageTOCPopoverTrigger({ className, ...props }: ComponentProps<'button'>
         ))}
       </span>
 
-      <ChevronDown className={cn('ms-auto shrink-0 transition-transform', open && 'rotate-180')} />
+      <ChevronDown className={cn('shrink-0 transition-transform', open && 'rotate-180')} />
     </CollapsibleTrigger>
   );
 }

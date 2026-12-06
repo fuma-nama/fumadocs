@@ -88,7 +88,7 @@ You can enable [`lastModified`](/docs/mdx/last-modified).
 import { source } from '@/lib/source';
 const page = source.getPage(['...']);
 
-const { lastModified: lastModifiedTime } = await page.data.load();
+const lastModifiedTime = page.data.lastModified;
 ```
 
     </Tab>

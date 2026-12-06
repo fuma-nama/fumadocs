@@ -231,7 +231,7 @@ function generateDocCollectionFrontmatterGlob(
       only: 'frontmatter',
       workspace,
     },
-    import: 'frontmatter',
+    import: 'default',
     base: collection.dir,
     eager,
   });

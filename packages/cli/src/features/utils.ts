@@ -100,10 +100,15 @@ export async function registerReactRouterRoutes(
 }
 
 /** features reading page Markdown need the collections of Fumadocs MDX or `@fumadocs/astro`, or a runtime source exposing `page.data.content` */
-export const requiresMarkdown = (project: Project) =>
-  project.source.collections !== null ||
-  project.source.dynamic ||
-  'requires Fumadocs MDX, `@fumadocs/astro` or a runtime content source';
+export function requiresMarkdown({ source }: Project): true | string {
+  if (source.dynamic) return true;
+  if (source.collections === null)
+    return 'requires Fumadocs MDX, `@fumadocs/astro` or a runtime content source';
+  return (
+    source.processedMarkdown ||
+    `requires processed Markdown, remove \`includeProcessedMarkdown: false\` in ${source.collections}`
+  );
+}
 
 /** how generated code refers to the loader of `lib/source.ts` */
 export interface SourceRef {

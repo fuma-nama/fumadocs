@@ -453,7 +453,7 @@ export async function transformMacroModule({
           codegen.generateGlobImport(files, {
             base,
             eager: true,
-            import: 'frontmatter',
+            import: 'default',
             query: { ...query, only: 'frontmatter' },
           }),
           codegen.generateGlobImport(files, {

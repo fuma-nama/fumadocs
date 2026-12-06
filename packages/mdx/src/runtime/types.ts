@@ -63,4 +63,8 @@ export interface InternalTypeConfig {
    * collection name -> collection properties
    */
   DocData: Record<string, unknown>;
+  /**
+   * collection name -> properties that lazy entries have before loading
+   */
+  DocHead: Record<string, unknown>;
 }

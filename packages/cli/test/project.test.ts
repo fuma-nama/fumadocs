@@ -62,6 +62,7 @@ export const source = loader({ baseUrl: '/', source: docs.toFumadocsSource() });
     dynamic: false,
     collections: 'lib/source.ts',
     async: true,
+    processedMarkdown: true,
     baseUrl: '/',
     dir: 'docs',
   });
@@ -80,6 +81,30 @@ export const source = loader({ baseUrl: docsRoute, source: docs.toFumadocsSource
   expect(source.collections).toBe('source.config.ts');
   expect(source.async).toBe(false);
   expect(source.baseUrl).toBe('/guide');
+});
+
+test('project: options of the collection `source` uses', async () => {
+  const files = {
+    'package.json': pkg,
+    'app/layout.tsx': '',
+    'source.config.ts': `export const docs = defineDocs({ dir: 'content/docs' });
+export const blog = defineCollections({ type: 'doc', dir: 'content/blog', async: false, postprocess: { includeProcessedMarkdown: false } });`,
+    'lib/source.ts': `import { docs } from 'collections/server';
+export const source = loader({ baseUrl: '/docs', source: docs.toFumadocsSource() });`,
+  };
+  const app = await project(files);
+  expect(app.source).toMatchObject({ async: true, processedMarkdown: true, dir: 'content/docs' });
+  await run(epub, {}, app);
+
+  const disabled = await project({
+    ...files,
+    'source.config.ts': `export const docs = defineDocs({ dir: 'content/docs', docs: { postprocess: { includeProcessedMarkdown: false } } });`,
+  });
+  expect(disabled.source.processedMarkdown).toBe(false);
+  await expect(run(epub, {}, disabled)).rejects.toThrow('includeProcessedMarkdown: false');
+  await expect(run(ai, { provider: 'openrouter' }, disabled)).rejects.toThrow(
+    'includeProcessedMarkdown: false',
+  );
 });
 
 test('project: Astro', async () => {
@@ -105,6 +130,7 @@ export const source = loader({
     dynamic: false,
     collections: 'astro.config.mjs',
     async: true,
+    processedMarkdown: true,
     baseUrl: '/guide',
     dir: 'content/guide',
   });

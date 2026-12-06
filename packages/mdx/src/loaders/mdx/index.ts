@@ -8,8 +8,9 @@ import { createHash } from 'node:crypto';
 import type { ConfigLoader } from '@/loaders/config';
 import { slash } from '@/utils/codegen';
 import { isDynamicPath, type PageData } from 'fumadocs-core/source';
-import { compileCode, frontmatterCode, mtime, resolveFrontmatter } from '@/loaders/mdx/code';
+import { compileCode, frontmatterCode, mtime, resolveFrontmatter, stamp } from '@/loaders/mdx/code';
 import { readFileParams } from '@/loaders/meta';
+import { resolveLastModified } from '@/loaders/mdx/last-modified';
 import { hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 const querySchema = z.looseObject({
@@ -137,14 +138,17 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         listed: only === 'frontmatter' || !docCollection?.async,
       });
       if (only === 'frontmatter') {
-        if (!code || !dataCode)
-          return { code: `export const frontmatter = ${JSON.stringify(data)}` };
-        return {
-          code: compileCode(
-            `${code.imports}export const frontmatter = { ...${JSON.stringify(data)}, ${dataCode} };`,
-            'tsx',
-          ),
-        };
+        // the head of a lazy page: its data before loading
+        const lastModified = await resolveLastModified(docCollection, filePath);
+        const extras: string[] = [];
+        if (dataCode) extras.push(dataCode);
+        if (lastModified) extras.push(`lastModified: new Date(${lastModified.getTime()})`);
+        const head = `export default ${
+          extras.length > 0
+            ? `{ ...${JSON.stringify(data)}, ${extras.join(', ')} }`
+            : JSON.stringify(data)
+        };`;
+        return { code: code && dataCode ? compileCode(code.imports + head, 'tsx') : head };
       }
 
       const { buildMDX } = await import('@/loaders/mdx/build');
@@ -187,6 +191,7 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
 
       // saving a page recompiles it, like for inputs that plugins don't report
       const deps = new Set<string>([input.filePath]);
+      const started = Date.now();
       const out = await uncached.load({
         ...input,
         getSource: () => value,
@@ -197,11 +202,7 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
           },
         },
       });
-      cache.set(key, {
-        value,
-        out,
-        deps: Array.from(deps, (file) => [file, mtime(file)]),
-      } satisfies Compiled);
+      cache.set(key, { value, out, deps: stamp(deps, started) } satisfies Compiled);
       return out;
     },
   };

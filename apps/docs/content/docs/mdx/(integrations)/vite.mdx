@@ -71,7 +71,7 @@ Create a `lib/source.ts` file:
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
-const docs = defineDocs({
+export const docs = defineDocs({
   dir: 'content/docs',
 });
 
