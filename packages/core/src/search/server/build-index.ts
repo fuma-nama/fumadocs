@@ -64,11 +64,12 @@ export async function buildDocuments<C extends LoaderConfig, T>(
   map: (index: SharedIndex, page: C['page']) => T,
 ): Promise<T[]> {
   const loader = typeof source === 'function' ? await source() : source;
+  const getBreadcrumbs = createBreadcrumbs(loader);
   const tasks: Promise<T>[] = [];
   for (const page of loader.getPages()) tasks.push(build(page));
 
   async function build(page: C['page']) {
-    return map(await buildIndexDefault(page), page);
+    return map({ ...(await buildIndexDefault(page)), breadcrumbs: getBreadcrumbs(page) }, page);
   }
 
   return Promise.all(tasks);
