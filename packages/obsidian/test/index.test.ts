@@ -332,6 +332,22 @@ describe('obsidian source', () => {
     expect(html).toContain('href="./pic.md"');
   });
 
+  test('resolves links regardless of case like Obsidian', async () => {
+    const dir = await createTempDir();
+    await fs.mkdir(path.join(dir, 'Folder'), { recursive: true });
+    await fs.writeFile(path.join(dir, 'My Note.md'), '# Note');
+    await fs.writeFile(path.join(dir, 'Folder', 'Other.md'), '# Other');
+    await fs.writeFile(path.join(dir, 'page.md'), '[[my note]] [[folder/other]]');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+    expect(html).toContain('href="./My%20Note.md"');
+    expect(html).toContain('href="./Folder/Other.md"');
+  });
+
   test('reads the callout type and fold marker like Obsidian', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'page.md'), '> [!WARNING]- Folded\n> The body.\n');
