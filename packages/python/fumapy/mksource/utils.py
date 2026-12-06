@@ -14,35 +14,30 @@ def signature_parameters(obj: griffe.Class | griffe.Function) -> list[griffe.Par
 def build_signature(func: griffe.Function) -> str:
     parameters = signature_parameters(func)
 
-    s = "("
-    positional_only = True
-    keyword_only = False
+    parts: list[str] = []
+    after_var_positional = False
     for i, p in enumerate(parameters):
-        if i != 0:
-            s += ", "
-        if p.kind in (
-            griffe.ParameterKind.positional_or_keyword,
-            griffe.ParameterKind.keyword_only,
-        ):
-            if positional_only and i != 0:
-                s += "/, "
-            positional_only = False
-
-            if p.kind == griffe.ParameterKind.keyword_only:
-                if not keyword_only:
-                    s += "*, "
-                keyword_only = True
+        if p.kind == griffe.ParameterKind.keyword_only and not after_var_positional:
+            parts.append("*")
+            after_var_positional = True
 
         if p.kind == griffe.ParameterKind.var_keyword:
-            s += f"**{p.name}"
+            parts.append(f"**{p.name}")
         elif p.kind == griffe.ParameterKind.var_positional:
-            s += f"*{p.name}"
+            parts.append(f"*{p.name}")
+            after_var_positional = True
+        elif p.default is not None:
+            parts.append(f"{p.name}={p.default}")
         else:
-            s += p.name
-            if p.default is not None:
-                s += f"={p.default}"
+            parts.append(p.name)
 
-    s += ")"
+        if p.kind == griffe.ParameterKind.positional_only and (
+            i == len(parameters) - 1
+            or parameters[i + 1].kind != griffe.ParameterKind.positional_only
+        ):
+            parts.append("/")
+
+    s = f"({', '.join(parts)})"
     if func.returns:
         s += f" -> {func.returns}"
 
