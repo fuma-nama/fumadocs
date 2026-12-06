@@ -3,7 +3,7 @@ title: Remark LLMs
 description: LLM 向けにドキュメントの Markdown をエクスポートします。
 ---
 
-`remarkLLMs` プラグインは、ドキュメントの Markdown を LLM 向けに `_markdown` としてエクスポートします。記述した Markdown はそのまま保持されます。生成の仕組みについては [文字列化](/docs/headless/mdx/stringification) を参照してください。
+`remarkLLMs` プラグインは、ドキュメントの Markdown を LLM 向けに `_markdown` としてエクスポートします。記述した Markdown はそのまま保持されます。生成方法については [Stringification](/docs/headless/mdx/stringification) を参照してください。
 
 ```mdx tab="Input"
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -19,11 +19,11 @@ import { Callout } from 'fumadocs-ui/components/callout';
 <Callout>Hello **world**.</Callout>
 ```
 
-Fumadocs MDX では、ESM が削除され、見出しに ID が付与され (`headingIds` を参照) 、インクルードされたコンテンツが展開されます。
+Fumadocs MDX を使用すると、ESM が削除され、見出しに ID が付与され (`headingIds` を参照) 、インクルードされたコンテンツが展開されます。
 
 ## 使い方 [#usage]
 
-`remarkLLMs` は remark プラグインです。Fumadocs MDX では unified と Sätteri のどちらでもデフォルトで有効になっており、オプションは `includeProcessedMarkdown` の設定が使われます：
+`remarkLLMs` は remark プラグインです。Fumadocs MDX では、unified と Sätteri のどちらを使う場合もデフォルトで有効になっています。オプションは `includeProcessedMarkdown` に渡します。
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -41,7 +41,7 @@ export const docs = defineDocs({
 });
 ```
 
-ページからは `getText('processed')` で読み取れます。このメソッドは、ページの props を使って Markdown をレンダリングします。
+ページからは `getText('processed')` で読み取ります。これにより、ページの props を使って Markdown がレンダリングされます。
 
 ```ts
 const markdown = await page.data.getText('processed');
@@ -63,24 +63,24 @@ public ディレクトリ内の画像は、アドレスがそのまま維持さ�
 
 ## 出力 [#output]
 
-`output` オプションでは `_markdown` の形式を設定します。
+`output` オプションは `_markdown` の形式を設定します。
 
-* `function`: `_markdown` はコンポーネントになり、[`renderToMarkdown()`](/docs/headless/utils/markdown) でレンダリングします。Markdown はページの props をもとに生成されます。[`<show>`](/docs/markdown#show) 内でレンダリングされないコンテンツは除外され、式はその値に、JSX 要素は対応する [Markdown 形式](#jsx-elements)に置き換えられます。
-* `string`: `_markdown` は文字列になります。式と JSX 要素はソーステキストのまま残り、`<show>` を含むドキュメントはコンパイルエラーになります。
+* `function`: `_markdown` はコンポーネントになり、[`renderToMarkdown()`](/docs/headless/utils/markdown) でレンダリングします。Markdown はページの props を使って生成されます。レンダリングされない [`<show>`](/docs/markdown#show) 内のコンテンツは除外され、式はその値に、JSX 要素は [Markdown 形式](#jsx-elements)に置き換えられます。
+* `string`: `_markdown` は文字列になります。式と JSX 要素はソーステキストのまま残り、`<show>` を含むドキュメントはコンパイルに失敗します。
 
-デフォルトは、Fumadocs MDX と `@fumadocs/astro` では `function`、それ以外では `string` です。カスタムのコンテンツソースでは、[ランタイム出力](/docs/headless/source-api/source#runtime-outputs)を使う場合に `function` になります。
+デフォルトは、Fumadocs MDX と `@fumadocs/astro` では `function`、それ以外では `string` です。カスタムのコンテンツソースでは、[ランタイム出力](/docs/headless/source-api/source#runtime-outputs)を使うと `function` になります。
 
 ## JSX 要素 [#jsx-elements]
 
-[`output: 'function'`](#output) を指定すると、コンポーネントは MDX と同じ方法で解決されます。まずファイル内のインポートと宣言から検索され、次に [ページの props](/docs/headless/source-api#custom-props) に含まれる MDX コンポーネントから検索されます。MDX コンポーネントをページに渡すには、`getPage()` を使用します。
+[`output: 'function'`](#output) を指定すると、コンポーネントは MDX と同じ方法で解決されます。まずファイル内のインポートと宣言から探し、次に [ページの props](/docs/headless/source-api#custom-props) に含まれる MDX コンポーネントから探します。MDX コンポーネントは、`getPage()` を使ってページに渡します。
 
 ```ts
 const page = source.getPage(slugs, { props: { components } });
 ```
 
-コンポーネントの Markdown 形式は [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown) で定義します。定義されていないコンポーネントは JSX のまま保持されます。要素を削除したり、要素をその子要素で置き換えたりするには、`filterElement` を使用してください (Sätteri では利用できません) 。
+コンポーネントの Markdown 形式は [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown) で定義します。定義していないコンポーネントは JSX のまま保持されます。要素を削除したり、子要素で置き換えたりするには `filterElement` を使用してください (Sätteri では利用できません) 。
 
-`asMarkdown()` は、非推奨となったプレースホルダー `mdxAsPlaceholder` と `renderPlaceholder()` に代わるものです。
+`asMarkdown()` は、非推奨となった `mdxAsPlaceholder` オプションと `renderPlaceholder()` に代わるものです。
 
 ## オプション [#options]
 

@@ -5,7 +5,7 @@ description: ドキュメントやブログ用の RSS フィードを生成し�
 
 ## セットアップ [#setup]
 
-フィードオブジェクトを作成します。ページの日付は、Fumadocs MDX コレクションの [`lastModified`](/docs/mdx/last-modified) オプション、または Astro インテグレーションの `lastModified: true` オプションから取得されます。
+フィードオブジェクトを作成します。
 
 ```ts title="lib/rss.ts"
 import { Feed } from 'feed';
@@ -45,7 +45,15 @@ export function getRSS() {
 }
 ```
 
-次に、ルートから配信します。
+<show when={props.framework !== 'astro'}>
+  `page.data.lastModified` は、コレクションで [`lastModified`](/docs/mdx/last-modified) を有効にしている場合に設定されます。
+</show>
+
+<show when={props.framework === 'astro'}>
+  `page.data.lastModified` は、Fumadocs インテグレーションで `lastModified` を有効にしている場合に設定されます。
+</show>
+
+次に、ルートから RSS フィードを配信します。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/rss.xml/route.ts"
@@ -120,7 +128,7 @@ export function getRSS() {
 
 ### フィードをリンクする [#link-the-feed]
 
-フィードリーダーがフィードを検出できるように、ページからリンクします。
+フィードリーダーがフィードを検出できるように、各ページからリンクを設定します。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/layout.tsx"

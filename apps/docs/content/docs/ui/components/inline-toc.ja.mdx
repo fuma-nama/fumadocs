@@ -19,17 +19,15 @@ import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 または、`<DocsPage />` に渡す `toc` を使って、すべてのページに追加することもできます。
 
 ```tsx title="page.tsx"
-import type { ReactNode } from 'react';
-import type { TOCItemType } from 'fumadocs-core/toc';
-import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
+import { DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 
-export function Page({ toc, children }: { toc: TOCItemType[]; children: ReactNode }) {
+export default function Page() {
+  // ...
   return (
     <DocsPage toc={toc}>
       {/* [!code ++] */}
       <InlineTOC items={toc}>Table of Contents</InlineTOC>
-      <DocsBody>{children}</DocsBody>
     </DocsPage>
   );
 }

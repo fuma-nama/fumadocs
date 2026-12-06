@@ -8,9 +8,9 @@ export default {
   pages: [
     '---ガイド---',
     'index',
+    'macro',
     'performance',
     '...entry',
-    'macro',
     '---連携---',
     '...(integrations)',
     '---設定---',

@@ -5,16 +5,12 @@ description: 限制內容的存取權限。
 
 import { frameworkName } from '@/lib/framework';
 
-## 概覽 [#overview]
+## 篩選來源 [#filtering-the-source]
 
-由於 Fumadocs 的設計相當靈活，實作存取控制十分簡單。
-
-## 載入器 API [#loader-api]
-
-若您使用 [`loader()`](/docs/headless/source-api) API，可以視需要建立載入器，並篩選內容來源中的檔案，藉此限制可存取的內容。
+將內容來源傳給 [`loader()`](/docs/headless/source-api) 之前，請先篩選其中的檔案。被篩選掉的頁面完全不會傳到載入器，因此不會出現在頁面樹中，也無法透過 `getPage()` 取得。
 
 <show when={props.framework !== 'astro'}>
-  例如，以下使用 Fumadocs MDX 的設定只會顯示 frontmatter 含有 `permission: public` 的 MDX 檔案。
+  例如，下列來源只保留 frontmatter 中含有 `permission: public` 的頁面：
 
   ```ts title="lib/source.ts"
   import { defineDocs } from 'fumadocs-mdx/macro';
@@ -48,13 +44,10 @@ import { frameworkName } from '@/lib/framework';
   });
   ```
 
-  若需要更複雜的設定，可以將 `source` 改為工廠函式。
+  若要依使用者篩選，請在同一個檔案中將 `source` 改為函式：
 
   ```ts title="lib/source.ts"
-  import { loader, update } from 'fumadocs-core/source';
-
-  // 沿用上方的 `docs`
-  // 未經快取，實際使用時建議將其快取在記憶體中。
+  // 未快取；實際應用中請為每種權限快取對應的載入器
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(docs.toFumadocsSource())
       .files((files) =>
@@ -74,7 +67,7 @@ import { frameworkName } from '@/lib/framework';
 </show>
 
 <show when={props.framework === 'astro'}>
-  例如，以下設定只會顯示 frontmatter 含有 `permission: public` 的頁面。
+  例如，下列來源只保留 frontmatter 中含有 `permission: public` 的頁面：
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -99,7 +92,7 @@ import { frameworkName } from '@/lib/framework';
   });
   ```
 
-  若需要更複雜的設定，可以將 `source` 改為工廠函式。
+  若要依使用者篩選，請在函式中建立來源：
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -109,7 +102,7 @@ import { frameworkName } from '@/lib/framework';
   const pages = await getCollection('docs');
   const metas = await getCollection('meta');
 
-  // 未經快取，實際使用時建議將其快取在記憶體中。
+  // 未快取；實際應用中請為每種權限快取對應的載入器
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(toFumadocsSource(pages, metas))
       .files((files) =>
@@ -128,7 +121,7 @@ import { frameworkName } from '@/lib/framework';
   ```
 </show>
 
-接著為每位使用者建立各自的來源：
+接著為每位使用者建立來源：
 
 ```ts
 // [!code --]
@@ -142,17 +135,9 @@ const source = createSource(user.permission);
 const page = source.getPage(params.slugs);
 ```
 
-### 優點 [#advantages]
+## 在路由中檢查 [#checking-in-routes]
 
-這種做法的特別之處在於，**存取限制是在輸入層級進行**，而不是在算繪階段或建置期間。
-
-這能確保受保護的內容被完整過濾，同時完全不犧牲彈性。
-
-## 自訂實作 [#custom-implementation]
-
-若不使用載入器 API，請直接在 {frameworkName(props.framework)} 中實作存取控制，例如在路由或中介軟體中處理。
-
-例如，若要限制特定頁面的存取權限：
+您也可以在 {frameworkName(props.framework)} 的路由或中介軟體中檢查頁面的存取權限：
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/docs/[[...slug]]/page.tsx"
@@ -235,7 +220,7 @@ const page = source.getPage(params.slugs);
   ---
   import { source } from '@/lib/source';
 
-  // 每次請求時算繪，需要搭配轉接器
+  // 每次請求時算繪，需要轉接器
   export const prerender = false;
 
   const slugs = Astro.params.slug?.split('/').filter((v) => v.length > 0) ?? [];
@@ -251,6 +236,4 @@ const page = source.getPage(params.slugs);
   ```
 </show>
 
-請注意，頁面樹 (側邊欄項目) 、搜尋、Markdown 路由及其他細節都需要由您自行管理。
-
-這種做法的彈性最大，但 Fumadocs 不會替您處理存取控制。設定起來較為費工，實作時請參閱 {frameworkName(props.framework)} 的文件。
+頁面樹、搜尋與 Markdown 路由仍會包含該頁面，請自行將其過濾掉。

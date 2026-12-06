@@ -1,6 +1,6 @@
 ---
 title: 頁面 Slug 與頁面樹
-description: 自訂自動產生的頁面 slug 與頁面樹。
+description: 自訂產生的頁面 slug 與頁面樹。
 ---
 
 > 本指南僅適用於使用 `loader()` API 的內容來源，例如 **Fumadocs MDX**。
@@ -24,7 +24,7 @@ Fumadocs 會透過 [`loader()`](/docs/headless/source-api) 從您的內容目錄
 
 ## 檔案 [#file]
 
-若是 [MDX](https://mdxjs.com) &amp; Markdown 檔案，您可以透過 frontmatter 自訂頁面資訊。
+若是 [MDX](https://mdxjs.com) &amp; Markdown 檔案，您可以在 frontmatter 中自訂頁面資訊。
 
 ```mdx
 ---
@@ -36,23 +36,23 @@ icon: House
 ## Learn More
 ```
 
-Fumadocs 會從下列屬性取得資訊，以建構頁面樹。
+Fumadocs 會從下列屬性讀取資訊，以建構頁面樹。
 
 | 名稱            | 說明                      |
 | ------------- | ----------------------- |
 | `title`       | 頁面標題                    |
-| `description` | 頁面說明                    |
+| `description` | 頁面描述                    |
 | `icon`        | 圖示名稱或元素，請參閱[圖示](#icons) |
 
-<Callout title="小知識">
+<Callout title="小提醒">
   頁面資訊由 **Fumadocs MDX** 等內容來源提供。
 
-  在 Fumadocs MDX 中，您可以透過 [`schema`](/docs/mdx/collections#schema) 選項自訂 frontmatter schema。
+  在 Fumadocs MDX 中，您可以指定 [`schema`](/docs/mdx/collections#schema) 選項來自訂 frontmatter schema。
 </Callout>
 
 ### Slugs [#slugs]
 
-頁面的 slugs 會根據其檔案路徑產生。
+頁面的 slugs 是根據其檔案路徑產生的。
 
 | 路徑 (相對於內容資料夾)     | slugs             |
 | ----------------- | ----------------- |
@@ -61,10 +61,10 @@ Fumadocs 會從下列屬性取得資訊，以建構頁面樹。
 
 ## 資料夾 [#folder]
 
-將多個頁面放進同一個資料夾即可將它們分組，您也可以建立 [meta 檔案](#meta)來自訂該資料夾。
+將多個頁面放進同一個資料夾即可將它們分組，也可以建立 [meta 檔案](#meta)來自訂該資料夾。
 
-若資料夾中只有 `index` 一個頁面，且沒有 meta 檔案，該資料夾在頁面樹中會成為一個頁面項目。
-例如，`guide/index.mdx` 在側邊欄中的顯示方式與 `guide.mdx` 相同。
+若資料夾中只有 `index` 一個頁面，且該資料夾沒有 meta 檔案，它在頁面樹中會成為一個頁面項目。
+例如，`guide/index.mdx` 在側邊欄中的呈現方式與 `guide.mdx` 相同。
 
 ### 資料夾群組 [#folder-group]
 
@@ -110,7 +110,7 @@ Fumadocs 會從下列屬性取得資訊，以建構頁面樹。
 ### 根類型 [#root-type]
 
 `root` 也可以接受字串，用來指定根資料夾的**類型**：
-在同一個父層範圍下，類型相同的根資料夾可以互相替換，例如同一份文件的不同版本。
+在同一個父層範圍下，相同類型的根資料夾可以互相切換，例如同一份文件的不同版本。
 
 <Files>
   <Folder name="v1" defaultOpen>
@@ -144,17 +144,17 @@ Fumadocs 會從下列屬性取得資訊，以建構頁面樹。
 }
 ```
 
-`root: true` 其實就是預設類型，會以頁籤形式顯示。
+`root: true` 只是預設的類型，會以頁籤形式顯示。
 
 切換到同類型的另一個根資料夾時，頁面會對應到其**結構投影**，也就是相對於根資料夾位於相同路徑的頁面：
 
-| 頁面                    | 在 `v2` 中的投影                     |
-| --------------------- | ------------------------------- |
-| `v1/guide.mdx`        | `v2/guide.mdx`                  |
-| `v1/python/guide.mdx` | `v2/python/guide.mdx`，巢狀根資料夾會保留 |
+| 頁面                    | 在 `v2` 中的投影                      |
+| --------------------- | -------------------------------- |
+| `v1/guide.mdx`        | `v2/guide.mdx`                   |
+| `v1/python/guide.mdx` | `v2/python/guide.mdx`，巢狀的根資料夾會保留 |
 
 <Callout title="Fumadocs UI">
-  Fumadocs UI 會為目前頁面路徑上的每個根資料夾算繪一個[下拉選單](/docs/ui/layouts/docs#tabs-groups)，用來在同類型的根資料夾之間切換。完整範例請參閱[版本控制](/docs/navigation#versioning)。
+  Fumadocs UI 會為目前頁面路徑上的每個根資料夾算繪一個[下拉選單](/docs/ui/layouts/docs#tabs-groups)，用來切換同類型的根資料夾。完整範例請參閱[版本控制](/docs/navigation#versioning)。
 </Callout>
 
 ## Meta [#meta]
@@ -179,7 +179,7 @@ export default {
 };
 ```
 
-若您的內容來源支援，您也可以用程式碼撰寫 meta 檔案 (`meta.ts`、`meta.js`、`meta.tsx` 或 `meta.jsx`) ，並以 default export 匯出資料。
+若您的內容來源支援，您可以用程式碼撰寫 meta 檔案 (`meta.ts`、`meta.js`、`meta.tsx` 或 `meta.jsx`) ，並以預設匯出 (default export) 提供資料。
 
 | 名稱            | 說明                      |
 | ------------- | ----------------------- |
@@ -192,7 +192,7 @@ export default {
 
 ### Pages [#pages]
 
-資料夾中的項目預設會依字母順序排列，您可以透過 `pages` 新增項目或調整項目的順序。
+資料夾中的項目預設會依字母順序排序，您可以使用 `pages` 新增項目或控制項目順序。
 
 ```json title="meta.json"
 {
@@ -200,17 +200,17 @@ export default {
 }
 ```
 
-> 指定後，只有列在 `pages` 中的項目才會被納入。
+> 若有指定，則只會納入列於 `pages` 中的項目。
 
-| 類型                | 語法                                                                 | 說明                                               |
-| ----------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
-| **路徑**            | `./path/to/page`                                                   | 頁面或資料夾的路徑。                                       |
-| **分隔項目**          | `---Label---`<br />`---[Icon]Label---`                             | 兩個區段之間的分隔符 (支援圖示) 。                              |
-| **連結**            | `[Text](url)`<br />`[Icon][Text](url)`<br />`external:[Text](url)` | 插入連結 (支援圖示) <br />加上 `external:` 前綴即可將連結標記為外部連結。 |
-| **Rest**          | `...`                                                              | 納入其餘頁面 (依字母順序排列) 。                               |
-| **Reversed Rest** | `z...a`                                                            | 反向排序的 **Rest** 項目。                               |
-| **Extract**       | `...folder`                                                        | 展開資料夾中的項目。                                       |
-| **Except**        | `!item`                                                            | 從 `...` 或 `z...a` 中排除某個項目。                       |
+| 類型         | 語法                                                                 | 說明                                               |
+| ---------- | ------------------------------------------------------------------ | ------------------------------------------------ |
+| **路徑**     | `./path/to/page`                                                   | 指向頁面或資料夾的路徑。                                     |
+| **分隔項目**   | `---Label---`<br />`---[Icon]Label---`                             | 兩個區段之間的分隔符 (支援圖示) 。                              |
+| **連結**     | `[Text](url)`<br />`[Icon][Text](url)`<br />`external:[Text](url)` | 插入連結 (支援圖示) <br />加上 `external:` 前綴即可將連結標記為外部連結。 |
+| **其餘項目**   | `...`                                                              | 納入其餘頁面 (依字母順序排序) 。                               |
+| **反向其餘項目** | `z...a`                                                            | 反向排序的**其餘項目**。                                   |
+| **展開**     | `...folder`                                                        | 展開資料夾中的項目。                                       |
+| **排除**     | `!item`                                                            | 從 `...` 或 `z...a` 中排除某個項目。                       |
 
 ```json title="meta.json"
 {
@@ -229,16 +229,16 @@ export default {
 
 <Callout type="warn" title="不可有重複的 URL">
   同一個頁面 URL 在整個頁面樹中只能出現一次。
-  基於同樣的理由，也不允許有重複的頁面項目。
+  基於同樣的原因，也不允許重複的頁面項目。
 
-  這是刻意的設計，讓 Fumadocs 能夠單純依據目前的 pathname 找出作用中的樹狀項目。
+  這是刻意的設計，讓 Fumadocs 能夠單純根據目前的路徑名稱，找出目前作用中的樹狀項目。
 </Callout>
 
 ### 資料夾索引 [#folder-index]
 
-資料夾擁有索引項目時，即可點擊，點擊後會跳轉至該索引項目。
+當資料夾擁有索引項目時，該資料夾即可點擊，點擊後會跳轉至該索引項目。
 
-預設情況下，索引項目是各資料夾底下的 `index` 檔案。您也可以自行指定資料夾的索引項目，可接受**路徑**與**連結**。
+預設情況下，索引項目為各資料夾下的 `index` 檔案。您也可以自行指定資料夾的索引項目，支援**路徑**與**連結**兩種類型。
 
 ```json tab="meta.json (Path)"
 {
@@ -255,9 +255,11 @@ export default {
 
 ## 圖示 [#icons]
 
-使用 Fumadocs MDX 時，在程式碼中定義的頁面或 meta 檔案可以直接將 `icon` 設為 React 元素：
+`icon` 可接受圖示名稱或 React 元素。Fumadocs 並未內建圖示函式庫：若要算繪圖示名稱，請在 `loader()` 中加入 [`icon` 處理器](/docs/headless/source-api#icons)或 [`lucideIconsPlugin()`](/docs/headless/source-api/plugins)。
 
-```mdx title="page.mdx"
+使用 Fumadocs MDX 時，[以程式碼定義的 frontmatter](/docs/mdx#customize-frontmatter) 與以程式碼定義的 meta 檔案都能直接設定元素：
+
+```mdx tab="page.mdx"
 ---
 title: Getting Started
 ---
@@ -267,15 +269,11 @@ import { RocketIcon } from 'lucide-react';
 export const frontmatter = { icon: <RocketIcon /> };
 ```
 
-```tsx title="meta.tsx"
+```tsx tab="meta.tsx"
 import { BookIcon } from 'lucide-react';
 
 export default { title: 'Guide', icon: <BookIcon /> };
 ```
-
-直接在程式碼中定義的元素不需要額外的處理器。schema 如何驗證這些元素，請參閱[自訂 Frontmatter](/docs/mdx#customize-frontmatter)。
-
-若是在 YAML 或 JSON 中寫入圖示名稱 (例如 `icon: House`) ，請在 `loader()` 中加入[圖示處理器](/docs/headless/source-api#icons)或 [`lucideIconsPlugin()`](/docs/headless/source-api/plugins)。
 
 ## i18n 路由 [#i18n-routing]
 
@@ -308,11 +306,11 @@ export const i18n: I18nConfig = {
       </Folder>
     </Files>
 
-    預設語系的檔案可以省略語系代碼。
+    預設語系的檔案可省略語系代碼。
   </Tab>
 
   <Tab>
-    所有內容檔案皆依語言分別放在不同資料夾中：
+    所有內容檔案皆依語言分別放在各自的資料夾中：
 
     <Files>
       <Folder name="content/docs" defaultOpen>
@@ -334,7 +332,7 @@ export const i18n: I18nConfig = {
 
 ## 路徑參數 [#path-params]
 
-系統會針對參數的每個值，各產生一個名為 `[name]` 的資料夾。請在該資料夾 meta 檔案的 `staticParams` 中列出這些值：
+系統會依參數的每個值，各產生一個名為 `[name]` 的資料夾。請在該資料夾 meta 檔案的 `staticParams` 中列出這些值：
 
 <Files>
   <Folder name="content/docs" defaultOpen>
@@ -357,9 +355,9 @@ export const i18n: I18nConfig = {
 | -------------------------- | ------------------------------------------- |
 | `./[framework]/deploy.mdx` | `['waku', 'deploy']`, `['astro', 'deploy']` |
 
-頁面會以 [props](/docs/markdown#props) 的形式接收參數，也可以透過 `loader()` 回傳的 `page.params` 取得。
+meta 檔案會套用到每個產生的資料夾。頁面會以 [props](/docs/markdown#props) 的形式接收參數，也可以透過 `loader()` 回傳的 `page.params` 取得。
 
-在 `meta.ts` 中，您也可以改為匯出一個接收參數的函式，並以具名匯出提供 `staticParams`。此函式會在每個產生的資料夾上執行：
+在 `meta.ts` 中，您也可以改為匯出一個接收參數的函式，並以具名匯出的方式提供 `staticParams`：
 
 ```ts title="[framework]/meta.ts"
 const names = { waku: 'Waku', astro: 'Astro' };
@@ -377,7 +375,7 @@ export default ({ framework }: { framework: keyof typeof names }) => ({
 
 ### 頁面參數 [#page-params]
 
-頁面可以在 frontmatter 中列出 `staticParams`，以取代所屬資料夾的參數清單。此頁面只會針對 `waku` 產生：
+頁面可以在 frontmatter 中列出 `staticParams`，用來取代所屬資料夾的清單。此頁面只會針對 `waku` 產生：
 
 ```mdx title="[framework]/fumadocs-mdx.mdx"
 ---
@@ -387,17 +385,46 @@ staticParams:
 ---
 ```
 
-每個 `[name]` 都會從最近一個包含它的清單取值：先找頁面的 frontmatter，再找所屬資料夾的 meta 檔案，接著依序往上找各層上層資料夾的 meta 檔案，直到根目錄為止。不同的參數可以來自不同層級，例如 `[version]` 來自 `[version]/meta.json`，而 `[framework]` 則來自頁面本身。
+資料夾只會依據其頁面所用到的值來產生。若沒有 `deploy.mdx`，就不會產生 `astro` 資料夾。
 
-資料夾只會依據其中頁面的值產生。如果 `deploy.mdx` 也只列出 `waku`，就不會產生 `astro` 資料夾。沒有 `staticParams` 的 meta 檔案 (例如只設定標題的檔案) 仍會套用到每個產生的資料夾。
+每個 `[name]` 會從最接近且提供該值的清單取值：依序為頁面的 frontmatter、所在資料夾的 meta 檔案，再到各上層資料夾的 meta 檔案。在巢狀的動態資料夾中，每個參數可以分別來自不同的檔案：
+
+<Files>
+  <Folder name="content/docs" defaultOpen>
+    <Folder name="[version]" defaultOpen>
+      <File name="meta.json" />
+
+      <Folder name="[framework]" defaultOpen>
+        <File name="deploy.mdx" />
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
+
+```json tab="[version]/meta.json"
+{
+  "staticParams": [{ "version": "v1" }, { "version": "v2" }]
+}
+```
+
+```mdx tab="[version]/[framework]/deploy.mdx"
+---
+title: Deploy
+staticParams:
+  - framework: waku
+  - framework: astro
+---
+```
+
+系統會針對兩個清單的每一種組合產生 `deploy.mdx`，例如 `['v2', 'astro', 'deploy']`。
 
 ### 靜態路徑 [#static-paths]
 
-位於固定路徑的檔案，優先順序高於自動產生的檔案。例如，`astro/deploy.mdx` 會取代 `[framework]/deploy.mdx` 所產生的 `astro` 頁面。meta 檔案也適用相同規則。
+位於固定路徑的檔案會優先於自動產生的檔案。例如，`astro/deploy.mdx` 會取代 `[framework]/deploy.mdx` 所產生的 `astro` 頁面。meta 檔案也適用相同規則。
 
-### 在地化頁面 [#localized-pages]
+### 本地化頁面 [#localized-pages]
 
-使用 [i18n](#i18n-routing) 時，特定語系的檔案優先於所有語系的[共用檔案](/docs/headless/internationalization/config#fallback-language)，而共用檔案又優先於備用語系的檔案。以 `/cn/docs/astro/deploy` 為例，系統會使用第一個存在的檔案：
+使用 [i18n](#i18n-routing) 時，會優先採用該語系的檔案，其次是[共用檔案](/docs/headless/internationalization/config#fallback-language) (`$`) ，最後才是備用語系的檔案。以 `/cn/docs/astro/deploy` 為例，系統會使用第一個存在的檔案：
 
 1. `astro/deploy.cn.mdx`
 2. `[framework]/deploy.cn.mdx`
@@ -406,4 +433,4 @@ staticParams:
 5. `astro/deploy.mdx`
 6. `[framework]/deploy.mdx`
 
-在每個資料夾中，像 `deploy.cn.mdx` 這樣的在地化頁面會先從 `meta.cn.json` 讀取 `staticParams`，其次是共用的 `meta.$.json`，最後才是 `meta.json`。動態資料夾會根據其頁面在所有語言中的值來產生，而它的 meta 檔案會像一般資料夾一樣，套用到每個產生的資料夾。使用 `dir` 解析器時，每個語言資料夾 (例如 `cn/[framework]`) 則會根據其本身頁面的值來產生。
+Meta 檔案也依照相同的順序。像 `deploy.cn.mdx` 這樣的本地化頁面，會先從 `meta.cn.json` 讀取 `staticParams`，接著才是 `meta.$.json` 和 `meta.json`。使用 `dir` 解析器時，每個語言資料夾會各自列出自己的值。

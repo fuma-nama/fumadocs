@@ -5,16 +5,12 @@ description: コンテンツへのアクセスを制限します。
 
 import { frameworkName } from '@/lib/framework';
 
-## 概要 [#overview]
+## ソースのフィルタリング [#filtering-the-source]
 
-Fumadocs は柔軟な設計を採用しているため、アクセス制御を簡単に実装できます。
-
-## ローダー API [#loader-api]
-
-[`loader()`](/docs/headless/source-api) API を使用している場合は、ローダーを必要に応じて作成し、コンテンツソースのファイルをフィルタリングすることで、アクセスできるコンテンツを制限できます。
+コンテンツソースのファイルは、[`loader()`](/docs/headless/source-api) に渡す前にフィルタリングします。除外されたページはローダーに渡らないため、ページツリーにも `getPage()` の結果にも含まれません。
 
 <show when={props.framework !== 'astro'}>
-  たとえば、Fumadocs MDX を使った次の設定では、フロントマターに `permission: public` が指定された MDX ファイルのみを表示します。
+  たとえば、次のソースはフロントマターに `permission: public` を持つページだけを残します。
 
   ```ts title="lib/source.ts"
   import { defineDocs } from 'fumadocs-mdx/macro';
@@ -37,7 +33,7 @@ Fumadocs は柔軟な設計を採用しているため、アクセス制御を�
         // メタファイル(例: `meta.json`)は残す
         if (file.type === 'meta') return true;
 
-        // ファイルデータにアクセスする(型安全)
+        // ファイルデータにアクセス(型安全)
         return file.data.permission === 'public';
       }),
     )
@@ -48,13 +44,10 @@ Fumadocs は柔軟な設計を採用しているため、アクセス制御を�
   });
   ```
 
-  より複雑な構成では、`source` をファクトリ関数にできます。
+  ユーザーごとにフィルタリングするには、同じファイル内で `source` を関数に置き換えます。
 
   ```ts title="lib/source.ts"
-  import { loader, update } from 'fumadocs-core/source';
-
-  // 上記の `docs`
-  // キャッシュされないため、実際の用途ではメモリ内にキャッシュすることをお勧めします。
+  // キャッシュなし。実際のアプリでは権限ごとにローダーをキャッシュしてください
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(docs.toFumadocsSource())
       .files((files) =>
@@ -74,7 +67,7 @@ Fumadocs は柔軟な設計を採用しているため、アクセス制御を�
 </show>
 
 <show when={props.framework === 'astro'}>
-  たとえば、次の設定では、フロントマターに `permission: public` が指定されたページのみを表示します。
+  たとえば、次のソースはフロントマターに `permission: public` を持つページだけを残します。
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -99,7 +92,7 @@ Fumadocs は柔軟な設計を採用しているため、アクセス制御を�
   });
   ```
 
-  より複雑な構成では、`source` をファクトリ関数にできます。
+  ユーザーごとにフィルタリングするには、関数内でソースを作成します。
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -109,7 +102,7 @@ Fumadocs は柔軟な設計を採用しているため、アクセス制御を�
   const pages = await getCollection('docs');
   const metas = await getCollection('meta');
 
-  // キャッシュされないため、実際の用途ではメモリ内にキャッシュすることをお勧めします。
+  // キャッシュなし。実際のアプリでは権限ごとにローダーをキャッシュしてください
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(toFumadocsSource(pages, metas))
       .files((files) =>
@@ -142,17 +135,9 @@ const source = createSource(user.permission);
 const page = source.getPage(params.slugs);
 ```
 
-### 利点 [#advantages]
+## ルートでのチェック [#checking-in-routes]
 
-このアプローチの特長は、レンダリング時やビルド時ではなく、**入力の段階でアクセスが制限される**点です。
-
-これにより、柔軟性を損なうことなく、保護されたコンテンツを確実かつ完全に除外できます。
-
-## カスタム実装 [#custom-implementation]
-
-ローダー API を使用しない場合は、ルートやミドルウェアなど、{frameworkName(props.framework)} 側でアクセス制御を実装してください。
-
-たとえば、特定のページへのアクセスを制限するには次のようにします。
+{frameworkName(props.framework)} のルートやミドルウェアで、ページへのアクセス権をチェックすることもできます。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/docs/[[...slug]]/page.tsx"
@@ -225,7 +210,7 @@ const page = source.getPage(params.slugs);
     // ページをレンダリング...
   }
 
-  // リクエストごとにレンダリング(静的ページはユーザー情報なしでビルドされるため)
+  // リクエストごとにレンダリング（静的ページはユーザー情報なしでビルドされるため）
   export const getConfig = async () => ({ render: 'dynamic' }) as const;
   ```
 </show>
@@ -235,7 +220,7 @@ const page = source.getPage(params.slugs);
   ---
   import { source } from '@/lib/source';
 
-  // リクエストごとにレンダリング(アダプターが必要)
+  // リクエストごとにレンダリング（アダプターが必要）
   export const prerender = false;
 
   const slugs = Astro.params.slug?.split('/').filter((v) => v.length > 0) ?? [];
@@ -251,6 +236,4 @@ const page = source.getPage(params.slugs);
   ```
 </show>
 
-ページツリー(サイドバーの項目)、検索、Markdown ルートなどの詳細は、ご自身で管理する必要がある点に注意してください。
-
-この方法は最も柔軟性に優れていますが、アクセス制御は Fumadocs では処理されません。セットアップに手間がかかるため、実装の際は {frameworkName(props.framework)} のドキュメントを参照してください。
+ページツリー、検索、Markdown ルートにはそのページが引き続き含まれるため、これらは別途ご自身でフィルタリングしてください。

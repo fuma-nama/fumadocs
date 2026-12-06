@@ -1,11 +1,11 @@
 ---
 title: Markdown
-description: Fumadocs のページで使用できる Markdown 構文です。
+description: Fumadocs のページで使用する Markdown 構文について説明します。
 ---
 
 import { Building, HomeIcon, Rocket } from 'lucide-react';
 
-ページは [MDX](https://mdxjs.com/docs/what-is-mdx)(JSX を使える Markdown)で記述します。表や自動リンクなど、[GitHub Flavored Markdown](https://github.github.com/gfm) の記法にも対応しています。
+ページは [MDX](https://mdxjs.com/docs/what-is-mdx)(JSX を使える Markdown)で記述でき、表や自動リンクなどの [GitHub Flavored Markdown](https://github.github.com/gfm) にも対応しています。
 
 ```mdx
 import { Chart } from '@/components/chart';
@@ -15,11 +15,11 @@ Read the [guide](/docs/guide), or visit https://github.com.
 <Chart data={[1, 2, 3]} />
 ```
 
-外部リンクは新しいタブで開き、内部リンクではフレームワークの `Link` コンポーネントが使用されます。
+外部リンクは新しいタブで開き、内部リンクにはフレームワークの `Link` コンポーネントが使われます。
 
 ## フロントマター [#frontmatter]
 
-ドキュメントページでは `title` と `description` がヘッダーとしてレンダリングされるため、コンテンツを `# Heading` で始める必要はありません。
+ドキュメントページでは `title` と `description` がヘッダーとしてレンダリングされるため、本文は `# Heading` を書かずに始めます。
 
 ```mdx
 ---
@@ -30,7 +30,7 @@ description: Deploy your site.
 ## Requirements
 ```
 
-MDX ページでは、フロントマターをコードからエクスポートすることもできます。エクスポートした値は YAML フロントマターを上書きする形でマージされ、パスの params を [props](#props) として参照できます。
+MDX ページでは、フロントマターをコードでエクスポートすることもできます。エクスポートした値は YAML フロントマターに上書きする形でマージされ、[props](#props) を参照することもできます。
 
 ```mdx
 ---
@@ -43,18 +43,18 @@ export const frontmatter = {
 ```
 
 <show when={props.framework !== 'astro'}>
-  コード内のフロントマターには、[アイコン要素](/docs/headless/page-conventions#icons)のような、データ以外の値も保持できます。
+  コード内のフロントマターでは、`icon: <RocketIcon />` のように、ページの[アイコン](/docs/headless/page-conventions#icons)を React 要素として設定することもできます。
 
-  フロントマターのプロパティを追加するには、コレクションの[`schema`](/docs/mdx/collections#schema)を定義してください。
+  フロントマターにプロパティを追加するには、コレクションの [`schema`](/docs/mdx/collections#schema) を定義してください。
 </show>
 
 <show when={props.framework === 'astro'}>
-  フロントマターのプロパティを追加するには、`fumadocs-core/source/schema` の `pageSchema` を拡張した `schema` をコンテンツコレクションに指定してください。
+  フロントマターにプロパティを追加するには、`fumadocs-core/source/schema` の `pageSchema` を拡張した `schema` をコンテンツコレクションに指定してください。
 </show>
 
 ## 見出し [#headings]
 
-各見出しには、そのテキストをもとに ID が付与されるため、`/docs/page#hello-world` のようなリンクで参照できます。
+各見出しにはテキストを元にIDが付与されるため、`/docs/page#hello-world` のようなリンクで参照できます。
 
 ```md
 ## Hello World
@@ -86,11 +86,11 @@ console.log('Hello World');
 console.log('Hello World');
 ```
 
-`lineNumbers=4` を指定すると行番号が 4 から始まり、`noCopy` を指定するとコピーボタンが非表示になります。
+`lineNumbers=4` を指定すると行番号が4から始まり、`noCopy` を指定するとコピーボタンが非表示になります。
 
 ### 行のハイライト [#highlighting-lines]
 
-コメントを使って行をマークします。このコメントは出力から削除されます。
+コメントを使って行をマークします。これらのコメントは出力時に削除されます。
 
 ````md tab="Input"
 ```tsx
@@ -122,7 +122,7 @@ return new ResizeObserver(() => {}) // [!code focus]
 
 ### タブグループ [#tab-groups]
 
-`tab` を指定したコードブロックが隣接している場合、それらはタブグループになります。
+`tab` を指定したコードブロックを隣接させると、タブグループになります。
 
 ````mdx
 ```ts tab="Tab 1"
@@ -227,7 +227,7 @@ console.log('B');
 
 ### インストールコマンド [#install-commands]
 
-`npm` のコードブロックは、パッケージマネージャーごとのタブグループに変換されます:
+`npm` のコードブロックは、パッケージマネージャーごとのタブグループに変換されます。
 
 ````md
 ```npm
@@ -246,7 +246,7 @@ npm i next -D
 ### コールアウト [#callouts]
 
 ```mdx
-{/* type: info（デフォルト）、warn、error、success、idea のいずれか */}
+{/* type: info(デフォルト)、warn、error、success、idea のいずれか */}
 
 <Callout>Hello World</Callout>
 
@@ -279,7 +279,7 @@ import { HomeIcon } from 'lucide-react';
 
 <Cards>
   <Card href="/docs" title="ドキュメント">
-    ドキュメント全体を参照できます。
+    ドキュメント全体を閲覧できます。
   </Card>
 
   <Card icon={<HomeIcon />} href="/" title="ホーム">
@@ -291,14 +291,14 @@ import { HomeIcon } from 'lucide-react';
 
 ### Steps [#steps]
 
-[Remark Steps](/docs/headless/mdx/remark-steps) を有効にすると、`[step]` を付けた見出しが番号付きのステップになります。
+[Remark Steps](/docs/headless/mdx/remark-steps) を有効にすると、`[step]` を付けた見出しが番号付きのステップになります：
 
 ```md
-### インストール [step]
+### Install [step]
 
-### コードを書く [step]
+### Write Code [step]
 
-### デプロイ [step]
+### Deploy [step]
 ```
 
 #### インストール [step] [#install]
@@ -309,17 +309,17 @@ import { HomeIcon } from 'lucide-react';
 
 ## インクルード [#include]
 
-`<include>` を使うと、別のファイルを埋め込めます。パスは現在のファイルからの相対パスで指定します。
+`<include>` を使うと、別のファイルを埋め込めます。パスは現在のファイルからの相対パスで指定します:
 
 ```mdx title="page.mdx"
 <include>./shared/requirements.mdx</include>
 ```
 
-コードファイルやドキュメントの一部のセクションを埋め込むこともできます。詳しくは[インクルード](/docs/mdx/include)を参照してください。
+コードファイルやドキュメントの一部を埋め込むこともできます。詳しくは[インクルード](/docs/mdx/include)を参照してください。
 
 ## Props [#props]
 
-ページは、[パスパラメーター](/docs/page-conventions#path-params)を `props` として受け取ります。たとえば、`[framework]` フォルダー内のページは、次のように `framework` を受け取ります。
+ページは、[パスパラメーター](/docs/page-conventions#path-params)を `props` として受け取ります。たとえば、`[framework]` フォルダー内のページは `framework` を受け取ります。
 
 ```mdx title="[framework]/deploy.mdx"
 {/* Astro のページでは ID は `deploy-on-astro` になります */}
@@ -329,7 +329,7 @@ import { HomeIcon } from 'lucide-react';
 Deploy your {props.framework} site.
 ```
 
-目次、検索インデックス、LLM 向けの Markdown にも、レンダリング後のテキストが反映されます。また、ページに[カスタム props](/docs/headless/source-api#custom-props) を渡すこともできます。
+目次、検索インデックス、LLM 向けの Markdown にも、レンダリング後のテキストが反映されます。また、ページに[カスタム props](/docs/headless/source-api#custom-props)を渡すこともできます。
 
 ### Show [#show]
 

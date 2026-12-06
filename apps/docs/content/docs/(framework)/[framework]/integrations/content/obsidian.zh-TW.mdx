@@ -3,20 +3,20 @@ title: Obsidian
 description: 使用 Fumadocs 直接算繪 Obsidian vault。
 ---
 
-`fumadocs-obsidian` 提供一個執行階段的內容來源。它會直接讀取並編譯 vault，因此不會產生中繼的 MDX 檔案，也不需要 Fumadocs MDX 的 remark 外掛。
+`fumadocs-obsidian` 提供執行階段的內容來源。它會直接讀取並編譯 vault，因此不會產生中介 MDX 檔案，也不需要 Fumadocs MDX 的 remark 外掛。
 
 支援的 Obsidian 語法包括：
 
-* Wikilink 與嵌入。
+* Wikilink 與嵌入 (embed) 。
 * Callout。
-* Block ID。
+* 區塊 ID。
 * 註解。
 
-若 wikilink 名稱有歧義，會依照 Obsidian 的規則解析：筆記優先於附件，接著以路徑最短者為準。語言無法辨識的程式碼區塊 (例如 `dataview`) 會以純文字算繪。
+名稱有歧義的 wikilink 會比照 Obsidian 的方式解析：筆記優先於附件，若仍有多個符合，則以路徑最短者為準。未知語言 (例如 `dataview`) 的程式碼區塊會以純文字算繪。
 
 ## 設定 [#setup]
 
-請安裝此套件：
+請安裝套件：
 
 ```package-install
 fumadocs-obsidian shiki
@@ -24,7 +24,7 @@ fumadocs-obsidian shiki
 
 ### 產生樣式 [#generate-styles]
 
-`fumadocs-obsidian/ui` 中的元件是以 Tailwind CSS 設定樣式。請加入以下這一行，讓這些元件的 class 能被產生：
+`fumadocs-obsidian/ui` 中的元件使用 Tailwind CSS 設定樣式。請加入以下這一行，以產生這些元件所需的 class：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -36,7 +36,7 @@ fumadocs-obsidian shiki
 
 ### 設定來源 [#configure-source]
 
-建立 Obsidian 來源，並將它傳入 `dynamicLoader()`：
+建立 Obsidian 來源，並將它傳給 `dynamicLoader()`：
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -57,7 +57,7 @@ export function getSource() {
 }
 ```
 
-此範例將 vault 放在 `public/vault`，讓您的框架能透過 `url` 回傳的 URL 提供附件。若您的應用程式會另行提供或上傳附件，也可以將 vault 放在其他位置。
+此範例將 vault 存放在 `public/vault`，讓您的框架能透過 `url` 回傳的 URL 提供附件。若您的應用程式會另行提供或上傳附件，也可以將 vault 放在其他位置。
 
 接著載入並算繪頁面。`page.data.load()` 會回傳已編譯頁面的算繪器。
 
@@ -191,7 +191,7 @@ export function getSource() {
   }
   ```
 
-  此頁面會在[手動安裝](/docs/manual-installation#routes)中建立的 `src/routes/docs/route.tsx` 版面配置內算繪。請在該版面配置中透過 `await getSource()` 讀取頁面樹。
+  此頁面會在[手動安裝](/docs/manual-installation#routes)所建立的 `src/routes/docs/route.tsx` 版面配置中算繪，並使用 `await getSource()` 提供的頁面樹。
 </show>
 
 <show when={props.framework === 'waku'}>
@@ -276,7 +276,7 @@ export function getSource() {
 
   export interface DocsProps extends ProviderProps {
     tree: SerializedPageTree;
-    // 語法樹，於 island 中算繪
+    // 語法樹，在 island 中算繪
     render: ObsidianRendererOptions;
   }
 
@@ -298,12 +298,12 @@ export function getSource() {
   ```
 </show>
 
-對於同一個 vault 快照，`page.data.load()` 每個頁面最多只會編譯一次。Vault 內容會以純 Markdown 編譯：算繪時只會將其對應為 JSX 並解析元件名稱，因此內容中的 JavaScript 一律不會被執行。媒體檔案透過 URL 參照，絕不會讀入記憶體。
+對於同一個 vault 快照，`page.data.load()` 每個頁面最多只會編譯一次。Vault 內容會當作純 Markdown 編譯：算繪時只會將其對應成 JSX 並解析元件名稱，因此內容中的 JavaScript 絕不會被執行。媒體檔案則透過 URL 參照，不會讀入記憶體。
 
 ## 熱重載 [#hot-reload]
 
 <show when={props.framework === 'next'}>
-  開發期間，請將內建的內容監看器與您的應用程式一併執行：
+  開發期間，請在執行應用程式的同時，一併執行內建的內容監看器：
 
   ```json title="package.json"
   {
@@ -323,7 +323,7 @@ export function getSource() {
 </show>
 
 <show when={props.framework !== 'next'}>
-  開發期間，Vite 外掛會透過 Vite 的檔案監看器監看 vault。請將外掛加入您的設定檔，並連接 vault：
+  開發期間，Vite 外掛會透過 Vite 的檔案監看器監看 vault。請將外掛加入設定檔，並連接 vault：
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -369,11 +369,11 @@ export function getSource() {
   ```
 </show>
 
-由於 Wikilink 與別名可能在檔案之間建立相依關係，因此任何一處變更都會使整個來源快照失效。
+由於 Wikilink 與別名可能在檔案之間產生相依關係，因此任何一處變更都會使整個來源快照失效。
 
 ## 靜態來源 [#static-source]
 
-如果 vault 只需要讀取一次，請使用 `staticSource()`：
+若 vault 只需讀取一次，請使用 `staticSource()`：
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -407,11 +407,11 @@ const vault = obsidian({
 });
 ```
 
-預設的 `frontmatterSchema` 能容許結構較鬆散的 vault：像 `title: 2024` 這類純量標題會被強制轉換為字串，`aliases` 則可接受單一名稱或清單。未通過驗證的筆記會被回報並略過，不會影響 vault 中的其他筆記。
+預設的 `frontmatterSchema` 對結構較鬆散的 vault 相當寬容：像 `title: 2024` 這類純量標題會自動轉換為字串，而 `aliases` 可以是單一名稱，也可以是清單。未通過驗證的筆記會被回報並略過，不影響 vault 中的其他筆記。
 
 ### 額外功能 [#additions]
 
-傳入 remark/rehype 外掛，即可個別啟用以下語法功能：
+傳入 remark/rehype 外掛，即可個別啟用對應的語法功能：
 
 * [Mermaid](/docs/markdown/mermaid)。
 * [數學公式](/docs/markdown/math)。

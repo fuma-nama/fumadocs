@@ -3,15 +3,30 @@ title: 延遲載入
 description: 隨需載入文件的內容。
 ---
 
-doc 集合會延遲載入內容。只有 frontmatter 會預先打包，頁面編譯後的內容則會等到您載入該頁面時才匯入。
+doc 集合會隨需載入頁面內容。frontmatter 會預先打包，編譯後的內容則會在您載入時才匯入。
 
-在大型網站上，這能縮短開發伺服器的啟動時間，因為支援延遲編譯的打包工具 (例如 Vite) 只會在頁面受到請求時才進行編譯。Turbopack 不支援延遲打包，因此在 Next.js 上，延遲載入只能提升伺服器效能。
+```ts
+import { source } from '@/lib/source';
 
-## 使用方式 [#usage]
+for (const page of source.getPages()) {
+  // 可預先取得
+  console.log(page.data.title, page.data.description);
+}
 
-Frontmatter 屬性可透過 `page.data` 取得。呼叫 `load()` 即可取得編譯後的內容及其匯出項目，例如 `toc`。
+const page = source.getPage(['getting-started']);
+// 隨需載入
+const { body: MDX, toc } = await page!.data.load();
+```
 
-使用 React 伺服器元件 (Next.js 與 Waku) 時，請在接收 `source.getPage()` 所回傳頁面的伺服器元件中 await 此呼叫：
+啟用延遲載入後，支援延遲編譯的打包工具 (例如 Vite) 在開發環境中只會在頁面被請求時才進行編譯。
+
+<Callout title="Next.js 使用者請注意">
+  Turbopack 不支援延遲打包，因此延遲載入只能提升伺服器效能。
+</Callout>
+
+## 算繪 [#rendering]
+
+在 Next.js 與 Waku 中，請在伺服器元件內 await `load()`：
 
 ```tsx title="components/page-content.tsx"
 import type { InferPageType } from 'fumadocs-core/source';
@@ -30,35 +45,22 @@ export async function PageContent({ page }: { page: InferPageType<typeof source>
 }
 ```
 
-React Router 與 TanStack Start 會在瀏覽器中算繪內容。若要了解如何在路由載入器中預先載入內容，請參閱 [Macro API](/docs/mdx/macro#browser)。
+在 React Router 與 TanStack Start 中，內容由用戶端元件負責算繪。請參閱 [Macro API](/docs/mdx/macro#browser)，了解如何在路由載入器中預先載入內容。
 
 ## 預先載入 (Eager Loading)  [#eager-loading]
 
-設定 `async: false` 即可預先打包內容。如此一來，`page.data` 會直接包含內容及其匯出項目，無須呼叫 `load()`。
+設定 `async: false`，即可預先打包所有頁面的內容。如此一來，`page.data` 便會直接包含 `body` 與 `toc` 等內容，無需呼叫 `load()`。
 
-```ts tab="Docs Collection" title="lib/source.ts"
+```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
+    // [!code ++]
     async: false,
   },
 });
 ```
 
-```ts tab="Doc Collection" title="lib/source.ts"
-import { defineCollections } from 'fumadocs-mdx/macro';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  async: false,
-});
-```
-
-若您的程式碼需要同步取得內容，請使用此方式。如此一來，開發伺服器會先編譯所有頁面，才提供第一個頁面。
-
-## 執行階段編譯 [#runtime-compilation]
-
-若內容需要在執行階段而非建置階段編譯，請使用 [本機 Markdown](/docs/integrations/content/local-md) 內容來源。它會隨需編譯 Markdown 與 MDX 檔案，不需經過打包工具處理。
+若您的程式碼需要同步取得內容，請使用此方式。如此一來，開發伺服器會先編譯完所有頁面，才會提供第一個頁面。

@@ -11,31 +11,15 @@ export const frontmatter = { icon: SquareBookmark };
 
 Fumadocs MDX は、Content Collections と同様に、コンテンツを型安全なデータに変換するツールです。
 
-本格的な CMS ではなく、React フレームワーク向けのコンテンツ処理レイヤーです。ブログ記事などのコンテンツの扱いに利用できます。
+本格的な CMS ではなく、React フレームワーク向けのコンテンツ処理レイヤーです。ブログ記事などのコンテンツの管理にも使用できます。
 
-### Collectionとは？ [#what-is-a-collection]
+### Collection とは？ [#what-is-a-collection]
 
-**Collection**とは、特定の種類のファイルをまとめたものです。アプリ内で[Macro API](/docs/mdx/macro)を使って定義できます。
-
-```ts title="lib/source.ts"
-import { defineDocs } from 'fumadocs-mdx/macro';
-import { loader } from 'fumadocs-core/source';
-
-const docs = defineDocs({
-  dir: 'content/docs',
-});
-
-export const source = loader({
-  baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
-});
-```
-
-利用可能なコレクションは次のとおりです。
+**Collection** とは、特定の種類のファイルをまとめたものです。アプリ内で [Macro API](/docs/mdx/macro) を使ってコレクションを定義します。
 
 <Tabs items={["doc", "meta", 'docs']}>
   <Tab value="doc">
-    Markdown &amp; MDX ファイルを React コンポーネントにコンパイルします。**目次**などの便利なプロパティも利用できます。
+    Markdown および MDX ファイルを React コンポーネントにコンパイルします。**目次**などの便利なプロパティも利用できます。
 
     ```ts
     import { defineCollections } from 'fumadocs-mdx/macro';
@@ -61,7 +45,7 @@ export const source = loader({
   </Tab>
 
   <Tab value="docs">
-    `meta` コレクションと `doc` コレクションを組み合わせたもので、Fumadocs で使用するために必要です。
+    `meta` コレクションと `doc` コレクションを組み合わせたもので、Fumadocs で使用するには必須です。
 
     ```ts
     import { defineDocs } from 'fumadocs-mdx/macro';
@@ -95,19 +79,19 @@ export const source = loader({
 
 ## インストール [#installation]
 
-以下の環境で Fumadocs MDX を設定できます。
+Fumadocs MDX は以下の環境で設定できます。
 
 <Cards>
   <Card title="Next.js" href="/docs/mdx/next">
-    Next.js で Fumadocs MDX を使用する
+    Next.js で Fumadocs MDX を使用する方法です。
   </Card>
 
   <Card title="Vite" href="/docs/mdx/vite">
-    Vite で Fumadocs MDX を使用する
+    Vite で Fumadocs MDX を使用する方法です。
   </Card>
 
   <Card title="ランタイムローダー" href="/docs/mdx/loader">
-    JavaScript ランタイムで Fumadocs MDX を使用する
+    JavaScript ランタイムで Fumadocs MDX を使用する方法です。
   </Card>
 </Cards>
 
@@ -115,20 +99,20 @@ export const source = loader({
 
 ### 組み込みプロパティ [#built-in-properties]
 
-以下のプロパティは、デフォルトでMDXファイルからエクスポートされます。
+以下のプロパティは、デフォルトで MDX ファイルからエクスポートされます。
 
 | プロパティ                 | 説明                   |
 | --------------------- | -------------------- |
 | `frontmatter`         | フロントマター              |
 | `toc`                 | 目次                   |
-| `structuredData`      | 構造化データ。検索の実装に利用できます  |
+| `structuredData`      | 構造化データ。検索機能の実装に役立ちます |
 | `extractedReferences` | `hrefs` の参照の解析に使用します |
 
 ### フロントマターのカスタマイズ [#customize-frontmatter]
 
-[`schema`](/docs/mdx/collections#schema) オプションでバリデーションスキーマを渡すと、フロントマターを検証し、その出力プロパティを定義できます。
+[`schema`](/docs/mdx/collections#schema) オプションを使用すると、フロントマターを検証し、その出力プロパティを定義できます。
 
-MDX ページでは、[コード内でフロントマター](/docs/markdown#frontmatter)をエクスポートすることもできます。エクスポートした値は YAML フロントマターを上書きする形でマージされ、その結果がコレクションのスキーマで検証されます：
+MDX ページでは[フロントマターをコードからエクスポート](/docs/markdown#frontmatter)することもできます。エクスポートした値は、検証の前に YAML フロントマターへ上書きマージされます。
 
 ```mdx title="content/docs/index.mdx"
 ---
@@ -142,14 +126,12 @@ export const frontmatter = {
 };
 ```
 
-このエクスポートはコンパイルされたページの一部なので、[アイコン要素](/docs/headless/page-conventions#icons)など任意の値を保持できます。ページのインポートや、同じブロック内でそれより前に記述されたエクスポートは使用できますが、ページのコンテンツやコンポーネントは使用できません。ローダーはエクスポートの実行前に `staticParams` を読み取るため、`staticParams` は YAML フロントマターに残してください。
-
-スキーマは、コレクションがインポートされる箇所でマージ後のフロントマターを[検証](/docs/mdx/collections#validation)し、スキーマのデフォルト値と変換もマージ後のフロントマターに適用されます。[パスパラメーター](/docs/page-conventions#path-params)を持つページでは、エクスポートはパラメーターの組ごとに実行され、各ページは個別に検証されます。[コードで記述したメタファイル](/docs/page-conventions#meta)も同じように動作します。
+このエクスポートはページと一緒にコンパイルされるため、ページでインポートしたものを利用でき、[アイコン要素](/docs/headless/page-conventions#icons)のような任意の値を保持できます。ただし、ローダーはエクスポートが実行される前に `staticParams` を読み取るため、`staticParams` は引き続き YAML フロントマターに記述してください。
 
 ### コンパイラのカスタマイズ [#customize-compiler]
 
-Fumadocs MDX は、[MDX Compiler](https://mdxjs.com/packages/mdx) を通じて unified で MDX ファイルを JavaScript ファイルにコンパイルします。
+Fumadocs MDX は、[MDX Compiler](https://mdxjs.com/packages/mdx) を介し、unified を使って MDX ファイルを JavaScript ファイルにコンパイルします。
 
-コレクションによっては、代わりに [Sätteri](/docs/mdx/mdx#satteri) でコンパイルすることもできます。どちらにも、プラグインと設定のデフォルトのプリセットが用意されています。
+コレクションごとに、代わりに [Sätteri](/docs/mdx/mdx#satteri) でコンパイルすることもできます。どちらにも、プラグインと設定のデフォルトのプリセットが用意されています。
 
 コンパイラは [Global Config](/docs/mdx/global#mdx-options) または [Collection Config](/docs/mdx/collections#mdxoptions) でカスタマイズできます。
