@@ -4,6 +4,9 @@ import { showCondition } from './show';
 /** a custom ID at the end of heading text, like `[#id]` */
 export const headingIdRegex = /\s*\[#(?<slug>[^]+?)]\s*$/;
 
+/** the `[!toc]` and `[toc]` markers of `rehypeToc`, they aren't part of the heading text */
+export const tocMarkerRegex = /\s*\[!?toc]/;
+
 /** the code of the IDs from code, by the static ID of their heading: `remarkHeading` shares it in the data of a file */
 export type HeadingIds = Record<string, string | undefined>;
 

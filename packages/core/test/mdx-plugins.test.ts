@@ -104,6 +104,19 @@ test('Remark Structure: Markdown of headings', () => {
   ]);
 });
 
+test('Remark Heading: TOC markers are not part of heading IDs', async () => {
+  const file = await remark()
+    .use(remarkHeading)
+    .process('## Changelog [!toc]\n\n## API Reference [toc]\n');
+  expect(file.data.toc!.map((item) => [item.title, item.url])).toEqual([
+    ['Changelog', '#changelog'],
+    ['API Reference', '#api-reference'],
+  ]);
+  expect(structure('## Changelog [!toc]\n\ntext').headings).toEqual([
+    { id: 'changelog', content: 'Changelog' },
+  ]);
+});
+
 test('Remark LLMs: heading IDs', async () => {
   const stringify = async (headingIds: boolean) => {
     const result = await remark()
