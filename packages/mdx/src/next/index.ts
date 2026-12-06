@@ -113,8 +113,15 @@ export function createMDX(options: CreateMDXOptions = {}) {
           ],
           as: '*.js',
         },
-        '*.{js,ts}': {
-          condition: { all: [{ query: metaLoaderQueryGlob }, { path: metaLoaderFileGlob }] },
+        '*.{js,ts,jsx,tsx}': {
+          condition: {
+            all: [
+              { query: metaLoaderQueryGlob },
+              { path: metaLoaderFileGlob },
+              // the JSON and YAML files above, as `*.js` after their loader
+              { not: { path: /\.(json|yaml)\.js$/ } },
+            ],
+          },
           loaders: [
             {
               loader: 'fumadocs-mdx/webpack/meta',

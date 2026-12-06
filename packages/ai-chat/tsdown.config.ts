@@ -1,5 +1,6 @@
 import { defineConfig } from 'tsdown';
 import { packageTranslationsPlugin } from '../shared/compile-package-translations.ts';
+import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
   format: 'esm',
@@ -11,7 +12,7 @@ export default defineConfig({
     sourcemap: false,
   },
   platform: 'browser',
-  plugins: [packageTranslationsPlugin()],
+  plugins: [packageTranslationsPlugin(), vendorPlugin()],
   exports: {
     customExports: {
       './css/*': './css/*',

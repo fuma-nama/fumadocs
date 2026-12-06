@@ -1,5 +1,6 @@
 import {
   create,
+  freeze,
   insertMultipleAsync,
   type PartialSchemaDeep,
   type TypedDocument,
@@ -56,6 +57,8 @@ export async function createDB({
 
   const mapTo: PartialSchemaDeep<AdvancedDocument>[] = buildDocuments(items);
   await insertMultipleAsync(db, mapTo);
+  // the index is complete, compact segments take less memory and a smaller export, custom index components can't be frozen
+  if (!rest.components?.index) freeze(db);
   return db;
 }
 
@@ -92,6 +95,7 @@ export async function createDBSimple({
       locale: page.locale,
     })),
   );
+  if (!rest.components?.index) freeze(db);
 
   return db;
 }

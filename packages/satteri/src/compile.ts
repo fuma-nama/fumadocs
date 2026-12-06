@@ -108,10 +108,6 @@ function exportsPlugin(hooks: ExtraPluginHooks[]): HastPluginDefinition {
         statements.set(name, `export const ${name} = ${valueCode};`);
       };
 
-      for (const hook of hooks) {
-        hook.collectExports?.({ data: ctx.data, addExport });
-      }
-
       const { frontmatter, _valueToExport } = ctx.data;
       if (frontmatter) addExport('frontmatter', JSON.stringify(frontmatter));
       if (Array.isArray(_valueToExport)) {
@@ -119,6 +115,11 @@ function exportsPlugin(hooks: ExtraPluginHooks[]): HastPluginDefinition {
           if (!(name in ctx.data)) continue;
           addExport(name, JSON.stringify(ctx.data[name as keyof Data]));
         }
+      }
+
+      // after the data, so plugins can replace its exports
+      for (const hook of hooks) {
+        hook.collectExports?.({ data: ctx.data, addExport });
       }
 
       if (statements.size > 0) {

@@ -44,6 +44,14 @@ export const frontmatter = {
 
 <show when={props.framework !== 'astro'}>
 
+Frontmatter in code can hold values that are not serializable data, like React elements. The collection schema validates them, but a transform on such a field fails the build:
+
+```mdx
+import { RocketIcon } from 'lucide-react';
+
+export const frontmatter = { icon: <RocketIcon /> };
+```
+
 To add frontmatter properties, define the [`schema`](/docs/mdx/collections#schema-1) of the collection.
 
 </show>

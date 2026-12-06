@@ -375,39 +375,37 @@ const serverLoader = createServerFn({
     const page = source.getPage(slugs);
     if (!page) throw notFound();
 
-    // [!code ++:9]
-    const pageTree = await source.serializePageTree(source.getPageTree());
+    // [!code ++:7]
     if (page.type === 'openapi') {
       return {
         type: 'openapi',
         title: page.data.title,
         props: page.data.getOpenAPIPageProps(),
-        pageTree,
       };
     }
 
-    return { type: 'docs', path: page.path, pageTree }; // [!code highlight]
+    return { type: 'docs', path: page.path }; // [!code highlight]
   });
 
 function Page() {
-  const data = useFumadocsLoader(Route.useLoaderData());
+  const data = Route.useLoaderData();
+
+  // [!code ++:10]
+  if (data.type === 'openapi') {
+    return (
+      <DocsPage full>
+        <DocsTitle>{data.title}</DocsTitle>
+        <DocsBody>
+          <OpenAPIPage {...data.props} />
+        </DocsBody>
+      </DocsPage>
+    );
+  }
 
   return (
-    <DocsLayout {...baseOptions()} tree={data.pageTree}>
-      {/* [!code ++:8] */}
-      {data.type === 'openapi' && (
-        <DocsPage full>
-          <DocsTitle>{data.title}</DocsTitle>
-          <DocsBody>
-            <OpenAPIPage {...data.props} />
-          </DocsBody>
-        </DocsPage>
-      )}
-      <Suspense>
-        {/* [!code highlight] */}
-        {data.type === 'docs' && <Content path={data.path} />}
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content path={data.path} />
+    </Suspense>
   );
 }
 ```

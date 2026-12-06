@@ -6,6 +6,12 @@ import { flattenNode, walk } from './mdast-utils';
 import type { LLMsOptions } from 'fumadocs-core/mdx-plugins';
 import { parse } from '@fumari/oxc-wasm';
 import type { MdxjsEsm } from 'mdast-util-mdx';
+import type {
+  ExportNamedDeclaration,
+  ObjectExpression,
+  SpreadElement,
+  VariableDeclaration,
+} from '@oxc-project/types';
 import { listCode } from '../../../../shared/code-output';
 import { walkBranches } from '../../../../shared/show';
 import { remarkLLMs } from 'fumadocs-core/mdx-plugins/remark-llms';
@@ -64,10 +70,6 @@ export function remarkPostprocess({
     }
 
     file.data['mdx-export'] ??= [];
-    file.data['mdx-export'].push({
-      name: 'frontmatter',
-      value: frontmatter,
-    });
 
     if (extractLinkReferences) {
       const items: { code: string; when: string[] }[] = [];
@@ -113,6 +115,7 @@ export function remarkPostprocess({
     for (const { name, value } of file.data['mdx-export']) {
       tree.children.unshift(getMdastExport(name, value));
     }
+    tree.children.unshift(frontmatterExport(frontmatter, file.data._frontmatterCode));
 
     // reset the data to reduce memory usage
     file.data['mdx-export'] = [];
@@ -122,6 +125,21 @@ export function remarkPostprocess({
 
       tree.children.unshift(getMdastExport(name, file.data[name]));
     }
+  };
+}
+
+/** the frontmatter export, with the members of `code` after the data */
+function frontmatterExport(data: Record<string, unknown>, code: string | undefined): RootContent {
+  if (!code) return getMdastExport('frontmatter', data);
+  const program = parse(`export const frontmatter = { ...data, ${code} };`, 'tsx');
+  const declaration = (program.body[0] as ExportNamedDeclaration)
+    .declaration as VariableDeclaration;
+  const init = declaration.declarations[0].init as ObjectExpression;
+  (init.properties[0] as SpreadElement).argument = valueToEstree(data) as never;
+  return {
+    type: 'mdxjsEsm',
+    value: '',
+    data: { estree: program as unknown as NonNullable<MdxjsEsm['data']>['estree'] },
   };
 }
 

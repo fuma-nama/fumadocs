@@ -51,7 +51,6 @@ export const x = 1
 \`\`\`
 `,
     frontmatter: { title: 'Satteri test' },
-    environment: 'bundler',
     isDevelopment: false,
   });
 
@@ -65,7 +64,6 @@ export const x = 1
   const untitled = await buildMDX(core, collection, {
     filePath: path.join(baseDir, 'satteri-untitled.mdx'),
     source: '# Untitled Heading\n',
-    environment: 'bundler',
     isDevelopment: false,
   });
   expect(untitled.code).toMatch(/export const frontmatter = \{ "title": "Untitled Heading" \}/);
@@ -100,7 +98,6 @@ title: MDX test
 # Hello MDX
 `,
     frontmatter: { title: 'MDX test' },
-    environment: 'bundler',
     isDevelopment: false,
   });
 
@@ -138,7 +135,6 @@ test('buildMDX with satteri compiler resolves includes', async () => {
     filePath: fixture,
     source: await fs.readFile(fixture, 'utf-8'),
     frontmatter: {},
-    environment: 'bundler',
     isDevelopment: false,
     _compiler: { addDependency: (file) => dependencies.push(file) },
   });
@@ -180,7 +176,6 @@ test('satteri compiler exports lastModified', async () => {
     filePath: path.join(baseDir, 'satteri-fixture.mdx'),
     source: '# Hello',
     frontmatter: {},
-    environment: 'bundler',
     isDevelopment: false,
   });
 

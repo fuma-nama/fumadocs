@@ -39,7 +39,6 @@ test('buildMDX resolves includes', async () => {
       '<include>./braces.md</include>',
       '<include>./code.ts#a</include>',
     ].join('\n\n'),
-    environment: 'bundler',
     isDevelopment: false,
     _compiler: { addDependency: (file) => dependencies.push(file) },
   });
@@ -63,7 +62,6 @@ test('buildMDX with importsOnly keeps the imports of includes and plugins', asyn
       '> <include>./esm.mdx</include>',
       '![image](./image.png)',
     ].join('\n\n'),
-    environment: 'bundler',
     isDevelopment: false,
     importsOnly: true,
   });

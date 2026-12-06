@@ -5,7 +5,6 @@ import { defineCollections } from '@/config';
 import { buildConfig, type LoadedConfig } from '@/config/build';
 import { createCore } from '@/core';
 import { buildMDX } from '@/loaders/mdx/build';
-import { applySatteriPreset } from '@fumadocs/satteri/preset';
 import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
 
 const baseDir = path.dirname(fileURLToPath(import.meta.url));
@@ -29,13 +28,13 @@ test('satteri exports toc once', async () => {
         type: 'doc',
         compiler: 'satteri',
         dir: baseDir,
-        satteriOptions: applySatteriPreset({
+        satteriOptions: {
           rehypeCodeOptions: {
             inline: 'tailing-curly-colon',
             themes: { light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
             transformers: [...(rehypeCodeDefaultOptions.transformers ?? [])],
           },
-        }),
+        },
       }),
     },
     process.cwd(),
@@ -47,7 +46,6 @@ test('satteri exports toc once', async () => {
   const compiled = await buildMDX(core, collection, {
     filePath: path.join(baseDir, 'satteri-toc-count.mdx'),
     source: '# One\n\n## Two',
-    environment: 'bundler',
     isDevelopment: false,
   });
 
@@ -67,10 +65,10 @@ test('tabbed code blocks become CodeBlockTabs', async () => {
         type: 'doc',
         compiler: 'satteri',
         dir: baseDir,
-        satteriOptions: applySatteriPreset({
+        satteriOptions: {
           rehypeCodeOptions: false,
           remarkCodeTabOptions: { parseMdx: true },
-        }),
+        },
       }),
     },
     process.cwd(),
@@ -82,7 +80,6 @@ test('tabbed code blocks become CodeBlockTabs', async () => {
   const compiled = await buildMDX(core, collection, {
     filePath: path.join(baseDir, 'tab-test.mdx'),
     source: '```txt tab="Server"\na\n```\n\n```txt tab="Client"\nb\n```',
-    environment: 'bundler',
     isDevelopment: false,
   });
 
@@ -116,7 +113,6 @@ test('includeProcessedMarkdown exports _markdown', async () => {
   const compiled = await buildMDX(core, collection, {
     filePath: path.join(baseDir, 'llms-test.mdx'),
     source: '# Hello\n\nWorld',
-    environment: 'bundler',
     isDevelopment: false,
   });
 

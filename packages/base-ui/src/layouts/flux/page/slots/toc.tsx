@@ -20,7 +20,6 @@ import {
 import * as TocDefault from '@/components/toc/default';
 import * as TocClerk from '@/components/toc/clerk';
 import * as TocBlock from '@/components/toc/block';
-import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 
 const TocPopoverContext = createContext<{
@@ -160,30 +159,28 @@ function PageTOCPopoverPhysical({ className, children, ...rest }: ComponentProps
   );
 }
 
+/** every label stays mounted, the current one waits for the others to leave */
+function labelProps(index: number, current: number): ComponentProps<'span'> {
+  return {
+    'aria-hidden': index !== current || undefined,
+    className: cn(
+      'col-start-1 row-start-1 transition-[translate,opacity] duration-100 ease-out motion-reduce:transition-none',
+      // a literal `translate`, Safari ignores the variables of Tailwind's `translate-*` in `@starting-style`
+      'starting:[translate:0_--spacing(2.5)] starting:opacity-0',
+      index === current ? 'delay-100' : 'opacity-0',
+      index < current && '-translate-y-2.5',
+      index > current && 'translate-y-2.5',
+    ),
+  };
+}
+
 function PageTOCPopoverTrigger({ className, ...props }: ComponentProps<'button'>) {
   const t = useTranslations({ note: 'table of contents' });
   const { open } = use(TocPopoverContext)!;
   const items = Base.useItems();
   const selectedIdx = items.findIndex((item) => item.active);
   const path = useTreePath().at(-1);
-  const spanProps = {
-    transition: {
-      duration: 0.1,
-    },
-    initial: {
-      opacity: 0,
-      y: 10,
-    },
-    animate: {
-      opacity: 1,
-      y: 0,
-    },
-    exit: {
-      opacity: 0,
-      y: -10,
-    },
-    className: cn(open && 'text-fd-popover-foreground'),
-  };
+  const current = open ? -1 : selectedIdx;
 
   return (
     <CollapsibleTrigger
@@ -199,21 +196,16 @@ function PageTOCPopoverTrigger({ className, ...props }: ComponentProps<'button'>
         max={1}
         className={cn('shrink-0', open && 'text-fd-primary')}
       />
-      <AnimatePresence mode="wait">
-        {items[selectedIdx] && !open ? (
-          <motion.span key={selectedIdx} {...spanProps}>
-            {items[selectedIdx].original.title}
-          </motion.span>
-        ) : path ? (
-          <motion.span key={path.$id ?? ':pathId'} {...spanProps}>
-            {path.name}
-          </motion.span>
-        ) : (
-          <motion.span key=":toc" {...spanProps}>
-            {t('On this page')}
-          </motion.span>
-        )}
-      </AnimatePresence>
+      <span className={cn('grid', open && 'text-fd-popover-foreground')}>
+        <span key={path?.$id ?? ':toc'} {...labelProps(-1, current)}>
+          {path ? path.name : t('On this page')}
+        </span>
+        {items.map((item, i) => (
+          <span key={item.original.url} {...labelProps(i, current)}>
+            {item.original.title}
+          </span>
+        ))}
+      </span>
 
       <ChevronDown className={cn('ms-auto shrink-0 transition-transform', open && 'rotate-180')} />
     </CollapsibleTrigger>

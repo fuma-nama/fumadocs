@@ -152,13 +152,43 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 
 <show when={props.framework === 'tanstack-start'}>
 
-```tsx title="src/routes/docs/$.tsx"
+```tsx tab="src/routes/docs/route.tsx"
+import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { createServerFn } from '@tanstack/react-start';
+import { useFumadocsLoader } from 'fumadocs-core/source/client';
+import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { getSource } from '@/lib/source';
+
+export const Route = createFileRoute('/docs')({
+  component: Layout,
+  loader: () => serverLoader(),
+  // the page tree is the same for every page, load it once
+  staleTime: Infinity,
+});
+
+const serverLoader = createServerFn({
+  method: 'GET',
+}).handler(async () => {
+  const source = await getSource();
+  return { pageTree: await source.serializePageTree(source.getPageTree()) };
+});
+
+function Layout() {
+  const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+  return (
+    <DocsLayout tree={pageTree}>
+      <Outlet />
+    </DocsLayout>
+  );
+}
+```
+
+```tsx tab="src/routes/docs/$.tsx"
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useMemo } from 'react';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { rendererFromSerialized } from '@fumadocs/local-md/client';
 import type { MarkdownRendererSerializedOptions } from '@fumadocs/local-md';
 import { getSource } from '@/lib/source';
@@ -191,22 +221,19 @@ const serverLoader = createServerFn({
       title: page.data.title,
       // the syntax tree, rendered on the client
       render: serialize(),
-      pageTree: await source.serializePageTree(source.getPageTree()),
     };
   });
 
 function Page() {
-  const { title, render, pageTree } = useFumadocsLoader(Route.useLoaderData());
+  const { title, render } = Route.useLoaderData();
   const renderer = useMemo(() => rendererFromSerialized(render), [render]);
   const { body, toc } = renderer.renderSync(useMDXComponents());
 
   return (
-    <DocsLayout tree={pageTree}>
-      <DocsPage toc={toc}>
-        <DocsTitle>{title}</DocsTitle>
-        <DocsBody>{body}</DocsBody>
-      </DocsPage>
-    </DocsLayout>
+    <DocsPage toc={toc}>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsBody>{body}</DocsBody>
+    </DocsPage>
   );
 }
 ```

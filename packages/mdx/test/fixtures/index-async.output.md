@@ -23,23 +23,6 @@ export const docs = await create.docLazy("docs", "packages/mdx/test/fixtures/gen
 export const blogs = await create.docLazy("blogs", "packages/mdx/test/fixtures/generate-index", {"folder/test.mdx": __fd_glob_2_0, "index.mdx": __fd_glob_2_1, }, {"folder/test.mdx": () => import("./generate-index/folder/test.mdx?collection=blogs"), "index.mdx": () => import("./generate-index/index.mdx?collection=blogs"), });
 ```
 
-```ts title="dynamic.ts"
-// @ts-nocheck
-import { dynamic } from 'fumadocs-mdx/runtime/dynamic';
-import * as Config from './config';
-
-const create = await dynamic<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
-  DocData: {
-    blogs: {
-      /**
-       * extracted references (e.g. hrefs, paths), useful for analyzing relationships between pages.
-       */
-      extractedReferences: import("fumadocs-mdx").ExtractedReference[];
-    },
-  }
-}>(Config, {"environment":"dynamic","root":"","configPath":"packages/mdx/test/fixtures/config.ts","outDir":"packages/mdx/test/fixtures"});
-```
-
 ```ts title="browser.ts"
 // @ts-nocheck
 import { browser } from 'fumadocs-mdx/runtime/browser';

@@ -97,7 +97,6 @@ test('includeProcessedMarkdown keeps the authored source', async () => {
       '',
       '> <include>./test.mdx#section-in-jsx</include>',
     ].join('\n'),
-    environment: 'bundler',
     isDevelopment: false,
   });
 

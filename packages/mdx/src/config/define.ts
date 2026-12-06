@@ -6,7 +6,6 @@ import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 import type { LastModifiedFn } from '@/loaders/mdx/last-modified';
 import type { PluginOption } from '@/core';
 import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
-import type { BuildEnvironment } from './build';
 import type { SatteriOptionsInput } from '@/loaders/mdx/build-satteri';
 
 export type CollectionSchema<Schema extends StandardSchemaV1, Context> =
@@ -40,7 +39,6 @@ export interface DocCollectionBase<
 > extends BaseCollection {
   postprocess?: Partial<PostprocessOptions>;
   async?: boolean;
-  dynamic?: boolean;
   schema?: CollectionSchema<Schema, SchemaContext>;
 
   /**
@@ -62,7 +60,7 @@ export interface DocCollectionMdx<
   /**
    * By defining a collection-level MDX options, **the default options & plugins will be removed**.
    */
-  mdxOptions?: ProcessorOptions | ((environment: BuildEnvironment) => Promise<ProcessorOptions>);
+  mdxOptions?: ProcessorOptions | (() => Promise<ProcessorOptions>);
   satteriOptions?: never;
 }
 

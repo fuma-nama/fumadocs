@@ -3,7 +3,6 @@ import type { ProcessorOptions } from '@mdx-js/mdx';
 import type { MetaData, PageData } from 'fumadocs-core/source';
 import type { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import type { CollectionSchema } from '@/config/define';
-import type { BuildEnvironment } from '@/config/build';
 import type { ExtractedReference, PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 
 // referenced by entry types, re-exported so declaration emit in consumer projects can name it
@@ -57,7 +56,7 @@ export interface DocMacroOptions<T extends DocMacroFlags = DocMacroFlags> {
   /**
    * By defining a collection-level MDX options, **the default options & plugins will be removed**.
    */
-  mdxOptions?: ProcessorOptions | ((environment: BuildEnvironment) => Promise<ProcessorOptions>);
+  mdxOptions?: ProcessorOptions | (() => Promise<ProcessorOptions>);
 
   /**
    * Sätteri compile options, used when `compiler` is `satteri`.

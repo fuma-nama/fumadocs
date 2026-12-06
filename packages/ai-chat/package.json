@@ -39,7 +39,6 @@
     "@base-ui/react": "^1.9.0",
     "@fuma-translate/react": "^1.0.2",
     "cn": "^0.5.2",
-    "lucide-react": "^1.87.0",
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
     "remark-rehype": "^11.1.2",
@@ -54,6 +53,7 @@
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
@@ -72,5 +72,8 @@
     "@types/react": {
       "optional": true
     }
+  },
+  "inlinedDependencies": {
+    "lucide-react": "1.87.0"
   }
 }

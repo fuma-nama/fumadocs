@@ -354,13 +354,41 @@ ${i18n ? '  const { lang = i18n.defaultLanguage } = useParams({ strict: false })
   );
 }
 `,
-      [`routes/_docs/${seg}docs/$.tsx`]: `import { createFileRoute, notFound } from '@tanstack/react-router';
+      [`routes/_docs/${seg}docs/route.tsx`]: `import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { createServerFn } from '@tanstack/react-start';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { useFumadocsLoader } from 'fumadocs-core/source/client';
+import { source } from '@/lib/source';
+import { baseOptions } from '@/lib/layout.shared';
+
+export const Route = createFileRoute('/_docs/${seg}docs')({
+  component: Layout,
+  loader: (${i18n ? '{ params }' : ''}) => serverLoader(${i18n ? '{ data: params.lang }' : ''}),
+  // the page tree is the same for every page${i18n ? ' of a locale' : ''}, load it once
+  staleTime: Infinity,
+});
+
+const serverLoader = createServerFn({
+  method: 'GET',
+})${i18n ? '\n  .validator((lang?: string) => lang)' : ''}
+  .handler(async (${i18n ? '{ data: lang }' : ''}) => ({
+    pageTree: await source.serializePageTree(source.getPageTree(${i18n ? 'lang' : ''})),
+  }));
+
+function Layout() {
+${i18n ? '  const { lang } = Route.useParams();\n' : ''}  const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+  return (
+    <DocsLayout {...baseOptions(${i18n ? 'lang' : ''})} tree={pageTree}>
+      <Outlet />
+    </DocsLayout>
+  );
+}
+`,
+      [`routes/_docs/${seg}docs/$.tsx`]: `import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { docs, source } from '@/lib/source';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-import { baseOptions } from '@/lib/layout.shared';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
 
@@ -385,23 +413,18 @@ const serverLoader = createServerFn({
     const page = source.getPage(slugs${i18n ? ', lang' : ''});
     if (!page) throw notFound();
 
-    return {
-      path: page.path,
-      pageTree: await source.serializePageTree(source.getPageTree(${i18n ? 'lang' : ''})),
-    };
+    return { path: page.path };
   });
 
 ${clientContent}
 
 function Page() {
-${i18n ? '  const { lang } = Route.useParams();\n' : ''}  const data = useFumadocsLoader(Route.useLoaderData());
+  const { path } = Route.useLoaderData();
 
   return (
-    <DocsLayout {...baseOptions(${i18n ? 'lang' : ''})} tree={data.pageTree}>
-      <Suspense>
-        <Content path={data.path} />
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content path={path} />
+    </Suspense>
   );
 }
 `,

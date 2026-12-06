@@ -8,8 +8,9 @@ import { createHash } from 'node:crypto';
 import type { ConfigLoader } from '@/loaders/config';
 import { slash } from '@/utils/codegen';
 import { getStaticParams, isDynamicPath, type PageData } from 'fumadocs-core/source';
-import { frontmatterCode, resolveFrontmatter } from '@/loaders/mdx/code';
+import { frontmatterCode, mtime, resolveFrontmatter } from '@/loaders/mdx/code';
 import { readStaticParams } from '@/loaders/meta';
+import { transform } from 'esbuild';
 import { hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 const querySchema = z.looseObject({
@@ -27,8 +28,15 @@ const cacheEntry = z.object({
 
 type CacheEntry = z.infer<typeof cacheEntry>;
 
+/** the output of a file, with the modification times of the files it read */
+interface Compiled {
+  value: string;
+  deps: [string, number][];
+  out: LoaderOutput | null;
+}
+
 export function createMdxLoader({ getCore }: ConfigLoader): Loader {
-  return {
+  const uncached: Loader = {
     async load({ getSource, development: isDevelopment, query, compiler, filePath, importsOnly }) {
       let core = await getCore();
       // macro collections live on the root core, read it before switching to a workspace
@@ -100,13 +108,9 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         }
       }
 
-      const code = await frontmatterCode(core, docCollection, {
-        filePath,
-        source: matter.content,
-        environment: 'bundler',
-        isDevelopment,
-      });
-      if (code) matter.content = code.content;
+      // ensure the line number is correct in errors
+      const source = '\n'.repeat(countLines(matter.matter)) + matter.content;
+      const code = await frontmatterCode(core, docCollection, { filePath, source, isDevelopment });
 
       const validate = (data: Record<string, unknown>) =>
         docCollection
@@ -122,7 +126,8 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         });
       }
 
-      const data = await resolveFrontmatter({
+      const { data, code: dataCode } = await resolveFrontmatter({
+        filePath,
         code,
         yaml: matter.data as Record<string, unknown>,
         staticParams,
@@ -132,19 +137,25 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         listed: only === 'frontmatter' || !docCollection?.async,
       });
       if (only === 'frontmatter') {
-        return { code: `export const frontmatter = ${JSON.stringify(data)}` };
+        if (!code || !dataCode)
+          return { code: `export const frontmatter = ${JSON.stringify(data)}` };
+        const out = await transform(
+          `${code.imports}export const frontmatter = { ...${JSON.stringify(data)}, ${dataCode} };`,
+          { loader: 'tsx', jsx: 'automatic', format: 'esm', sourcefile: filePath },
+        );
+        return { code: out.code };
       }
 
       const { buildMDX } = await import('@/loaders/mdx/build');
       const compiled = await buildMDX(core, docCollection, {
         isDevelopment,
-        // ensure the line number is correct in errors
-        source: '\n'.repeat(countLines(matter.matter)) + matter.content,
+        source: code ? code.content : source,
+        tree: code?.tree,
         filePath,
         frontmatter: data,
+        frontmatterCode: dataCode,
         importsOnly,
         _compiler: compiler,
-        environment: 'bundler',
       });
 
       const out: LoaderOutput = {
@@ -154,6 +165,42 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       };
 
       await after?.();
+      return out;
+    },
+  };
+
+  return {
+    async load(input) {
+      const { cache } = await getCore();
+      const value = await input.getSource();
+      // the environments of a bundler, like the client and the server of Vite, load a file with the same input
+      const key = `mdx:${input.filePath}:${JSON.stringify(input.query)}:${input.development}:${input.importsOnly}`;
+      const compiled = cache.get(key) as Compiled | undefined;
+      if (
+        compiled?.value === value &&
+        compiled.deps.every(([file, time]) => mtime(file) === time)
+      ) {
+        for (const [file] of compiled.deps) input.compiler.addDependency(file);
+        return compiled.out;
+      }
+
+      // saving a page recompiles it, like for inputs that plugins don't report
+      const deps = new Set<string>([input.filePath]);
+      const out = await uncached.load({
+        ...input,
+        getSource: () => value,
+        compiler: {
+          addDependency(file) {
+            deps.add(file);
+            input.compiler.addDependency(file);
+          },
+        },
+      });
+      cache.set(key, {
+        value,
+        out,
+        deps: Array.from(deps, (file) => [file, mtime(file)]),
+      } satisfies Compiled);
       return out;
     },
   };

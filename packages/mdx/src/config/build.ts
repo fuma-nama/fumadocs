@@ -8,8 +8,6 @@ import type {
 import picomatch from 'picomatch';
 import path from 'node:path';
 
-export type BuildEnvironment = 'bundler' | 'runtime';
-
 export interface LoadedConfig {
   collections: Map<string, CollectionItem>;
   global: GlobalConfig;
@@ -47,13 +45,13 @@ export interface DocsCollectionItem
 
 const SupportedFormats = {
   doc: ['mdx', 'md'],
-  meta: ['json', 'yaml', 'js', 'ts'],
+  meta: ['json', 'yaml', 'js', 'ts', 'jsx', 'tsx'],
 };
 
 /** the default `files` of collections, meta files in code are named like `meta.ts` */
 export const SupportedPatterns = {
   doc: '**/*.{mdx,md}',
-  meta: '**/{*.{json,yaml},meta{,.*}.{js,ts}}',
+  meta: '**/{*.{json,yaml},meta{,.*}.{js,ts,jsx,tsx}}',
 };
 
 export function buildCollection(

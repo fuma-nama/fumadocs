@@ -419,15 +419,6 @@ export async function transformMacroModule({
     const query = { macro_id: macroId(cfg, call.name) };
     const options = call.options;
 
-    if (getProperty(options, 'dynamic') ?? getProperty(getProperty(options, 'docs'), 'dynamic')) {
-      throw new MacroTransformError(
-        ctx.file,
-        ctx.code,
-        options!.start,
-        '`dynamic` collections are not supported by the macro API yet.',
-      );
-    }
-
     const dir =
       requireStatic(ctx, getProperty(options, 'dir'), 'dir', isString, 'a string literal') ??
       'content/docs';

@@ -13,17 +13,6 @@ const create = server<typeof Config, import("fumadocs-mdx/runtime/types").Intern
 export const docs = await create.doc("docs", "packages/mdx/test/fixtures/generate-index", {"folder/test.mdx": __fd_glob_0_0, "index.mdx": __fd_glob_0_1, });
 ```
 
-```ts title="dynamic.ts"
-// @ts-nocheck
-import { dynamic } from 'fumadocs-mdx/runtime/dynamic';
-import * as Config from './config';
-
-const create = await dynamic<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
-  DocData: {
-  }
-}>(Config, {"environment":"dynamic","root":"","configPath":"packages/mdx/test/fixtures/config.ts","outDir":"packages/mdx/test/fixtures"});
-```
-
 ```ts title="browser.ts"
 // @ts-nocheck
 import { browser } from 'fumadocs-mdx/runtime/browser';
@@ -52,17 +41,6 @@ const create = server<typeof Config, import("fumadocs-mdx/runtime/types").Intern
 }>();
 
 export const docs = await create.docLazy("docs", "packages/mdx/test/fixtures/generate-index-2", {"index.mdx": __fd_glob_0_0, "test/test.mdx": __fd_glob_0_1, }, {"index.mdx": () => import("../generate-index-2/index.mdx?collection=docs&workspace=test"), "test/test.mdx": () => import("../generate-index-2/test/test.mdx?collection=docs&workspace=test"), });
-```
-
-```ts title="test/dynamic.ts"
-// @ts-nocheck
-import { dynamic } from 'fumadocs-mdx/runtime/dynamic';
-import * as Config from '../config';
-
-const create = await dynamic<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
-  DocData: {
-  }
-}>(Config, {"environment":"dynamic","root":"","configPath":"packages/mdx/test/fixtures/config.ts","outDir":"packages/mdx/test/fixtures/test"});
 ```
 
 ```ts title="test/browser.ts"

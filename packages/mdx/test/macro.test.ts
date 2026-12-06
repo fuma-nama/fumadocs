@@ -338,7 +338,7 @@ describe('config evaluation', () => {
     expect(collection.type).toBe('docs');
     if (collection.type !== 'docs' || typeof collection.docs.mdxOptions !== 'function') return;
 
-    await expect(collection.docs.mdxOptions('bundler')).resolves.toEqual({ rehypePlugins: [] });
+    await expect(collection.docs.mdxOptions()).resolves.toEqual({ rehypePlugins: [] });
   });
 
   test('isolates parallel Node.js evaluations', async () => {

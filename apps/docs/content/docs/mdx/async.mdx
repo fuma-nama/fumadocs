@@ -7,7 +7,7 @@ description: Configure lazy loading on collection outputs.
 
 By default, all Markdown and MDX files need to be pre-compiled first. The same constraint also applies to the development server.
 
-This may result in longer dev server start times for large docs sites. You can enable Async or Dynamic mode on doc collections to improve this.
+This may result in longer dev server start times for large docs sites. You can enable async mode on doc collections to improve this.
 
 ## Async Mode
 
@@ -43,57 +43,13 @@ Depending on your bundler, this may reduce compilation time significantly on dev
   performance.
 </Callout>
 
-## Dynamic Mode
+## Runtime Compilation
 
-Dynamic mode works by performing **on-demand compilation**, then execute the output on runtime.
-
-It is recommended to install & externalize `shiki`:
-
-```npm
-npm i shiki
-```
-
-Enable dynamic mode in collections like:
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    dynamic: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  dynamic: true,
-});
-```
-
-Then, follow [Dynamic Entry](/docs/mdx/entry/dynamic) to access the collection from dynamic entry instead.
-
-<Callout title="Constraints" type='warn'>
-
-Dynamic mode comes with some limitations on MDX features.
-
-- **No import/export allowed in MDX files.** For MDX components, pass them from the `components` prop instead.
-- **Images must be referenced with URL (e.g. `/images/test.png`).** Don't use **file paths** like `./image.png`. You should locate your images in the `public` folder and reference them with URLs.
-
-</Callout>
+For content compiled at runtime instead of at build time, use the [Local Markdown](/docs/integrations/content/local-md) content source. It compiles Markdown and MDX files on demand without a bundler step.
 
 ## Usage
 
-Frontmatter properties are still available on `page` object, but you need to invoke the `load()` async function to load the compiled content (and its exports).
-
-For example:
+Frontmatter properties are still available on the `page` object, but you need to invoke the `load()` async function to load the compiled content and its exports.
 
 ```tsx title="page.tsx"
 import { source } from '@/lib/source';
@@ -114,4 +70,4 @@ if (page) {
 }
 ```
 
-When using Async or Dynamic mode, we highly recommend to use third-party services to implement search, which usually have better capability to handle massive amount of content to index.
+When using async mode, we recommend third-party services for search, which handle large amounts of content to index.

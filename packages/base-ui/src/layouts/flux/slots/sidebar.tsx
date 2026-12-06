@@ -11,16 +11,10 @@ import {
 } from '@/components/sidebar/page-tree';
 import { createLinkItemRenderer } from '@/components/sidebar/link-item';
 import { mergeRefs } from '@/utils/merge-refs';
-import { AnimatePresence, motion } from 'motion/react';
 import { RemoveScroll } from 'react-remove-scroll';
 import { useFluxLayout } from '..';
 import { XIcon, SidebarIcon } from 'lucide-react';
 import { useTranslations } from '@fuma-translate/react';
-
-const MotionSidebarItem = motion.create(Base.SidebarItem);
-const MotionSidebarFolderTrigger = motion.create(Base.SidebarFolderTrigger);
-const MotionSidebarFolderLink = motion.create(Base.SidebarFolderLink);
-const MotionSidebarFolderContent = motion.create(Base.SidebarFolderContent);
 
 const itemVariants = cva(
   'relative flex flex-row items-center gap-2 rounded-lg p-2 text-start text-fd-muted-foreground wrap-anywhere [&_svg]:size-4 [&_svg]:shrink-0',
@@ -92,26 +86,11 @@ export function SidebarTrigger(props: ComponentProps<'button'>) {
       onClick={() => setOpen((prev) => !prev)}
       {...props}
     >
-      <AnimatePresence mode="wait">
-        <motion.span
-          key={open ? 'open' : 'closed'}
-          transition={{ duration: 0.2 }}
-          initial={{
-            y: '100%',
-            opacity: 0,
-          }}
-          animate={{
-            y: 0,
-            opacity: 1,
-          }}
-          exit={{
-            y: '100%',
-            opacity: 0,
-          }}
-        >
-          {open ? <XIcon /> : <SidebarIcon />}
-        </motion.span>
-      </AnimatePresence>
+      {/* the visible icon waits for the other to leave */}
+      <span className="grid *:col-start-1 *:row-start-1 *:transition-[translate,opacity] *:duration-200 *:ease-[ease-out] motion-reduce:*:transition-none">
+        <SidebarIcon className={open ? 'translate-y-full opacity-0' : 'delay-200'} />
+        <XIcon className={open ? 'delay-200' : 'translate-y-full opacity-0'} />
+      </span>
     </button>
   );
 }
@@ -135,58 +114,37 @@ function SidebarContent({ ref: refProp, className, children, ...props }: Compone
 
   return (
     <RemoveScroll enabled={blockScroll}>
-      <motion.div
+      <div
         className={cn(
-          'fixed inset-0 py-10 z-30 backdrop-blur-md bg-fd-background/60',
-          !open && 'pointer-events-none',
+          'fixed inset-0 py-10 z-30 backdrop-blur-md bg-fd-background/60 transition-opacity duration-300 ease-[ease]',
+          !open && 'pointer-events-none opacity-0',
         )}
         inert={!open}
-        initial="hide"
-        variants={{
-          show: {
-            opacity: 1,
-          },
-          hide: {
-            opacity: 0,
-          },
+        // keep the scroll lock until the overlay fades out
+        onTransitionEnd={(e) => {
+          if (!open && e.target === e.currentTarget) setBlockScroll(false);
         }}
-        animate={open ? 'show' : 'hide'}
-        exit="hide"
         onClick={() => {
           setOpen(false);
         }}
-        onAnimationComplete={(definition) => {
-          if (definition === 'hide') setBlockScroll(false);
-        }}
       >
-        <motion.div
-          className="absolute top-0 min-h-0 inset-x-0 bottom-26 overflow-y-auto fd-scroll-container pr-(--removed-body-scroll-bar-size,0) py-16 mask-[linear-gradient(to_bottom,transparent,white_--spacing(14),white_calc(100%---spacing(14)),transparent)] lg:text-sm"
-          variants={{
-            show: {
-              y: 0,
-              opacity: 1,
-            },
-            hide: {
-              y: '80%',
-              opacity: 0,
-            },
-          }}
-          transition={{
-            duration: 0.4,
-            ease: [0.16, 1, 0.3, 1],
-          }}
+        <div
+          className={cn(
+            'absolute top-0 min-h-0 inset-x-0 bottom-26 overflow-y-auto fd-scroll-container pr-(--removed-body-scroll-bar-size,0) py-16 mask-[linear-gradient(to_bottom,transparent,white_--spacing(14),white_calc(100%---spacing(14)),transparent)] transition-[translate,opacity] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:text-sm',
+            !open && 'translate-y-[80%] opacity-0',
+          )}
         >
-          <motion.aside
+          <aside
             id="nd-sidebar"
             ref={mergeRefs(ref, refProp)}
             className={cn('mx-auto sm:max-w-[400px]', className)}
             onClick={(e) => e.stopPropagation()}
-            {...(props as ComponentProps<typeof motion.aside>)}
+            {...props}
           >
             {children}
-          </motion.aside>
-        </motion.div>
-      </motion.div>
+          </aside>
+        </div>
+      </div>
     </RemoveScroll>
   );
 }
@@ -225,16 +183,16 @@ function SidebarItem({
   const depth = Base.useFolderDepth();
 
   return (
-    <MotionSidebarItem
+    <Base.SidebarItem
       className={cn(itemVariants({ variant: 'link', highlight: depth >= 1 }), className)}
       style={{
         paddingInlineStart: getItemOffset(depth),
         ...style,
       }}
-      {...(props as object)}
+      {...props}
     >
       {children}
-    </MotionSidebarItem>
+    </Base.SidebarItem>
   );
 }
 
@@ -246,7 +204,7 @@ function SidebarFolderTrigger({
   const { depth, collapsible } = Base.useFolder()!;
 
   return (
-    <MotionSidebarFolderTrigger
+    <Base.SidebarFolderTrigger
       className={(state) =>
         cn(
           itemVariants({ variant: collapsible ? 'button' : null }),
@@ -258,10 +216,10 @@ function SidebarFolderTrigger({
         paddingInlineStart: getItemOffset(depth - 1),
         ...style,
       }}
-      {...(props as ComponentProps<typeof MotionSidebarFolderTrigger>)}
+      {...props}
     >
       {props.children}
-    </MotionSidebarFolderTrigger>
+    </Base.SidebarFolderTrigger>
   );
 }
 
@@ -273,16 +231,16 @@ function SidebarFolderLink({
   const depth = Base.useFolderDepth();
 
   return (
-    <MotionSidebarFolderLink
+    <Base.SidebarFolderLink
       className={cn(itemVariants({ variant: 'link', highlight: depth > 1 }), 'w-full', className)}
       style={{
         paddingInlineStart: getItemOffset(depth - 1),
         ...style,
       }}
-      {...(props as ComponentProps<typeof MotionSidebarFolderLink>)}
+      {...props}
     >
       {props.children}
-    </MotionSidebarFolderLink>
+    </Base.SidebarFolderLink>
   );
 }
 
@@ -295,7 +253,7 @@ function SidebarFolderContent({
   const { open } = Base.useFolder()!;
 
   return (
-    <MotionSidebarFolderContent
+    <Base.SidebarFolderContent
       className={(state) =>
         cn(
           'relative',
@@ -304,24 +262,17 @@ function SidebarFolderContent({
           typeof className === 'function' ? className(state) : className,
         )
       }
-      {...(props as ComponentProps<typeof MotionSidebarFolderContent>)}
+      {...props}
     >
-      <motion.div
-        initial="hide"
-        animate={open ? 'show' : 'hide'}
-        exit="hide"
-        variants={{
-          show: {
-            opacity: 1,
-          },
-          hide: {
-            opacity: 0,
-          },
-        }}
+      <div
+        className={cn(
+          'transition-opacity duration-300 ease-[ease] starting:opacity-0',
+          !open && 'opacity-0',
+        )}
       >
         {children}
-      </motion.div>
-    </MotionSidebarFolderContent>
+      </div>
+    </Base.SidebarFolderContent>
   );
 }
 

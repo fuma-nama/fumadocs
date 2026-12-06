@@ -2,9 +2,9 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { expect, expectTypeOf, test } from 'vitest';
-import { createElement, type FC } from 'react';
+import { createElement, isValidElement, type FC } from 'react';
 import type { MDXProps } from 'mdx/types';
-import { loader } from 'fumadocs-core/source';
+import { loader, type MetaData, type PageData } from 'fumadocs-core/source';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { applyMdxPreset, defineDocs, type DocCollection } from '@/config';
 import { buildConfig } from '@/config/build';
@@ -13,7 +13,7 @@ import { createMdxLoader } from '@/loaders/mdx';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import { createMetaLoader } from '@/loaders/meta';
 import { browser } from '@/runtime/browser';
-import { toFumadocsSource } from '@/runtime/server';
+import { toFumadocsSource, type DocCollectionEntry } from '@/runtime/server';
 import remarkMath from 'remark-math';
 
 test('the frontmatter and meta files in code', async () => {
@@ -312,4 +312,124 @@ test('the client loader types the exports of a page', () => {
       return null;
     },
   });
+});
+
+test('values in code that are not data', async () => {
+  // in the package, so the output resolves React
+  const dir = await fs.mkdtemp(path.join(import.meta.dirname, '.code-values-'));
+  const other = path.join(dir, 'other');
+  await fs.mkdir(path.join(dir, '[framework]'));
+  await fs.mkdir(path.join(dir, 'folder'));
+  await fs.mkdir(other);
+  await fs.writeFile(
+    path.join(dir, 'icon.tsx'),
+    'export function Icon({ name }: { name?: string }) { return name ?? null; }',
+  );
+  const files = {
+    home: path.join(dir, 'index.mdx'),
+    page: path.join(dir, '[framework]/page.mdx'),
+    meta: path.join(dir, '[framework]/meta.tsx'),
+    folder: path.join(dir, 'folder/meta.tsx'),
+    transformed: path.join(other, 'index.mdx'),
+  };
+  await fs.writeFile(
+    files.home,
+    `---\ntitle: Home\n---\n\nimport { Icon } from './icon';\nexport const frontmatter = { icon: <Icon />, description: 'Hi' };\n\n# Hello\n`,
+  );
+  await fs.writeFile(
+    files.page,
+    `---\ntitle: Page\n---\n\nimport { Icon } from '../icon';\nexport const frontmatter = { icon: <Icon name={props.framework} /> };\n`,
+  );
+  await fs.writeFile(
+    files.meta,
+    `import { Icon } from '../icon';
+export const staticParams = [{ framework: 'next' }, { framework: 'waku' }];
+export default ({ framework }: { framework: string }) => ({ title: framework, icon: <Icon name={framework} /> });`,
+  );
+  await fs.writeFile(
+    files.folder,
+    `import { Icon } from '../icon';\nexport default { title: 'Folder', icon: <Icon name="folder" /> };`,
+  );
+  await fs.writeFile(
+    files.transformed,
+    `import { Icon } from '../icon';\nexport const frontmatter = { title: 'Other', icon: <Icon /> };\n`,
+  );
+
+  const { pageSchema } = await import('fumadocs-core/source/schema');
+  const { z } = await import('zod');
+  const config = {
+    docs: defineDocs({ dir, docs: { files: ['*.mdx', '\\[framework\\]/*.mdx'] } }),
+    satteri: defineDocs({ dir, docs: { compiler: 'satteri', files: ['*.mdx'] } }),
+    other: defineDocs({
+      dir: other,
+      docs: { schema: pageSchema.extend({ icon: z.custom().transform((icon) => [icon]) }) },
+    }),
+  };
+  const core = createCore({ environment: 'vite', outDir: dir });
+  await core.init({ config: buildConfig(config, dir) });
+  const load = async (filePath: string, query: Record<string, string>, loader: 'mdx' | 'meta') => {
+    const out = await (loader === 'mdx' ? createMdxLoader : createMetaLoader)({
+      getCore: async () => core,
+    }).load({
+      filePath,
+      query: { collection: 'docs', ...query },
+      getSource: () => fs.readFile(filePath, 'utf-8'),
+      development: false,
+      compiler: { addDependency() {} },
+    });
+    // run the output where its file is
+    return runModule(`${filePath}.${Math.random()}.js`, out!.code, () => undefined);
+  };
+  const { runModule } = await import('@/loaders/mdx/code');
+  const name = (icon: unknown) => (icon as { props: { name?: string } }).props.name;
+
+  try {
+    // the elements are from the code, the other values from the validated data
+    for (const exports of [
+      await load(files.home, { only: 'frontmatter' }, 'mdx'),
+      await load(files.home, {}, 'mdx'),
+      await load(files.home, { collection: 'satteri' }, 'mdx'),
+    ]) {
+      const frontmatter = exports.frontmatter as Record<string, unknown>;
+      expect(frontmatter).toMatchObject({ title: 'Home', description: 'Hi' });
+      expect(isValidElement(frontmatter.icon)).toBe(true);
+    }
+
+    const head = (await load(files.page, { only: 'frontmatter' }, 'mdx')).frontmatter;
+    const meta = (await load(files.meta, {}, 'meta')).default as MetaData;
+    const folder = (await load(files.folder, {}, 'meta')).default as MetaData;
+    expect(folder.title).toBe('Folder');
+    expect(name(folder.icon)).toBe('folder');
+
+    const source = loader({
+      baseUrl: '/',
+      source: toFumadocsSource(
+        [
+          {
+            info: { path: '[framework]/page.mdx', fullPath: files.page },
+            _content: async () => ({}),
+            ...(head as object),
+          } as never as DocCollectionEntry<string, PageData>,
+        ],
+        [
+          { info: { path: '[framework]/meta.tsx', fullPath: files.meta }, ...meta },
+          { info: { path: 'folder/meta.tsx', fullPath: files.folder }, ...folder },
+        ],
+      ),
+    });
+    const nodes = source.getPageTree().children as { name: string; icon: unknown }[];
+    expect(nodes.map((node) => node.name)).toEqual(['Folder', 'next', 'waku']);
+    expect(name(nodes[0].icon)).toBe('folder');
+    expect(name(nodes[2].icon)).toBe('waku');
+    const page = source.getPage(['waku', 'page'])!.data;
+    expect(page.title).toBe('Page');
+    expect(name(page.icon)).toBe('waku');
+
+    // the schema can validate them but not transform them
+    await expect(
+      load(files.transformed, { collection: 'other', only: 'frontmatter' }, 'mdx'),
+    ).rejects.toThrow(/schema changed "icon"/);
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
 });

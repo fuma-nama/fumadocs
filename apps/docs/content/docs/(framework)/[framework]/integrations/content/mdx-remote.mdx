@@ -143,11 +143,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useMemo } from 'react';
 import { executeMdxSync } from '@fumadocs/mdx-remote/client';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import { compiler } from '@/lib/compiler';
-import { getPage, source } from '@/lib/source';
+import { getPage } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
 export const Route = createFileRoute('/docs/$')({
@@ -165,22 +163,19 @@ const serverLoader = createServerFn({
     return {
       // compile to JavaScript, it runs on the client
       compiled: String(await compiler.compileFile(page.content)),
-      pageTree: await source.serializePageTree(source.getPageTree()),
     };
   });
 
 function Page() {
-  const { compiled, pageTree } = useFumadocsLoader(Route.useLoaderData());
+  const { compiled } = Route.useLoaderData();
   const { default: MdxContent, toc } = useMemo(() => executeMdxSync(compiled), [compiled]);
 
   return (
-    <DocsLayout tree={pageTree}>
-      <DocsPage toc={toc}>
-        <DocsBody>
-          <MdxContent components={getMDXComponents()} />
-        </DocsBody>
-      </DocsPage>
-    </DocsLayout>
+    <DocsPage toc={toc}>
+      <DocsBody>
+        <MdxContent components={getMDXComponents()} />
+      </DocsBody>
+    </DocsPage>
   );
 }
 ```
