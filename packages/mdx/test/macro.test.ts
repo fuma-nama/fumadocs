@@ -8,7 +8,8 @@ import {
   transformMacroModule,
   MacroTransformError,
 } from '@/macro/transform';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { MacroCollector } from '@/macro/eval';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createMacroMatcher, MacroModuleId, resolveMacroOptions } from '@/macro/options';
 import { macroFilter } from '@/bun';
 import { docs as macroDocs, docsAsync as macroDocsAsync } from '@/runtime/macro';
@@ -277,7 +278,7 @@ describe('options', () => {
       '/app/deep/nested/mod.mjs',
       '/packages/content/src/index.ts',
       // the import query used by the bun evaluator must still match
-      '/app/lib/source.ts?fd-macro-eval=token',
+      '/app/lib/source.ts?fd-eval=token',
     ]) {
       expect(macroFilter.test(file), file).toBe(true);
     }
@@ -296,9 +297,8 @@ describe('options', () => {
 describe('config evaluation', () => {
   const collector = new MacroCollector({
     root,
-    outDir,
     isDev: false,
-    evaluator: createNodeEvaluator({ root, outDir }),
+    evaluate: createRolldownEvaluator(outDir),
   });
   const cfg = 'test/fixtures/macro/source.ts';
 
@@ -338,11 +338,11 @@ describe('config evaluation', () => {
     expect(collection.type).toBe('docs');
     if (collection.type !== 'docs' || typeof collection.docs.mdxOptions !== 'function') return;
 
-    await expect(collection.docs.mdxOptions('bundler')).resolves.toEqual({ rehypePlugins: [] });
+    await expect(collection.docs.mdxOptions()).resolves.toEqual({ rehypePlugins: [] });
   });
 
-  test('isolates parallel Node.js evaluations', async () => {
-    const evaluator = createNodeEvaluator({ root, outDir });
+  test('isolates parallel evaluations', async () => {
+    const evaluate = createRolldownEvaluator(outDir);
 
     const counts = await Promise.all(
       Array.from({ length: 8 }, async () => {
@@ -360,9 +360,8 @@ describe('config evaluation', () => {
         };
 
         try {
-          await evaluator({
-            entry: consumerFile,
-            async transform(code, file) {
+          await evaluate(consumerFile, {
+            transform(code, file) {
               if (!code.includes(MacroModuleId)) return null;
 
               return transformMacroConfigModule({
@@ -398,14 +397,13 @@ export const other = defineDocs({ dir: '${dir}' });`,
 
     await write('test/fixtures/generate-index-docs');
     let evaluations = 0;
-    const inner = createNodeEvaluator({ root, outDir });
+    const inner = createRolldownEvaluator(outDir);
     const dev = new MacroCollector({
       root,
-      outDir,
       isDev: true,
-      evaluator: (options) => {
+      evaluate: (entry, options) => {
         evaluations++;
-        return inner(options);
+        return inner(entry, options);
       },
     });
 
@@ -462,9 +460,8 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
     const app = path.join(outDir, 'workspace/app');
     const appCollector = new MacroCollector({
       root: app,
-      outDir,
       isDev: false,
-      evaluator: createNodeEvaluator({ root: app, outDir }),
+      evaluate: createRolldownEvaluator(outDir),
     });
     const { collection } = await appCollector.resolve('../content/index.ts#docs');
     if (collection.type !== 'docs') throw new Error('expected docs');
@@ -544,7 +541,11 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
 describe('lastModified collection option', () => {
   const filePath = path.join(root, 'test/fixtures/generate-index-docs/index.mdx');
 
-  async function compile(collection: Record<string, unknown>, plugins?: unknown[]) {
+  async function compile(
+    collection: Record<string, unknown>,
+    plugins?: unknown[],
+    query: Record<string, string> = {},
+  ) {
     const core = createCore({
       environment: 'vite',
       configPath: path.join(root, 'source.config.ts'),
@@ -562,7 +563,7 @@ describe('lastModified collection option', () => {
 
     const result = await createMdxLoader({ getCore: async () => core }).load({
       filePath,
-      query: { collection: 'docs' },
+      query: { collection: 'docs', ...query },
       getSource: () => fs.readFile(filePath, 'utf-8'),
       development: false,
       compiler: { addDependency: () => undefined },
@@ -577,6 +578,12 @@ describe('lastModified collection option', () => {
 
   test('exports the date for config collections too', async () => {
     expect(await compile({ lastModified: true })).toContain('export let lastModified = new Date(');
+  });
+
+  test('is in the head of lazy pages', async () => {
+    const head = await compile({ lastModified: true }, undefined, { only: 'frontmatter' });
+    expect(head).toMatch(/^export default \{ \.\.\.\{.+\}, lastModified: new Date\(\d+\) \};$/);
+    expect(await compile({}, undefined, { only: 'frontmatter' })).not.toContain('lastModified');
   });
 
   test('does not double-export alongside the lastModified plugin', async () => {

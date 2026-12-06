@@ -50,12 +50,12 @@ if (page) {
 }
 ```
 
-To render the page (on RSC), use `page.data.body` as a component.
+To render the page (on RSC), [load](/docs/mdx/async) its content and use `body` as a component.
 
 ```tsx
 import { getMDXComponents } from '@/components/mdx';
 
-const MDX = page.data.body;
+const { body: MDX } = await page.data.load();
 
 // set your MDX components with `components` prop
 return <MDX components={getMDXComponents()} />;

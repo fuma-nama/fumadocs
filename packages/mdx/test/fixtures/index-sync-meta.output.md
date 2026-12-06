@@ -6,21 +6,12 @@ import type * as Config from './config';
 
 const create = server<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
   DocData: {
-  }
+  },
+  DocHead: {
+  },
 }>();
 
 export const docs = await create.meta("docs", "packages/mdx/test/fixtures/generate-index", {"meta.json": __fd_glob_0_0, });
-```
-
-```ts title="dynamic.ts"
-// @ts-nocheck
-import { dynamic } from 'fumadocs-mdx/runtime/dynamic';
-import * as Config from './config';
-
-const create = await dynamic<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
-  DocData: {
-  }
-}>(Config, {"environment":"dynamic","root":"","configPath":"packages/mdx/test/fixtures/config.ts","outDir":"packages/mdx/test/fixtures"});
 ```
 
 ```ts title="browser.ts"
@@ -30,7 +21,9 @@ import type * as Config from './config';
 
 const create = browser<typeof Config, import("fumadocs-mdx/runtime/types").InternalTypeConfig & {
   DocData: {
-  }
+  },
+  DocHead: {
+  },
 }>();
 const browserCollections = {
 };

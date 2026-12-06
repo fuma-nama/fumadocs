@@ -3,6 +3,7 @@ import path from 'node:path';
 import { detectFramework, detectPackageManager } from 'fuma-cli/detect';
 import { isFumapress, type LoadedConfig } from '@/config';
 import { exists } from '@/utils/fs';
+import { find, parseSourceFile } from '@/codemod/shared';
 
 export type PackageManager = NonNullable<Awaited<ReturnType<typeof detectPackageManager>>>['name'];
 
@@ -68,6 +69,8 @@ export interface SourceInfo {
   collections: string | null;
   /** collections are loaded lazily, `structuredData` is a function */
   async: boolean;
+  /** `getText('processed')` works, unless the collection sets `includeProcessedMarkdown: false` */
+  processedMarkdown: boolean;
   /** base URL of docs pages */
   baseUrl: string;
   /** content directory */
@@ -184,6 +187,18 @@ async function detectSource(
     content = (await read(collections)) ?? '';
   }
 
+  // the config can define other collections, read the options of the one `source` uses, like `docs` of `docs.toFumadocsSource()`
+  const name = /(\w+)\.toFumadocsSource\(/.exec(source)?.[1];
+  const collection =
+    name &&
+    collections &&
+    find(
+      parseSourceFile(collections, content).program,
+      'VariableDeclarator',
+      (node) => node.id.type === 'Identifier' && node.id.name === name,
+    );
+  if (collection) content = content.slice(collection.start!, collection.end!);
+
   let baseUrl = /baseUrl:\s*['"]([^'"]*)['"]/.exec(source)?.[1];
   // e.g. `baseUrl: docsRoute` from `lib/shared.ts`
   const ref = /baseUrl:\s*(\w+)/.exec(source)?.[1];
@@ -196,8 +211,9 @@ async function detectSource(
     loader: /export const source\b/.test(source),
     dynamic: /export (async )?function getSource\b/.test(source),
     collections,
-    // pages of Astro collections load their data on demand
-    async: astro || /async:\s*true/.test(content),
+    // pages of Fumadocs MDX and Astro collections load their data on demand, unless `async: false`
+    async: collections !== null && !/async:\s*false/.test(content),
+    processedMarkdown: !/includeProcessedMarkdown:\s*false/.test(content),
     baseUrl: baseUrl ?? '/docs',
     dir: /dir:\s*['"]([^'"]*)['"]/.exec(content)?.[1] ?? 'content/docs',
   };

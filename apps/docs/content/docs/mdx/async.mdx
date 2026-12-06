@@ -1,117 +1,92 @@
 ---
 title: Lazy Loading
-description: Configure lazy loading on collection outputs.
+description: Load the content of documents on demand.
 ---
 
-## Introduction
+Doc collections load content lazily. Only the frontmatter is bundled upfront, while the compiled content of a page is imported when you load it.
 
-By default, all Markdown and MDX files need to be pre-compiled first. The same constraint also applies to the development server.
-
-This may result in longer dev server start times for large docs sites. You can enable Async or Dynamic mode on doc collections to improve this.
-
-## Async Mode
-
-Async mode will generate collection outputs using async imports.
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    async: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  async: true,
-});
-```
-
-Depending on your bundler, this may reduce compilation time significantly on development server.
-
-<Callout title="For Next.js">
-  Turbopack doesn't support lazy bundling at the moment, async mode will only improve server
-  performance.
-</Callout>
-
-## Dynamic Mode
-
-Dynamic mode works by performing **on-demand compilation**, then execute the output on runtime.
-
-It is recommended to install & externalize `shiki`:
-
-```npm
-npm i shiki
-```
-
-Enable dynamic mode in collections like:
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    dynamic: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  dynamic: true,
-});
-```
-
-Then, follow [Dynamic Entry](/docs/mdx/entry/dynamic) to access the collection from dynamic entry instead.
-
-<Callout title="Constraints" type='warn'>
-
-Dynamic mode comes with some limitations on MDX features.
-
-- **No import/export allowed in MDX files.** For MDX components, pass them from the `components` prop instead.
-- **Images must be referenced with URL (e.g. `/images/test.png`).** Don't use **file paths** like `./image.png`. You should locate your images in the `public` folder and reference them with URLs.
-
-</Callout>
+This shortens dev server start times on large sites, as bundlers with lazy compilation, like Vite, compile a page only when it's requested. Turbopack doesn't support lazy bundling, so on Next.js lazy loading only improves server performance.
 
 ## Usage
 
-Frontmatter properties are still available on `page` object, but you need to invoke the `load()` async function to load the compiled content (and its exports).
+Frontmatter properties are available on `page.data`. Call `load()` for the compiled content and its exports, like `toc`.
 
-For example:
+With React Server Components (Next.js, Waku), await it in the page. React Router and TanStack Start render the content in the browser with the [Macro API](/docs/mdx/macro#browser), so preload it in the route loader and read it with `use()`.
 
-```tsx title="page.tsx"
+```tsx tab="Server Components" title="page.tsx"
 import { source } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
-const page = source.getPage(['...']);
+export default async function Page() {
+  const page = source.getPage(['...']);
+  if (!page) return null;
 
-if (page) {
-  // frontmatter properties are available
-  console.log(page.data);
+  const { body: MDX } = await page.data.load();
 
-  // Markdown content requires await
-  const { body: MdxContent, toc } = await page.data.load();
-
-  console.log(toc);
-
-  return <MdxContent components={getMDXComponents()} />;
+  return (
+    <article>
+      <h1>{page.data.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
 }
 ```
 
-When using Async or Dynamic mode, we highly recommend to use third-party services to implement search, which usually have better capability to handle massive amount of content to index.
+```tsx tab="Route Loader" title="page.tsx"
+import { use } from 'react';
+import { docs } from '@/lib/source';
+import { getMDXComponents } from '@/components/mdx';
+
+// `path` is the `page.path` of `source.getPage()`
+export async function loader({ path }: { path: string }) {
+  await docs.getPage(path)?.preload();
+  return { path };
+}
+
+export default function Page({ path }: { path: string }) {
+  const page = docs.getPage(path);
+  if (!page) return null;
+
+  const { body: MDX } = use(page.load());
+
+  return (
+    <article>
+      <h1>{page.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
+}
+```
+
+To build search indexes yourself, read the structured data with `await page.data.structuredData()`.
+
+## Eager Loading
+
+Set `async: false` to bundle the content upfront. `page.data` then includes the content and its exports, without `load()`.
+
+```ts tab="Docs Collection"
+import { defineDocs } from 'fumadocs-mdx/config';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    async: false,
+  },
+});
+```
+
+```ts tab="Doc Collection"
+import { defineCollections } from 'fumadocs-mdx/config';
+
+export const doc = defineCollections({
+  type: 'doc',
+  dir: 'content/docs',
+  async: false,
+});
+```
+
+Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
+
+## Runtime Compilation
+
+For content compiled at runtime instead of at build time, use the [Local Markdown](/docs/integrations/content/local-md) content source. It compiles Markdown and MDX files on demand without a bundler step.

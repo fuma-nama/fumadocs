@@ -106,9 +106,8 @@ Integrations take it in their main entry:
 | [Python](/docs/integrations/content/python), [Local HTML](/docs/integrations/content/local-html) | `createPython({ highlighter })`, `localHtml({ highlighter })`                       |
 | [OpenAPI](/docs/integrations/openapi), GraphQL, AsyncAPI                                         | `createOpenAPIPage({ highlighter })`                                                |
 | [Type Table](/docs/ui/components/auto-type-table)                                                | `remarkAutoTypeTable({ highlighter })`, `<AutoTypeTable highlighter />`             |
-| shadcn                                                                                           | `createSnippet({ highlighter })` from `@fumadocs/shadcn/rsc`                        |
 
-Where Fumadocs adds transformers to code blocks, like `rehypeCodeFromHighlighter()` and the ones of Python, Local HTML and shadcn, a function receives them.
+Where Fumadocs adds transformers to code blocks, like `rehypeCodeFromHighlighter()` and the ones of Python and Local HTML, a function receives them.
 
 ## Shiki Factory
 

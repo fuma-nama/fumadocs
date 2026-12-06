@@ -69,11 +69,11 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "github-slugger": "^2.0.0",
-    "lucide-react": "^1.87.0",
-    "remark": "^15.0.1",
+    "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "shiki": "^4.6.0",
     "undici": "^8.14.0",
+    "unified": "^11.0.5",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -87,6 +87,7 @@
     "fumadocs-core": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
     "json-schema-typed": "^9.0.0",
+    "lucide-react": "^1.87.0",
     "shared-api": "workspace:*",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
@@ -114,6 +115,7 @@
   },
   "inlinedDependencies": {
     "fast-content-type-parse": "4.0.1",
+    "lucide-react": "1.87.0",
     "xml-js": "1.6.11"
   }
 }

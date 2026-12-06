@@ -286,17 +286,19 @@ import { changelogSource } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 import { ChangelogTimeline, type ChangelogTimelineEntry } from '@/components/changelog';
 
-export default function Page() {
-  const entries: ChangelogTimelineEntry[] = changelogSource.getPages().map((page) => {
-    const MDX = page.data.body;
+export default async function Page() {
+  const entries: ChangelogTimelineEntry[] = await Promise.all(
+    changelogSource.getPages().map(async (page) => {
+      const { body: MDX } = await page.data.load();
 
-    return {
-      id: page.url,
-      title: page.data.title,
-      date: new Date(page.data.date),
-      body: <MDX components={getMDXComponents()} />,
-    };
-  });
+      return {
+        id: page.url,
+        title: page.data.title,
+        date: new Date(page.data.date),
+        body: <MDX components={getMDXComponents()} />,
+      };
+    }),
+  );
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-12">
@@ -315,17 +317,19 @@ import { changelogSource } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 import { ChangelogTimeline, type ChangelogTimelineEntry } from '@/components/changelog';
 
-export default function Page() {
-  const entries: ChangelogTimelineEntry[] = changelogSource.getPages().map((page) => {
-    const MDX = page.data.body;
+export default async function Page() {
+  const entries: ChangelogTimelineEntry[] = await Promise.all(
+    changelogSource.getPages().map(async (page) => {
+      const { body: MDX } = await page.data.load();
 
-    return {
-      id: page.url,
-      title: page.data.title,
-      date: new Date(page.data.date),
-      body: <MDX components={getMDXComponents()} />,
-    };
-  });
+      return {
+        id: page.url,
+        title: page.data.title,
+        date: new Date(page.data.date),
+        body: <MDX components={getMDXComponents()} />,
+      };
+    }),
+  );
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-12">

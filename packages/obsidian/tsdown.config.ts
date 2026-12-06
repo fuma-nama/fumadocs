@@ -7,7 +7,7 @@ export default defineConfig({
   fixedExtension: false,
   target: 'es2023',
   format: 'esm',
-  dts: true,
+  dts: { sourcemap: false },
   entry: ['src/{index,client,press}.ts', 'src/bin.ts', 'src/dev/{vite,ws}.ts', 'src/ui/index.tsx'],
   async onSuccess() {
     await compileInline();

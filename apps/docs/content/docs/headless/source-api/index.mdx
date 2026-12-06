@@ -69,7 +69,7 @@ loader({
 
 ### Icons
 
-Load the [icon](/docs/headless/page-conventions#icons) property specified by page and meta files.
+Resolve icon names (strings from YAML or JSON) to React elements. Elements set in [frontmatter or meta files in code](/docs/page-conventions#icons) are used directly and do not pass through this handler.
 
 ```ts
 import { loader } from 'fumadocs-core/source';

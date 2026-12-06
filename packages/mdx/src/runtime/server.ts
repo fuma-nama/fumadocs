@@ -20,7 +20,7 @@ export type DocCollectionEntry<
   Name extends string = string,
   Frontmatter = unknown,
   TC extends InternalTypeConfig = InternalTypeConfig,
-> = DocData & DocMethods & Frontmatter & TC['DocData'][Name];
+> = DocData & DocMethods & Frontmatter & TC['DocData'][Name] & TC['DocHead'][Name];
 
 interface ToFumadocsSourceOptions {
   /** base directory for virtual file paths */
@@ -36,7 +36,8 @@ export type AsyncDocCollectionEntry<
   /** render the structured data, with the MDX components of the page props */
   structuredData: () => Promise<StructuredData>;
 } & DocMethods &
-  Frontmatter;
+  Frontmatter &
+  TC['DocHead'][Name];
 
 export interface DocsCollectionEntry<
   Name extends string = string,
@@ -265,11 +266,15 @@ export function toFumadocsSource<
 }
 
 /** the data of a meta file in each folder of its params, see the meta loader */
-function metaAt<Meta extends MetaMethods & { _dataAt?: Record<string, MetaData> }>(
-  meta: Meta,
-): ((params: Params) => Meta) | undefined {
-  const { _dataAt: at } = meta;
-  if (at) return (params) => ({ ...meta, ...at[JSON.stringify(params)] });
+function metaAt<
+  Meta extends MetaMethods & {
+    _dataAt?: Record<string, MetaData>;
+    _dataCode?: (params: Params) => object;
+  },
+>(meta: Meta): ((params: Params) => Meta) | undefined {
+  const { _dataAt: at, _dataCode: code } = meta;
+  if (at || code)
+    return (params) => ({ ...meta, ...at?.[JSON.stringify(params)], ...code?.(params) });
 }
 
 const docAtCache = new WeakMap<object, Map<string, unknown>>();
@@ -281,8 +286,12 @@ export function docAt<Doc extends DocMethods>(doc: Doc, params: Params): Doc {
   if (!pages) docAtCache.set(doc, (pages = new Map()));
   let page = pages.get(key) as Doc | undefined;
   if (!page) {
-    // the frontmatter in code of each params
-    const frontmatter = (doc as { _frontmatterAt?: Record<string, object> })._frontmatterAt?.[key];
+    // the frontmatter in code of each params, its values that aren't data are from its code
+    const { _frontmatterAt: at, _frontmatterCode: code } = doc as {
+      _frontmatterAt?: Record<string, object>;
+      _frontmatterCode?: (params: Params) => object;
+    };
+    const frontmatter = { ...at?.[key], ...code?.(params) };
     pages.set(key, (page = createDocAt<Doc>(doc, params, merge(doc, frontmatter))));
   }
   return page;
@@ -356,7 +365,7 @@ function createDocMethods(
 ): DocMethods {
   return {
     info,
-    async getText(type, options) {
+    async getText(type) {
       if (type === 'raw') {
         const fs = await import('node:fs/promises');
 
@@ -367,27 +376,13 @@ function createDocMethods(
       if (typeof markdown === 'string') return markdown;
       if (markdown) {
         const { renderToMarkdown } = await import('fumadocs-core/server');
-        // the components of the page props, unless passed here
-        return renderToMarkdown(
-          createElement(
-            markdown,
-            options?.components ? { ...props, components: options.components } : props,
-          ),
-        );
+        // the components of the page props
+        return renderToMarkdown(createElement(markdown, props));
       }
 
       throw new Error(
-        "getText('processed') requires `includeProcessedMarkdown` to be enabled in your collection config.",
+        "getText('processed') requires `includeProcessedMarkdown`, which is disabled in your collection config.",
       );
-    },
-    async getMDAST() {
-      const { _mdast: mdast } = await load();
-
-      if (!mdast)
-        throw new Error(
-          'getMDAST() requires `includeMDAST` to be enabled in your collection config.',
-        );
-      return JSON.parse(mdast);
     },
   };
 }

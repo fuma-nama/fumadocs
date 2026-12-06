@@ -31,14 +31,12 @@
     "./next": "./dist/next/index.js",
     "./node": "./dist/node/index.js",
     "./node/_loader": "./dist/node/_loader.js",
-    "./node/loader": "./dist/node/loader.js",
     "./plugins/index-file": "./dist/plugins/index-file.js",
     "./plugins/json-schema": "./dist/plugins/json-schema.js",
     "./plugins/last-modified": "./dist/plugins/last-modified.js",
     "./press": "./dist/press.js",
     "./rolldown": "./dist/rolldown/index.js",
     "./runtime/browser": "./dist/runtime/browser.js",
-    "./runtime/dynamic": "./dist/runtime/dynamic.js",
     "./runtime/macro": "./dist/runtime/macro.js",
     "./runtime/server": "./dist/runtime/server.js",
     "./runtime/types": "./dist/runtime/types.js",
@@ -63,17 +61,15 @@
     "@mdx-js/mdx": "^3.1.1",
     "@standard-schema/spec": "^1.1.0",
     "chokidar": "^6.0.0",
-    "esbuild": "^0.28.2",
+    "estree-util-build-jsx": "^3.0.1",
+    "estree-util-to-js": "^2.0.0",
     "estree-util-value-to-estree": "^3.5.0",
-    "github-slugger": "^2.0.0",
     "magic-string": "^1.4.5",
-    "mdast-util-mdx": "^3.0.0",
     "picocolors": "^1.1.1",
     "picomatch": "^4.0.7",
     "tinyexec": "^1.4.0",
     "tinyglobby": "^0.2.17",
     "unified": "^11.0.5",
-    "unist-util-remove-position": "^5.0.0",
     "vfile": "^6.0.3",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -83,6 +79,7 @@
     "@fumadocs/vite": "workspace:*",
     "@oxc-project/types": "^0.161.0",
     "@types/bun": "^1.4.5",
+    "@types/estree-jsx": "^1.0.5",
     "@types/mdast": "^4.0.4",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.11",
@@ -91,6 +88,7 @@
     "@vitejs/plugin-rsc": "^0.5.41",
     "fumadocs-core": "workspace:*",
     "mdast-util-directive": "^3.2.1",
+    "mdast-util-mdx": "^3.0.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "remark": "^15.0.1",
@@ -152,5 +150,8 @@
     "vite": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": "^22.15.0 || >=23.5.0"
   }
 }

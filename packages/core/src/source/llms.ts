@@ -110,6 +110,7 @@ export function llms<C extends LoaderConfig = LoaderConfig>(
   input: () => Awaitable<LoaderOutput<C>>,
   config?: LLMsConfig<C['page']>,
 ): LLMs<Promise<string>>;
+/* @__NO_SIDE_EFFECTS__ */
 export function llms<C extends LoaderConfig = LoaderConfig>(
   input: LoaderOutput<C> | (() => Awaitable<LoaderOutput<C>>),
   config: LLMsConfig<C['page']> = {},

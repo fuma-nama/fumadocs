@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { ImportDeclaration } from '@babel/types';
 import type { Feature, FeatureContext } from '@/features';
-import { findSource, includeProcessedMarkdown } from './utils';
+import { findSource, requiresMarkdown } from './utils';
 import { docs } from './docs';
 
 const providers = {
@@ -31,14 +31,15 @@ export const ai: Feature<{ provider: AIProvider }> = {
       })),
     },
   },
-  supports: (project) =>
-    project.static ? 'AI chat requires a server to run the chat route handler.' : true,
+  supports: (project) => {
+    if (project.static) return 'AI chat requires a server to run the chat route handler.';
+    // the search index of the chat route reads the processed Markdown of collections, it skips pages of other sources
+    return project.source.collections === null || requiresMarkdown(project);
+  },
   async apply(ctx, { provider }) {
     const { cwd, baseDir, info, config, source, framework } = ctx.project;
     await ctx.install(`ai/${provider}`);
     ctx.env(providers[provider].env, '');
-    // the search index of the chat route reads the processed Markdown of pages
-    await includeProcessedMarkdown(ctx);
     if (source.dynamic) await readDynamicSource(ctx);
 
     // e.g. `./components` -> `@/components/ai/layout`

@@ -6,7 +6,6 @@ import {
   addNextRewrites,
   addReactRouterRoute,
   addTanstackPrerender,
-  enableProcessedMarkdown,
   parseSourceFile,
   type SourceFile,
 } from '@fumadocs/cli/codemod';
@@ -146,16 +145,6 @@ function featureFiles() {
   };
   const files: Record<string, string> = {
     'llms/docs-llms.ts': `import { llms } from 'fumadocs-core/source';\n${docsLlms(src)}\n`,
-    'llms/source.config.ts': codemod(
-      'source.config.ts',
-      `import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-});
-`,
-      enableProcessedMarkdown,
-    ),
     'llms/docs-llms-prefixed.ts': `import { llms } from 'fumadocs-core/source';\n${docsLlms(src, '/llms.mdx')}\n`,
   };
   for (const { value: framework } of frameworks) {
@@ -214,13 +203,7 @@ export default config;
     const route = staticJson(framework);
     const routeFile = path.posix.join(baseDir, route.file);
     const output = staticOutput(framework, framework === 'tanstack-start' ? viteConfig : '');
-    // collections are async in the React Router and TanStack Start templates, and on Astro
-    const source = {
-      dynamic: false,
-      async:
-        framework === 'react-router' || framework === 'tanstack-start' || framework === 'astro',
-      dir: 'content/docs',
-    };
+    const source = { dynamic: false, async: true, dir: 'content/docs' };
     const registration: [string, string][] = [];
     if (framework === 'react-router') {
       registration.push([

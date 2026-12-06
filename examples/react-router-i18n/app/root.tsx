@@ -13,7 +13,10 @@ import type { Route } from './+types/root';
 import './app.css';
 import { i18nProvider, uiTranslations } from 'fumadocs-ui/i18n';
 import { i18n } from '@/lib/i18n';
-import NotFound from './routes/not-found';
+import { lazy } from 'react';
+
+// most visits never render it
+const NotFound = lazy(() => import('./routes/not-found'));
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },

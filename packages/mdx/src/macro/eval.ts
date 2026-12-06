@@ -1,40 +1,16 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
 import { parseMacroId, transformMacroConfigModule } from './transform';
 import { buildCollection, type CollectionItem } from '@/config/build';
 import { defineDocs, type AnyCollection } from '@/config/define';
 import { slash } from '@/utils/codegen';
-import { NodeModulesRegex } from './options';
-
-export interface MacroEvaluatorOptions {
-  /**
-   * absolute path of the entry module
-   */
-  entry: string;
-
-  /**
-   * Apply the config-mode transform on a module of the graph.
-   *
-   * @returns `null` when it's not a macro module.
-   */
-  transform: (code: string, file: string) => Promise<string | null>;
-}
-
-export type MacroEvaluator = (options: MacroEvaluatorOptions) => Promise<{
-  /**
-   * absolute paths of evaluated modules, for cache invalidation
-   */
-  inputs: string[];
-}>;
+import type { Evaluator } from '@/core';
 
 export interface MacroCollectorOptions {
   root: string;
-  outDir: string;
   isDev: boolean;
-
-  evaluator: MacroEvaluator;
+  evaluate: Evaluator;
 }
 
 interface MacroRegistration {
@@ -65,92 +41,6 @@ export interface ResolvedMacroCollection {
   inputs: string[];
 }
 
-const Resolving = {};
-
-function esbuildLoader(file: string) {
-  if (file.endsWith('.tsx')) return 'tsx' as const;
-  if (file.endsWith('.jsx')) return 'jsx' as const;
-  if (/\.[cm]?ts$/.test(file)) return 'ts' as const;
-  return 'js' as const;
-}
-
-/**
- * Node.js evaluator: bundle the module graph with esbuild, then import the output.
- *
- * Bundlers/runtimes that can evaluate TypeScript natively should provide their own
- * `evaluator` instead.
- */
-export function createNodeEvaluator(env: { root: string; outDir: string }): MacroEvaluator {
-  return async ({ entry, transform }) => {
-    const { build } = await import('esbuild');
-    const outfile = path.join(
-      env.outDir,
-      'macro',
-      `${slash(path.relative(env.root, entry)).replace(/[^a-zA-Z0-9_-]/g, '_')}-${randomUUID()}.mjs`,
-    );
-
-    const result = await build({
-      entryPoints: [entry],
-      bundle: true,
-      platform: 'node',
-      format: 'esm',
-      target: 'node22',
-      // resolve like Node.js, which runs the output
-      conditions: [],
-      jsx: 'automatic',
-      outfile,
-      write: true,
-      allowOverwrite: true,
-      metafile: true,
-      logLevel: 'silent',
-      plugins: [
-        {
-          name: 'fumadocs-mdx:macro-config',
-          setup(b) {
-            // The output runs from `outDir`, where a workspace package can't resolve its own
-            // dependencies: import them by resolved paths, and bundle other modules so the macro
-            // transform runs on them.
-            b.onResolve({ filter: /^[^./]/ }, async (args) => {
-              if (args.pluginData === Resolving) return;
-              const { path: file } = await b.resolve(args.path, {
-                kind: args.kind,
-                importer: args.importer,
-                resolveDir: args.resolveDir,
-                pluginData: Resolving,
-              });
-
-              if (!NodeModulesRegex.test(file)) return;
-
-              return { path: pathToFileURL(file).href, external: true };
-            });
-
-            b.onLoad({ filter: /\.(?:[cm]?[jt]s|[jt]sx)$/ }, async (args) => {
-              const contents = await transform(await fs.readFile(args.path, 'utf-8'), args.path);
-              if (contents === null) return;
-
-              return {
-                contents,
-                loader: esbuildLoader(args.path),
-                resolveDir: path.dirname(args.path),
-              };
-            });
-          },
-        },
-      ],
-    });
-
-    try {
-      await import(/* turbopackIgnore: true */ pathToFileURL(outfile).href);
-    } finally {
-      await fs.rm(outfile, { force: true });
-    }
-
-    return {
-      inputs: Object.keys(result.metafile.inputs).map((file) => path.resolve(file)),
-    };
-  };
-}
-
 /**
  * Collects macro collections declared across the app, keyed by macro id
  * (`<module path relative to root>#<variable name>`).
@@ -161,10 +51,9 @@ export function createNodeEvaluator(env: { root: string; outDir: string }): Macr
  */
 export class MacroCollector {
   readonly root: string;
-  readonly outDir: string;
   readonly isDev: boolean;
 
-  private readonly evaluator: MacroEvaluator;
+  private readonly evaluate: Evaluator;
 
   /**
    * evaluated modules keyed by absolute path
@@ -172,11 +61,10 @@ export class MacroCollector {
   private readonly modules = new Map<string, Promise<MacroModule>>();
   private readonly stampChecks = new Map<string, Promise<string>>();
 
-  constructor({ root, outDir, isDev, evaluator }: MacroCollectorOptions) {
+  constructor({ root, isDev, evaluate }: MacroCollectorOptions) {
     this.root = root;
-    this.outDir = outDir;
     this.isDev = isDev;
-    this.evaluator = evaluator;
+    this.evaluate = evaluate;
   }
 
   /**
@@ -212,7 +100,7 @@ export class MacroCollector {
       if (this.modules.get(abs) !== cached) return await this.load(abs);
     }
 
-    const result = this.evaluate(abs);
+    const result = this.collect(abs);
     this.modules.set(abs, result);
     result.catch(() => {
       if (this.modules.get(abs) === result) this.modules.delete(abs);
@@ -250,7 +138,7 @@ export class MacroCollector {
     return check;
   }
 
-  private async evaluate(abs: string): Promise<MacroModule> {
+  private async collect(abs: string): Promise<MacroModule> {
     const registerKey = `fumadocs-mdx:macro:${randomUUID()}`;
     const key = Symbol.for(registerKey);
     const registrations = new Map<string, MacroRegistration>();
@@ -267,16 +155,14 @@ export class MacroCollector {
     let inputs: string[];
     try {
       inputs = (
-        await this.evaluator({
-          entry: abs,
-          transform: async (code, file) => {
-            return transformMacroConfigModule({
+        await this.evaluate(abs, {
+          transform: (code, file) =>
+            transformMacroConfigModule({
               code,
               file,
               cfg: slash(path.relative(this.root, file)),
               registerKey,
-            });
-          },
+            }),
         })
       ).inputs;
     } finally {

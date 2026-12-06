@@ -87,12 +87,12 @@ export const templates: TemplateInfo[] = [
   },
 ];
 
-const workspaces = [corePkg, mdxPkg, basePkg, astroPkg];
-
-export const depVersions = versionPkg.dependencies;
-
-for (const workspace of workspaces) {
-  depVersions[workspace.name as keyof typeof depVersions] = workspace.version;
-}
-
-depVersions['fumadocs-ui'] = `npm:${basePkg.name}@${basePkg.version}`;
+// reading single fields keeps the rest of each `package.json` out of the bundle
+export const depVersions = {
+  ...versionPkg.dependencies,
+  [corePkg.name]: corePkg.version,
+  [mdxPkg.name]: mdxPkg.version,
+  [basePkg.name]: basePkg.version,
+  [astroPkg.name]: astroPkg.version,
+  'fumadocs-ui': `npm:${basePkg.name}@${basePkg.version}`,
+};

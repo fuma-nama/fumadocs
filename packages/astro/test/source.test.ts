@@ -71,9 +71,9 @@ async function setup() {
   } as unknown as SatteriResolvedOptions;
   let plugins: Plugin[] = [];
   await (
-    fumadocs({ includeProcessedMarkdown: true, rehypeCodeOptions: false }).hooks[
-      'astro:config:setup'
-    ] as (options: object) => Promise<void>
+    fumadocs({ rehypeCodeOptions: false }).hooks['astro:config:setup'] as (
+      options: object,
+    ) => Promise<void>
   )({
     config: {
       root: pathToFileURL(`${root}/`),

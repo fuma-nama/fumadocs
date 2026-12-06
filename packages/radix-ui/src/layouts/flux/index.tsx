@@ -17,7 +17,6 @@ import { TabDropdown, type TabDropdownProps } from './slots/tab-dropdown';
 import { buttonVariants } from '@/components/ui/button';
 import { Languages } from 'lucide-react';
 import { LinkItem, type LinkItemType } from '@/layouts/shared';
-import { motion } from 'motion/react';
 import { RemoveScroll } from 'react-remove-scroll';
 import { useSearchContext } from '@/contexts/search';
 import {
@@ -209,7 +208,7 @@ export function NavigationPanel({
   children = (v) => v,
   ...props
 }: NavigationPanelProps &
-  Omit<ComponentProps<typeof motion.div>, 'children'> & {
+  Omit<ComponentProps<'div'>, 'children'> & {
     /**
      * replace default children
      */
@@ -217,19 +216,13 @@ export function NavigationPanel({
   }) {
   const { open } = useSearchContext();
   return (
-    <motion.div
+    <div
       {...props}
       className={cn(
-        'fixed left-1/2 w-[calc(100%-var(--removed-body-scroll-bar-size,0px))] translate-x-[calc(-50%-var(--removed-body-scroll-bar-size,0px)/2)] bottom-0 z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]',
+        'fixed left-0 right-(--removed-body-scroll-bar-size,0px) bottom-0 mx-auto z-40 bg-fd-popover text-fd-popover-foreground border-t shadow-lg transition-[translate,scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none sm:bottom-6 sm:rounded-2xl sm:border sm:max-w-[380px]',
+        open && 'translate-y-5 scale-90 opacity-80',
         props.className,
       )}
-      animate={
-        props.animate ?? {
-          scale: open ? 0.9 : 1,
-          translateY: open ? 20 : 0,
-          opacity: open ? 0.8 : 1,
-        }
-      }
     >
       {children(
         <>
@@ -251,7 +244,7 @@ export function NavigationPanel({
           </div>
         </>,
       )}
-    </motion.div>
+    </div>
   );
 }
 
@@ -259,26 +252,15 @@ export function NavigationPanelOverlay({
   enabled = false,
   className,
   ...props
-}: ComponentProps<typeof motion.div> & { enabled?: boolean }) {
+}: ComponentProps<'div'> & { enabled?: boolean }) {
   return (
     <RemoveScroll enabled={enabled}>
-      <motion.div
+      <div
         className={cn(
-          'fixed inset-0 z-30 pr-(--removed-body-scroll-bar-size,0) backdrop-blur-md bg-fd-background/60',
-          !enabled && 'pointer-events-none',
+          'fixed inset-0 z-30 pr-(--removed-body-scroll-bar-size,0) backdrop-blur-md bg-fd-background/60 transition-opacity duration-300 ease-[ease]',
+          !enabled && 'pointer-events-none opacity-0',
           className,
         )}
-        initial="hide"
-        variants={{
-          show: {
-            opacity: 1,
-          },
-          hide: {
-            opacity: 0,
-          },
-        }}
-        animate={enabled ? 'show' : 'hide'}
-        exit="hide"
         {...props}
       />
     </RemoveScroll>

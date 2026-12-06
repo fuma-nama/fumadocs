@@ -9,9 +9,12 @@ import {
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import type { Route } from './+types/root';
 import './app.css';
-import NotFound from './routes/not-found';
 import { isMarkdownPreferred } from 'fumadocs-core/negotiation';
 import { docsLlms } from '@/lib/source';
+import { lazy } from 'react';
+
+// most visits never render it
+const NotFound = lazy(() => import('./routes/not-found'));
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },

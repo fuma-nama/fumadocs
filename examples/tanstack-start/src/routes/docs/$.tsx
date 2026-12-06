@@ -1,5 +1,4 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { createServerFn } from '@tanstack/react-start';
 import { docs, source } from '@/lib/source';
 import {
@@ -10,9 +9,7 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
-import { baseOptions } from '@/lib/layout.shared';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
 
@@ -41,7 +38,6 @@ const serverLoader = createServerFn({
       path: page.path,
       markdownUrl: `${page.url}.md`,
       imageUrl: getPageImageUrl(page).url,
-      pageTree: await source.serializePageTree(source.getPageTree()),
     };
   });
 
@@ -71,13 +67,11 @@ function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
 }
 
 function Page() {
-  const { path, pageTree, markdownUrl } = useFumadocsLoader(Route.useLoaderData());
+  const { path, markdownUrl } = Route.useLoaderData();
 
   return (
-    <DocsLayout {...baseOptions()} tree={pageTree}>
-      <Suspense>
-        <Content path={path} markdownUrl={markdownUrl} />
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content path={path} markdownUrl={markdownUrl} />
+    </Suspense>
   );
 }

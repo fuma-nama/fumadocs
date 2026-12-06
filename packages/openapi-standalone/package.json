@@ -49,11 +49,12 @@
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remark": "^15.0.1",
+    "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "tailwindcss": "^4.3.5",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
+    "unified": "^11.0.5",
     "vite": "^8.4.1"
   },
   "engines": {

@@ -47,6 +47,7 @@ export type Node = Item | Folder | Separator;
  * ---
  * ```
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function statusBadgesPlugin(
   options: {
     renderBadge?: (status: string) => ReactNode;

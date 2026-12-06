@@ -23,7 +23,7 @@ ESM is removed, headings get their IDs (see `headingIds`), and included content 
 
 ## Usage
 
-`remarkLLMs` is a remark plugin. Enable it in Fumadocs MDX with `includeProcessedMarkdown`, on both unified and Sätteri:
+`remarkLLMs` is a remark plugin. Fumadocs MDX enables it by default on both unified and Sätteri, and takes its options from `includeProcessedMarkdown`:
 
 ```ts title="source.config.ts"
 import { defineDocs } from 'fumadocs-mdx/config';
@@ -31,8 +31,10 @@ import { defineDocs } from 'fumadocs-mdx/config';
 export const docs = defineDocs({
   docs: {
     postprocess: {
-      // `true`, or the options of `remarkLLMs`
-      includeProcessedMarkdown: true,
+      // or `false` to disable it
+      includeProcessedMarkdown: {
+        // options of `remarkLLMs`
+      },
     },
   },
 });
@@ -77,30 +79,7 @@ const page = source.getPage(slugs, { props: { components } });
 
 A component defines its Markdown form with [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown). A component without one is kept as JSX. To remove elements, or replace them with their children, use `filterElement` (unavailable on Sätteri).
 
-### Placeholders
-
-To render JSX elements yourself, list them as placeholders:
-
-```ts
-import type { LLMsOptions } from 'fumadocs-core/mdx-plugins/remark-llms';
-
-const llmsOptions: LLMsOptions = {
-  mdxAsPlaceholder: ['Callout'],
-};
-```
-
-Then render them, from runtime data if needed:
-
-```ts
-import { renderPlaceholder } from 'fumadocs-core/mdx-plugins/remark-llms.runtime';
-
-const markdown = await renderPlaceholder(await page.data.getText('processed'), {
-  // `children` is the Markdown of its content
-  Callout: ({ attributes, children }) => `> **${attributes.title}**\n>\n> ${children}`,
-});
-```
-
-On Sätteri, `mdxAsPlaceholder` is unavailable.
+`asMarkdown()` replaces the deprecated placeholders, `mdxAsPlaceholder` and `renderPlaceholder()`.
 
 ## Options
 

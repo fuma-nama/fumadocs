@@ -16,7 +16,15 @@ export function frontmatterModule(
   block: string,
   statements: Statement[],
   imports: [ImportDeclaration, string][],
-): { module: string; remove: [number, number] } | undefined {
+):
+  | {
+      module: string;
+      /** the imports that the function reads */
+      imports: string;
+      fn: string;
+      remove: [number, number];
+    }
+  | undefined {
   let body = '';
   const declarations: Statement[] = [];
   for (const statement of statements) {
@@ -35,8 +43,11 @@ export function frontmatterModule(
     let code = '';
     for (const [item, text] of imports)
       if (item.specifiers.some(({ local }) => names.has(local.name))) code += `${text}\n`;
+    const fn = `(props = {}) => {\n${body}return frontmatter;\n}`;
     return {
-      module: `${code}export const frontmatter = (props = {}) => {\n${body}return frontmatter;\n};`,
+      module: `${code}export const frontmatter = ${fn};`,
+      imports: code,
+      fn,
       // the other declarators of the statement stay
       remove: second ? [first.start, second.start] : [statement.start, statement.end],
     };
@@ -45,7 +56,13 @@ export function frontmatterModule(
 
 function collectNames(node: unknown, out: Set<string>) {
   if (typeof node !== 'object' || node === null) return;
-  if ('type' in node && node.type === 'Identifier' && 'name' in node) out.add(node.name as string);
+  // the names of JSX tags too, like `<Icon />`
+  if (
+    'type' in node &&
+    (node.type === 'Identifier' || node.type === 'JSXIdentifier') &&
+    'name' in node
+  )
+    out.add(node.name as string);
   for (const value of Object.values(node)) collectNames(value, out);
 }
 

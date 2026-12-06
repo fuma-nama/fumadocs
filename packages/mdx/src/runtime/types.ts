@@ -1,7 +1,6 @@
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
-import type { Root } from 'mdast';
-import type { MDXComponents, MDXContent } from 'mdx/types';
+import type { MDXContent } from 'mdx/types';
 
 export interface DocData {
   /**
@@ -37,15 +36,6 @@ export interface FileInfo {
   fullPath: string;
 }
 
-export interface GetTextOptions {
-  /**
-   * MDX components for JSX elements in the output, when processed Markdown is a component.
-   *
-   * @deprecated pass them as page props, with the `props` option of `getPage()`
-   */
-  components?: MDXComponents;
-}
-
 export interface DocMethods {
   /**
    * file info
@@ -56,11 +46,9 @@ export interface DocMethods {
    * get document as text.
    *
    * - `type: raw` - read the original content from file system.
-   * - `type: processed` - get the processed Markdown content, only available when `includeProcessedMarkdown` is enabled on collection config.
+   * - `type: processed` - get the processed Markdown content, unless `includeProcessedMarkdown` is disabled on collection config.
    */
-  getText: (type: 'raw' | 'processed', options?: GetTextOptions) => Promise<string>;
-
-  getMDAST: () => Promise<Root>;
+  getText: (type: 'raw' | 'processed') => Promise<string>;
 }
 
 export interface MetaMethods {
@@ -75,4 +63,8 @@ export interface InternalTypeConfig {
    * collection name -> collection properties
    */
   DocData: Record<string, unknown>;
+  /**
+   * collection name -> properties that lazy entries have before loading
+   */
+  DocHead: Record<string, unknown>;
 }

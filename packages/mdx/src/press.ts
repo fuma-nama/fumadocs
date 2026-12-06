@@ -15,7 +15,7 @@ export interface MdxPluginOptions<P extends Page = Page> {
   components?: MDXComponents | ((page: P) => MDXComponents);
 }
 
-/** a page of a Fumadocs MDX collection, loaded eagerly or with `async: true` */
+/** a page of a Fumadocs MDX collection, loaded on demand or eagerly with `async: false` */
 type Entry = DocMethods & (DocData | Pick<AsyncDocCollectionEntry, 'load' | 'structuredData'>);
 
 /**
@@ -75,10 +75,9 @@ export default function mdxPlugin<Config extends LoaderConfig = LoaderConfig>({
       if (typeof data.date === 'string') return new Date(data.date);
     },
     // from the `last-modified` plugin
-    async getPageLastModified(page) {
-      if (!isEntry(page.data)) return;
-      const data = await load(page.data);
-      if ('lastModified' in data && data.lastModified instanceof Date) return data.lastModified;
+    getPageLastModified({ data }) {
+      if (isEntry(data) && 'lastModified' in data && data.lastModified instanceof Date)
+        return data.lastModified;
     },
   };
 }

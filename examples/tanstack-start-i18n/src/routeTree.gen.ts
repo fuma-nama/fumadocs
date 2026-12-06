@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LangIndexRouteImport } from './routes/$lang/index'
+import { Route as LangDocsRouteRouteImport } from './routes/$lang/docs/route'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as LangDocsSplatRouteImport } from './routes/$lang/docs/$'
 
@@ -18,45 +19,53 @@ const LangIndexRoute = LangIndexRouteImport.update({
   path: '/$lang/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LangDocsRouteRoute = LangDocsRouteRouteImport.update({
+  id: '/$lang/docs',
+  path: '/$lang/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSearchRoute = ApiSearchRouteImport.update({
   id: '/api/search',
   path: '/api/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LangDocsSplatRoute = LangDocsSplatRouteImport.update({
-  id: '/$lang/docs/$',
-  path: '/$lang/docs/$',
-  getParentRoute: () => rootRouteImport,
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => LangDocsRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/$lang/docs': typeof LangDocsRouteRouteWithChildren
   '/api/search': typeof ApiSearchRoute
   '/$lang/': typeof LangIndexRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
 }
 export interface FileRoutesByTo {
+  '/$lang/docs': typeof LangDocsRouteRouteWithChildren
   '/api/search': typeof ApiSearchRoute
   '/$lang': typeof LangIndexRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/$lang/docs': typeof LangDocsRouteRouteWithChildren
   '/api/search': typeof ApiSearchRoute
   '/$lang/': typeof LangIndexRoute
   '/$lang/docs/$': typeof LangDocsSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/api/search' | '/$lang/' | '/$lang/docs/$'
+  fullPaths: '/$lang/docs' | '/api/search' | '/$lang/' | '/$lang/docs/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/api/search' | '/$lang' | '/$lang/docs/$'
-  id: '__root__' | '/api/search' | '/$lang/' | '/$lang/docs/$'
+  to: '/$lang/docs' | '/api/search' | '/$lang' | '/$lang/docs/$'
+  id: '__root__' | '/$lang/docs' | '/api/search' | '/$lang/' | '/$lang/docs/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  LangDocsRouteRoute: typeof LangDocsRouteRouteWithChildren
   ApiSearchRoute: typeof ApiSearchRoute
   LangIndexRoute: typeof LangIndexRoute
-  LangDocsSplatRoute: typeof LangDocsSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -68,6 +77,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LangIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$lang/docs': {
+      id: '/$lang/docs'
+      path: '/$lang/docs'
+      fullPath: '/$lang/docs'
+      preLoaderRoute: typeof LangDocsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/search': {
       id: '/api/search'
       path: '/api/search'
@@ -77,18 +93,30 @@ declare module '@tanstack/react-router' {
     }
     '/$lang/docs/$': {
       id: '/$lang/docs/$'
-      path: '/$lang/docs/$'
+      path: '/$'
       fullPath: '/$lang/docs/$'
       preLoaderRoute: typeof LangDocsSplatRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof LangDocsRouteRoute
     }
   }
 }
 
+interface LangDocsRouteRouteChildren {
+  LangDocsSplatRoute: typeof LangDocsSplatRoute
+}
+
+const LangDocsRouteRouteChildren: LangDocsRouteRouteChildren = {
+  LangDocsSplatRoute: LangDocsSplatRoute,
+}
+
+const LangDocsRouteRouteWithChildren = LangDocsRouteRoute._addFileChildren(
+  LangDocsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
+  LangDocsRouteRoute: LangDocsRouteRouteWithChildren,
   ApiSearchRoute: ApiSearchRoute,
   LangIndexRoute: LangIndexRoute,
-  LangDocsSplatRoute: LangDocsSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

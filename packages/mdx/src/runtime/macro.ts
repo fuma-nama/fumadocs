@@ -11,7 +11,7 @@ export interface BrowserDocMethods {
    *
    * In non-RSC apps, call it in your route loader such that `body` doesn't suspend on render.
    *
-   * No-op on eagerly loaded (non-`async`) collections.
+   * No-op on collections with `async: false`.
    */
   preload: () => Promise<void>;
 }
@@ -126,7 +126,10 @@ interface BaseArgs {
 }
 
 function create() {
-  return server<Record<string, never>, { DocData: Record<string, never> }>();
+  return server<
+    Record<string, never>,
+    { DocData: Record<string, never>; DocHead: Record<string, never> }
+  >();
 }
 
 function normalize(file: string): string {

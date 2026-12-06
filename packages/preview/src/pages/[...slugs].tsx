@@ -9,7 +9,8 @@ import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { remarkCodeTab } from 'fumadocs-core/mdx-plugins/remark-code-tab';
 import { remarkNpm } from 'fumadocs-core/mdx-plugins/remark-npm';
-import { rehypeCode } from 'fumadocs-core/mdx-plugins/rehype-code';
+import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import { rehypeToc } from 'fumadocs-core/mdx-plugins';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { Fragment } from 'react/jsx-runtime';
@@ -37,7 +38,9 @@ const compiler = createMarkdownCompiler({
   },
   rehypePlugins: [
     rehypeKatex,
-    plugin(rehypeCode, { lazy: true, fallbackLanguage: 'text' }),
+    plugin(rehypeCodeFromHighlighter, ({ transformers }) =>
+      createHighlights({ shikiTransformers: transformers }),
+    ),
     plugin(rehypeToc, { exportToc: { as: 'data' } }),
   ],
 });

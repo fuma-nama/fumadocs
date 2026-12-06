@@ -9,10 +9,10 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
   const page = source.getPage(params.slug, params.lang);
   if (!page) notFound();
 
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
 
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={toc}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>

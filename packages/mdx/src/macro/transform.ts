@@ -419,15 +419,6 @@ export async function transformMacroModule({
     const query = { macro_id: macroId(cfg, call.name) };
     const options = call.options;
 
-    if (getProperty(options, 'dynamic') ?? getProperty(getProperty(options, 'docs'), 'dynamic')) {
-      throw new MacroTransformError(
-        ctx.file,
-        ctx.code,
-        options!.start,
-        '`dynamic` collections are not supported by the macro API yet.',
-      );
-    }
-
     const dir =
       requireStatic(ctx, getProperty(options, 'dir'), 'dir', isString, 'a string literal') ??
       'content/docs';
@@ -449,7 +440,7 @@ export async function transformMacroModule({
           'async',
           isBoolean,
           'a boolean literal',
-        ) ?? false;
+        ) ?? true;
       return { files, isAsync };
     }
 
@@ -462,7 +453,7 @@ export async function transformMacroModule({
           codegen.generateGlobImport(files, {
             base,
             eager: true,
-            import: 'frontmatter',
+            import: 'default',
             query: { ...query, only: 'frontmatter' },
           }),
           codegen.generateGlobImport(files, {
@@ -579,12 +570,12 @@ export interface MacroConfigTransformOptions {
  *
  * @returns `null` when the module doesn't use the macro API.
  */
-export async function transformMacroConfigModule({
+export function transformMacroConfigModule({
   code,
   file,
   cfg,
   registerKey,
-}: MacroConfigTransformOptions): Promise<string | null> {
+}: MacroConfigTransformOptions): string | null {
   const parsed = parseMacroModule(code, file);
   if (!parsed) return null;
 

@@ -24,7 +24,7 @@ export default defineConfig({
 
 ### Access the Property
 
-After doing this, a `lastModified` property will be exported for each document (as `Date`).
+The `lastModified` property is available on `page.data` as a `Date`.
 
 ```ts
 import { source } from '@/lib/source';
@@ -32,9 +32,6 @@ import { source } from '@/lib/source';
 const page = source.getPage(['...']);
 
 console.log(page.data.lastModified);
-// or with lazy loading
-const { lastModified } = await page.data.load();
-console.log(lastModified);
 ```
 
 You can display it from UI like [`<DocsPage />`](/docs/ui/layouts/page#last-updated-time)

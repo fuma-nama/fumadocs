@@ -10,6 +10,11 @@ import * as path from 'node:path';
 import { loadConfig } from '@/config/load-from-file';
 import { type Core, CoreOptions, createCore } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
+import {
+  createNextEvaluator,
+  getEvaluatorOptions,
+  type NextEvaluatorOptions,
+} from '@/next/evaluate';
 import type { IndexFilePluginOptions } from '@/plugins/index-file';
 import indexFile from '@/plugins/index-file';
 import { createMacroMatcher, resolveMacroOptions, type MacroPluginOption } from '@/macro/options';
@@ -27,33 +32,32 @@ export interface CreateMDXOptions extends Pick<CoreOptions, 'configPath' | 'outD
 const defaultPageExtensions = ['mdx', 'md', 'jsx', 'js', 'tsx', 'ts'];
 
 export function createMDX(options: CreateMDXOptions = {}) {
-  const core = createNextCore(options);
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
 
-  let pending: Promise<void> | undefined;
-  if (process.env._FUMADOCS_MDX !== '1') {
-    process.env._FUMADOCS_MDX = '1';
+  return (nextConfig: NextConfig = {}): NextConfig & PromiseLike<NextConfig> => {
+    const evaluatorOptions = getEvaluatorOptions(nextConfig);
+    const core = createNextCore(options, evaluatorOptions);
 
-    pending = init(isDev, core);
-    // reported here in case no consumer awaits the returned config
-    pending.catch((err) => {
-      console.error('[MDX] failed to generate files:', err);
-    });
-  }
+    let pending: Promise<void> | undefined;
+    if (process.env._FUMADOCS_MDX !== '1') {
+      process.env._FUMADOCS_MDX = '1';
 
-  function onLoaderOptions(type: WebpackLoaderOptions['type']): WebpackLoaderOptions {
-    return {
+      pending = init(isDev, core);
+      // reported here in case no consumer awaits the returned config
+      pending.catch((err) => {
+        console.error('[MDX] failed to generate files:', err);
+      });
+    }
+
+    const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({
+      ...evaluatorOptions,
       type,
       configPath: core.configPath,
       outDir: core.outDir,
-      compiledConfigPath: core.getCompiledConfigPath(),
       isDev,
       macro: macro !== undefined,
-    };
-  }
-
-  return (nextConfig: NextConfig = {}): NextConfig & PromiseLike<NextConfig> => {
+    });
     const turbopackLoaderOptions = onLoaderOptions('turbopack');
 
     const turbopack: TurbopackOptions = {
@@ -113,8 +117,15 @@ export function createMDX(options: CreateMDXOptions = {}) {
           ],
           as: '*.js',
         },
-        '*.{js,ts}': {
-          condition: { all: [{ query: metaLoaderQueryGlob }, { path: metaLoaderFileGlob }] },
+        '*.{js,ts,jsx,tsx}': {
+          condition: {
+            all: [
+              { query: metaLoaderQueryGlob },
+              { path: metaLoaderFileGlob },
+              // the JSON and YAML files above, as `*.js` after their loader
+              { not: { path: /\.(json|yaml)\.js$/ } },
+            ],
+          },
           loaders: [
             {
               loader: 'fumadocs-mdx/webpack/meta',
@@ -208,7 +219,7 @@ export function createMDX(options: CreateMDXOptions = {}) {
 
 function init(dev: boolean, core: Core): Promise<void> {
   async function initOrReload() {
-    const { config, fromFile } = await loadConfig(core, true);
+    const { config, fromFile } = await loadConfig(core);
     await core.init({ config });
     // macro-only projects have no config file, index files shouldn't be emitted
     if (fromFile) await core.emit({ write: true });
@@ -271,17 +282,21 @@ function init(dev: boolean, core: Core): Promise<void> {
 }
 
 export async function postInstall(options: CreateMDXOptions = {}) {
-  const core = createNextCore(options);
-  const { config, fromFile } = await loadConfig(core, true);
+  const core = createNextCore(options, {});
+  const { config, fromFile } = await loadConfig(core);
   await core.init({ config });
   if (fromFile) await core.emit({ write: true });
 }
 
-function createNextCore({ outDir, configPath, index = {} }: CreateMDXOptions): Core {
+function createNextCore(
+  { outDir, configPath, index = {} }: CreateMDXOptions,
+  evaluatorOptions: NextEvaluatorOptions,
+): Core {
   return createCore({
     environment: 'next',
     outDir,
     configPath,
     plugins: [index && indexFile(index)],
+    evaluate: createNextEvaluator(process.cwd(), evaluatorOptions),
   });
 }

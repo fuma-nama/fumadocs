@@ -5,7 +5,7 @@ export default defineConfig({
     './src/{index,bin,press}.ts',
     './src/{config,next,vite,bun,rolldown,macro}/index.ts',
     './src/webpack/{mdx,meta,macro}.ts',
-    './src/node/{index,_loader,loader}.ts',
+    './src/node/{index,_loader}.ts',
     './src/runtime/*.{ts,tsx}',
     './src/plugins/*.ts',
   ],

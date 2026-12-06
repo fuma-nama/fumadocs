@@ -15,8 +15,11 @@ export interface BuildMDXOptions {
   filePath: string;
   source: string;
   frontmatter?: Record<string, unknown>;
+  /** the code of members that the frontmatter export adds to `frontmatter`, for values in code that aren't data */
+  frontmatterCode?: string;
+  /** the source parsed by {@link parseMDX}, a compiler that can compile it instead of parsing again */
+  tree?: Root;
 
-  environment: 'bundler' | 'runtime';
   isDevelopment: boolean;
   /**
    * Only the imports of the output are read, like in the scan build of Vite RSC.
@@ -25,7 +28,7 @@ export interface BuildMDXOptions {
   _compiler?: CompilerOptions;
 }
 
-export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'environment' | 'isDevelopment'>;
+export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'isDevelopment'>;
 
 export interface CompilerOptions {
   addDependency: (file: string) => void;
@@ -42,15 +45,11 @@ export interface CompiledMDXProperties<Frontmatter = Record<string, unknown>> {
     | ((props: Record<string, unknown>) => ExtractedReference[]);
 
   /**
-   * Enable from `postprocess` option.
+   * Unless disabled with the `postprocess` option.
    *
    * A string, or for runtime output a component, render it with `renderToMarkdown` from `fumadocs-core/server`.
    */
   _markdown?: string | FC<MDXProps>;
-  /**
-   * Enable from `postprocess` option.
-   */
-  _mdast?: string;
 }
 
 export async function buildMDX(

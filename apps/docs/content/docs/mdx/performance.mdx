@@ -22,7 +22,7 @@ There's two categories:
 
 - **Lazy**: Bundlers like Vite, and runtime-side loaders like Node.js & Bun, can compile MDX files on-demand when a module is requested (e.g. when `await import()` is called), the dev server performance will not be significantly affected by the number of MDX files.
 
-  However, ensure to enable [Lazy Loading](/docs/mdx/async), so that lazy compilation can take effect.
+  Lazy compilation relies on [Lazy Loading](/docs/mdx/async), which doc collections use by default.
 
 - **Precompiled**: Webpack & Turbopack do not support lazy compilation on dev mode, all MDX files must be precompiled ahead of time. The dev server might be slow depending of the number of MDX files to precompile.
 

@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { x } from 'tinyexec';
 import { packageTranslationsPlugin } from '../shared/compile-package-translations.ts';
+import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
   format: 'esm',
@@ -31,7 +32,7 @@ export default defineConfig({
   css: {
     inject: true,
   },
-  plugins: [packageTranslationsPlugin({ extraKeys: ['displayName'] })],
+  plugins: [packageTranslationsPlugin({ extraKeys: ['displayName'] }), vendorPlugin()],
   async onSuccess() {
     await compileInline();
     await x('tailwindcss', ['-i', 'css/style.css', '-o', './dist/style.css'], {

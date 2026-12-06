@@ -10,6 +10,11 @@ export default defineConfig({
       // workspace packages may link another instance of `waku`, the bundle must hold only one
       dedupe: ['waku'],
     },
+    // the server imports `zod`, a dependency, from `node_modules` instead of bundling a copy
+    environments: {
+      rsc: { resolve: { external: ['zod'] } },
+      ssr: { resolve: { external: ['zod'] } },
+    },
 
     plugins: [
       tailwindcss(),

@@ -16,21 +16,17 @@ import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 <InlineTOC items={toc(props)}>Table of Contents</InlineTOC>
 ```
 
-Or adding it to every page.
+Or add it to every page, with the `toc` your page passes to `<DocsPage />`:
 
 ```tsx title="page.tsx"
 import { DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 
-export default function Page() {
-  // ...
-  return (
-    <DocsPage>
-      {/* [!code ++] */}
-      <InlineTOC items={page.data.toc}>Table of Contents</InlineTOC>
-    </DocsPage>
-  );
-}
+<DocsPage toc={toc}>
+  {/* [!code ++] */}
+  <InlineTOC items={toc}>Table of Contents</InlineTOC>
+  {/* Other content */}
+</DocsPage>;
 ```
 
 ## Reference

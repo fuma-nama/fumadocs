@@ -167,7 +167,7 @@ async function loadFeatures(): Promise<Feature[]> {
     if (!line.includes('<lastBuildDate>')) rss.push(line.slice(4));
     if (rss.length === 12) break;
   }
-  const Table = tables.entries[0].body;
+  const { body: Table } = await tables.entries[0].load();
   // from the app's root, like the collection's `dir`
   const file = await readFile('app/[lang]/(landing)/sections/features/planet/planet.tsx', 'utf8');
   const props: string[] = [];

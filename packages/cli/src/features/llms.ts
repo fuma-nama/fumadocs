@@ -15,7 +15,6 @@ import {
   addExport,
   editOrNote,
   extendNextProxy,
-  includeProcessedMarkdown,
   type SourceRef,
   sourceRef,
   registerReactRouterRoutes,
@@ -274,8 +273,6 @@ export const llms: Feature = {
     const { baseDir, i18n, source, framework, configFile } = ctx.project;
     const sourceFile = path.join(baseDir, 'lib/source.ts');
     const prefix = internalPrefix(ctx.project);
-    // runtime content sources already give raw Markdown
-    await includeProcessedMarkdown(ctx);
     if (await addExport(ctx, sourceFile, 'docsLlms', docsLlms(sourceRef(source.dynamic), prefix))) {
       await ctx.source(sourceFile, (file) =>
         addImport(file, { from: 'fumadocs-core/source', named: ['llms'] }),

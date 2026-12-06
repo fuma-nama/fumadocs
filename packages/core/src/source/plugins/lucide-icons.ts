@@ -6,6 +6,7 @@ import { createElement } from 'react';
 /**
  * Convert icon names into Lucide Icons, requires `lucide-react` to be installed.
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function lucideIconsPlugin(
   options: {
     defaultIcon?: keyof typeof icons;

@@ -1,5 +1,5 @@
 import { applyMdxPreset } from '@/config/preset';
-import type { BuildEnvironment, DocCollectionItem, LoadedConfig } from '@/config/build';
+import type { DocCollectionItem, LoadedConfig } from '@/config/build';
 import type { Core } from '@/core';
 import { createProcessor, type ProcessorOptions } from '@mdx-js/mdx';
 import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
@@ -23,6 +23,9 @@ export interface FumadocsDataMap {
    * [Fumadocs MDX] additional ESM exports to write
    */
   'mdx-export'?: { name: string; value: unknown }[];
+
+  /** @internal the code of members that the frontmatter export adds to `frontmatter` */
+  _frontmatterCode?: string;
 }
 
 declare module 'vfile' {
@@ -36,21 +39,27 @@ export async function buildJSMDX(
   {
     filePath,
     frontmatter,
+    frontmatterCode,
     source,
+    tree,
     _compiler,
-    environment,
     isDevelopment,
     importsOnly = false,
   }: BuildMDXOptions,
 ) {
-  const getProcessor = await processorOf(core, collection, environment, isDevelopment, importsOnly);
+  const getProcessor = await processorOf(core, collection, isDevelopment, importsOnly);
 
   let vfile = new VFile({
     value: source,
     path: filePath,
     cwd: collection?.cwd,
     // the outputs of a page in a collection render for its props
-    data: { frontmatter, _compiler, unstable_runtimeOutputs: collection !== undefined },
+    data: {
+      frontmatter,
+      _frontmatterCode: frontmatterCode,
+      _compiler,
+      unstable_runtimeOutputs: collection !== undefined,
+    },
   });
 
   if (collection) {
@@ -64,17 +73,24 @@ export async function buildJSMDX(
     vfile.data['mdx-export'].push({ name: 'lastModified', value: lastModified });
   }
 
-  const out = await getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md').process(vfile);
-  return { code: String(out.value), map: out.map };
+  const processor = getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md');
+  // a plugin that replaces the source needs another parse
+  if (!tree || vfile.value !== source) {
+    const out = await processor.process(vfile);
+    return { code: String(out.value), map: out.map };
+  }
+
+  const code = processor.stringify(await processor.run(tree as never, vfile), vfile);
+  return { code: String(code), map: vfile.map };
 }
 
 /** Parse a page into mdast with the processor of its collection. */
 export async function parseJSMDX(
   core: Core,
   collection: DocCollectionItem | undefined,
-  { source, environment, isDevelopment }: ParseMDXOptions,
+  { source, isDevelopment }: ParseMDXOptions,
 ): Promise<Root> {
-  const getProcessor = await processorOf(core, collection, environment, isDevelopment, false);
+  const getProcessor = await processorOf(core, collection, isDevelopment, false);
   return getProcessor('mdx').parse(source);
 }
 
@@ -82,11 +98,10 @@ export async function parseJSMDX(
 async function processorOf(
   core: Core,
   collection: DocCollectionItem | undefined,
-  environment: BuildMDXOptions['environment'],
   isDevelopment: boolean,
   importsOnly: boolean,
 ) {
-  const mdxOptions = await getMDXOptions(core.getConfig(), collection, environment);
+  const mdxOptions = await getMDXOptions(core.getConfig(), collection);
 
   return function getProcessor(format: 'md' | 'mdx') {
     const cache = core.cache as Map<string, Processor>;
@@ -139,30 +154,26 @@ const mdxOptionsCache = new WeakMap<
   Map<string, ProcessorOptions | Promise<ProcessorOptions>>
 >();
 
-function getMDXOptions(
-  config: LoadedConfig,
-  collection?: DocCollectionItem,
-  environment: BuildEnvironment = 'bundler',
-) {
+function getMDXOptions(config: LoadedConfig, collection?: DocCollectionItem) {
   let cacheMap = mdxOptionsCache.get(config);
   if (!cacheMap) {
     cacheMap = new Map();
     mdxOptionsCache.set(config, cacheMap);
   }
-  const key = collection ? `${environment}:${collection.name}` : environment;
+  const key = collection?.name ?? '';
   const cached = cacheMap.get(key);
   if (cached) return cached;
   let result: ProcessorOptions | Promise<ProcessorOptions>;
 
   if (collection?.mdxOptions) {
     const optionsFn = collection.mdxOptions;
-    result = typeof optionsFn === 'function' ? optionsFn(environment) : optionsFn;
+    result = typeof optionsFn === 'function' ? optionsFn() : optionsFn;
   } else {
     result = (async () => {
       const optionsFn = config.global.mdxOptions;
       const options = typeof optionsFn === 'function' ? await optionsFn() : optionsFn;
 
-      return applyMdxPreset(options)(environment);
+      return applyMdxPreset(options)();
     })();
   }
 

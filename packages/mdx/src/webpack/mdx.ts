@@ -10,14 +10,13 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function loader(s
   const callback = this.async();
   const options = this.getOptions();
   this.cacheable(true);
-  this.addDependency(options.compiledConfigPath);
+  this.addDependency(options.configPath);
 
   if (!instance) {
     instance = toWebpack(
       createMdxLoader(
         createStandaloneConfigLoader({
           core: getCore(options),
-          buildConfig: false,
           mode: options.isDev ? 'dev' : 'production',
         }),
       ),

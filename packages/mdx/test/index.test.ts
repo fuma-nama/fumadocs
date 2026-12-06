@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { expect, test } from 'vitest';
 import { z } from 'zod';
 import { ValidationError } from '@/utils/validation';
-import { type DocCollection, defineCollections, defineConfig, defineDocs } from '@/config';
+import { type DocCollection, defineCollections, defineConfig } from '@/config';
 import { buildConfig } from '@/config/build';
 import { createCore } from '@/core';
 import indexFile from '@/plugins/index-file';
@@ -55,6 +55,7 @@ const cases: {
       docs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
+        async: false,
       }),
       blogs: defineCollections({
         type: 'doc',
@@ -62,6 +63,7 @@ const cases: {
         postprocess: {
           extractLinkReferences: true,
         },
+        async: false,
       }),
       default: defineConfig({
         plugins: [
@@ -87,43 +89,12 @@ const cases: {
       docs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
-        async: true,
       }),
       blogs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
         postprocess: {
           extractLinkReferences: true,
-        },
-        async: true,
-      }),
-    },
-  },
-  {
-    name: 'dynamic',
-    config: {
-      docs: defineCollections({
-        type: 'doc',
-        dir: path.join(baseDir, './fixtures/generate-index'),
-        dynamic: true,
-      }),
-      blogs: defineCollections({
-        type: 'doc',
-        dir: path.join(baseDir, './fixtures/generate-index'),
-        postprocess: {
-          extractLinkReferences: true,
-        },
-        dynamic: true,
-      }),
-    },
-  },
-  {
-    name: 'dynamic-docs',
-    config: {
-      docs: defineDocs({
-        dir: path.join(baseDir, './fixtures/generate-index-docs'),
-        docs: {
-          dynamic: true,
         },
       }),
     },
@@ -134,6 +105,7 @@ const cases: {
       docs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
+        async: false,
       }),
       default: defineConfig({
         workspaces: {
@@ -143,7 +115,6 @@ const cases: {
               docs: defineCollections({
                 type: 'doc',
                 dir: '.',
-                async: true,
               }),
             },
           },
@@ -179,23 +150,6 @@ for (const { name, config } of cases) {
       const markdown = entries
         .map((entry) => `\`\`\`ts title="${entry.path}"\n${entry.content}\n\`\`\``)
         .join('\n\n');
-
-      if (name === 'dynamic') {
-        expect(markdown).toContain(`import path from 'node:path';`);
-        expect(markdown).toContain(
-          'create.doc("docs", "packages/mdx/test/fixtures/generate-index", [',
-        );
-        expect(markdown).toContain(
-          'create.doc("blogs", "packages/mdx/test/fixtures/generate-index", [',
-        );
-      }
-
-      if (name === 'dynamic-docs') {
-        expect(markdown).toContain(`import path from 'node:path';`);
-        expect(markdown).toMatch(
-          /create\.docs\("docs", "packages\/mdx\/test\/fixtures\/generate-index-docs", [\s\S]+, \[/,
-        );
-      }
 
       await expect(markdown).toMatchFileSnapshot(`./fixtures/index-${name}.output.md`);
     } finally {

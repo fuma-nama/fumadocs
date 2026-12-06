@@ -4,6 +4,7 @@ import type * as PageTree from '@/page-tree/definitions';
 
 export type IconResolver = (icon: string | undefined) => ReactNode;
 
+/* @__NO_SIDE_EFFECTS__ */
 export function iconPlugin(resolveIcon: IconResolver): LoaderPlugin {
   function replaceIcon<T extends PageTree.Node>(node: T): T {
     if (node.icon === undefined || typeof node.icon === 'string')

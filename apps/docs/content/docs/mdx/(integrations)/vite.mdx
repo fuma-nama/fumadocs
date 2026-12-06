@@ -71,7 +71,7 @@ Create a `lib/source.ts` file:
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
-const docs = defineDocs({
+export const docs = defineDocs({
   dir: 'content/docs',
 });
 
@@ -97,6 +97,6 @@ You can now write content in `content/docs` folder.
     Define collections in `source.config.ts` with generated entry files.
   </Card>
   <Card title="Lazy Loading" href="/docs/mdx/async">
-    Hit performance bottleneck? You can try lazy loading.
+    Load the content of documents on demand.
   </Card>
 </Cards>

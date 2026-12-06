@@ -34,6 +34,8 @@ export interface LLMsOptions {
 
   /**
    * Tag names of MDX components to be output as placeholders, render them with `renderPlaceholder()`.
+   *
+   * @deprecated Use `output: 'function'`, and define the Markdown form of components with `asMarkdown()` from `fumadocs-core/server`.
    */
   mdxAsPlaceholder?: string[];
 

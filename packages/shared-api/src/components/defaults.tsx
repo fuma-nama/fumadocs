@@ -7,7 +7,8 @@ import {
   type ReactNode,
   useMemo,
 } from 'react';
-import { remark } from 'remark';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { toJsx, type ToJsxOptions } from 'fumadocs-core/utils/hast-to-jsx';
@@ -100,7 +101,7 @@ function createRenderer(CodeBlock: FC<CodeBlockProps>) {
   }
 
   const options: ToJsxOptions = { components: { ...defaultMdxComponents, img: 'img', pre: Pre } };
-  const processor = remark().use(remarkGfm).use(remarkRehype);
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype);
 
   return (md: string): ReactNode => toJsx(processor.runSync(processor.parse(md)), options);
 }

@@ -3,14 +3,13 @@ import { buildConfig } from '@/config/build';
 import { createMdxLoader } from '@/loaders/mdx';
 import { toVite } from '@/loaders/adapter';
 import type { FSWatcher } from 'chokidar';
-import { Core, CoreOptions, createCore } from '@/core';
+import { type Core, type CoreOptions, createCore, type Evaluator } from '@/core';
 import { createIntegratedConfigLoader } from '@/loaders/config';
 import { createMetaLoader } from '@/loaders/meta';
 import indexFile, { IndexFilePluginOptions } from '@/plugins/index-file';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { mdxLoaderGlob, metaLoaderGlob } from '@/loaders';
-import type { MacroEvaluator } from '@/macro/eval';
 import {
   createMacroMatcher,
   MacroModuleId,
@@ -21,27 +20,29 @@ import {
 import type { GlobalConfig } from '@/config';
 import type { PluginApi } from '@vitejs/plugin-rsc';
 
-function createMacroEvaluator(root: string, resolve: UserConfig['resolve']): MacroEvaluator {
-  return async ({ entry, transform }) => {
-    const inputs = new Set<string>();
-    inputs.add(entry);
-
-    const { dependencies } = await runnerImport(entry, {
+/** run modules with Vite, without a config file: the aliases of the app like `resolve.tsconfigPaths` apply */
+function createViteEvaluator(root: string, resolve: UserConfig['resolve']): Evaluator {
+  return async (entry, { code, transform } = {}) => {
+    const inputs = new Set<string>([entry]);
+    const { module, dependencies } = await runnerImport<Record<string, unknown>>(entry, {
       root,
-      // without a config file, so the app's aliases like `resolve.tsconfigPaths` apply
       resolve,
       plugins: [
         {
-          name: 'fumadocs-mdx:macro-config',
+          name: 'fumadocs-mdx:evaluate',
+          // as is, its code replaces the file
+          resolveId(id) {
+            if (id === entry) return entry;
+          },
+          load(id) {
+            if (id === entry) return code;
+          },
           transform: {
             order: 'pre',
-            async handler(code, id) {
+            handler(code, id) {
               const [file] = id.split('?', 2);
               inputs.add(file);
-              const result = await transform(code, file);
-              if (result === null) return;
-
-              return { code: result };
+              return transform?.(code, file) ?? undefined;
             },
           },
         },
@@ -49,9 +50,7 @@ function createMacroEvaluator(root: string, resolve: UserConfig['resolve']): Mac
     });
     for (const file of dependencies) inputs.add(path.resolve(root, file));
 
-    return {
-      inputs: Array.from(inputs),
-    };
+    return { exports: module, inputs: Array.from(inputs) };
   };
 }
 
@@ -109,7 +108,12 @@ export default function mdx(
     {
       name: 'fumadocs-mdx',
       async config(config, env) {
-        managed = createManagedCore(config.root ?? process.cwd(), forcedConfig, pluginOptions);
+        managed = createManagedCore(
+          config.root ?? process.cwd(),
+          forcedConfig,
+          pluginOptions,
+          config.resolve,
+        );
         const core = managed.core;
         const macroOptions = resolveMacroOptions(pluginOptions.macro);
         if (macroOptions) {
@@ -117,9 +121,8 @@ export default function mdx(
 
           core.macro = new MacroCollector({
             root: core.root,
-            outDir: core.outDir,
             isDev: env.command === 'serve',
-            evaluator: createMacroEvaluator(core.root, config.resolve),
+            evaluate: core.evaluate,
           });
         }
 
@@ -247,9 +250,10 @@ function createManagedCore(
   root: string,
   forcedConfig: Record<string, unknown> | Promise<Record<string, unknown>> | undefined,
   pluginOptions: PluginOptions,
+  resolve?: UserConfig['resolve'],
 ): ManagedCore {
   const managed: ManagedCore = {
-    core: createViteCore(root, pluginOptions),
+    core: createViteCore(root, pluginOptions, resolve),
     watchConfig: false,
     async reload() {
       const { config, fromFile } = await loadCoreConfig(managed.core, forcedConfig, pluginOptions);
@@ -276,7 +280,7 @@ async function loadCoreConfig(
       () => true,
       () => false,
     );
-    v = exists ? (await runnerImport<Record<string, unknown>>(core.configPath)).module : {};
+    v = exists ? (await core.evaluate(core.configPath)).exports : {};
     fromFile = exists;
   }
 
@@ -302,14 +306,20 @@ export async function postInstall(pluginOptions: PluginOptions = {}) {
   if (managed.watchConfig) await managed.core.emit({ write: true });
 }
 
-function createViteCore(root: string, { index = true, configPath, outDir }: PluginOptions) {
+function createViteCore(
+  root: string,
+  { index = true, configPath, outDir }: PluginOptions,
+  resolve: UserConfig['resolve'],
+) {
   if (index === true) index = {};
+  root = path.resolve(root);
 
   return createCore({
     environment: 'vite',
     root,
     configPath,
     outDir,
+    evaluate: createViteEvaluator(root, resolve),
     plugins: [
       index &&
         indexFile({

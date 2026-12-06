@@ -1,7 +1,6 @@
 import type { ProcessorOptions } from '@mdx-js/mdx';
 import type { Pluggable } from 'unified';
 import type * as Plugins from 'fumadocs-core/mdx-plugins';
-import type { BuildEnvironment } from './build';
 
 type ResolvePlugins = Pluggable[] | ((v: Pluggable[]) => Pluggable[]);
 
@@ -47,10 +46,8 @@ export type MDXPresetOptions =
 /**
  * apply MDX processor presets
  */
-export function applyMdxPreset(
-  options: MDXPresetOptions = {},
-): (environment: BuildEnvironment) => Promise<ProcessorOptions> {
-  return async (environment = 'bundler') => {
+export function applyMdxPreset(options: MDXPresetOptions = {}): () => Promise<ProcessorOptions> {
+  return async () => {
     if (options.preset === 'minimal') return options;
 
     const plugins = await import('fumadocs-core/mdx-plugins');
@@ -76,13 +73,7 @@ export function applyMdxPreset(
             ...remarkHeadingOptions,
           },
         ],
-        remarkImageOptions !== false && [
-          plugins.remarkImage,
-          {
-            ...remarkImageOptions,
-            useImport: remarkImageOptions?.useImport ?? environment === 'bundler',
-          },
-        ],
+        remarkImageOptions !== false && [plugins.remarkImage, remarkImageOptions],
         'remarkCodeTab' in plugins &&
           remarkCodeTabOptions !== false && [plugins.remarkCodeTab, remarkCodeTabOptions],
         'remarkNpm' in plugins &&
@@ -126,7 +117,6 @@ export function applyMdxPreset(
 
     return {
       ...mdxOptions,
-      outputFormat: environment === 'runtime' ? 'function-body' : mdxOptions.outputFormat,
       remarkPlugins,
       rehypePlugins,
     };

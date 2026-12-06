@@ -1,11 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { createServerFn } from '@tanstack/react-start';
 import { docs, source } from '@/lib/source';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
-import { baseOptions } from '@/lib/layout.shared';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { Suspense, use } from 'react';
 
 export const Route = createFileRoute('/docs/$')({
@@ -28,7 +25,6 @@ const serverLoader = createServerFn({
 
     return {
       path: page.path,
-      pageTree: await source.serializePageTree(source.getPageTree()),
     };
   });
 
@@ -51,13 +47,11 @@ function Content({ path }: { path: string }) {
 }
 
 function Page() {
-  const data = useFumadocsLoader(Route.useLoaderData());
+  const { path } = Route.useLoaderData();
 
   return (
-    <DocsLayout {...baseOptions()} tree={data.pageTree}>
-      <Suspense>
-        <Content path={data.path} />
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content path={path} />
+    </Suspense>
   );
 }

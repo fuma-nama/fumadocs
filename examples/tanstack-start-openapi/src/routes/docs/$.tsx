@@ -1,5 +1,4 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
 import { createServerFn } from '@tanstack/react-start';
 import { docs } from '@/lib/collections';
 import { source } from '@/lib/source';
@@ -11,10 +10,8 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/notebook/page';
-import { baseOptions } from '@/lib/layout.shared';
 import { gitConfig } from '@/lib/shared';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
-import { Suspense, use, type ReactNode } from 'react';
+import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
 import { OpenAPIPage } from '@/components/api-page';
 
@@ -39,12 +36,10 @@ const serverLoader = createServerFn({
     const page = source.getPage(slugs);
     if (!page) throw notFound();
 
-    const pageTree = await source.serializePageTree(source.getPageTree());
     if (page.type === 'openapi') {
       return {
         type: 'openapi',
         title: page.data.title,
-        pageTree,
         props: page.data.getOpenAPIPageProps(),
       };
     }
@@ -53,7 +48,6 @@ const serverLoader = createServerFn({
       type: 'docs',
       path: page.path,
       markdownUrl: `${page.url}.md`,
-      pageTree,
     };
   });
 
@@ -83,11 +77,10 @@ function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
 }
 
 function Page() {
-  const page = useFumadocsLoader(Route.useLoaderData());
-  let content: ReactNode;
+  const page = Route.useLoaderData();
 
   if (page.type === 'openapi') {
-    content = (
+    return (
       <DocsPage full>
         <DocsTitle>{page.title}</DocsTitle>
         <DocsBody>
@@ -95,18 +88,11 @@ function Page() {
         </DocsBody>
       </DocsPage>
     );
-  } else {
-    content = (
-      <Suspense>
-        <Content path={page.path} markdownUrl={page.markdownUrl} />
-      </Suspense>
-    );
   }
 
-  const base = baseOptions();
   return (
-    <DocsLayout {...base} nav={{ ...base.nav, mode: 'top' }} tree={page.pageTree}>
-      {content}
-    </DocsLayout>
+    <Suspense>
+      <Content path={page.path} markdownUrl={page.markdownUrl} />
+    </Suspense>
   );
 }

@@ -1,8 +1,10 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { i18n } from '@/lib/i18n';
 
 export function NotFound() {
-  const { lang } = useParams({ from: '/$lang/' });
+  // `/` has no locale
+  const { lang = i18n.defaultLanguage } = useParams({ strict: false });
 
   return (
     <HomeLayout

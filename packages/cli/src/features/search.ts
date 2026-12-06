@@ -72,7 +72,7 @@ const dialogBody = (footer: string, url: string, legacy = false) => `  return (
 }
 `;
 
-/** `structuredData` is a function on async collections (React Router & TanStack Start) */
+/** `structuredData` is a function on async collections, unless `async: false` */
 const typesenseDocuments = (
   { ref, resolved }: SourceRef,
   async: boolean,

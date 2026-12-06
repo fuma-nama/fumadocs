@@ -92,7 +92,7 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
     );
   }
 
-  const { body: Mdx, toc, lastModified } = await page.data.load();
+  const { body: Mdx, toc } = await page.data.load();
 
   return (
     <DocsPage toc={toc} {...pageProps}>
@@ -112,7 +112,7 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
         </FeedbackText>
       </div>
       <Feedback onSendAction={onPageFeedbackAction} />
-      {lastModified && <PageLastUpdate date={lastModified} />}
+      {page.data.lastModified && <PageLastUpdate date={page.data.lastModified} />}
     </DocsPage>
   );
 }

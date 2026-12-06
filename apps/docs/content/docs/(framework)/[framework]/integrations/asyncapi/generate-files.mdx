@@ -262,7 +262,6 @@ const serverLoader = createServerFn({
     // ...
     return {
       path: page.path,
-      pageTree: await source.serializePageTree(source.getPageTree()),
       ...(await asyncapi.preloadAsyncAPIPage(page)), // [!code ++]
     };
   });
@@ -274,20 +273,18 @@ function Content({ path, components }: { path: string; components?: MDXComponent
 }
 
 function Page() {
-  const { path, pageTree, preloaded } = useFumadocsLoader(Route.useLoaderData()); // [!code highlight]
+  const { path, preloaded } = Route.useLoaderData(); // [!code highlight]
 
   return (
-    <DocsLayout {...baseOptions()} tree={pageTree}>
-      <Suspense>
-        <Content
-          path={path}
-          // [!code ++:3]
-          components={{
-            AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={preloaded} />,
-          }}
-        />
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content
+        path={path}
+        // [!code ++:3]
+        components={{
+          AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={preloaded} />,
+        }}
+      />
+    </Suspense>
   );
 }
 ```

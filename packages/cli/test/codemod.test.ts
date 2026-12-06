@@ -16,7 +16,6 @@ import {
   prependJsxChildren,
 } from '@/codemod/shared';
 import { addVitePlugin, wrapNextConfig } from '@/codemod/config';
-import { enableProcessedMarkdown } from '@/codemod/source';
 
 async function createSourceFile(templatePath: string) {
   const content = await fs.readFile(path.join(__dirname, templatePath), 'utf-8');
@@ -312,59 +311,6 @@ export default config;
     export default withMDX(config);
     "
   `);
-});
-
-test('enable processed markdown', () => {
-  const file = parseSourceFile(
-    'source.ts',
-    `export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    async: true,
-  },
-});
-`,
-  );
-  expect(enableProcessedMarkdown(file)).toBe(true);
-  expect(file.s.toString()).toMatchInlineSnapshot(`
-    "export const docs = defineDocs({
-      dir: 'content/docs',
-      docs: {
-        async: true,
-        postprocess: {
-          includeProcessedMarkdown: true,
-        },
-      },
-    });
-    "
-  `);
-  expect(enableProcessedMarkdown(parseSourceFile('source.ts', file.s.toString()))).toBe(true);
-});
-
-test('enable processed markdown: astro integration', () => {
-  const config = (integration: string) =>
-    parseSourceFile(
-      'astro.config.mjs',
-      `import fumadocs from '@fumadocs/astro';
-
-export default defineConfig({
-  integrations: [${integration}],
-});
-`,
-    );
-  const options = config("fumadocs({ components: './src/components/mdx.tsx' })");
-  expect(enableProcessedMarkdown(options)).toBe(true);
-  expect(options.s.toString()).toContain(
-    "fumadocs({ components: './src/components/mdx.tsx', includeProcessedMarkdown: true })",
-  );
-
-  const empty = config('fumadocs()');
-  expect(enableProcessedMarkdown(empty)).toBe(true);
-  expect(empty.s.toString()).toContain('fumadocs({ includeProcessedMarkdown: true })');
-
-  const disabled = config('fumadocs({ includeProcessedMarkdown: false })');
-  expect(enableProcessedMarkdown(disabled)).toBe(true);
-  expect(disabled.s.toString()).toContain('fumadocs({ includeProcessedMarkdown: true })');
 });
 
 test('transform react router config: add exclude', async () => {

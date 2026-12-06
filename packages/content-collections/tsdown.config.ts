@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  dts: true,
+  dts: { sourcemap: false },
   fixedExtension: false,
   target: 'node22',
   format: 'esm',

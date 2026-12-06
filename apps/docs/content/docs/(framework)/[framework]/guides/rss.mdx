@@ -5,7 +5,7 @@ description: Generate a RSS feed for your docs/blog.
 
 ## Setup
 
-You can create the feed object:
+Create the feed object. The page dates come from the [`lastModified`](/docs/mdx/last-modified) plugin of Fumadocs MDX, or the `lastModified: true` option of the Astro integration.
 
 ```ts title="lib/rss.ts"
 import { Feed } from 'feed';
@@ -66,7 +66,7 @@ export function GET() {
 ```ts tab="app/routes/rss.ts"
 import { getRSS } from '@/lib/rss';
 
-export async function loader() {
+export function loader() {
   return new Response(getRSS());
 }
 ```
@@ -91,7 +91,7 @@ import { getRSS } from '@/lib/rss';
 export const Route = createFileRoute('/rss.xml')({
   server: {
     handlers: {
-      GET: async () => new Response(getRSS()),
+      GET: () => new Response(getRSS()),
     },
   },
 });
@@ -108,7 +108,7 @@ export function GET() {
   return new Response(getRSS());
 }
 
-export async function getConfig() {
+export function getConfig() {
   return {
     render: 'static' as const,
   } as const;

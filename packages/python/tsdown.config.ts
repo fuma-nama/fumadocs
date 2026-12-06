@@ -1,6 +1,8 @@
 import { defineConfig } from 'tsdown';
+import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
+  plugins: [vendorPlugin()],
   entry: ['./src/index.ts', './src/components/index.tsx'],
   format: 'esm',
   unbundle: true,
@@ -10,6 +12,6 @@ export default defineConfig({
   fixedExtension: false,
   target: 'es2023',
   deps: {
-    onlyBundle: [],
+    onlyBundle: ['lucide-react'],
   },
 });

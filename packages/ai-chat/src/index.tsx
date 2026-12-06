@@ -27,6 +27,7 @@ import {
   memo,
   type ReactNode,
   type RefObject,
+  Suspense,
   use,
   useEffect,
   useEffectEvent,
@@ -35,7 +36,7 @@ import {
   useState,
 } from 'react';
 import { Conversation, Turn } from './conversation';
-import { Markdown } from './markdown';
+import type * as MarkdownModule from './markdown';
 import { cn } from './cn';
 
 /** the page a question is asked from, sent as a `data-client` part */
@@ -59,6 +60,15 @@ interface ChatState extends AIChatOptions {
   busy: boolean;
   send: (text: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+}
+
+// the Markdown pipeline is most of the chat's code, it loads once the chat opens
+let markdown: Promise<typeof MarkdownModule> | undefined;
+const loadMarkdown = () => (markdown ??= import('./markdown'));
+
+function Markdown(props: ComponentProps<typeof MarkdownModule.Markdown>) {
+  const { Markdown } = use(loadMarkdown());
+  return <Markdown {...props} />;
 }
 
 // separate from the chat, so layouts reading `open` skip the updates of a streaming answer
@@ -91,6 +101,10 @@ export function AIChatProvider<Message extends UIMessage>({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (open) void loadMarkdown();
+  }, [open]);
 
   return (
     <OpenContext value={openState}>
@@ -517,7 +531,11 @@ const Message = memo(function Message({
   for (const [i, part] of message.parts.entries()) {
     if (part.type !== 'text') items.push(<Fragment key={i}>{renderPart?.(part, live)}</Fragment>);
     else if (part.text)
-      items.push(<Markdown key={i} text={part.text} live={live && part.state === 'streaming'} />);
+      items.push(
+        <Suspense key={i}>
+          <Markdown text={part.text} live={live && part.state === 'streaming'} />
+        </Suspense>,
+      );
   }
 
   return (

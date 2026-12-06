@@ -37,11 +37,11 @@ icon: House
 
 Fumadocs detects from the following properties to construct page trees.
 
-| name          | description                           |
-| ------------- | ------------------------------------- |
-| `title`       | The title of page                     |
-| `description` | The description of page               |
-| `icon`        | The name of icon, see [Icons](#icons) |
+| name          | description                                  |
+| ------------- | -------------------------------------------- |
+| `title`       | The title of page                            |
+| `description` | The description of page                      |
+| `icon`        | An icon name or element, see [Icons](#icons) |
 
 <Callout title='Good to Know'>
 
@@ -176,12 +176,12 @@ export default {
 };
 ```
 
-When your content source supports it, you can write meta files in code (`meta.ts` or `meta.js`), with the data as default export.
+When your content source supports it, you can write meta files in code (`meta.ts`, `meta.js`, `meta.tsx` or `meta.jsx`), with the data as default export.
 
 | name          | description                                  |
 | ------------- | -------------------------------------------- |
 | `title`       | Display name                                 |
-| `icon`        | The name of icon, see [Icons](#icons)        |
+| `icon`        | An icon name or element, see [Icons](#icons) |
 | `defaultOpen` | Open the folder by default                   |
 | `collapsible` | Collapsible folder content (default: `true`) |
 | `pages`       | Folder items (see below)                     |
@@ -254,9 +254,31 @@ By default, it is the `index` file under each folder. You can specify the index 
 
 ## Icons
 
-Since Fumadocs doesn't include an icon library, you have to convert the icon names to JSX elements in runtime, and render it as a component.
+On Fumadocs MDX, a page or meta file in code can set `icon` to a React element directly:
 
-You can add an [`icon` handler](/docs/headless/source-api#icons) to `loader()`.
+```mdx title="page.mdx"
+---
+title: Getting Started
+---
+
+import { RocketIcon } from 'lucide-react';
+
+export const frontmatter = { icon: <RocketIcon /> };
+```
+
+```tsx title="meta.tsx"
+import { BookIcon } from 'lucide-react';
+
+export default { title: 'Guide', icon: <BookIcon /> };
+```
+
+Elements from code need no extra handler. For icon names in YAML or JSON (like `icon: House`), add an [icon handler](/docs/headless/source-api#icons) or the [`lucideIconsPlugin()`](/docs/headless/source-api/plugins) to `loader()`.
+
+<Callout title="Good to Know">
+
+Local Markdown pages cannot import modules, so code icons apply to Fumadocs MDX only.
+
+</Callout>
 
 ## i18n Routing
 

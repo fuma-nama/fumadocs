@@ -103,12 +103,9 @@ import { defineDocs } from 'fumadocs-mdx/macro'; // [!code --]
 import { docs } from '@/lib/collections';
 import { graphql } from '@/lib/graphql';
 
-// [!code --:6]
+// [!code --:3]
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 
 // server-only now, as `staticSource()` reads files [!code ++]
@@ -133,9 +130,6 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 ```
 
@@ -150,12 +144,9 @@ import { defineDocs } from 'fumadocs-mdx/macro'; // [!code --]
 import { docs } from '@/lib/collections';
 import { graphql } from '@/lib/graphql';
 
-// [!code --:6]
+// [!code --:3]
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 
 // server-only now, as `staticSource()` reads files [!code ++]
@@ -180,9 +171,6 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 ```
 
@@ -375,39 +363,37 @@ const serverLoader = createServerFn({
     const page = source.getPage(slugs);
     if (!page) throw notFound();
 
-    // [!code ++:9]
-    const pageTree = await source.serializePageTree(source.getPageTree());
+    // [!code ++:7]
     if (page.type === 'graphql') {
       return {
         type: 'graphql',
         title: page.data.title,
         props: page.data.getGraphQLPageProps(),
-        pageTree,
       };
     }
 
-    return { type: 'docs', path: page.path, pageTree }; // [!code highlight]
+    return { type: 'docs', path: page.path }; // [!code highlight]
   });
 
 function Page() {
-  const data = useFumadocsLoader(Route.useLoaderData());
+  const data = Route.useLoaderData();
+
+  // [!code ++:10]
+  if (data.type === 'graphql') {
+    return (
+      <DocsPage full>
+        <DocsTitle>{data.title}</DocsTitle>
+        <DocsBody>
+          <GraphQLPage {...data.props} />
+        </DocsBody>
+      </DocsPage>
+    );
+  }
 
   return (
-    <DocsLayout {...baseOptions()} tree={data.pageTree}>
-      {/* [!code ++:8] */}
-      {data.type === 'graphql' && (
-        <DocsPage full>
-          <DocsTitle>{data.title}</DocsTitle>
-          <DocsBody>
-            <GraphQLPage {...data.props} />
-          </DocsBody>
-        </DocsPage>
-      )}
-      <Suspense>
-        {/* [!code highlight] */}
-        {data.type === 'docs' && <Content path={data.path} />}
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content path={data.path} />
+    </Suspense>
   );
 }
 ```

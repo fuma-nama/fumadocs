@@ -13,14 +13,14 @@ import { unstable_notFound } from 'waku/router/server';
 import { getMDXComponents } from '@/components/mdx';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
 
-export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
   const page = source.getPage(slugs);
   if (!page) unstable_notFound();
 
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
   const markdownUrl = `/llms.mdx${page.url}.md`;
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={toc}>
       <meta property="og:image" content={getPageImageUrl(page).url} />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>

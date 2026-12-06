@@ -5,7 +5,6 @@ import Link from 'fumadocs-core/link';
 import { usePathname } from 'fumadocs-core/framework';
 import { cn } from '@/utils/cn';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { AnimatePresence, motion } from 'motion/react';
 import { isLayoutTabActive, type LayoutTab } from '../../shared';
 import { useTabsGroups } from '@/contexts/tree';
 
@@ -24,24 +23,14 @@ export function TabDropdown({ tabs: allTabs, placeholder, className, ...props }:
     return tabs?.findLastIndex((item) => isLayoutTabActive(item, pathname)) ?? -1;
   }, [tabs, pathname]);
   if (!tabs) return;
-  const selected = selectedIdx !== -1 ? tabs[selectedIdx] : undefined;
 
   const onClick = () => {
     setOpen(false);
   };
 
-  const item = selected ? (
-    <>
-      <div className="size-4.5 shrink-0 empty:hidden">{selected.icon}</div>
-      <p className="font-medium">{selected.title}</p>
-    </>
-  ) : (
-    placeholder
-  );
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      {item && (
+      {(selectedIdx !== -1 || placeholder) && (
         <PopoverTrigger
           className={cn(
             'flex items-center gap-2 rounded-xl overflow-hidden p-1.5 border shadow-sm text-sm text-start transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground data-[state=open]:bg-fd-accent data-[state=open]:text-fd-accent-foreground',
@@ -49,26 +38,16 @@ export function TabDropdown({ tabs: allTabs, placeholder, className, ...props }:
           )}
           {...props}
         >
-          <AnimatePresence mode="popLayout">
-            <motion.span
-              key={selectedIdx}
-              className="flex w-full min-w-0 overflow-hidden items-center text-nowrap gap-1.5"
-              initial={{
-                opacity: 0,
-                y: '100%',
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              exit={{
-                opacity: 0,
-                y: '-100%',
-              }}
-            >
-              {item}
-            </motion.span>
-          </AnimatePresence>
+          <span className="grid w-full min-w-0">
+            {placeholder && <span {...labelProps(-1, selectedIdx)}>{placeholder}</span>}
+            {tabs.map((tab, i) => (
+              // the url of a tab is the page it projects to, it changes with the current page
+              <span key={i} {...labelProps(i, selectedIdx)}>
+                <div className="size-4.5 shrink-0 empty:hidden">{tab.icon}</div>
+                <p className="font-medium">{tab.title}</p>
+              </span>
+            ))}
+          </span>
 
           <ChevronsUpDown className="shrink-0 ms-auto size-4 text-fd-muted-foreground" />
         </PopoverTrigger>
@@ -112,4 +91,17 @@ export function TabDropdown({ tabs: allTabs, placeholder, className, ...props }:
       </PopoverContent>
     </Popover>
   );
+}
+
+/** every label stays mounted, the current one slides in the direction of its order */
+function labelProps(index: number, current: number): ComponentProps<'span'> {
+  return {
+    'aria-hidden': index !== current || undefined,
+    className: cn(
+      'col-start-1 row-start-1 flex min-w-0 overflow-hidden items-center text-nowrap gap-1.5 transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none',
+      index !== current && 'opacity-0',
+      index < current && '-translate-y-full',
+      index > current && 'translate-y-full',
+    ),
+  };
 }

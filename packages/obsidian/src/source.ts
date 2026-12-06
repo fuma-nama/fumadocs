@@ -88,7 +88,6 @@ export interface ObsidianSource<
 export interface ObsidianPage<Frontmatter = Record<string, unknown>> extends PageData {
   title: string;
   description?: string;
-  icon?: string;
   content: string;
   frontmatter: Frontmatter;
   /** compile the page, at most once per vault snapshot */

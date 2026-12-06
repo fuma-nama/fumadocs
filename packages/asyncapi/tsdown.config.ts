@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Scanner } from '@tailwindcss/oxide';
 import { packageTranslationsPlugin } from '../shared/compile-package-translations.ts';
+import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
   format: 'esm',
@@ -19,13 +20,13 @@ export default defineConfig({
     sourcemap: false,
   },
   sourcemap: false,
-  plugins: [packageTranslationsPlugin()],
+  plugins: [packageTranslationsPlugin(), vendorPlugin()],
   async onSuccess() {
     await compileInline();
   },
   platform: 'browser',
   deps: {
-    onlyBundle: ['shared-api', '@fastify/deepmerge'],
+    onlyBundle: ['shared-api', '@fastify/deepmerge', 'lucide-react'],
     neverBundle: [/^node:/, 'fs'],
   },
   exports: {
