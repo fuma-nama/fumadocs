@@ -5,13 +5,18 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { Element, ElementContent, Root } from 'hast';
 import { type Components, toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { type ComponentProps, memo, useState } from 'react';
-import { remark } from 'remark';
+import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import remend from 'remend';
+import { unified } from 'unified';
 
-const processor = remark().use(remarkGfm).use(remarkRehype);
-const streamProcessor = remark().use(remarkGfm).use(remarkRehype).use(rehypeWords);
+const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype);
+const streamProcessor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkRehype)
+  .use(rehypeWords);
 
 const components: Partial<Components> = {
   ...defaultMdxComponents,

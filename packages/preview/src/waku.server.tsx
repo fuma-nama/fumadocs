@@ -7,6 +7,8 @@ import { filesCache } from './lib/source/storage';
 import { getSource } from './lib/source';
 import { WebSocketServer } from 'ws';
 import { serve, upgradeWebSocket } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { fileURLToPath } from 'node:url';
 
 const modules = import.meta.glob('./pages/**/*.{ts,tsx,js,jsx}', {
   base: '/src',
@@ -29,6 +31,17 @@ const v: ReturnType<typeof adapter> = adapter(pages, {
         app.get(
           '/_ws',
           upgradeWebSocket(() => ({})),
+        );
+      }
+
+      for (const pkg of ['langs', 'themes']) {
+        const prefix = `/_shiki/${pkg}`;
+        app.use(
+          `${prefix}/*`,
+          serveStatic({
+            root: fileURLToPath(new URL('.', import.meta.resolve(`@shikijs/${pkg}`))),
+            rewriteRequestPath: (path) => path.slice(prefix.length),
+          }),
         );
       }
 

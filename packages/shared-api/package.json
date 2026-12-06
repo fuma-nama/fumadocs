@@ -55,9 +55,10 @@
     "cn": "^0.5.2",
     "github-slugger": "^2.0.0",
     "lucide-react": "^1.87.0",
-    "remark": "^15.0.1",
+    "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "shiki": "^4.6.0"
+    "shiki": "^4.6.0",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@scalar/json-magic": "^0.24.1",

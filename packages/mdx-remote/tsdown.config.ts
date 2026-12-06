@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  dts: true,
+  dts: { sourcemap: false },
   fixedExtension: false,
   target: 'es2023',
   entry: ['./src/index.ts', './src/client/index.ts'],

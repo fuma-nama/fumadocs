@@ -39,10 +39,11 @@
     "@base-ui/react": "^1.9.0",
     "@fuma-translate/react": "^1.0.2",
     "cn": "^0.5.2",
-    "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "remend": "^1.5.1"
+    "remend": "^1.5.1",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@ai-sdk/react": "^4.0.195",
