@@ -282,7 +282,7 @@ function init(dev: boolean, core: Core): Promise<void> {
 }
 
 export async function postInstall(options: CreateMDXOptions = {}) {
-  const core = createNextCore(options, getEvaluatorOptions());
+  const core = createNextCore(options, {});
   const { config, fromFile } = await loadConfig(core);
   await core.init({ config });
   if (fromFile) await core.emit({ write: true });

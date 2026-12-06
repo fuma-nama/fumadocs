@@ -13,13 +13,15 @@ import { parseMDX, type BuildMDXOptions, type ParseMDXOptions } from '@/loaders/
 import { frontmatterModule, hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 interface ModuleRun {
+  /** the code it ran in place of its file */
+  code?: string;
   exports: Record<string, unknown>;
   /** the files it read with their modification times */
   inputs: [string, number][];
 }
 
-/** the last run of each module with its code */
-const modules = new Map<string, { code?: string; run: Promise<ModuleRun> }>();
+/** the last run of each module */
+const modules = new Map<string, Promise<ModuleRun>>();
 
 /**
  * Run a module with the evaluator of the integration, like a meta file in TypeScript. Every page of a dynamic folder
@@ -34,25 +36,22 @@ export async function runModule(
   addDependency: (file: string) => void,
 ): Promise<Record<string, unknown>> {
   const cached = modules.get(file);
-  if (cached && cached.code === code) {
-    const prev = await cached.run.catch(() => undefined);
-    if (prev?.inputs.every(([input, time]) => mtime(input) === time)) {
-      for (const [input] of prev.inputs) addDependency(input);
-      return prev.exports;
+  const prev = await cached?.catch(() => undefined);
+  let run = cached;
+  if (!prev || prev.code !== code || prev.inputs.some(([input, time]) => mtime(input) !== time)) {
+    // concurrent calls share the first new run
+    run = modules.get(file);
+    if (run === cached) {
+      run = core.evaluate(file, { code }).then(({ exports, inputs }) => ({
+        code,
+        exports,
+        inputs: inputs.map((input): [string, number] => [input, mtime(input)]),
+      }));
+      modules.set(file, run);
     }
   }
 
-  let entry = modules.get(file);
-  if (entry === cached) {
-    const run = core.evaluate(file, { code }).then(({ exports, inputs }) => ({
-      exports,
-      inputs: inputs.map((input): [string, number] => [input, mtime(input)]),
-    }));
-    entry = { code, run };
-    modules.set(file, entry);
-  }
-
-  const { exports, inputs } = await entry!.run;
+  const { exports, inputs } = await run!;
   for (const [input] of inputs) addDependency(input);
   return exports;
 }

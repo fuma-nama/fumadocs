@@ -22,7 +22,7 @@ export interface NextEvaluatorOptions {
 export function getEvaluatorOptions({
   typescript,
   experimental,
-}: NextConfig = {}): NextEvaluatorOptions {
+}: NextConfig): NextEvaluatorOptions {
   const options: NextEvaluatorOptions = {};
   if (typescript?.tsconfigPath !== undefined) options.tsconfigPath = typescript.tsconfigPath;
   if (experimental?.useTypeScriptCli !== undefined)
@@ -111,18 +111,18 @@ function withId(url: string, id: string): string {
   return out.href;
 }
 
-function evaluationOf(url: string | undefined): [string, Evaluation] | undefined {
+/** the id of the evaluation that `url` belongs to */
+function idOf(url: string | undefined): string | undefined {
   if (!url?.startsWith('file:')) return;
   const id = new URL(url).searchParams.get(QueryKey);
-  const evaluation = id && evaluations.get(id);
-  if (evaluation) return [id!, evaluation];
+  if (id && evaluations.has(id)) return id;
 }
 
 const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
   // the entry as is, its code replaces the file
-  if (evaluationOf(specifier)) return { url: specifier, shortCircuit: true };
-  const parent = evaluationOf(context.parentURL);
-  if (!parent) return nextResolve(specifier, context);
+  if (idOf(specifier)) return { url: specifier, shortCircuit: true };
+  const id = idOf(context.parentURL);
+  if (!id) return nextResolve(specifier, context);
 
   const url =
     specifier.startsWith('.') || path.isAbsolute(specifier)
@@ -130,13 +130,14 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
       : nextResolve(specifier, context).url;
   // packages run as they are, the other modules of the app are compiled
   if (!url.startsWith('file:') || NodeModulesRegex.test(url)) return { url, shortCircuit: true };
-  return { url: withId(url, parent[0]), shortCircuit: true };
+  return { url: withId(url, id), shortCircuit: true };
 };
 
 const load: module.LoadHookSync = (url, context, nextLoad) => {
-  const evaluation = evaluationOf(url)?.[1];
-  if (!evaluation) return nextLoad(url, context);
+  const id = idOf(url);
+  if (!id) return nextLoad(url, context);
 
+  const evaluation = evaluations.get(id)!;
   const file = fileURLToPath(url);
   evaluation.inputs.add(file);
   let code =

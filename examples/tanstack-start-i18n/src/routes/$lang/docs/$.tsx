@@ -28,9 +28,7 @@ const loader = createServerFn({
     const page = source.getPage(slugs, lang);
     if (!page) throw notFound();
 
-    return {
-      path: page.path,
-    };
+    return { path: page.path };
   });
 
 function Content({ path }: { path: string }) {
