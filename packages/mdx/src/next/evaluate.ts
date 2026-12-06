@@ -51,8 +51,6 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
   return async (entry, evaluateOptions) => {
     const compile = await (compiler ??= createCompiler(root, options));
     if (!registered) {
-      if (!module.registerHooks)
-        throw new Error('fumadocs-mdx needs Node.js 22.15 or later to run code on Next.js');
       registered = true;
       module.registerHooks({ resolve, load });
     }

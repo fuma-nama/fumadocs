@@ -150,5 +150,8 @@
     "vite": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": "^22.15.0 || >=23.5.0"
   }
 }
