@@ -20,3 +20,7 @@ packages:
 - `fumadocs-preview` no longer depends on `dotenv`.
 - `@fumadocs/language` and the content source packages no longer ship source maps.
 - `create-fumadocs-app` is 28 KB smaller.
+
+### Faster preview
+
+- `fumadocs-preview` highlights the code blocks of pages with `@pierre/highlights`, which renders pages with many code blocks 5 to 8 times faster.
