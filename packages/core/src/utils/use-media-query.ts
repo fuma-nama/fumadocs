@@ -17,13 +17,12 @@ export function useMediaQuery(query: string, disabled = false): boolean | null {
     [query, disabled],
   );
 
-  const matches = useDeferredValue(
+  // a blocking update after hydration replaces Suspense boundaries that are still hydrating with their fallbacks
+  return useDeferredValue(
     useSyncExternalStore(
       subscribe,
       () => (disabled ? null : window.matchMedia(query).matches),
       getServerSnapshot,
     ),
   );
-
-  return disabled ? null : matches;
 }

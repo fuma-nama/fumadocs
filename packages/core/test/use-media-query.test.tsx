@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { act, createContext, type ReactNode, Suspense, use } from 'react';
 import { renderToString } from 'react-dom/server';
-import { createRoot, hydrateRoot } from 'react-dom/client';
+import { hydrateRoot } from 'react-dom/client';
 import { useMediaQuery } from '@/utils/use-media-query';
 
 const IsMobileContext = createContext<boolean | null>(null);
@@ -48,25 +48,4 @@ test('keeps the server HTML of a Suspense boundary that is still hydrating when 
   await act(() => content.resolve('Hello'));
   expect(container.querySelector('article')).toBe(article);
   expect(container.querySelector('output')?.textContent).toBe('true');
-});
-
-test('returns null in the same render that disables it', async () => {
-  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
-  window.matchMedia = (query) =>
-    Object.assign(new EventTarget(), { matches: true, media: query }) as MediaQueryList;
-  const whileDisabled: (boolean | null)[] = [];
-
-  function Probe({ disabled }: { disabled: boolean }) {
-    const matches = useMediaQuery('(width < 768px)', disabled);
-    if (disabled) whileDisabled.push(matches);
-    return null;
-  }
-
-  const root = createRoot(document.createElement('div'));
-  await act(() => root.render(<Probe disabled={false} />));
-  await act(() => root.render(<Probe disabled />));
-
-  expect(whileDisabled.length).toBeGreaterThan(0);
-  expect(whileDisabled.every((matches) => matches === null)).toBe(true);
-  root.unmount();
 });
