@@ -4,8 +4,18 @@ import type { MetaData, PageData } from 'fumadocs-core/source';
 import type { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import type { ExtractedReference, PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 
-// referenced by entry types, re-exported so declaration emit in consumer projects can name it
+// referenced by the types of collections, re-exported so declaration emit in consumer projects can name them
 export type { ExtractedReference } from '@/loaders/mdx/remark-postprocess';
+export type {
+  MacroAsyncDocCollection,
+  MacroAsyncDocEntry,
+  MacroAsyncDocsCollection,
+  MacroDocCollection,
+  MacroDocEntry,
+  MacroDocsCollection,
+  MacroMetaCollection,
+  MacroMetaEntry,
+} from '@/runtime/macro';
 import type { SatteriOptionsInput } from '@/loaders/mdx/build-satteri';
 import type {
   MacroAsyncDocCollection,
