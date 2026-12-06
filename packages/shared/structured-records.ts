@@ -1,5 +1,5 @@
 import { listCode, type CodeNode, type CodeOutput } from './code-output';
-import { headingIdRegex, tocMarkerRegex, type HeadingIds } from './heading-id';
+import { headingIdRegex, removeTocMarker, type HeadingIds } from './heading-id';
 import type { tableRowToStructuredData } from 'fumadocs-core/search';
 import type {
   StructuredData,
@@ -104,11 +104,14 @@ export function createStructuredRecords<N extends CodeNode>(
         }
 
         pending.push(() => {
-          const content = s
-            .inner(node)
-            .replace(headingIdRegex, '')
-            .replace(tocMarkerRegex, '')
-            .trim();
+          let content = s.inner(node);
+          // the marker of `rehypeToc` in the last text isn't part of the heading text
+          const last = node.children?.at(-1) as N | undefined;
+          const range = last?.type === 'text' ? s.range(last) : undefined;
+          const tail = range && s.source.slice(range.start, range.end);
+          if (tail && content.endsWith(tail))
+            content = content.slice(0, -tail.length) + removeTocMarker(tail);
+          content = content.replace(headingIdRegex, '').trim();
           push({ id, code: file._headingIds?.[id], content }, conditions);
         });
       } else {

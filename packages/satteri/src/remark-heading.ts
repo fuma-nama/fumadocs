@@ -7,7 +7,12 @@ import {
   type MdxJsxFlowElementHast,
 } from 'satteri';
 import type { Heading } from 'mdast';
-import { headingIdCode, headingIdRegex, tocMarkerRegex } from '../../shared/heading-id';
+import {
+  headingIdCode,
+  headingIdRegex,
+  removeTocMarker,
+  withoutTocMarker,
+} from '../../shared/heading-id';
 import { showConditions } from '../../shared/show';
 import { esmScope, parse } from './utils';
 
@@ -54,20 +59,25 @@ export function remarkHeading({
         // still see the original value.
         let title = ctx.textContent(node);
         const lastNode = node.children.at(-1);
+        let lastValue = lastNode?.type === 'text' ? lastNode.value : undefined;
         if (lastNode?.type === 'text' && customId) {
           const match = headingIdRegex.exec(lastNode.value);
           if (match?.[1]) {
             hProperties.id = match[1];
             const stripped = lastNode.value.slice(0, match.index!);
             title = title.slice(0, title.length - lastNode.value.length) + stripped;
+            lastValue = stripped;
             ctx.setProperty(lastNode, 'value', stripped);
           }
         }
-        title = title.replace(tocMarkerRegex, '');
+        // the marker of `rehypeToc` isn't part of the heading text
+        if (lastValue !== undefined)
+          title = title.slice(0, title.length - lastValue.length) + removeTocMarker(lastValue);
 
         if (!hProperties.id) {
           hProperties.id = resolveSlug(node, title);
-          const code = fromCode && ids.next(node.children, showConditions(node, ctx));
+          const code =
+            fromCode && ids.next(withoutTocMarker(node.children), showConditions(node, ctx));
           if (code) (ctx.data._headingIds ??= {})[hProperties.id as string] = code;
         } else {
           // slug a custom ID too, so that later headings don't reuse it

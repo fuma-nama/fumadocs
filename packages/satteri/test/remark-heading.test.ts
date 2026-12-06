@@ -53,11 +53,14 @@ describe('remark-heading', () => {
   });
 
   it('keeps toc markers out of heading ids', async () => {
-    const { data } = await compile('## Changelog [!toc]\n\n## API Reference [toc]');
+    const { data } = await compile(
+      '## Changelog [!toc]\n\n## API Reference [toc]\n\n## Use `[toc]` [!toc]',
+    );
 
     expect(data?.toc).toEqual([
       { title: 'Changelog', url: '#changelog', depth: 2 },
       { title: 'API Reference', url: '#api-reference', depth: 2 },
+      { title: 'Use [toc]', url: '#use-toc', depth: 2 },
     ] satisfies TOCItemType[]);
   });
 

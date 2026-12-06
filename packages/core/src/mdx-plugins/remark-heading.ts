@@ -7,7 +7,7 @@ import { toEstree } from 'hast-util-to-estree';
 import type { TOCItemType } from '@/toc';
 import { esmScope, flattenNode, parse, toEsm, walk } from '@/mdx-plugins/utils';
 import { walkBranches } from '../../../shared/show';
-import { headingIdCode, headingIdRegex, tocMarkerRegex } from '../../../shared/heading-id';
+import { headingIdCode, headingIdRegex, withoutTocMarker } from '../../../shared/heading-id';
 
 export interface RemarkHeadingOptions {
   /**
@@ -90,10 +90,12 @@ export function remarkHeading({
         }
       }
 
-      const text = flattenNode(heading).replace(tocMarkerRegex, '');
+      // the marker of `rehypeToc` isn't part of the heading text
+      const children = withoutTocMarker(heading.children);
+      const text = children.map(flattenNode).join('');
       if (!props.id) {
         props.id = slug(root, heading, text);
-        const code = fromCode && ids.next(heading.children, when);
+        const code = fromCode && ids.next(children, when);
         if (code) (file.data._headingIds ??= {})[props.id as string] = code;
       } else {
         // slug a custom ID too, so that later headings don't reuse it

@@ -4,8 +4,25 @@ import { showCondition } from './show';
 /** a custom ID at the end of heading text, like `[#id]` */
 export const headingIdRegex = /\s*\[#(?<slug>[^]+?)]\s*$/;
 
-/** the `[!toc]` and `[toc]` markers of `rehypeToc`, they aren't part of the heading text */
-export const tocMarkerRegex = /\s*\[!?toc]/;
+/**
+ * Remove the `[!toc]` or `[toc]` marker of `rehypeToc` from the last text of a heading, like `rehypeToc` does: the
+ * marker isn't part of the heading text.
+ */
+export function removeTocMarker(value: string): string {
+  for (const tag of ['[!toc]', '[toc]']) {
+    const idx = value.indexOf(tag);
+    if (idx !== -1) return value.slice(0, idx).trimEnd() + value.slice(idx + tag.length);
+  }
+  return value;
+}
+
+/** the children of a heading without the `rehypeToc` marker in its last text */
+export function withoutTocMarker<N extends CodeNode>(children: readonly N[]): readonly N[] {
+  const last = children.at(-1);
+  if (last?.type !== 'text' || typeof last.value !== 'string') return children;
+  const value = removeTocMarker(last.value);
+  return value === last.value ? children : [...children.slice(0, -1), { ...last, value }];
+}
 
 /** the code of the IDs from code, by the static ID of their heading: `remarkHeading` shares it in the data of a file */
 export type HeadingIds = Record<string, string | undefined>;

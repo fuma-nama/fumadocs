@@ -115,6 +115,26 @@ test('Remark Heading: TOC markers are not part of heading IDs', async () => {
   expect(structure('## Changelog [!toc]\n\ntext').headings).toEqual([
     { id: 'changelog', content: 'Changelog' },
   ]);
+
+  // only the marker that `rehypeToc` removes, in the last text
+  const code = await remark().use(remarkHeading).process('## Use `[toc]` [!toc]\n');
+  expect(code.data.toc!.map((item) => [item.title, item.url])).toEqual([['Use [toc]', '#use-toc']]);
+  expect(structure('## Use `[toc]` [!toc]\n\ntext').headings).toEqual([
+    { id: 'use-toc', content: 'Use `[toc]`' },
+  ]);
+
+  // and when the IDs are slugged when rendering
+  const { compile } = await import('@mdx-js/mdx');
+  const output = String(
+    await compile(
+      {
+        value: '## On {props.framework}\n\n## Changelog [!toc]\n',
+        data: { unstable_runtimeOutputs: true },
+      },
+      { remarkPlugins: [remarkHeading], rehypePlugins: [rehypeHeading] },
+    ),
+  );
+  expect(output).toContain('_slug(["Changelog"])');
 });
 
 test('Remark LLMs: heading IDs', async () => {
