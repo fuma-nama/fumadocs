@@ -17,11 +17,13 @@ export function useMediaQuery(query: string, disabled = false): boolean | null {
     [query, disabled],
   );
 
-  return useDeferredValue(
+  const matches = useDeferredValue(
     useSyncExternalStore(
       subscribe,
       () => (disabled ? null : window.matchMedia(query).matches),
       getServerSnapshot,
     ),
   );
+
+  return disabled ? null : matches;
 }
