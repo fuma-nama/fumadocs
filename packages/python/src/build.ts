@@ -181,14 +181,6 @@ function describe(description: string | null, sections: DocstringSection[] | nul
   return content;
 }
 
-/** the titles of the sections that list types, like the exceptions of `Raises` */
-const typeListTitles: Record<string, string> = {
-  raises: 'Raises',
-  warns: 'Warns',
-  yields: 'Yields',
-  receives: 'Receives',
-};
-
 function docstring(sections: DocstringSection[] | null): Flow[] {
   const content: Flow[] = [];
 
@@ -208,13 +200,9 @@ function docstring(sections: DocstringSection[] | null): Flow[] {
         if (kind === 'text') content.push(...markdown(value));
         else content.push(code('python', value));
       }
-    } else if (section.kind in typeListTitles) {
-      let list = `**${typeListTitles[section.kind]}**\n`;
-      for (const { name, annotation, description } of section.value) {
-        const type = annotation || name;
-        const parts = [type && `\`${type}\``, description.replaceAll('\n', '\n  ')];
-        list += `\n- ${parts.filter(Boolean).join(': ')}`;
-      }
+    } else if (['raises', 'warns', 'yields', 'receives'].includes(section.kind)) {
+      let list = `**${section.kind[0].toUpperCase()}${section.kind.slice(1)}**\n`;
+      for (const item of section.value) list += `\n- \`${item.annotation}\`: ${item.description}`;
       content.push(...markdown(list));
     }
   }
