@@ -57,15 +57,10 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
 
     const id = randomUUID();
     const evaluation: Evaluation = { ...evaluateOptions, entry, compile, inputs: new Set() };
+    // kept for the `import()` of its modules that run later, like in an async `mdxOptions`: Node.js keeps the modules too
     evaluations.set(id, evaluation);
-    try {
-      const exports = await import(
-        /* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id)
-      );
-      return { exports, inputs: Array.from(evaluation.inputs) };
-    } finally {
-      evaluations.delete(id);
-    }
+    const exports = await import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
+    return { exports, inputs: Array.from(evaluation.inputs) };
   };
 }
 
@@ -80,7 +75,7 @@ async function createCompiler(
     swc.loadBindings(),
     // it only reads these options
     loadJsConfig(root, {
-      typescript: { tsconfigPath },
+      typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
       experimental: {
         useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
       },
@@ -128,8 +123,9 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
     specifier.startsWith('.') || path.isAbsolute(specifier)
       ? pathToFileURL(resolveFile(specifier, fileURLToPath(context.parentURL!))).href
       : nextResolve(specifier, context).url;
-  // packages run as they are, the other modules of the app are compiled
-  if (!url.startsWith('file:') || NodeModulesRegex.test(url)) return { url, shortCircuit: true };
+  // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
+  if (!url.startsWith('file:') || NodeModulesRegex.test(url) || url.endsWith('.cjs'))
+    return { url, shortCircuit: true };
   return { url: withId(url, id), shortCircuit: true };
 };
 

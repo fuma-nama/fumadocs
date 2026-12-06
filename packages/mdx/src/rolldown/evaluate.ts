@@ -25,7 +25,8 @@ export function createRolldownEvaluator(
       resolve: { conditionNames: ['node', 'import'], mainFields: ['main'] },
       transform: { jsx: 'react-jsx' },
       logLevel: 'silent',
-      output: { file, format: 'esm' },
+      // one file, local dynamic imports included
+      output: { file, format: 'esm', codeSplitting: false },
       plugins: [
         {
           name: 'fumadocs-mdx:evaluate',

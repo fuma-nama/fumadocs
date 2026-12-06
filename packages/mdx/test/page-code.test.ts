@@ -8,11 +8,12 @@ import { loader, type MetaData, type PageData } from 'fumadocs-core/source';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import { applyMdxPreset, defineDocs, type DocCollection } from '@/config';
 import { buildConfig } from '@/config/build';
-import { createCore } from '@/core';
+import { createCore, type Core } from '@/core';
 import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createMdxLoader } from '@/loaders/mdx';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import { createMetaLoader } from '@/loaders/meta';
+import { runModule } from '@/loaders/mdx/code';
 import { browser } from '@/runtime/browser';
 import { toFumadocsSource, type DocCollectionEntry } from '@/runtime/server';
 import remarkMath from 'remark-math';
@@ -398,7 +399,6 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
     // run the output where its file is
     return runModule(core, filePath, out!.code, () => undefined);
   };
-  const { runModule } = await import('@/loaders/mdx/code');
   const name = (icon: unknown) => (icon as { props: { name?: string } }).props.name;
 
   try {
@@ -452,4 +452,20 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
   } finally {
     await fs.rm(dir, { recursive: true });
   }
+});
+
+test('concurrent runs of a module share a run only for the same code', async () => {
+  let runs = 0;
+  const core = {
+    async evaluate(_file: string, { code }: { code?: string }) {
+      runs++;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return { exports: { code }, inputs: [] };
+    },
+  } as unknown as Core;
+  const run = (code: string) => runModule(core, '/virtual/page.mdx', code, () => undefined);
+
+  const results = await Promise.all([run('a'), run('b'), run('b')]);
+  expect(results.map((exports) => exports.code)).toEqual(['a', 'b', 'b']);
+  expect(runs).toBe(2);
 });
