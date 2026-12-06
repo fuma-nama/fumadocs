@@ -1,12 +1,12 @@
 ---
 title: MDX Remote
-description: Markdown/MDX コンテンツをオンデマンドでコンパイルします。
+description: Markdown/MDX コンテンツをリクエスト時にコンパイルします。
 ---
 
 ## はじめに [#introduction]
 
 Fumadocs は **MDX Remote** パッケージを提供しています。これは Markdown/MDX のコンテンツソースを Fumadocs と統合するためのヘルパーです。
-Fumadocs 向けのプラグインを組み込んだ `next-mdx-remote` のようなものだと考えてください。
+Fumadocs 向けのプラグインを組み込んだ `next-mdx-remote` のようなものと考えてください。
 
 <Callout type="warn">
   信頼できない MDX をコンパイラに渡さないでください。MDX はアプリ内で JavaScript として実行されます。信頼できないコンテンツは、代わりに Markdown としてコンパイルしてください。Markdown では JavaScript や生の HTML は実行されません。
@@ -16,7 +16,7 @@ Fumadocs 向けのプラグインを組み込んだ `next-mdx-remote` のよう�
 
   const compiler = createCompiler({
     format: 'md',
-    // 画像サイズ取得のためのファイル読み込みや URL のフェッチをスキップ
+    // 画像サイズを取得するためのファイル読み込みや URL のフェッチを行わない
     remarkImageOptions: false,
   });
   ```
@@ -29,10 +29,10 @@ Fumadocs 向けのプラグインを組み込んだ `next-mdx-remote` のよう�
 ```
 
 主な機能は MDX コンパイラで、MDX コンテンツを JSX ノードにコンパイルします。
-バンドラーを使用しないため、次のような制限があります。
+バンドラーを使用しないため、いくつかの制限があります。
 
 * 画像はランタイムで最適化する必要があります。
-* MDX ファイル内ではインポートやエクスポートを使用できません。
+* MDX ファイルではインポートやエクスポートを使用できません。
 
 ### 使い方 [#usage]
 
@@ -46,18 +46,18 @@ export const compiler = createCompiler({
 });
 ```
 
-ページのコンテンツをコンパイルします。`@/lib/source` はお使いのコンテンツソースを指します。
+ページのコンテンツをコンパイルします。`@/lib/source` はコンテンツソースを指します。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  `compile()` はコンパイル済みのコンテンツを React コンポーネントとして返します。これをページ内でレンダリングします：
+  `compile()` はコンパイル済みのコンテンツを React コンポーネントとして返します。これをページ内でレンダリングします:
 </show>
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `compileFile()` がローダー内で JavaScript にコンパイルし、`executeMdxSync()` がクライアントでそれを実行します：
+  ローダー内で `compileFile()` が JavaScript にコンパイルし、クライアント側で `executeMdxSync()` がそれを実行します:
 </show>
 
 <show when={props.framework === 'astro'}>
-  `compileFile()` がページ内で JavaScript にコンパイルし、`executeMdxSync()` が React アイランド内でそれを実行します：
+  ページ内で `compileFile()` が JavaScript にコンパイルし、React アイランド内で `executeMdxSync()` がそれを実行します:
 </show>
 
 <show when={props.framework === 'next'}>
@@ -101,7 +101,7 @@ export const compiler = createCompiler({
     const page = getPage(params['*'].split('/').filter((v) => v.length > 0));
 
     return {
-      // JavaScript にコンパイルし、クライアントで実行します
+      // JavaScript にコンパイルし、クライアントで実行する
       compiled: String(await compiler.compileFile(page.content)),
       pageTree: await source.serializePageTree(source.getPageTree()),
     };
@@ -148,7 +148,7 @@ export const compiler = createCompiler({
       const page = getPage(slugs);
 
       return {
-        // JavaScript にコンパイルします（クライアント上で実行されます）
+        // JavaScript にコンパイルし、クライアントで実行します
         compiled: String(await compiler.compileFile(page.content)),
       };
     });
@@ -273,11 +273,11 @@ export const compiler = createCompiler({
   ```
 </show>
 
-> `compile()` が返す `frontmatter` プロパティは検証されません。`zod` などのライブラリを使って検証してください。
+> `compile()` が返す `frontmatter` プロパティはバリデーションされません。`zod` などのライブラリでバリデーションしてください。
 
 ### 画像 [#images]
 
-Vercel などのサーバーレスプラットフォームでは、元の `public` フォルダー(画像などの静的アセットを含む)は本番ビルド後に削除されます。
+Vercel などのサーバーレスプラットフォームでは、本番ビルド後に元の `public` フォルダー(画像などの静的アセットを含む)が削除されます。
 そのため、MDX コンパイラが `public` 内のローカル画像にアクセスできなくなる場合があります。
 
-画像を参照する際は、必ず URL を使用してください。
+画像を参照する場合は、必ず URL を使用してください。

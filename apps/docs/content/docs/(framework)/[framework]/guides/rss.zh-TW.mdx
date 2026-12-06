@@ -5,7 +5,7 @@ description: 為您的文件或部落格產生 RSS 摘要。
 
 ## 設定 [#setup]
 
-建立 feed 物件。頁面日期取自 Fumadocs MDX 集合的 [`lastModified`](/docs/mdx/last-modified) 選項，或 Astro 整合的 `lastModified: true` 選項。
+建立 feed 物件：
 
 ```ts title="lib/rss.ts"
 import { Feed } from 'feed';
@@ -45,7 +45,15 @@ export function getRSS() {
 }
 ```
 
-接著，透過路由提供 RSS 摘要：
+<show when={props.framework !== 'astro'}>
+  若集合啟用了 [`lastModified`](/docs/mdx/last-modified)，就會設定 `page.data.lastModified`。
+</show>
+
+<show when={props.framework === 'astro'}>
+  若 Fumadocs 整合啟用了 `lastModified`，就會設定 `page.data.lastModified`。
+</show>
+
+接著透過路由提供 RSS 摘要：
 
 <show when={props.framework === 'next'}>
   ```ts title="app/rss.xml/route.ts"
@@ -120,7 +128,7 @@ export function getRSS() {
 
 ### 連結 Feed [#link-the-feed]
 
-請在您的頁面中加入指向 Feed 的連結，讓 Feed 閱讀器能夠找到它：
+請在您的頁面中加入指向 feed 的連結，讓 feed 閱讀器能夠找到它：
 
 <show when={props.framework === 'next'}>
   ```ts title="app/layout.tsx"

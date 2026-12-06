@@ -3,9 +3,7 @@ title: グローバルオプション
 description: Fumadocs MDX のカスタマイズ
 ---
 
-すべてのコレクションに適用する MDX プラグインなど、Fumadocs MDX のグローバルオプションは、プロジェクトルートの `source.config.ts` に記述します。このファイルは省略可能で、デフォルトエクスポートのみを持ちます。なお、コレクションはアプリ内で [Macro API](/docs/mdx/macro) を使って定義します。
-
-## グローバルオプション [#global-options]
+MDX プラグインなど、すべてのコレクションに共通するオプションは、プロジェクトルートにある `source.config.ts` のデフォルトエクスポートに記述します。このファイルは省略可能です。コレクション自体は [Macro API](/docs/mdx/macro) を使ってアプリ内で定義します。
 
 ```ts title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -17,7 +15,7 @@ export default defineConfig({
 
 <auto-type-table path="./props.ts" name="GlobalConfig" />
 
-### MDX オプション [#mdx-options]
+## MDX オプション [#mdx-options]
 
 コレクションの[デフォルトプリセット](/docs/mdx/mdx)をカスタマイズします。`mdxOptions` は unified でコンパイルされるコレクションに、`satteriOptions` は `compiler: 'satteri'` を指定したコレクションに適用されます。
 
@@ -45,7 +43,7 @@ export default defineConfig({
 });
 ```
 
-または、minimal プリセットを使用する場合:
+または、minimal プリセットを使用する場合：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';

@@ -5,7 +5,7 @@ description: Node.js ランタイムでコンテンツにアクセスします�
 
 ## セットアップ [#setup]
 
-ローダーは Rolldown を使って `source.config.ts` をコンパイルするため、プロジェクトに `rolldown` をインストールしてください。
+ローダーは Rolldown を使用して `source.config.ts` とコレクションのオプションを読み込むため、Rolldown をインストールします。
 
 ```npm
 npm i rolldown
@@ -28,7 +28,7 @@ console.log(source.getPages());
 npx tsx scripts/example.ts
 ```
 
-ローダーが変換するのは ES モジュールのみです。`lib/source.ts` が ES モジュールとして読み込まれるように、`package.json` に `"type": "module"` を設定してください。この設定はパッケージ内のすべての `.js` ファイルに適用されるため、`next.config.js` などの CommonJS ファイルは先に ESM へ変換しておいてください。
+ローダーは ES モジュールのみを変換します。`lib/source.ts` が ES モジュールとして読み込まれるように、`package.json` で `"type": "module"` を設定してください。この設定はパッケージ内のすべての `.js` ファイルに適用されるため、`next.config.js` などの CommonJS ファイルはあらかじめ ESM に変換しておいてください。
 
 `register()` 関数には次のオプションを指定できます。
 

@@ -3,15 +3,30 @@ title: 遅延読み込み
 description: ドキュメントのコンテンツをオンデマンドで読み込みます。
 ---
 
-doc コレクションはコンテンツを遅延読み込みします。事前にバンドルされるのはフロントマターのみで、ページのコンパイル済みコンテンツはページを読み込む時点でインポートされます。
+doc コレクションは、ページのコンテンツをオンデマンドで読み込みます。フロントマターはあらかじめバンドルされ、コンパイル済みのコンテンツは読み込み時にインポートされます。
 
-Vite のように遅延コンパイルに対応したバンドラーは、リクエストされたページだけをコンパイルするため、大規模なサイトでは開発サーバーの起動時間を短縮できます。なお、Turbopack は遅延バンドルに対応していないため、Next.js で遅延読み込みによって改善されるのはサーバーのパフォーマンスのみです。
+```ts
+import { source } from '@/lib/source';
 
-## 使い方 [#usage]
+for (const page of source.getPages()) {
+  // 事前に利用できる
+  console.log(page.data.title, page.data.description);
+}
 
-フロントマターのプロパティは `page.data` から利用できます。コンパイル済みのコンテンツや、`toc` などのエクスポートを取得するには `load()` を呼び出してください。
+const page = source.getPage(['getting-started']);
+// 必要時に読み込まれる
+const { body: MDX, toc } = await page!.data.load();
+```
 
-React Server Components (Next.js と Waku) では、`source.getPage()` からページを受け取るサーバーコンポーネント内で `load()` を await します。
+遅延読み込みを使用すると、Vite のような遅延コンパイルに対応したバンドラーでは、開発時にページがリクエストされた時点で初めてそのページがコンパイルされます。
+
+<Callout title="Next.js の場合">
+  Turbopack は遅延バンドルに対応していないため、遅延読み込みで改善されるのはサーバーのパフォーマンスのみです。
+</Callout>
+
+## レンダリング [#rendering]
+
+Next.js と Waku では、サーバーコンポーネント内で次のように `load()` を await します。
 
 ```tsx title="components/page-content.tsx"
 import type { InferPageType } from 'fumadocs-core/source';
@@ -30,35 +45,22 @@ export async function PageContent({ page }: { page: InferPageType<typeof source>
 }
 ```
 
-React Router と TanStack Start では、コンテンツはブラウザでレンダリングされます。ルートローダーでコンテンツをプリロードする方法については、[Macro API](/docs/mdx/macro#browser) を参照してください。
+React Router と TanStack Start では、クライアントコンポーネントがコンテンツをレンダリングします。ルートローダーでコンテンツをプリロードするには、[Macro API](/docs/mdx/macro#browser) を参照してください。
 
-## 即時読み込み [#eager-loading]
+## 即時読み込み (Eager Loading) [#eager-loading]
 
-コンテンツを事前にバンドルするには、`async: false` を設定します。これにより、`load()` を呼び出さなくても、`page.data` にコンテンツとそのエクスポートが含まれるようになります。
+`async: false` を設定すると、すべてのページのコンテンツが事前にバンドルされます。これにより、`load()` を呼び出さなくても、`page.data` に `body` や `toc` などのコンテンツが含まれます。
 
-```ts tab="Docs Collection" title="lib/source.ts"
+```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
+    // [!code ++]
     async: false,
   },
 });
 ```
 
-```ts tab="Doc Collection" title="lib/source.ts"
-import { defineCollections } from 'fumadocs-mdx/macro';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  async: false,
-});
-```
-
-コードからコンテンツに同期的にアクセスする必要がある場合に使用してください。この場合、開発サーバーは最初のページを返す前にすべてのページをコンパイルします。
-
-## ランタイムコンパイル [#runtime-compilation]
-
-コンテンツをビルド時ではなくランタイムにコンパイルしたい場合は、[ローカル Markdown](/docs/integrations/content/local-md) コンテンツソースを使用してください。バンドラーを介さずに、Markdown や MDX ファイルをリクエスト時にオンデマンドでコンパイルします。
+コンテンツを同期的に取得する必要がある場合に使用してください。この場合、開発サーバーは最初のページを配信する前に、すべてのページをコンパイルします。

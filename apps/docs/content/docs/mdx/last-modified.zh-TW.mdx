@@ -8,8 +8,8 @@ description: 輸出文件的最後修改時間
 在 doc 集合上啟用 `lastModified`，即可讀取每個檔案最後一次 Git commit 的日期。
 
 <Callout type="warning" title="需要 Git">
-  此功能依賴本機的 Git 歷史紀錄，請確認您的電腦已安裝 Git，
-  且**儲存庫並非以淺層複製 (shallow clone) 取得**。
+  此功能依賴您本機的 Git 歷史紀錄，請確認您的電腦已安裝 Git，且**儲存庫並非以淺層
+  複製 (shallow clone) 取得**。
 </Callout>
 
 ```ts tab="Docs" title="lib/source.ts"
@@ -35,11 +35,9 @@ export const blog = defineCollections({
 });
 ```
 
-集合的 schema 不需要宣告 `lastModified`，因為它會在驗證完成後才加入。
-
 ### 存取屬性 [#access-the-property]
 
-您可以透過 `page.data` 取得 `lastModified` 屬性，其型別為 `Date`；若檔案沒有任何 commit，則為 `undefined`。
+`page.data.lastModified` 是 `Date` 型別；若檔案沒有任何 commit，則為 `undefined`。此屬性是在驗證之後才加入的，因此您的 schema 不需要宣告它。
 
 ```ts
 import { source } from '@/lib/source';

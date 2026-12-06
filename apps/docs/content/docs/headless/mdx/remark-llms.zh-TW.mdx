@@ -1,9 +1,9 @@
 ---
 title: Remark LLMs
-description: 將文件的 Markdown 匯出給 LLM 使用。
+description: 將文件的 Markdown 匯出，供 LLM 使用。
 ---
 
-`remarkLLMs` 外掛會將文件的 Markdown 匯出為 `_markdown`，供 LLM 使用，並保留您原本撰寫的 Markdown。其產生方式請參閱[字串化](/docs/headless/mdx/stringification)。
+`remarkLLMs` 外掛會將文件的 Markdown 匯出為 `_markdown`，供 LLM 使用，並保留您原本撰寫的 Markdown。產生方式請參閱 [Stringification](/docs/headless/mdx/stringification)。
 
 ```mdx tab="Input"
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -23,7 +23,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
 
 ## 使用方式 [#usage]
 
-`remarkLLMs` 是一個 remark 外掛。無論使用 unified 或 Sätteri，Fumadocs MDX 都會預設啟用它，並從 `includeProcessedMarkdown` 讀取其選項：
+`remarkLLMs` 是一個 remark 外掛，無論使用 unified 或 Sätteri，Fumadocs MDX 都會預設啟用它。請將它的選項傳入 `includeProcessedMarkdown`：
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -41,7 +41,7 @@ export const docs = defineDocs({
 });
 ```
 
-在頁面中使用 `getText('processed')` 讀取內容，它會搭配頁面的 props 算繪 Markdown：
+請在頁面中透過 `getText('processed')` 讀取，此方法會以頁面的 props 算繪 Markdown：
 
 ```ts
 const markdown = await page.data.getText('processed');
@@ -49,7 +49,7 @@ const markdown = await page.data.getText('processed');
 
 ## 圖片 [#images]
 
-與頁面放在同一處、由 [Remark Image](/docs/headless/mdx/remark-image) 匯入的圖片，會使用打包工具提供該圖片時的 URL：
+放在頁面旁、並由 [Remark Image](/docs/headless/mdx/remark-image) 匯入的圖片，會使用打包工具 (bundler) 提供該圖片的 URL：
 
 ```md tab="Input"
 ![How a calculation flows](./flow.png)
@@ -59,28 +59,28 @@ const markdown = await page.data.getText('processed');
 ![How a calculation flows](/assets/flow-Dxg6sAyC.png)
 ```
 
-public 目錄中的圖片會保留原本的位址。小於 [`build.assetsInlineLimit`](https://vite.dev/config/build-options#build-assetsinlinelimit) 的圖片會由 Vite 內嵌為 `data:` URL。
+public 目錄中的圖片會保留原本的位址。小於 [`build.assetsInlineLimit`](https://vite.dev/config/build-options#build-assetsinlinelimit) 的圖片，Vite 會將其內嵌為 `data:` URL。
 
 ## 輸出 [#output]
 
 `output` 選項用於設定 `_markdown` 的形式：
 
-* `function`：`_markdown` 是一個元件，您可以透過 [`renderToMarkdown()`](/docs/headless/utils/markdown) 將其算繪。Markdown 會依據頁面 props 產生：[`<show>`](/docs/markdown#show) 中未算繪的內容會被省略，表達式會替換為其值，JSX 元素則會轉為其 [Markdown 形式](#jsx-elements)。
-* `string`：`_markdown` 是一個字串。表達式與 JSX 元素會保留為原始文字，且包含 `<show>` 的文件將無法編譯。
+* `function`：`_markdown` 是一個元件，您可以使用 [`renderToMarkdown()`](/docs/headless/utils/markdown) 將其算繪。Markdown 會依據頁面 props 產生：[`<show>`](/docs/markdown#show) 中未算繪的內容會被略過，表達式會替換為其值，JSX 元素則會替換為其 [Markdown 形式](#jsx-elements)。
+* `string`：`_markdown` 是一個字串。表達式與 JSX 元素會以原始文字保留，而包含 `<show>` 的文件將無法編譯。
 
-在 Fumadocs MDX 與 `@fumadocs/astro` 中，預設值為 `function`，其他情況則為 `string`。自訂內容來源若使用[執行階段輸出](/docs/headless/source-api/source#runtime-outputs)，則會取得 `function`。
+在 Fumadocs MDX 與 `@fumadocs/astro` 中，預設值為 `function`，其他情況則為 `string`。自訂內容來源若搭配[執行階段輸出](/docs/headless/source-api/source#runtime-outputs)，則會使用 `function`。
 
 ## JSX 元素 [#jsx-elements]
 
-使用 [`output: 'function'`](#output) 時，元件的查找方式與 MDX 相同：先從檔案中的匯入與宣告尋找，再到[頁面 props](/docs/headless/source-api#custom-props) 的 MDX 元件中尋找。請透過 `getPage()` 將 MDX 元件傳入頁面：
+使用 [`output: 'function'`](#output) 時，元件的查找方式與 MDX 相同：先從檔案中的匯入與宣告尋找，再從[頁面 props](/docs/headless/source-api#custom-props) 的 MDX 元件中尋找。請透過 `getPage()` 將 MDX 元件傳給頁面：
 
 ```ts
 const page = source.getPage(slugs, { props: { components } });
 ```
 
-元件可透過 [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown) 定義其 Markdown 形式；未定義的元件則會保留為 JSX。若要移除元素，或將元素替換為其子元素，請使用 `filterElement` (Sätteri 不支援) 。
+元件可透過 [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown) 定義其 Markdown 形式；未定義的元件則會保留為 JSX。若要移除元素，或以其子元素取代元素，請使用 `filterElement` (Sätteri 不支援此功能) 。
 
-`asMarkdown()` 取代了已棄用的佔位符 `mdxAsPlaceholder` 與 `renderPlaceholder()`。
+`asMarkdown()` 取代了已棄用的 `mdxAsPlaceholder` 選項與 `renderPlaceholder()`。
 
 ## 選項 [#options]
 

@@ -5,17 +5,17 @@ description: ローカルの HTML ファイルを扱うコンテンツソース�
 
 ## はじめに [#introduction]
 
-`@fumadocs/local-html` は、ローカルの HTML ファイル用のコンテンツソースです。設計上バンドルを必要としないため、ランタイムで完全に動作します。
+`@fumadocs/local-html` は、ローカルの HTML ファイル用のコンテンツソースです。設計上バンドラーを使用しないため、ランタイムで完全に動作します。
 
-エクスポートされたスライドやレポート、他のツールの出力など、自分で執筆するのではなく HTML として受け取るページ向けに作られています。各ファイルは受け取ったままレンダリングされるのではなく、ドキュメントのテーマに合わせて変換されます。
+自分で執筆するページではなく、エクスポートしたスライドやレポート、他のツールの出力など、HTML として受け取るページを対象としています。各ファイルは受け取ったままレンダリングされるのではなく、ドキュメントのテーマに合わせて変換されます。
 
-[ローカル Markdown](/docs/integrations/content/local-md) とは異なり、HTML は執筆用のドキュメント形式ではなく、変換対象のデータとして扱われます。
+[ローカル Markdown](/docs/integrations/content/local-md) と異なり、HTML は執筆に使うドキュメント形式ではなく、変換対象のデータとして扱われます。
 
 ### 制限事項 [#limitations]
 
-* スクリプトは除去されるため、元のページのインタラクティブな動作は再現されません。
-* コンテンツ内では MDX コンポーネントを使用できませんが、レンダリング時に HTML タグをコンポーネントにマッピングできます。
-* この処理は変換であり、サニタイズではありません。実行されるものは一切残りませんが、残ったマークアップはそのままレンダリングされ、そこで参照されているリソース (特に画像) は、ページを開いたすべてのユーザーの環境で読み込まれます。コンテンツディレクトリには、Markdown コンテンツなど信頼できるファイルのみを置いてください。
+* スクリプトは除去されるため、元のページのインタラクティブな動作は保持されません。
+* コンテンツ内で MDX コンポーネントは使用できませんが、レンダリング時に HTML タグをコンポーネントにマッピングできます。
+* この処理は変換であり、サニタイズではありません。実行されるものは一切残りませんが、残ったマークアップはそのままレンダリングされ、そこで参照されているリソース(特に画像)はページを開いたすべてのユーザーのブラウザーから読み込まれます。コンテンツディレクトリには、Markdown コンテンツのような信頼できるファイルだけを置いてください。
 
 ## セットアップ [#setup]
 
@@ -25,7 +25,7 @@ description: ローカルの HTML ファイルを扱うコンテンツソース�
 @fumadocs/local-html
 ```
 
-`localHtml` インスタンスを作成し、Fumadocs に接続します。
+`localHtml` インスタンスを作成し、Fumadocs と連携させます。
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -52,15 +52,15 @@ export async function getSource() {
 `page.data.load()` は、処理済みコンテンツのレンダラーを返します。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  ページ内でレンダリングしてください。
+  これをページ内でレンダリングします。
 </show>
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  ローダーでシリアライズし、クライアントでレンダリングしてください。
+  ローダーでシリアライズし、クライアントでレンダリングします。
 </show>
 
 <show when={props.framework === 'astro'}>
-  ページでシリアライズし、React アイランドでレンダリングしてください。
+  ページでシリアライズし、React アイランドでレンダリングします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -119,7 +119,7 @@ export async function getSource() {
     return {
       title: page.data.title,
       description: page.data.description,
-      // 構文木（クライアントでレンダリングされます）
+      // 構文木(クライアントでレンダリングされます)
       render: renderer.serialize(),
       pageTree: await source.serializePageTree(source.getPageTree()),
     };
@@ -144,7 +144,39 @@ export async function getSource() {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  ```tsx title="src/routes/docs/$.tsx"
+  ```tsx tab="src/routes/docs/route.tsx"
+  import { createFileRoute, Outlet } from '@tanstack/react-router';
+  import { createServerFn } from '@tanstack/react-start';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+  import { useFumadocsLoader } from 'fumadocs-core/source/client';
+  import { getSource } from '@/lib/source';
+
+  export const Route = createFileRoute('/docs')({
+    component: Layout,
+    loader: () => serverLoader(),
+    // ページツリーはすべてのページで共通なので、一度だけ読み込みます
+    staleTime: Infinity,
+  });
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  }).handler(async () => {
+    const source = await getSource();
+    return { pageTree: await source.serializePageTree(source.getPageTree()) };
+  });
+
+  function Layout() {
+    const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+    return (
+      <DocsLayout tree={pageTree}>
+        <Outlet />
+      </DocsLayout>
+    );
+  }
+  ```
+
+  ```tsx tab="src/routes/docs/$.tsx"
   import { createFileRoute, notFound } from '@tanstack/react-router';
   import { createServerFn } from '@tanstack/react-start';
   import { useMemo } from 'react';
@@ -153,8 +185,8 @@ export async function getSource() {
   import type { HtmlRendererOptions } from '@fumadocs/local-html';
   import { getSource } from '@/lib/source';
 
-  // サーバー関数の結果に対する型レベルのチェックでは構文木を検証できないため、
-  // シリアライズ可能として登録します（`@tanstack/router-core` が解決できない場合はインストールしてください）
+  // サーバー関数の戻り値の型チェックでは構文木を検証できないため、
+  // シリアライズ可能な型として登録します(解決できない場合は `@tanstack/router-core` をインストールしてください)
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       fumadocsHtmlRenderer: HtmlRendererOptions;
@@ -179,7 +211,7 @@ export async function getSource() {
       return {
         title: page.data.title,
         description: page.data.description,
-        // 構文木（クライアントでレンダリングされます）
+        // 構文木(クライアント側でレンダリングします)
         render: renderer.serialize(),
       };
     });
@@ -198,8 +230,6 @@ export async function getSource() {
     );
   }
   ```
-
-  このページは、[手動インストール](/docs/manual-installation#routes)で作成した `src/routes/docs/route.tsx` レイアウト内でレンダリングされます。このレイアウトでは、`await getSource()` からページツリーを取得してください。
 </show>
 
 <show when={props.framework === 'waku'}>
@@ -345,7 +375,7 @@ export async function getSource() {
 * `<title>` がページのタイトルになります。
 * `<meta name="description">` が説明になります。
 
-`fumadocs:` メタタグを使用すると、表示されるコンテンツを変更せずにこれらを上書きできます (アイコンの設定も可能です) 。
+`fumadocs:` メタタグを使うと、表示されるコンテンツに手を加えずにこれらを上書きできます (アイコンも設定できます) 。
 
 ```html
 <meta name="fumadocs:title" content="My Page" />
@@ -357,22 +387,22 @@ export async function getSource() {
 
 他のローカルソースと同様に、`meta.json` ファイルでページツリーをカスタマイズできます。これらのファイルは `metaSchema` で検証されます。
 
-### コンテンツのオプション [#content-options]
+### コンテンツオプション [#content-options]
 
-各ページでは、コンテンツ要素のみが保持されます。まず唯一の `<main>`、次に唯一の `<article>` が対象となり、どちらもない場合は `<header>` や `<nav>` といったページの外枠部分を取り除いた `<body>` にフォールバックします。テーマの本文スタイルが適用されるように、その要素の `class` 属性と `style` 属性は削除されます。また、目次と検索に活用できるよう、見出しには id が付与されます。
+ページではコンテンツ要素のみが保持されます。まず唯一の `<main>`、次に唯一の `<article>` が対象となり、どちらもない場合は `<header>` や `<nav>` などのページの枠組み部分を取り除いた `<body>` にフォールバックします。テーマの本文スタイルが適用されるよう、この要素の `class` 属性と `style` 属性は削除されます。また、目次と検索で利用できるよう、見出しには id が付与されます。
 
-これらはそれぞれ設定で変更できます。
+これらはいずれも設定で変更できます。
 
 ```ts
 import { localHtml } from '@fumadocs/local-html';
 
 const pages = localHtml({
   dir: 'content/pages',
-  // テーマに合わせず、元の class/style 属性をそのまま残す
+  // テーマに合わせず、元の class/style 属性を保持する
   adaptStyles: false,
-  // コンテンツから除外するタグを追加する
+  // コンテンツから除外するタグを追加で指定する
   exclude: ['aside'],
-  // ページコンテンツを含む要素を選ぶカスタムロジック
+  // ページコンテンツを保持する要素を選ぶカスタムロジック
   selectContent: (root) => {
     // hast 要素を返すか、デフォルトの動作にする場合は undefined を返す
   },
@@ -381,7 +411,7 @@ const pages = localHtml({
 
 ### シンタックスハイライト [#syntax-highlighting]
 
-`<pre><code>` ブロックは [Shiki](https://shiki.style) でハイライトされます。オプションは [ローカル Markdown](/docs/integrations/content/local-md) と同じものを使用します。
+`<pre><code>` ブロックは [Shiki](https://shiki.style) でハイライトされます。オプションは [ローカル Markdown](/docs/integrations/content/local-md) と同じものが使用されます。
 
 ```ts
 const pages = localHtml({
@@ -395,20 +425,20 @@ const pages = localHtml({
 });
 ```
 
-言語は、ブロックの `<code>` またはそれを囲む `<pre>` に付与された `language-*` クラスから読み取られます。
+言語は、ブロックの `<code>` またはそれを囲む `<pre>` に付与された `language-*` クラスから読み取られます：
 
 ```html
 <pre><code class="language-ts">const answer: number = 42;</code></pre>
 ```
 
-言語が指定されていないブロックは、プレーンテキストとして扱われます。シンタックスハイライトを無効にするには、`rehypeCodeOptions: false` を渡してください。
+言語が指定されていないブロックは、プレーンテキストとして表示されます。シンタックスハイライトを無効にするには、`rehypeCodeOptions: false` を渡してください。
 
 ### ホットリロード [#hot-reload]
 
 `@fumadocs/local-html` はランタイムにファイルを読み込むため、デフォルトではファイルの変更は監視されません。
 
 <show when={props.framework === 'next'}>
-  開発中は、同梱の開発サーバーをアプリと並行して実行してください。開発サーバーは単一のプロセスでファイルを監視し、変更を WebSocket 経由でブロードキャストするため、Next.js が複数のワーカーを実行している場合でも動作します。
+  開発時は、同梱の開発サーバーをアプリと並行して起動してください。開発サーバーは単一のプロセスでファイルを監視し、変更を WebSocket 経由でブロードキャストするため、Next.js が複数のワーカーで動作している場合でも機能します。
 
   ```json title="package.json"
   {
@@ -434,7 +464,7 @@ const pages = localHtml({
   void watchWithDevServer(pages, { url: 'ws://127.0.0.1:8000/_fumadocs_local_md' });
   ```
 
-  これによりサーバー側のソースは無効化されますが、ブラウザ上のレンダリング済みページは Next.js によってそのまま保持されます。ページも更新されるように、ルートレイアウトで `<DevClient />` をレンダリングしてください。
+  これでサーバー上のソースは無効化されますが、ブラウザ側では Next.js がレンダリング済みのページを保持したままになります。ページも更新されるように、ルートレイアウトで `<DevClient />` をレンダリングしてください。
 
   ```tsx title="app/layout.tsx"
   import { DevClient } from '@fumadocs/local-html/dev/react-client';
@@ -452,7 +482,7 @@ const pages = localHtml({
 </show>
 
 <show when={props.framework !== 'next'}>
-  開発中は、Vite プラグインが Vite のファイルウォッチャーを通じてソースを無効化するため、追加のプロセスやポートは必要ありません。設定ファイルにプラグインを追加し、ソースを接続してください。
+  開発時は、Vite プラグインが Vite のファイルウォッチャーを通じてソースを無効化するため、追加のプロセスやポートは必要ありません。設定ファイルにプラグインを追加し、ソースを接続してください。
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -506,7 +536,7 @@ const pages = localHtml({
 
 再検証を行わず、一度きりのスナップショットだけが必要な場合は、`staticSource()` を使用できます。
 
-`dynamicLoader()` だけでなく、通常の `loader()` でも使用できます。
+これは `dynamicLoader()` に限らず、通常の `loader()` でも動作します。
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';

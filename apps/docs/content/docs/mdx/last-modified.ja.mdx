@@ -5,10 +5,10 @@ description: ドキュメントの最終更新日時を出力します
 
 ## 使い方 [#usage]
 
-doc コレクションで `lastModified` を有効にします。各ファイルの最終 Git コミットの日付が読み取られます。
+doc コレクションで `lastModified` を有効にします。これにより、各ファイルの最終 Git コミットの日付が読み取られます。
 
 <Callout type="warning" title="Git が必要です">
-  ローカルの Git 履歴を利用するため、マシンに Git がインストールされていること、および**リポジトリがシャロークローンされていない**ことを確認してください。
+  ローカルの Git 履歴を利用するため、マシンに Git がインストールされていること、また**リポジトリがシャロークローンされていないこと**を確認してください。
 </Callout>
 
 ```ts tab="Docs" title="lib/source.ts"
@@ -34,11 +34,9 @@ export const blog = defineCollections({
 });
 ```
 
-`lastModified` はバリデーション後に追加されるため、コレクションのスキーマで宣言する必要はありません。
+### プロパティへのアクセス [#access-the-property]
 
-### プロパティにアクセスする [#access-the-property]
-
-`lastModified` プロパティは、`page.data` から `Date` 型の値として取得できます。コミットのないファイルでは `undefined` になります。
+`page.data.lastModified` は `Date` 型の値で、コミットが存在しないファイルでは `undefined` になります。このプロパティはバリデーションの後に追加されるため、スキーマで宣言する必要はありません。
 
 ```ts
 import { source } from '@/lib/source';
@@ -48,4 +46,4 @@ const page = source.getPage(['...']);
 console.log(page?.data.lastModified);
 ```
 
-[`<DocsPage />`](/docs/ui/layouts/page#last-updated-time) などのUIで表示できます。
+[`<DocsPage />`](/docs/ui/layouts/page#last-updated-time) などの UI で表示できます。
