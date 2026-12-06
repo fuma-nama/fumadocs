@@ -1,0 +1,139 @@
+---
+title: Fumadocs MDX 16
+description: Faster installs, async collections by default, and no esbuild.
+authors: [fuma]
+tags: [Release, Fumadocs MDX]
+date: 2026-12-06
+---
+
+Fumadocs MDX 16 drops `esbuild` (about 10 MB), runs your config and code on the app's own bundler, and makes collections async by default so pages load only the content they render.
+
+## Migration Guide
+
+### Node.js 22.15 or Later
+
+Fumadocs MDX now requires Node.js 22.15+. The `engines` field in `package.json` enforces this.
+
+### No esbuild
+
+`source.config.ts`, macro modules, meta files in code, and frontmatter in code now run through your app's bundler instead of esbuild. Next.js compiles them with SWC and your tsconfig aliases, Vite with its module runner, Bun and Rolldown with their own.
+
+For the [Node.js loader](/docs/mdx/loader/node), install `rolldown` as a dependency.
+
+You can remove `esbuild` from your project if nothing else uses it.
+
+### Async Collections by Default
+
+Doc collections are async by default. Frontmatter and `lastModified` stay on `page.data`, while `body` and `toc` load on demand.
+
+```ts tab="Before"
+const page = source.getPage(params.slug);
+
+const MDX = page.data.body;
+const toc = page.data.toc;
+```
+
+```ts tab="After"
+const page = source.getPage(params.slug);
+
+// frontmatter stays on page.data
+page.data.title;
+
+// body and toc load on demand
+const { body: MDX, toc } = await page.data.load();
+```
+
+Set `async: false` to keep the previous behavior.
+
+```ts title="source.config.ts"
+import { defineDocs } from 'fumadocs-mdx/config';
+
+export const docs = defineDocs({
+  docs: {
+    async: false,
+  },
+});
+```
+
+See [Lazy Loading](/docs/mdx/async) for how to read content in each framework.
+
+### `lastModified` on `page.data`
+
+Async collections emit `lastModified` alongside frontmatter, so `page.data.lastModified` works without calling `load()`.
+
+```ts
+// [!code --]
+const { lastModified } = await page.data.load();
+// [!code ++]
+page.data.lastModified;
+```
+
+See [Last Modified Time](/docs/mdx/last-modified).
+
+### Processed Markdown by Default
+
+`includeProcessedMarkdown` defaults to `true`. Remove it from your collection config unless you set it to `false`.
+
+```ts title="source.config.ts"
+export const docs = defineDocs({
+  docs: {
+    postprocess: {
+      // [!code --]
+      includeProcessedMarkdown: true,
+    },
+  },
+});
+```
+
+### Removed `includeMDAST` and `getMDAST()`
+
+The MDAST export is removed. Use `getText('processed')` for the Markdown form of a page.
+
+### Removed Dynamic Mode
+
+The `dynamic` option, `.source/dynamic.ts`, and `fumadocs-mdx/runtime/dynamic` are removed. Use [Local Markdown](/docs/integrations/content/local-md) for content compiled at runtime.
+
+### Removed Deprecated Exports
+
+- `frontmatterSchema` and `metaSchema` from `fumadocs-mdx/config`: import `pageSchema` and `metaSchema` from `fumadocs-core/source/schema`.
+- `fumadocs-mdx/node/loader`: use `register()` from `fumadocs-mdx/node` (see [Node.js loader](/docs/mdx/loader/node)).
+- `getCompiledConfigPath()`.
+- The `components` option of `getText('processed')`: pass components as page props with the `props` option of `getPage()`.
+
+### `mdxOptions` and `satteriOptions` Functions
+
+The build environment argument (`'bundler' | 'runtime'`) is removed from these functions. It only distinguished the removed dynamic mode, so drop it.
+
+```ts title="source.config.ts"
+import remarkMath from 'remark-math';
+
+export const docs = defineDocs({
+  docs: {
+    // [!code --]
+    mdxOptions: async (env) => ({ remarkPlugins: [remarkMath] }),
+    // [!code ++]
+    mdxOptions: async () => ({ remarkPlugins: [remarkMath] }),
+  },
+});
+```
+
+## Values in Frontmatter Code
+
+[Frontmatter in code](/docs/mdx#customize-frontmatter) and meta files in code now keep values that are not data, like JSX elements, as code. Their imports stay imports, and the schema validates them.
+
+```mdx title="page.mdx"
+import { RocketIcon } from 'lucide-react';
+
+export const frontmatter = {
+  title: 'Getting Started',
+  icon: <RocketIcon />,
+};
+```
+
+```tsx title="meta.tsx"
+import { BookIcon } from 'lucide-react';
+
+export default { title: 'Guide', icon: <BookIcon /> };
+```
+
+For unexpected breakages, open a bug report on [GitHub](https://github.com/fuma-nama/fumadocs).
