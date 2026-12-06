@@ -61,6 +61,10 @@ It exercises **every** section kind of `fumapy` output, including `{braces}` and
     <PyFunction name="sys_path" type="(*paths) -> Iterator[None]">
       Redefine `sys.path` temporarily.
 
+      **Yields**
+
+      * `None`: Nothing.
+
       <PySourceCode>
         ```python
         @contextmanager
@@ -122,6 +126,11 @@ It exercises **every** section kind of `fumapy` output, including `{braces}` and
       (for example: `("/a/a", "/a/b", "/a/c/")`, then `("/a/b", "/a/c", "/a/a/")`,
       then `("/a/c", "/a/a", "/a/b/")`), to make sure each entry is given highest priority
       at least once, maintaining relative order, but we deem this unnecessary for now.
+
+      **Raises**
+
+      * `ModuleNotFoundError`: When the object's module could not be found.
+      * `ImportError`: When there was an import error or when couldn't get the attribute.
 
       <PySourceCode>
         ```python

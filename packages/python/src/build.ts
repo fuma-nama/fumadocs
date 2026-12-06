@@ -200,6 +200,10 @@ function docstring(sections: DocstringSection[] | null): Flow[] {
         if (kind === 'text') content.push(...markdown(value));
         else content.push(code('python', value));
       }
+    } else if (['raises', 'warns', 'yields', 'receives'].includes(section.kind)) {
+      let list = `**${section.kind[0].toUpperCase()}${section.kind.slice(1)}**\n`;
+      for (const item of section.value) list += `\n- \`${item.annotation}\`: ${item.description}`;
+      content.push(...markdown(list));
     }
   }
 
