@@ -13,7 +13,7 @@ import { source } from '@/lib/source';
 
 const baseUrl = 'https://fumadocs.dev';
 
-export function getRSS() {
+export async function getRSS() {
   const feed = new Feed({
     title: 'Fumadocs Blog',
     id: `${baseUrl}/blog`,
@@ -26,12 +26,14 @@ export function getRSS() {
   });
 
   for (const page of source.getPages()) {
+    const { lastModified } = await page.data.load();
+
     feed.addItem({
       id: page.url,
       title: page.data.title,
       description: page.data.description,
       link: `${baseUrl}${page.url}`,
-      date: page.data.lastModified ?? new Date(),
+      date: lastModified ?? new Date(),
 
       author: [
         {
@@ -54,8 +56,8 @@ import { getRSS } from '@/lib/rss';
 
 export const revalidate = false;
 
-export function GET() {
-  return new Response(getRSS());
+export async function GET() {
+  return new Response(await getRSS());
 }
 ```
 
@@ -67,7 +69,7 @@ export function GET() {
 import { getRSS } from '@/lib/rss';
 
 export async function loader() {
-  return new Response(getRSS());
+  return new Response(await getRSS());
 }
 ```
 
@@ -91,7 +93,7 @@ import { getRSS } from '@/lib/rss';
 export const Route = createFileRoute('/rss.xml')({
   server: {
     handlers: {
-      GET: async () => new Response(getRSS()),
+      GET: async () => new Response(await getRSS()),
     },
   },
 });
@@ -104,8 +106,8 @@ export const Route = createFileRoute('/rss.xml')({
 ```ts title="src/pages/_api/rss.xml.ts"
 import { getRSS } from '@/lib/rss';
 
-export function GET() {
-  return new Response(getRSS());
+export async function GET() {
+  return new Response(await getRSS());
 }
 
 export async function getConfig() {
@@ -123,7 +125,7 @@ export async function getConfig() {
 import type { APIRoute } from 'astro';
 import { getRSS } from '@/lib/rss';
 
-export const GET: APIRoute = () => new Response(getRSS());
+export const GET: APIRoute = async () => new Response(await getRSS());
 ```
 
 </show>

@@ -85,6 +85,7 @@ import { source } from '@/lib/source';
 import { flexsearch } from 'fumadocs-core/search/flexsearch';
 
 const server = flexsearch({
+  // `structuredData` is loaded on demand
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({

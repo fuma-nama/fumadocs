@@ -27,8 +27,6 @@ npm install fumadocs-epub
 
 ### Create Export Route
 
-EPUB export reads the processed Markdown of each page, which `includeProcessedMarkdown` enables by default.
-
 `createEpubExportAPI` builds the route handler. It is guarded by `secret`: without a matching `Authorization: Bearer <secret>` header the request is rejected, and the route answers `503` when the secret itself is unset.
 
 <show when={props.framework === 'next'}>

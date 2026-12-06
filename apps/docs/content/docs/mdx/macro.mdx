@@ -76,37 +76,7 @@ export const blogSource = loader({
 
 Macro collections work in the browser too. Import the collection in a client component and render an entry with `body`, no [client loader](/docs/mdx/entry/browser) needed.
 
-```tsx
-import { docs } from '@/lib/source';
-
-export default function Page({ path }: { path: string }) {
-  const page = docs.getPage(path);
-  if (!page) return <div>Not Found</div>;
-
-  const MDX = page.body;
-
-  return (
-    <div className="prose">
-      <h1>{page.title}</h1>
-      <MDX />
-    </div>
-  );
-}
-```
-
-For a page of [path params](/docs/page-conventions#path-params), pass its params from the loader: `docs.getPage(page.path, page.params)`.
-
-<Callout type="warn">
-  The browser runs the whole module you import `docs` from. When your `loader()` has server-only
-  sources, like `openapi.staticSource()`, define collections in another module (e.g.
-  `lib/collections.ts`) and import them from there.
-</Callout>
-
-#### Async Collections
-
-Doc collections [load content lazily](/docs/mdx/async) by default: only the frontmatter is bundled upfront and the content is fetched on demand.
-
-`body` works the same way, except it suspends until the content is available. Two extra methods control that:
+Doc collections [load content lazily](/docs/mdx/async), so `body` suspends until the content is available. Two methods control that:
 
 - `preload()` loads the content ahead of rendering, so `body` renders without suspending. Call it in your route loader.
 - `load()` returns the loaded content, such as `toc`. Its promise is cached, so you can call it during render.
@@ -137,7 +107,15 @@ export default function Page({ path }: { path: string }) {
 }
 ```
 
-Since the content is loaded lazily, wrap the page in a `<Suspense>` boundary unless you preloaded it.
+Wrap the page in a `<Suspense>` boundary unless you preloaded its content.
+
+For a page of [path params](/docs/page-conventions#path-params), pass its params from the loader: `docs.getPage(page.path, page.params)`.
+
+<Callout type="warn">
+  The browser runs the whole module you import `docs` from. When your `loader()` has server-only
+  sources, like `openapi.staticSource()`, define collections in another module (e.g.
+  `lib/collections.ts`) and import them from there.
+</Callout>
 
 ## Configuration
 

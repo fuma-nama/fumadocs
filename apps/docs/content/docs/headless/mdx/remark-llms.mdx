@@ -23,7 +23,22 @@ ESM is removed, headings get their IDs (see `headingIds`), and included content 
 
 ## Usage
 
-`remarkLLMs` is a remark plugin. Fumadocs MDX enables it on both unified and Sätteri. Configure it with `postprocess.includeProcessedMarkdown` of a collection: pass its options, or `false` to disable it.
+`remarkLLMs` is a remark plugin. Fumadocs MDX enables it by default on both unified and Sätteri, and takes its options from `includeProcessedMarkdown`:
+
+```ts title="source.config.ts"
+import { defineDocs } from 'fumadocs-mdx/config';
+
+export const docs = defineDocs({
+  docs: {
+    postprocess: {
+      // or `false` to disable it
+      includeProcessedMarkdown: {
+        // options of `remarkLLMs`
+      },
+    },
+  },
+});
+```
 
 Read it from your pages with `getText('processed')`, which renders the Markdown with the page props:
 
@@ -64,25 +79,7 @@ const page = source.getPage(slugs, { props: { components } });
 
 A component defines its Markdown form with [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown). A component without one is kept as JSX. To remove elements, or replace them with their children, use `filterElement` (unavailable on Sätteri).
 
-### Placeholders (Deprecated)
-
-<Callout type="warn">
-  `mdxAsPlaceholder` and `renderPlaceholder` are deprecated. Use [`output: 'function'`](#output)
-  with [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown) instead, which lets components
-  define their own Markdown form.
-</Callout>
-
-`mdxAsPlaceholder` lists JSX elements as placeholders, which you then render with `renderPlaceholder`:
-
-```ts
-import { renderPlaceholder } from 'fumadocs-core/mdx-plugins/remark-llms.runtime';
-
-const markdown = await renderPlaceholder(await page.data.getText('processed'), {
-  Callout: ({ attributes, children }) => `> **${attributes.title}**\n>\n> ${children}`,
-});
-```
-
-On Sätteri, `mdxAsPlaceholder` is unavailable.
+`asMarkdown()` replaces the deprecated placeholders, `mdxAsPlaceholder` and `renderPlaceholder()`.
 
 ## Options
 

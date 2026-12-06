@@ -25,8 +25,9 @@ import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 export default async function Page() {
   // ...
   const { toc } = await page.data.load();
+
   return (
-    <DocsPage toc={toc}>
+    <DocsPage>
       {/* [!code ++] */}
       <InlineTOC items={toc}>Table of Contents</InlineTOC>
     </DocsPage>

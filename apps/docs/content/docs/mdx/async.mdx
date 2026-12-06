@@ -1,22 +1,15 @@
 ---
-title: Async Loading
-description: How doc collections load content lazily.
+title: Lazy Loading
+description: Load the content of documents on demand.
 ---
 
-## Overview
+Doc collections load content lazily. Only the frontmatter is bundled upfront, while the compiled content of a page is imported when you load it.
 
-Doc collections (`defineDocs` docs and `defineCollections({ type: 'doc' })`) load content lazily by default. Only frontmatter is bundled upfront. The compiled content, table of contents and other exports load on demand with `page.data.load()`.
-
-On large sites, this shortens dev server start times, since a page compiles only when it's requested.
-
-<Callout title="For Next.js">
-  Turbopack does not support lazy bundling. Async mode still improves server performance, but does
-  not skip compilation on the dev server.
-</Callout>
+This shortens dev server start times on large sites, as bundlers with lazy compilation, like Vite, compile a page only when it's requested. Turbopack doesn't support lazy bundling, so on Next.js lazy loading only improves server performance.
 
 ## Usage
 
-Frontmatter properties like `title` and `description` are available on the `page` object directly. Content requires `load()`:
+Frontmatter properties are available on `page.data`. Call `load()` for the compiled content and its exports, like `toc`:
 
 ```tsx title="page.tsx"
 import { source } from '@/lib/source';
@@ -25,19 +18,19 @@ import { getMDXComponents } from '@/components/mdx';
 const page = source.getPage(['...']);
 
 if (page) {
-  // frontmatter properties are available
   console.log(page.data.title);
 
-  // content requires await
-  const { body: MdxContent, toc } = await page.data.load();
+  const { body: MDX, toc } = await page.data.load();
 
-  return <MdxContent components={getMDXComponents()} />;
+  return <MDX components={getMDXComponents()} />;
 }
 ```
 
+To build search indexes yourself, read the structured data with `await page.data.structuredData()`.
+
 ## Eager Loading
 
-Set `async: false` on a collection to bundle all content upfront. Properties like `body`, `toc` and `structuredData` are then available on `page.data` directly, without `load()`.
+Set `async: false` to bundle the content upfront. `page.data` then includes the content and its exports, without `load()`.
 
 ```ts tab="Docs Collection"
 import { defineDocs } from 'fumadocs-mdx/config';
@@ -60,7 +53,7 @@ export const doc = defineCollections({
 });
 ```
 
-Eager loading is useful when you render all entries on one page (like a changelog) and each file is small.
+Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
 
 ## Runtime Compilation
 

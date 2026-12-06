@@ -53,6 +53,7 @@ import { source } from '@/lib/source';
 import { createSearchAPI } from 'fumadocs-core/search/server';
 
 export const { GET } = createSearchAPI('advanced', {
+  // `structuredData` is loaded on demand
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({
@@ -72,6 +73,7 @@ import { createSearchAPI } from 'fumadocs-core/search/server';
 import { source } from '@/lib/source';
 
 const server = createSearchAPI('advanced', {
+  // `structuredData` is loaded on demand
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({
@@ -95,6 +97,7 @@ import { source } from '@/lib/source';
 import { createSearchAPI } from 'fumadocs-core/search/server';
 
 const server = createSearchAPI('advanced', {
+  // `structuredData` is loaded on demand
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({
@@ -121,6 +124,7 @@ import { source } from '@/lib/source';
 import { createSearchAPI } from 'fumadocs-core/search/server';
 
 export const { GET } = createSearchAPI('advanced', {
+  // `structuredData` is loaded on demand
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({
@@ -333,16 +337,14 @@ const server = createI18nSearchAPI('advanced', {
   i18n, // [!code ++]
   indexes: () =>
     Promise.all(
-      source.getLanguages().flatMap(({ language, pages }) =>
-        pages.map(async (page) => ({
-          title: page.data.title,
-          description: page.data.description,
-          structuredData: await page.data.structuredData(),
-          id: `${language}:${page.url}`, // [!code ++]
-          url: page.url,
-          locale: language, // [!code ++]
-        })),
-      ),
+      source.getPages().map(async (page) => ({
+        title: page.data.title,
+        description: page.data.description,
+        structuredData: await page.data.structuredData(),
+        id: `${page.locale}:${page.url}`, // [!code ++]
+        url: page.url,
+        locale: page.locale!, // [!code ++]
+      })),
     ),
 });
 ```

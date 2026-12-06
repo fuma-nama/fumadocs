@@ -31,7 +31,6 @@ import { source } from '@/lib/source';
 
 const page = source.getPage(['...']);
 
-// doc collections load lazily by default
 const { lastModified } = await page.data.load();
 console.log(lastModified);
 ```

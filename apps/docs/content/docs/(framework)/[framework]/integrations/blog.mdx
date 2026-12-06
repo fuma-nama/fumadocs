@@ -337,6 +337,7 @@ export default async function Page(props: PageProps<'/blog/[slug]'>) {
 <show when={props.framework === 'react-router'}>
 
 ```tsx title="app/routes/blog.post.tsx"
+import { use } from 'react';
 import type { Route } from './+types/blog.post';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
@@ -367,11 +368,12 @@ export function loader({ params }: Route.LoaderArgs) {
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, post, newer, older } = loaderData;
   const page = blog.get(path)!;
+  const { toc } = use(page.load());
   const MDX = page.body;
 
   return (
     <HomeLayout {...baseOptions()}>
-      <BlogPage toc={page.toc}>
+      <BlogPage toc={toc}>
         <BlogHeader>
           <BlogBackLink href="/blog" />
           <BlogTitle>{post.title}</BlogTitle>
@@ -395,6 +397,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 <show when={props.framework === 'tanstack-start'}>
 
 ```tsx title="src/routes/blog/$slug.tsx"
+import { use } from 'react';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
@@ -426,18 +429,24 @@ const getPost = createServerFn({ method: 'GET' })
   });
 
 export const Route = createFileRoute('/blog/$slug')({
-  loader: ({ params }) => getPost({ data: params.slug }),
+  loader: async ({ params }) => {
+    const data = await getPost({ data: params.slug });
+    // load the content before rendering, so `body` doesn't suspend
+    await blog.get(data.path)?.preload();
+    return data;
+  },
   component: Page,
 });
 
 function Page() {
   const { path, post, newer, older } = Route.useLoaderData();
   const page = blog.get(path)!;
+  const { toc } = use(page.load());
   const MDX = page.body;
 
   return (
     <HomeLayout {...baseOptions()}>
-      <BlogPage toc={page.toc}>
+      <BlogPage toc={toc}>
         <BlogHeader>
           <BlogBackLink href="/blog" />
           <BlogTitle>{post.title}</BlogTitle>
