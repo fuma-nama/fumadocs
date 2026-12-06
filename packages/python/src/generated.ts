@@ -58,6 +58,10 @@ type DocstringSection =
       value: [string, string][];
     }
   | {
+      kind: 'raises' | 'warns' | 'yields' | 'receives';
+      value: { name?: string; annotation: string | null; description: string }[];
+    }
+  | {
       kind: string;
       value: any;
       title?: string;
