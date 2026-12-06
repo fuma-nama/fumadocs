@@ -181,6 +181,19 @@ function describe(description: string | null, sections: DocstringSection[] | nul
   return content;
 }
 
+const listSectionTitles: Record<string, string> = {
+  raises: 'Raises',
+  warns: 'Warns',
+  yields: 'Yields',
+  receives: 'Receives',
+};
+
+interface ListSectionItem {
+  name?: string;
+  annotation: string | null;
+  description: string | null;
+}
+
 function docstring(sections: DocstringSection[] | null): Flow[] {
   const content: Flow[] = [];
 
@@ -200,6 +213,13 @@ function docstring(sections: DocstringSection[] | null): Flow[] {
         if (kind === 'text') content.push(...markdown(value));
         else content.push(code('python', value));
       }
+    } else if (section.kind in listSectionTitles && Array.isArray(section.value)) {
+      const items = (section.value as ListSectionItem[]).map((item) => {
+        const label = `- \`${item.annotation || item.name}\``;
+        return item.description ? `${label}: ${item.description.replaceAll('\n', '\n  ')}` : label;
+      });
+
+      content.push(...markdown(`**${listSectionTitles[section.kind]}**\n\n${items.join('\n')}`));
     }
   }
 
