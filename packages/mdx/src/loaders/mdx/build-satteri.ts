@@ -3,9 +3,9 @@ import type { Core } from '@/core';
 import type { DocCollectionItem, LoadedConfig } from '@/config/build';
 import type { BuildMDXOptions, CompiledMDXProperties, ParseMDXOptions } from '@/loaders/mdx/build';
 import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
-import { resolveLastModified } from '@/loaders/mdx/last-modified';
 import type { MdxCompileOptions, Data, MdastPluginInput, MdastPluginDefinition } from 'satteri';
 import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
+import { frontmatterValue } from '@/loaders/mdx/code';
 import { listCode } from '../../../../shared/code-output';
 import { showConditions } from '../../../../shared/show';
 import type { ExtraPluginHooks } from '@fumadocs/satteri/compile';
@@ -51,9 +51,7 @@ export async function buildSatteriMDX(
       ),
     );
   }
-  mdastPlugins.push(
-    postprocessPlugin(postprocess, await resolveLastModified(collection, filePath)),
-  );
+  mdastPlugins.push(postprocessPlugin(postprocess));
 
   const result = await compileMdx({
     source,
@@ -89,15 +87,14 @@ declare module 'satteri' {
   interface DataMap {
     /** the code of references, with the conditions of the branches of `<show>` around them */
     extractedReferences?: { code: string; when: string[] }[];
-    /** the code of members that the frontmatter export adds to `frontmatter` */
+    /** the members that the frontmatter in code adds to `frontmatter` */
     _frontmatterCode?: string;
   }
 }
 
-function postprocessPlugin(
-  { extractLinkReferences = false }: PostprocessOptions,
-  lastModified: Date | undefined,
-): MdastPluginDefinition & ExtraPluginHooks {
+function postprocessPlugin({
+  extractLinkReferences = false,
+}: PostprocessOptions): MdastPluginDefinition & ExtraPluginHooks {
   return {
     name: 'remark-postprocess',
     before(_root, ctx) {
@@ -115,19 +112,11 @@ function postprocessPlugin(
       ctx.data.extractedReferences!.push({ code: JSON.stringify({ href: node.url }), when });
     },
     collectExports({ data, addExport }) {
-      if (data._frontmatterCode) {
-        addExport(
-          'frontmatter',
-          `{ ...${JSON.stringify(data.frontmatter ?? {})}, ${data._frontmatterCode} }`,
-        );
-      }
+      if (data._frontmatterCode)
+        addExport('frontmatter', frontmatterValue(data.frontmatter ?? {}, data._frontmatterCode));
 
       if (extractLinkReferences) {
         addExport('extractedReferences', listCode(data.extractedReferences!, false));
-      }
-
-      if (lastModified) {
-        addExport('lastModified', `new Date(${lastModified.getTime()})`);
       }
     },
   };

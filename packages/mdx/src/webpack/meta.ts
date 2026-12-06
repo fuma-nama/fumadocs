@@ -1,8 +1,7 @@
 import { LoaderDefinitionFunction } from 'webpack';
 import { toWebpack, type WebpackLoader } from '@/loaders/adapter';
-import { createStandaloneConfigLoader } from '@/loaders/config';
 import { createMetaLoader } from '@/loaders/meta';
-import { getCore, type WebpackLoaderOptions } from '@/webpack';
+import { getConfigLoader, type WebpackLoaderOptions } from '@/webpack';
 
 const instances = new Map<'json' | 'js', WebpackLoader>();
 
@@ -17,16 +16,10 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function (source)
   let instance = instances.get(jsonOutput);
   if (!instance) {
     instance = toWebpack(
-      createMetaLoader(
-        createStandaloneConfigLoader({
-          core: getCore(options),
-          mode: options.isDev ? 'dev' : 'production',
-        }),
-        {
-          json: jsonOutput,
-          yaml: 'js',
-        },
-      ),
+      createMetaLoader(getConfigLoader(options), {
+        json: jsonOutput,
+        yaml: 'js',
+      }),
     );
     instances.set(jsonOutput, instance);
   }

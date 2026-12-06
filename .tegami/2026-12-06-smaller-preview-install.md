@@ -23,4 +23,4 @@ packages:
 
 ### Faster preview
 
-- `fumadocs-preview` highlights code blocks with `@pierre/highlights`, which renders pages with many code blocks 5 to 8 times faster.
+- `fumadocs-preview` highlights code blocks 5 to 8 times faster with `@pierre/highlights`.

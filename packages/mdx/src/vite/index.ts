@@ -8,7 +8,7 @@ import { createIntegratedConfigLoader } from '@/loaders/config';
 import { createMetaLoader } from '@/loaders/meta';
 import indexFile, { IndexFilePluginOptions } from '@/plugins/index-file';
 import path from 'node:path';
-import fs from 'node:fs/promises';
+import { readConfigFile, type LoadConfigResult } from '@/config/load-from-file';
 import { mdxLoaderGlob, metaLoaderGlob } from '@/loaders';
 import {
   createMacroMatcher,
@@ -20,13 +20,16 @@ import {
 import type { GlobalConfig } from '@/config';
 import type { PluginApi } from '@vitejs/plugin-rsc';
 
-/** run modules with Vite, without a config file: the aliases of the app like `resolve.tsconfigPaths` apply */
+/**
+ * run modules with Vite, without a config file: the `resolve` options of the app apply, with the paths of its tsconfig
+ * on Vite 8
+ */
 function createViteEvaluator(root: string, resolve: UserConfig['resolve']): Evaluator {
   return async (entry, { code, transform } = {}) => {
     const inputs = new Set<string>([entry]);
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(entry, {
       root,
-      resolve,
+      resolve: { tsconfigPaths: true, ...resolve },
       plugins: [
         {
           name: 'fumadocs-mdx:evaluate',
@@ -269,20 +272,9 @@ async function loadCoreConfig(
   core: Core,
   forcedConfig?: Record<string, unknown> | Promise<Record<string, unknown>>,
   { globalOptions }: PluginOptions = {},
-): Promise<{ config: Awaited<ReturnType<typeof buildConfig>>; fromFile: boolean }> {
-  let v: Record<string, unknown>;
-  let fromFile = false;
-
-  if (forcedConfig) {
-    v = await forcedConfig;
-  } else {
-    const exists = await fs.access(core.configPath).then(
-      () => true,
-      () => false,
-    );
-    v = exists ? (await core.evaluate(core.configPath)).exports : {};
-    fromFile = exists;
-  }
+): Promise<LoadConfigResult> {
+  const file = forcedConfig ? undefined : await readConfigFile(core);
+  const v = forcedConfig ? await forcedConfig : (file ?? {});
 
   const config = await buildConfig(
     globalOptions
@@ -297,7 +289,7 @@ async function loadCoreConfig(
     core.root,
   );
 
-  return { config, fromFile };
+  return { config, fromFile: file !== undefined };
 }
 
 export async function postInstall(pluginOptions: PluginOptions = {}) {

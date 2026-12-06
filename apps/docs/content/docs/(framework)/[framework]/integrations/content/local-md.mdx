@@ -152,39 +152,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 
 <show when={props.framework === 'tanstack-start'}>
 
-```tsx tab="src/routes/docs/route.tsx"
-import { createFileRoute, Outlet } from '@tanstack/react-router';
-import { createServerFn } from '@tanstack/react-start';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { getSource } from '@/lib/source';
-
-export const Route = createFileRoute('/docs')({
-  component: Layout,
-  loader: () => serverLoader(),
-  // the page tree is the same for every page, load it once
-  staleTime: Infinity,
-});
-
-const serverLoader = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  const source = await getSource();
-  return { pageTree: await source.serializePageTree(source.getPageTree()) };
-});
-
-function Layout() {
-  const { pageTree } = useFumadocsLoader(Route.useLoaderData());
-
-  return (
-    <DocsLayout tree={pageTree}>
-      <Outlet />
-    </DocsLayout>
-  );
-}
-```
-
-```tsx tab="src/routes/docs/$.tsx"
+```tsx title="src/routes/docs/$.tsx"
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useMemo } from 'react';
@@ -237,6 +205,8 @@ function Page() {
   );
 }
 ```
+
+The page renders in the `src/routes/docs/route.tsx` layout from [Manual Installation](/docs/manual-installation#routes). Read the page tree there from `await getSource()`.
 
 </show>
 
@@ -592,13 +562,10 @@ page.data.frontmatter.full; // [!code ++]
 await page.data.getText('raw'); // [!code --]
 page.data.content; // [!code ++]
 
-// structured data for search
-page.data.structuredData; // [!code --]
-await page.data.structuredData(); // [!code ++]
-
 // the rendered content
-<page.data.body components={getMDXComponents()} />; // [!code --]
-const { body, toc } = await (await page.data.load()).render(getMDXComponents()); // [!code ++]
+const { body: MDX, toc } = await page.data.load(); // [!code --]
+const { render } = await page.data.load(); // [!code ++]
+const { body, toc } = await render(getMDXComponents()); // [!code ++]
 ```
 
 </show>

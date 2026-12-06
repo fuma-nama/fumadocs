@@ -74,7 +74,7 @@ export const GET: APIRoute = ({ request }) => server.GET(request);
 
 ### From Search Indexes
 
-Create the server from search indexes, each index needs a `structuredData` field.
+Create the server from search indexes. Each index needs a `structuredData` field.
 
 Usually, it is provided by your content source (e.g. Fumadocs MDX). You can also extract it from Markdown/MDX document using the [Remark Structure](/docs/headless/mdx/structure) plugin.
 
@@ -85,7 +85,6 @@ import { source } from '@/lib/source';
 import { flexsearch } from 'fumadocs-core/search/flexsearch';
 
 const server = flexsearch({
-  // `structuredData` is loaded on demand
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({

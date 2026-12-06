@@ -15,10 +15,8 @@ export interface BuildMDXOptions {
   filePath: string;
   source: string;
   frontmatter?: Record<string, unknown>;
-  /** the code of members that the frontmatter export adds to `frontmatter`, for values in code that aren't data */
+  /** the members that the frontmatter in code adds to `frontmatter` */
   frontmatterCode?: string;
-  /** the source parsed by {@link parseMDX}, a compiler that can compile it instead of parsing again */
-  tree?: Root;
 
   isDevelopment: boolean;
   /**

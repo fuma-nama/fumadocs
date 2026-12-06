@@ -387,15 +387,19 @@ describe('config evaluation', () => {
     const name = `.cache-${randomUUID()}.ts`;
     const file = path.join(baseDir, 'fixtures/macro', name);
     const cfg = `test/fixtures/macro/${name}`;
-    const write = (dir: string) =>
-      fs.writeFile(
+    // a distinct mtime for each version regardless of filesystem timestamp granularity, before the runs that read it
+    const write = async (dir: string, ago: number) => {
+      await fs.writeFile(
         file,
         `import { defineDocs } from 'fumadocs-mdx/macro';
 export const docs = defineDocs({ dir: '${dir}' });
 export const other = defineDocs({ dir: '${dir}' });`,
       );
+      const time = new Date(Date.now() - ago);
+      await fs.utimes(file, time, time);
+    };
 
-    await write('test/fixtures/generate-index-docs');
+    await write('test/fixtures/generate-index-docs', 20_000);
     let evaluations = 0;
     const inner = createRolldownEvaluator(outDir);
     const dev = new MacroCollector({
@@ -424,10 +428,7 @@ export const other = defineDocs({ dir: '${dir}' });`,
       await resolveAll();
       expect(evaluations).toBe(1);
 
-      await write('test/fixtures/generate-index');
-      // guarantee a distinct mtime regardless of filesystem timestamp granularity
-      const future = new Date(Date.now() + 10_000);
-      await fs.utimes(file, future, future);
+      await write('test/fixtures/generate-index', 10_000);
 
       // stale: re-evaluated exactly once, not once per concurrent resolve
       const second = await resolveAll();
@@ -529,8 +530,8 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
       compiler: { addDependency: () => undefined },
     });
 
-    const match = result?.code.match(/export let lastModified = new Date\((\d+)\)/);
-    expect(match, 'compiled output should export lastModified').not.toBeNull();
+    const match = result?.code.match(/"lastModified": new Date\((\d+)\)/);
+    expect(match, 'the frontmatter should have lastModified').not.toBeNull();
 
     // the real commit date of the fixture, not a placeholder
     const expected = await gitTimestamp(filePath);
@@ -541,11 +542,7 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
 describe('lastModified collection option', () => {
   const filePath = path.join(root, 'test/fixtures/generate-index-docs/index.mdx');
 
-  async function compile(
-    collection: Record<string, unknown>,
-    plugins?: unknown[],
-    query: Record<string, string> = {},
-  ) {
+  async function compile(collection: Record<string, unknown>, query: Record<string, string> = {}) {
     const core = createCore({
       environment: 'vite',
       configPath: path.join(root, 'source.config.ts'),
@@ -555,7 +552,6 @@ describe('lastModified collection option', () => {
       config: buildConfig(
         {
           docs: { type: 'doc', dir: 'test/fixtures/generate-index-docs', ...collection },
-          default: { plugins },
         },
         root,
       ),
@@ -576,22 +572,10 @@ describe('lastModified collection option', () => {
     expect(await compile({})).not.toContain('lastModified');
   });
 
-  test('exports the date for config collections too', async () => {
-    expect(await compile({ lastModified: true })).toContain('export let lastModified = new Date(');
-  });
-
-  test('is in the head of lazy pages', async () => {
-    const head = await compile({ lastModified: true }, undefined, { only: 'frontmatter' });
-    expect(head).toMatch(/^export default \{ \.\.\.\{.+\}, lastModified: new Date\(\d+\) \};$/);
-    expect(await compile({}, undefined, { only: 'frontmatter' })).not.toContain('lastModified');
-  });
-
-  test('does not double-export alongside the lastModified plugin', async () => {
-    const { default: lastModifiedPlugin } = await import('@/plugins/last-modified');
-    const code = await compile({ lastModified: true }, [lastModifiedPlugin()]);
-
-    // two `export let lastModified` would be a syntax error
-    expect(code.match(/export let lastModified\b/g)).toHaveLength(1);
+  test('is in the frontmatter, the head of lazy pages too', async () => {
+    expect(await compile({ lastModified: true })).toMatch(/"lastModified": new Date\(\d+\)/);
+    const head = await compile({ lastModified: true }, { only: 'frontmatter' });
+    expect(head).toMatch(/^export default \{.+"lastModified": new Date\(\d+\)\s*\};$/s);
   });
 });
 

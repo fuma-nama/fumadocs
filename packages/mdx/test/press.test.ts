@@ -14,8 +14,7 @@ const compiled = {
   default: (props: MDXProps) => createElement('p', props),
   toc: () => toc,
   structuredData: () => [{ content: 'Hello' }],
-  frontmatter: { title: 'Hello', date: '2026-11-04' },
-  lastModified,
+  frontmatter: { title: 'Hello', date: '2026-11-04', lastModified },
   _markdown({ components }: MDXProps) {
     asMarkdown();
     return createElement(components!.custom as () => string);
@@ -29,7 +28,7 @@ async function createSite(async: boolean, options?: MdxPluginOptions) {
     ? await create.docLazy(
         'docs',
         'content',
-        { 'index.mdx': { ...compiled.frontmatter, lastModified } },
+        { 'index.mdx': compiled.frontmatter },
         { 'index.mdx': async () => compiled },
       )
     : await create.doc('docs', 'content', { 'index.mdx': compiled });

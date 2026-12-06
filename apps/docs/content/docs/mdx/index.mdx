@@ -147,9 +147,9 @@ export const frontmatter = {
 };
 ```
 
-The export runs at build time. It can use the page's imports and the exports written before it in the same block, but not the content or components of the page. `staticParams` stays in the YAML frontmatter, because the loader reads it before the export runs.
+The export is part of the compiled page, so it can hold any value, like an [icon element](/docs/headless/page-conventions#icons). It can use the page's imports and the exports written before it in the same block, but not the content or components of the page. `staticParams` stays in the YAML frontmatter, because the loader reads it before the export runs.
 
-It can also hold values that aren't data, like an [icon element](/docs/headless/page-conventions#icons). The schema validates them, but a transform on such a field fails the build.
+At build time, the loader runs the export only to validate the merged frontmatter. The page keeps its YAML and code as written, so schema transforms and defaults don't apply to it, YAML fields included. A key that the schema doesn't declare stays on `page.data`. [Meta files in code](/docs/page-conventions#meta) work the same way.
 
 ### Customize Compiler
 

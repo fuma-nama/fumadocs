@@ -40,10 +40,10 @@ export function TabDropdown({ tabs: allTabs, placeholder, className, ...props }:
           {...props}
         >
           <span className="grid w-full min-w-0">
-            {placeholder && <span {...labelProps(-1, selectedIdx)}>{placeholder}</span>}
+            {placeholder && <span className={labelClass(-1, selectedIdx)}>{placeholder}</span>}
             {tabs.map((tab, i) => (
               // the url of a tab is the page it projects to, it changes with the current page
-              <span key={i} {...labelProps(i, selectedIdx)}>
+              <span key={i} className={labelClass(i, selectedIdx)}>
                 <div className="size-4.5 shrink-0 empty:hidden">{tab.icon}</div>
                 <p className="font-medium">{tab.title}</p>
               </span>
@@ -95,14 +95,11 @@ export function TabDropdown({ tabs: allTabs, placeholder, className, ...props }:
 }
 
 /** every label stays mounted, the current one slides in the direction of its order */
-function labelProps(index: number, current: number): ComponentProps<'span'> {
-  return {
-    'aria-hidden': index !== current || undefined,
-    className: cn(
-      'col-start-1 row-start-1 flex min-w-0 overflow-hidden items-center text-nowrap gap-1.5 transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none',
-      index !== current && 'opacity-0',
-      index < current && '-translate-y-full',
-      index > current && 'translate-y-full',
-    ),
-  };
+function labelClass(index: number, current: number): string {
+  return cn(
+    'col-start-1 row-start-1 flex min-w-0 overflow-hidden items-center text-nowrap gap-1.5 transition-[translate,opacity,visibility] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1),cubic-bezier(0.25,0.1,0.35,1),cubic-bezier(0.25,0.1,0.35,1)] motion-reduce:transition-none',
+    index !== current && 'invisible opacity-0',
+    index < current && '-translate-y-full',
+    index > current && 'translate-y-full',
+  );
 }

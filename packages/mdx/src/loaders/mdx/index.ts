@@ -6,9 +6,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import type { ConfigLoader } from '@/loaders/config';
-import { slash } from '@/utils/codegen';
-import { isDynamicPath, type PageData } from 'fumadocs-core/source';
-import { compileCode, frontmatterCode, mtime, resolveFrontmatter, stamp } from '@/loaders/mdx/code';
+import type { PageData } from 'fumadocs-core/source';
+import {
+  compileCode,
+  frontmatterCode,
+  frontmatterMembers,
+  frontmatterValue,
+  mtime,
+  stamp,
+} from '@/loaders/mdx/code';
 import { readFileParams } from '@/loaders/meta';
 import { resolveLastModified } from '@/loaders/mdx/last-modified';
 import { hasFrontmatterCode } from '../../../../shared/frontmatter-code';
@@ -60,9 +66,8 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         !importsOnly &&
         experimentalBuildCache &&
         only === 'all' &&
-        // the frontmatter in code depends on the files it imports, a dynamic file on meta files
-        !hasFrontmatterCode(matter.content) &&
-        !isDynamicPath(slash(filePath))
+        // the frontmatter in code depends on the files it imports and the meta files of its params
+        !hasFrontmatterCode(matter.content)
       ) {
         const cacheDir = experimentalBuildCache;
         // macro ids contain path separators, keep the key a valid file name
@@ -112,53 +117,47 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       const source = '\n'.repeat(countLines(matter.matter)) + matter.content;
       const code = await frontmatterCode(core, docCollection, { filePath, source, isDevelopment });
 
+      const yaml = matter.data as Record<string, unknown>;
       const validate = (data: Record<string, unknown>) =>
         docCollection
           ? core.transformFrontmatter({ collection: docCollection, filePath, source: value }, data)
           : data;
+      let data = yaml;
+      let members: string | undefined;
+      if (code) {
+        members = await frontmatterMembers(code, {
+          yaml,
+          staticParams: docCollection
+            ? await readFileParams(
+                core,
+                docCollection.dir,
+                filePath,
+                (yaml as PageData).staticParams,
+                compiler.addDependency,
+              )
+            : undefined,
+          validate,
+          addDependency: compiler.addDependency,
+        });
+      } else {
+        data = await validate(yaml);
+      }
+      const lastModified = await resolveLastModified(docCollection, filePath);
+      if (lastModified) data = { ...data, lastModified };
 
-      const staticParams = docCollection
-        ? await readFileParams(
-            core,
-            docCollection.dir,
-            filePath,
-            (matter.data as PageData).staticParams,
-            compiler.addDependency,
-          )
-        : undefined;
-
-      const { data, code: dataCode } = await resolveFrontmatter({
-        filePath,
-        code,
-        yaml: matter.data as Record<string, unknown>,
-        staticParams,
-        validate,
-        addDependency: compiler.addDependency,
-        // lazy collections read the head
-        listed: only === 'frontmatter' || !docCollection?.async,
-      });
       if (only === 'frontmatter') {
         // the head of a lazy page: its data before loading
-        const lastModified = await resolveLastModified(docCollection, filePath);
-        const extras: string[] = [];
-        if (dataCode) extras.push(dataCode);
-        if (lastModified) extras.push(`lastModified: new Date(${lastModified.getTime()})`);
-        const head = `export default ${
-          extras.length > 0
-            ? `{ ...${JSON.stringify(data)}, ${extras.join(', ')} }`
-            : JSON.stringify(data)
-        };`;
-        return { code: code && dataCode ? compileCode(code.imports + head, 'tsx') : head };
+        const head = `export default ${frontmatterValue(data, members)};`;
+        return { code: code ? compileCode(code.imports + head, 'tsx') : head };
       }
 
       const { buildMDX } = await import('@/loaders/mdx/build');
       const compiled = await buildMDX(core, docCollection, {
         isDevelopment,
         source: code ? code.content : source,
-        tree: code?.tree,
         filePath,
         frontmatter: data,
-        frontmatterCode: dataCode,
+        frontmatterCode: members,
         importsOnly,
         _compiler: compiler,
       });

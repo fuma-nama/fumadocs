@@ -272,13 +272,9 @@ import { BookIcon } from 'lucide-react';
 export default { title: 'Guide', icon: <BookIcon /> };
 ```
 
-Elements from code need no extra handler. For icon names in YAML or JSON (like `icon: House`), add an [icon handler](/docs/headless/source-api#icons) or the [`lucideIconsPlugin()`](/docs/headless/source-api/plugins) to `loader()`.
+Elements from code need no extra handler. See [Customize Frontmatter](/docs/mdx#customize-frontmatter) for how the schema validates them.
 
-<Callout title="Good to Know">
-
-Local Markdown pages cannot import modules, so code icons apply to Fumadocs MDX only.
-
-</Callout>
+For icon names in YAML or JSON (like `icon: House`), add an [icon handler](/docs/headless/source-api#icons) or the [`lucideIconsPlugin()`](/docs/headless/source-api/plugins) to `loader()`.
 
 ## i18n Routing
 

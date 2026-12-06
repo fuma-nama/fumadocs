@@ -11,16 +11,14 @@ This shortens dev server start times on large sites, as bundlers with lazy compi
 
 Frontmatter properties are available on `page.data`. Call `load()` for the compiled content and its exports, like `toc`.
 
-With React Server Components (Next.js, Waku), await it in the page. React Router and TanStack Start render the content in the browser with the [Macro API](/docs/mdx/macro#browser), so preload it in the route loader and read it with `use()`.
+With React Server Components (Next.js and Waku), await it in a server component that receives the page from `source.getPage()`:
 
-```tsx tab="Server Components" title="page.tsx"
+```tsx title="components/page-content.tsx"
+import type { InferPageType } from 'fumadocs-core/source';
 import { source } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
-export default async function Page() {
-  const page = source.getPage(['...']);
-  if (!page) return null;
-
+export async function PageContent({ page }: { page: InferPageType<typeof source> }) {
   const { body: MDX } = await page.data.load();
 
   return (
@@ -32,33 +30,7 @@ export default async function Page() {
 }
 ```
 
-```tsx tab="Route Loader" title="page.tsx"
-import { use } from 'react';
-import { docs } from '@/lib/source';
-import { getMDXComponents } from '@/components/mdx';
-
-// `path` is the `page.path` of `source.getPage()`
-export async function loader({ path }: { path: string }) {
-  await docs.getPage(path)?.preload();
-  return { path };
-}
-
-export default function Page({ path }: { path: string }) {
-  const page = docs.getPage(path);
-  if (!page) return null;
-
-  const { body: MDX } = use(page.load());
-
-  return (
-    <article>
-      <h1>{page.title}</h1>
-      <MDX components={getMDXComponents()} />
-    </article>
-  );
-}
-```
-
-To build search indexes yourself, read the structured data with `await page.data.structuredData()`.
+React Router and TanStack Start render the content in the browser. See [Macro API](/docs/mdx/macro#browser) for how to preload it in the route loader.
 
 ## Eager Loading
 
@@ -85,7 +57,7 @@ export const doc = defineCollections({
 });
 ```
 
-Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
+Collections of the [Macro API](/docs/mdx/macro) take the same option. Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
 
 ## Runtime Compilation
 

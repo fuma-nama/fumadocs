@@ -3,7 +3,7 @@ import type { ConfigLoader } from '@/loaders/config';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import type { MetaCollectionItem } from '@/config/build';
-import { compileCode, pickCode, pickCodeAt, runModule, withoutCode } from '@/loaders/mdx/code';
+import { compileCode, runModule } from '@/loaders/mdx/code';
 import { parse as parseCode } from '@fumari/oxc-wasm';
 import { slash } from '@/utils/codegen';
 import { getStaticParams, type MetaData, type Params } from 'fumadocs-core/source';
@@ -30,18 +30,6 @@ function parseData(filePath: string, source: string): MetaData {
   throw new Error('Unknown file type ' + filePath);
 }
 
-/** the data of a meta file, see {@link metaModule} for modules like `meta.ts` */
-async function parse(
-  core: Core,
-  filePath: string,
-  source: string,
-  addDependency: (file: string) => void,
-): Promise<{ data: MetaData; dataAt?: (params: Params) => MetaData }> {
-  if (/\.[jt]sx?$/.test(filePath))
-    return metaModule(await runModule(core, filePath, undefined, addDependency));
-  return { data: parseData(filePath, source) };
-}
-
 /** read the `staticParams` of a meta file in `dir`, by its path without the extension, like `[framework]/meta` */
 async function readStaticParams(
   core: Core,
@@ -59,7 +47,10 @@ async function readStaticParams(
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
       throw error;
     }
-    return (await parse(core, metaFile, content, addDependency)).data?.staticParams;
+    const data = /\.[jt]sx?$/.test(metaFile)
+      ? metaModule(await runModule(core, metaFile, undefined, addDependency)).data
+      : parseData(metaFile, content);
+    return data?.staticParams;
   }
 }
 
@@ -94,24 +85,27 @@ function collectionQuery({ query }: LoaderInput): z.infer<typeof querySchema> | 
 }
 
 /**
- * The module of a meta file in code with the default export of `members`, they read the values in code that aren't
- * data from its default export.
- *
- * @param members - the members by the expression of its default export
+ * The module of a meta file in code, its default export reads the data from the code: a function of the params of its
+ * folder is `_dataCode`, and `staticParams` can be a named export.
  */
-function metaCode(filePath: string, source: string, members: (meta: string) => string): string {
+function metaCode(
+  filePath: string,
+  source: string,
+  { data, dataAt }: ReturnType<typeof metaModule>,
+): string {
   const lang = /x$/.test(filePath) ? 'tsx' : 'ts';
   const statement = parseCode(source, lang).body.find(
     (node) => node.type === 'ExportDefaultDeclaration',
   );
-  if (!statement)
-    throw new Error(`${filePath}: values that aren't data need the data in \`export default\``);
-  const { declaration } = statement;
-  return compileCode(
-    `${source.slice(0, statement.start)}${source.slice(statement.end)}
-export default { ${members(`(${source.slice(declaration.start, declaration.end)})`)} };`,
-    lang,
-  );
+  let rest = source;
+  const members: string[] = [];
+  if (statement) {
+    const meta = `(${source.slice(statement.declaration.start, statement.declaration.end)})`;
+    rest = source.slice(0, statement.start) + source.slice(statement.end);
+    members.push(dataAt ? `_dataCode: ${meta}` : `...${meta}`);
+  }
+  if (data.staticParams) members.push(`staticParams: ${JSON.stringify(data.staticParams)}`);
+  return compileCode(`${rest}\nexport default { ${members.join(', ')} };`, lang);
 }
 
 /**
@@ -160,54 +154,32 @@ export function createMetaLoader(
       }
     }
 
-    const { data, dataAt } = await parse(core, filePath, source, compiler.addDependency);
-    const serialize = (value: unknown) =>
-      resolveJson === 'json' && filePath.endsWith('.json')
+    const transform = (value: MetaData) =>
+      metaCollection
+        ? core.transformMeta({ collection: metaCollection, filePath, source }, value)
+        : value;
+    if (!/\.[jt]sx?$/.test(filePath)) {
+      const value = await transform(parseData(filePath, source));
+      return resolveJson === 'json' && filePath.endsWith('.json')
         ? { moduleType: 'json' as const, code: JSON.stringify(value) }
         : { moduleType: 'js' as const, code: `export default ${JSON.stringify(value)}` };
-    if (!metaCollection) return serialize(data);
-
-    const options = { collection: metaCollection, filePath, source };
-    let out: Record<string, unknown>;
-    let members: ((meta: string) => string) | undefined;
-    if (dataAt) {
-      // the data in each folder of its params
-      const { dir } = metaCollection;
-      const at: Record<string, unknown> = {};
-      const keysAt = new Map<string, Set<string>>();
-      const list = await readFileParams(core, dir, filePath, undefined, compiler.addDependency);
-      for (const params of list ?? []) {
-        const key = JSON.stringify(params);
-        const keys = new Set<string>();
-        const value = dataAt(params);
-        at[key] = withoutCode(
-          filePath,
-          value as Record<string, unknown>,
-          (await core.transformMeta(options, { ...data, ...value })) as Record<string, unknown>,
-          keys,
-        );
-        if (keys.size > 0) keysAt.set(key, keys);
-      }
-      out = { ...data, _dataAt: at };
-      if (keysAt.size > 0)
-        members = (meta) =>
-          `_dataCode: (params) => ${pickCodeAt(keysAt)}[JSON.stringify(params)]?.(${meta}(params))`;
-    } else {
-      const keys = new Set<string>();
-      out = withoutCode(
-        filePath,
-        data as Record<string, unknown>,
-        (await core.transformMeta(options, data)) as Record<string, unknown>,
-        keys,
-      );
-      if (keys.size > 0) members = (meta) => `...${pickCode(keys)}(${meta})`;
     }
 
-    if (!members) return serialize(out);
-    return {
-      moduleType: 'js' as const,
-      code: metaCode(filePath, source, (meta) => `...${JSON.stringify(out)}, ${members(meta)}`),
-    };
+    // in code, the schema validates the data and the output reads it from the code
+    const meta = metaModule(await runModule(core, filePath, undefined, compiler.addDependency));
+    if (metaCollection && meta.dataAt) {
+      const list = await readFileParams(
+        core,
+        metaCollection.dir,
+        filePath,
+        undefined,
+        compiler.addDependency,
+      );
+      for (const params of list ?? []) await transform({ ...meta.data, ...meta.dataAt(params) });
+    } else {
+      await transform(meta.data);
+    }
+    return { moduleType: 'js' as const, code: metaCode(filePath, source, meta) };
   }
 
   return {

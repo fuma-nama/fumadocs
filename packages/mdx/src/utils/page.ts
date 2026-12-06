@@ -71,6 +71,12 @@ function lazy(target: object, key: keyof PageOutputs, get: () => unknown) {
   });
 }
 
+/** the frontmatter of a page for its props, with the values of its frontmatter in code, see the MDX loader */
+export function frontmatterAt<T extends object>(frontmatter: T, props: Props): T {
+  const code = (frontmatter as { _frontmatterCode?: (props: Props) => object })._frontmatterCode;
+  return code ? merge(frontmatter, code(props)) : frontmatter;
+}
+
 /** the exports of a compiled page for its props: path params and custom props, the content and its outputs read them */
 export function pageAt<Page extends CompiledMDXProperties<unknown>>(
   page: Page,
@@ -80,6 +86,7 @@ export function pageAt<Page extends CompiledMDXProperties<unknown>>(
   return defineOutputs(
     {
       ...page,
+      frontmatter: frontmatterAt(page.frontmatter as object, props ?? {}),
       default: bind(page.default, props),
       // called in place, so `asMarkdown()` of the component opts in when rendering into Markdown
       _markdown:

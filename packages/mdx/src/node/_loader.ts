@@ -1,6 +1,5 @@
 import { _Defaults, createCore } from '@/core';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import type { NodeLoaderOptions } from '.';
 import type { InitializeHook, LoadFnOutput, LoadHook, LoadHookContext } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -53,16 +52,11 @@ function toNodeMacro(options: ResolvedMacroOptions, root: string): LoadHook {
 }
 
 export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
-  const tsconfig = path.resolve('tsconfig.json');
   const core = createCore({
     environment: 'node-loader',
     ...options,
-    // Node.js cannot run TypeScript with JSX and the aliases of tsconfig. Like tsx, the aliases of the project's
-    // tsconfig apply to every module: Rolldown only applies them to the files it includes, not MDX files
-    evaluate: createRolldownEvaluator(
-      path.resolve(options.outDir ?? _Defaults.outDir),
-      existsSync(tsconfig) ? tsconfig : true,
-    ),
+    // Node.js cannot run TypeScript with JSX and the aliases of tsconfig, Rolldown can
+    evaluate: createRolldownEvaluator(path.resolve(options.outDir ?? _Defaults.outDir)),
   });
 
   const configLoader = createStandaloneConfigLoader({

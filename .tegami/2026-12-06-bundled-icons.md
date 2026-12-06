@@ -13,4 +13,5 @@ packages:
 
 ### Bundled icons
 
-- The UI packages and integrations ship the Lucide icons they use, `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.

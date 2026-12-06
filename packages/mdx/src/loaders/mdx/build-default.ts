@@ -8,7 +8,6 @@ import type { Transformer } from 'unified';
 import type { Nodes, Root, RootContent } from 'mdast';
 import { type PostprocessOptions, remarkPostprocess } from './remark-postprocess';
 import { walk } from './mdast-utils';
-import { resolveLastModified } from './last-modified';
 import type { BuildMDXOptions, ParseMDXOptions } from './build';
 
 type Processor = ReturnType<typeof createProcessor>;
@@ -24,7 +23,7 @@ export interface FumadocsDataMap {
    */
   'mdx-export'?: { name: string; value: unknown }[];
 
-  /** @internal the code of members that the frontmatter export adds to `frontmatter` */
+  /** @internal the members that the frontmatter in code adds to `frontmatter` */
   _frontmatterCode?: string;
 }
 
@@ -41,7 +40,6 @@ export async function buildJSMDX(
     frontmatter,
     frontmatterCode,
     source,
-    tree,
     _compiler,
     isDevelopment,
     importsOnly = false,
@@ -65,23 +63,8 @@ export async function buildJSMDX(
   if (collection) {
     vfile = await core.transformVFile({ collection, filePath, source }, vfile);
   }
-  // the processor is cached per collection, so this per-file value rides the vfile instead.
-  // set after `transformVFile`, which may return a different vfile.
-  const lastModified = await resolveLastModified(collection, filePath);
-  if (lastModified) {
-    vfile.data['mdx-export'] ??= [];
-    vfile.data['mdx-export'].push({ name: 'lastModified', value: lastModified });
-  }
-
-  const processor = getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md');
-  // a plugin that replaces the source needs another parse
-  if (!tree || vfile.value !== source) {
-    const out = await processor.process(vfile);
-    return { code: String(out.value), map: out.map };
-  }
-
-  const code = processor.stringify(await processor.run(tree as never, vfile), vfile);
-  return { code: String(code), map: vfile.map };
+  const out = await getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md').process(vfile);
+  return { code: String(out.value), map: out.map };
 }
 
 /** Parse a page into mdast with the processor of its collection. */
@@ -101,10 +84,11 @@ async function processorOf(
   isDevelopment: boolean,
   importsOnly: boolean,
 ) {
+  // the store of the config they are from
+  const cache = core.cache as Map<string, Processor>;
   const mdxOptions = await getMDXOptions(core.getConfig(), collection);
 
   return function getProcessor(format: 'md' | 'mdx') {
-    const cache = core.cache as Map<string, Processor>;
     const key = `build-mdx:${collection?.name ?? 'global'}:${format}:${importsOnly}`;
     let processor = cache.get(key);
 

@@ -275,30 +275,50 @@ Entries are plain objects. Create them from any source:
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
 
-For example, a collection of MDX files. Pass `body` to render the content yourself:
+For example, a collection of MDX files with a `date` in their frontmatter. Pass `body` to render the content yourself:
 
 </show>
 
 <show when={props.framework === 'next'}>
 
-```tsx title="app/(home)/changelog/page.tsx"
+```ts tab="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { loader } from 'fumadocs-core/source';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { z } from 'zod';
+
+const changelog = defineCollections({
+  type: 'doc',
+  dir: 'content/changelog',
+  // the timeline renders every entry, so load them upfront
+  async: false,
+  schema: pageSchema.extend({
+    date: z.iso.date().or(z.date()),
+  }),
+});
+
+export const changelogSource = loader({
+  baseUrl: '/changelog',
+  source: changelog.toFumadocsSource(),
+});
+```
+
+```tsx tab="app/(home)/changelog/page.tsx"
 import { changelogSource } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 import { ChangelogTimeline, type ChangelogTimelineEntry } from '@/components/changelog';
 
-export default async function Page() {
-  const entries: ChangelogTimelineEntry[] = await Promise.all(
-    changelogSource.getPages().map(async (page) => {
-      const { body: MDX } = await page.data.load();
+export default function Page() {
+  const entries: ChangelogTimelineEntry[] = changelogSource.getPages().map((page) => {
+    const MDX = page.data.body;
 
-      return {
-        id: page.url,
-        title: page.data.title,
-        date: new Date(page.data.date),
-        body: <MDX components={getMDXComponents()} />,
-      };
-    }),
-  );
+    return {
+      id: page.url,
+      title: page.data.title,
+      date: new Date(page.data.date),
+      body: <MDX components={getMDXComponents()} />,
+    };
+  });
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-12">
@@ -312,24 +332,44 @@ export default async function Page() {
 
 <show when={props.framework === 'waku'}>
 
-```tsx title="src/pages/(home)/changelog/index.tsx"
+```ts tab="src/lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { loader } from 'fumadocs-core/source';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { z } from 'zod';
+
+const changelog = defineCollections({
+  type: 'doc',
+  dir: 'content/changelog',
+  // the timeline renders every entry, so load them upfront
+  async: false,
+  schema: pageSchema.extend({
+    date: z.iso.date().or(z.date()),
+  }),
+});
+
+export const changelogSource = loader({
+  baseUrl: '/changelog',
+  source: changelog.toFumadocsSource(),
+});
+```
+
+```tsx tab="src/pages/(home)/changelog/index.tsx"
 import { changelogSource } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 import { ChangelogTimeline, type ChangelogTimelineEntry } from '@/components/changelog';
 
-export default async function Page() {
-  const entries: ChangelogTimelineEntry[] = await Promise.all(
-    changelogSource.getPages().map(async (page) => {
-      const { body: MDX } = await page.data.load();
+export default function Page() {
+  const entries: ChangelogTimelineEntry[] = changelogSource.getPages().map((page) => {
+    const MDX = page.data.body;
 
-      return {
-        id: page.url,
-        title: page.data.title,
-        date: new Date(page.data.date),
-        body: <MDX components={getMDXComponents()} />,
-      };
-    }),
-  );
+    return {
+      id: page.url,
+      title: page.data.title,
+      date: new Date(page.data.date),
+      body: <MDX components={getMDXComponents()} />,
+    };
+  });
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-12">

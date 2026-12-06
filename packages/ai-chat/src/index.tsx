@@ -102,17 +102,15 @@ export function AIChatProvider<Message extends UIMessage>({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (open) void loadMarkdown();
-  }, [open]);
-
   return (
     <OpenContext value={openState}>
       <ChatContext
         value={{
           ...(options as unknown as AIChatOptions),
           busy: chat.status === 'streaming' || chat.status === 'submitted',
-          send: (text) =>
+          send: (text) => {
+            // the answer renders as Markdown
+            void loadMarkdown();
             void chat.sendMessage(
               toMessage?.(text) ?? {
                 role: 'user',
@@ -127,7 +125,8 @@ export function AIChatProvider<Message extends UIMessage>({
                   { type: 'text', text },
                 ],
               },
-            ),
+            );
+          },
           inputRef,
         }}
       >

@@ -519,9 +519,9 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       return params;
     },
     async serializePageTree(tree) {
-      const { renderToString } = await import('react-dom/server.edge');
       let out = serializedTrees.get(tree);
       if (out) return out;
+      const { renderToString } = await import('react-dom/server.edge');
 
       out = {
         $fumadocs_loader: 'page-tree',

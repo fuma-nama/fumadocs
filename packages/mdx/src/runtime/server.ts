@@ -8,7 +8,7 @@ import {
 import type { DocCollection, DocsCollection, MetaCollection } from '@/config';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
-import { bind, browserMethods, defineOutputs, merge, track } from '@/utils/page';
+import { bind, browserMethods, defineOutputs, frontmatterAt, merge, track } from '@/utils/page';
 import type { InternalTypeConfig, DocData, DocMethods, FileInfo, MetaMethods } from './types';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import { renderStructuredData } from '../../../shared/structured-data';
@@ -265,16 +265,12 @@ export function toFumadocsSource<
   return { files, baseDir: options?.baseDir };
 }
 
-/** the data of a meta file in each folder of its params, see the meta loader */
-function metaAt<
-  Meta extends MetaMethods & {
-    _dataAt?: Record<string, MetaData>;
-    _dataCode?: (params: Params) => object;
-  },
->(meta: Meta): ((params: Params) => Meta) | undefined {
-  const { _dataAt: at, _dataCode: code } = meta;
-  if (at || code)
-    return (params) => ({ ...meta, ...at?.[JSON.stringify(params)], ...code?.(params) });
+/** the data of a meta file in code in each folder of its params, see the meta loader */
+function metaAt<Meta extends MetaMethods & { _dataCode?: (params: Params) => object }>(
+  meta: Meta,
+): ((params: Params) => Meta) | undefined {
+  const { _dataCode: code } = meta;
+  if (code) return (params) => ({ ...meta, ...code(params) });
 }
 
 const docAtCache = new WeakMap<object, Map<string, unknown>>();
@@ -285,30 +281,18 @@ export function docAt<Doc extends DocMethods>(doc: Doc, params: Params): Doc {
   let pages = docAtCache.get(doc);
   if (!pages) docAtCache.set(doc, (pages = new Map()));
   let page = pages.get(key) as Doc | undefined;
-  if (!page) {
-    // the frontmatter in code of each params, its values that aren't data are from its code
-    const { _frontmatterAt: at, _frontmatterCode: code } = doc as {
-      _frontmatterAt?: Record<string, object>;
-      _frontmatterCode?: (params: Params) => object;
-    };
-    const frontmatter = { ...at?.[key], ...code?.(params) };
-    pages.set(key, (page = createDocAt<Doc>(doc, params, merge(doc, frontmatter))));
-  }
+  if (!page) pages.set(key, (page = createDocAt<Doc>(doc, params, frontmatterAt(doc, params))));
   return page;
 }
 
 type Props = Record<string, unknown>;
 
 /** the data of compiled exports for props, see {@link defineOutputs} */
-function toDocData(
-  exports: CompiledMDXProperties & { lastModified?: Date },
-  props?: Props,
-): DocData {
+function toDocData(exports: CompiledMDXProperties, props?: Props): DocData {
   return defineOutputs(
     {
       body: bind(exports.default, props),
       _exports: exports as unknown as Record<string, unknown>,
-      lastModified: exports.lastModified,
     },
     exports,
     props,

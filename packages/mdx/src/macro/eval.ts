@@ -1,11 +1,11 @@
 import path from 'node:path';
-import fs from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { parseMacroId, transformMacroConfigModule } from './transform';
 import { buildCollection, type CollectionItem } from '@/config/build';
 import { defineDocs, type AnyCollection } from '@/config/define';
 import { slash } from '@/utils/codegen';
 import type { Evaluator } from '@/core';
+import { mtime, stamp } from '@/loaders/mdx/code';
 
 export interface MacroCollectorOptions {
   root: string;
@@ -25,11 +25,9 @@ interface MacroModule {
   collections: Map<string, CollectionItem>;
 
   /**
-   * absolute paths of modules involved in the evaluation
+   * absolute paths of modules involved in the evaluation, with their modification times
    */
-  inputs: string[];
-
-  stamp: string;
+  inputs: [string, number][];
 }
 
 export interface ResolvedMacroCollection {
@@ -59,7 +57,6 @@ export class MacroCollector {
    * evaluated modules keyed by absolute path
    */
   private readonly modules = new Map<string, Promise<MacroModule>>();
-  private readonly stampChecks = new Map<string, Promise<string>>();
 
   constructor({ root, isDev, evaluate }: MacroCollectorOptions) {
     this.root = root;
@@ -85,7 +82,7 @@ export class MacroCollector {
       );
     }
 
-    return { collection, inputs: mod.inputs };
+    return { collection, inputs: Array.from(mod.inputs, ([file]) => file) };
   }
 
   private async load(abs: string): Promise<MacroModule> {
@@ -95,7 +92,7 @@ export class MacroCollector {
       if (!this.isDev) return await cached;
 
       const prev = await cached.catch(() => undefined);
-      if (prev && (await this.stamp(abs, prev.inputs)) === prev.stamp) return prev;
+      if (prev && prev.inputs.every(([file, time]) => mtime(file) === time)) return prev;
 
       if (this.modules.get(abs) !== cached) return await this.load(abs);
     }
@@ -107,35 +104,6 @@ export class MacroCollector {
     });
 
     return await result;
-  }
-
-  private async computeStamp(inputs: string[]): Promise<string> {
-    if (!this.isDev) return 'static';
-
-    const stats = await Promise.all(
-      inputs.map((file) =>
-        fs.stat(file).then(
-          (stat) => stat.mtimeMs,
-          () => -1,
-        ),
-      ),
-    );
-    return stats.join(',');
-  }
-
-  /**
-   * Concurrent resolves of the same module share one `stat` pass: a rebuild loads many content
-   * files at once, and each would otherwise re-stat the module's entire graph.
-   */
-  private stamp(abs: string, inputs: string[]): Promise<string> {
-    const inFlight = this.stampChecks.get(abs);
-    if (inFlight) return inFlight;
-
-    const check = this.computeStamp(inputs).finally(() => {
-      if (this.stampChecks.get(abs) === check) this.stampChecks.delete(abs);
-    });
-    this.stampChecks.set(abs, check);
-    return check;
   }
 
   private async collect(abs: string): Promise<MacroModule> {
@@ -152,6 +120,7 @@ export class MacroCollector {
       return {};
     };
 
+    const started = Date.now();
     let inputs: string[];
     try {
       inputs = (
@@ -181,8 +150,7 @@ export class MacroCollector {
 
     return {
       collections,
-      inputs,
-      stamp: await this.computeStamp(inputs),
+      inputs: stamp(inputs, started),
     };
   }
 }

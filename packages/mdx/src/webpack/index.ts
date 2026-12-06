@@ -1,4 +1,5 @@
-import { type Core, createCore } from '@/core';
+import { createCore } from '@/core';
+import { type ConfigLoader, createStandaloneConfigLoader } from '@/loaders/config';
 import { MacroCollector } from '@/macro/eval';
 import { createNextEvaluator, type NextEvaluatorOptions } from '@/next/evaluate';
 
@@ -16,15 +17,15 @@ export interface WebpackLoaderOptions extends NextEvaluatorOptions {
   macro?: boolean;
 }
 
-let core: Core;
+let configLoader: ConfigLoader | undefined;
 
 /**
- * the mdx & meta loaders are separate modules, they share this instance (and hence one macro
- * collector) so that macro modules aren't evaluated twice.
+ * the mdx & meta loaders are separate modules, they share this instance (and hence one evaluation of the config and
+ * each macro module).
  */
-export function getCore(options: WebpackLoaderOptions) {
-  if (core) return core;
-  core = createCore({
+export function getConfigLoader(options: WebpackLoaderOptions): ConfigLoader {
+  if (configLoader) return configLoader;
+  const core = createCore({
     environment: 'webpack',
     outDir: options.outDir,
     configPath: options.configPath,
@@ -39,5 +40,8 @@ export function getCore(options: WebpackLoaderOptions) {
     });
   }
 
-  return core;
+  return (configLoader = createStandaloneConfigLoader({
+    core,
+    mode: options.isDev ? 'dev' : 'production',
+  }));
 }

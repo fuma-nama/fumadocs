@@ -160,18 +160,15 @@ function PageTOCPopoverPhysical({ className, children, ...rest }: ComponentProps
 }
 
 /** every label stays mounted, the current one waits for the others to leave */
-function labelProps(index: number, current: number): ComponentProps<'span'> {
-  return {
-    'aria-hidden': index !== current || undefined,
-    className: cn(
-      'col-start-1 row-start-1 truncate transition-[translate,opacity] duration-100 ease-out motion-reduce:transition-none',
-      // a literal `translate`, Safari ignores the variables of Tailwind's `translate-*` in `@starting-style`
-      'starting:[translate:0_--spacing(2.5)] starting:opacity-0',
-      index === current ? 'delay-100' : 'opacity-0',
-      index < current && '-translate-y-2.5',
-      index > current && 'translate-y-2.5',
-    ),
-  };
+function labelClass(index: number, current: number): string {
+  return cn(
+    'col-start-1 row-start-1 truncate transition-[translate,opacity,visibility] duration-100 ease-out motion-reduce:transition-none',
+    // a literal `translate`, Safari ignores the variables of Tailwind's `translate-*` in `@starting-style`
+    'starting:[translate:0_--spacing(2.5)] starting:opacity-0',
+    index === current ? 'delay-100' : 'invisible opacity-0',
+    index < current && '-translate-y-2.5',
+    index > current && 'translate-y-2.5',
+  );
 }
 
 function PageTOCPopoverTrigger({ className, ...props }: ComponentProps<'button'>) {
@@ -197,11 +194,11 @@ function PageTOCPopoverTrigger({ className, ...props }: ComponentProps<'button'>
         className={cn('shrink-0', open && 'text-fd-primary')}
       />
       <span className={cn('grid flex-1', open && 'text-fd-popover-foreground')}>
-        <span key={path?.$id ?? ':toc'} {...labelProps(-1, current)}>
+        <span key={path?.$id ?? ':toc'} className={labelClass(-1, current)}>
           {path ? path.name : t('On this page')}
         </span>
         {items.map((item, i) => (
-          <span key={item.original.url} {...labelProps(i, current)}>
+          <span key={item.original.url} className={labelClass(i, current)}>
             {item.original.title}
           </span>
         ))}

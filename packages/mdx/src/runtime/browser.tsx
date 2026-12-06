@@ -10,9 +10,8 @@ type CompiledMDXFile<
   Name extends string,
   Frontmatter,
   TC extends InternalTypeConfig,
-> = CompiledMDXProperties<Frontmatter> &
+> = CompiledMDXProperties<Frontmatter & TC['DocHead'][Name]> &
   TC['DocData'][Name] &
-  TC['DocHead'][Name] &
   Record<string, unknown>;
 
 export interface ClientLoaderOptions<Doc, Props> {

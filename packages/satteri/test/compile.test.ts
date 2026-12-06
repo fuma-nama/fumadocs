@@ -22,7 +22,8 @@ async function compile(
   return compileMdx({
     source,
     filePath: '/tmp/doc.mdx',
-    frontmatter: { title: 'Doc' },
+    // values that JSON can't hold stay as they are
+    frontmatter: { title: 'Doc', date: new Date(0) },
     environment,
     options,
   });
@@ -55,7 +56,7 @@ describe('output-format aware exports', () => {
     expect(out.default).toBeTypeOf('function');
 
     // `fd-exports` injects these into the tree, so the compiler returns them
-    expect(out.frontmatter).toEqual({ title: 'Doc' });
+    expect(out.frontmatter).toEqual({ title: 'Doc', date: new Date(0) });
     expect(out.structuredData.headings).toHaveLength(1);
     expect(out.markdown).toContain('Heading');
     expect(out.toc).toHaveLength(1);

@@ -5,4 +5,4 @@ packages:
 
 ### Tree-shakable `loader()`
 
-- `loader()`, `llms()`, `createGetUrl()` and the built-in loader plugins are marked side-effect free, so client bundles that import collections from `lib/source.ts` drop the unused loader.
+- Bundlers can drop `loader()`, `llms()`, `createGetUrl()` and the built-in loader plugins from client bundles that don't use them.

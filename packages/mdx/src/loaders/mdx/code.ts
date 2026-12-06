@@ -1,27 +1,28 @@
 import { statSync } from 'node:fs';
-import { isDeepStrictEqual } from 'node:util';
 import { parse, stripTypes } from '@fumari/oxc-wasm';
 import type { ImportDeclaration, Statement } from '@oxc-project/types';
 import type { Program } from 'estree-jsx';
 import { buildJsx } from 'estree-util-build-jsx';
 import { toJs } from 'estree-util-to-js';
+import { valueToEstree } from 'estree-util-value-to-estree';
 import type { Params } from 'fumadocs-core/source';
 import type { Core } from '@/core';
 import type { DocCollectionItem } from '@/config/build';
-import type { MdxjsEsm } from 'mdast-util-mdx';
 import { parseMDX, type BuildMDXOptions, type ParseMDXOptions } from '@/loaders/mdx/build';
 import { frontmatterModule, hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 interface ModuleRun {
   /** the code it ran in place of its file */
   code?: string;
-  exports: Record<string, unknown>;
-  /** the files it read with their modification times */
-  inputs: [string, number][];
+  result: Promise<{
+    exports: Record<string, unknown>;
+    /** the files it read with their modification times */
+    inputs: [string, number][];
+  }>;
 }
 
 /** the last run of each module */
-const modules = new Map<string, Promise<ModuleRun>>();
+const modules = new Map<string, ModuleRun>();
 
 /**
  * Run a module with the evaluator of the integration, like a meta file in TypeScript. Every page of a dynamic folder
@@ -35,24 +36,31 @@ export async function runModule(
   code: string | undefined,
   addDependency: (file: string) => void,
 ): Promise<Record<string, unknown>> {
-  const cached = modules.get(file);
-  const prev = await cached?.catch(() => undefined);
-  let run = cached;
-  if (!prev || prev.code !== code || prev.inputs.some(([input, time]) => mtime(input) !== time)) {
-    // concurrent calls share the first new run
-    run = modules.get(file);
-    if (run === cached) {
+  let run = modules.get(file);
+  const prev = run && run.code === code ? await run.result.catch(() => undefined) : undefined;
+  if (!prev || prev.inputs.some(([input, time]) => mtime(input) !== time)) {
+    const latest = modules.get(file);
+    // concurrent calls of the same code share the first new run
+    if (latest !== run && latest?.code === code) {
+      run = latest;
+    } else {
       const started = Date.now();
-      run = core.evaluate(file, { code }).then(({ exports, inputs }) => ({
+      run = {
         code,
-        exports,
-        inputs: stamp(inputs, started),
-      }));
+        result: core.evaluate(file, { code }).then(({ exports, inputs }) => ({
+          exports,
+          // its code replaces the file, a change of the file is a change of the code
+          inputs: stamp(
+            code === undefined ? inputs : inputs.filter((input) => input !== file),
+            started,
+          ),
+        })),
+      };
       modules.set(file, run);
     }
   }
 
-  const { exports, inputs } = await run!;
+  const { exports, inputs } = await run!.result;
   for (const [input] of inputs) addDependency(input);
   return exports;
 }
@@ -62,6 +70,11 @@ export function compileCode(code: string, lang: 'ts' | 'tsx'): string {
   const program = parse(stripTypes(code, lang), 'jsx') as Program;
   buildJsx(program, { runtime: 'automatic' });
   return toJs(program).value;
+}
+
+/** the code of a value in data, it keeps values that JSON can't hold, like `Date` */
+export function valueCode(value: unknown): string {
+  return toJs(valueToEstree(value) as never).value;
 }
 
 export function mtime(file: string): number {
@@ -81,10 +94,8 @@ export function stamp(files: Iterable<string>, started: number): [string, number
 
 /**
  * The frontmatter in the code of a page, `export const frontmatter = {...}`, from the ESM that the compiler of the page
- * parses. It runs at build time with the imports it reads, the statements before it in its ESM block and the params of a
- * page as `props`, the content no longer has it.
- *
- * `tree` is the page without it, the offsets of `content` and the tree are the source's.
+ * parses: a function of the params of a page as `props`, with the imports it reads and the statements before it in its
+ * ESM block. `content` is the page without it, with the same lines.
  */
 export async function frontmatterCode(
   core: Core,
@@ -94,7 +105,7 @@ export async function frontmatterCode(
   const { filePath, source } = options;
   if (!filePath.endsWith('.mdx') || !hasFrontmatterCode(source)) return;
   const tree = await parseMDX(core, collection, options);
-  const blocks: { node: MdxjsEsm; statements: Statement[] }[] = [];
+  const blocks: { offset: number; value: string; statements: Statement[] }[] = [];
   const imports: [ImportDeclaration, string][] = [];
   for (const node of tree.children) {
     if (node.type !== 'mdxjsEsm') continue;
@@ -103,39 +114,18 @@ export async function frontmatterCode(
     for (const statement of statements)
       if (statement.type === 'ImportDeclaration')
         imports.push([statement, value.slice(statement.start, statement.end)]);
-    blocks.push({ node, statements });
+    blocks.push({ offset: node.position!.start.offset!, value, statements });
   }
 
-  for (const { node, statements } of blocks) {
-    const frontmatter = frontmatterModule(node.value, statements, imports);
+  for (const { offset, value, statements } of blocks) {
+    const frontmatter = frontmatterModule(value, statements, imports);
     if (!frontmatter) continue;
-    const [start, end] = frontmatter.remove;
-    // spaces keep the offsets and lines, for the positions of nodes and errors
-    const blank = (text: string) =>
-      text.slice(0, start) + text.slice(start, end).replace(/[^\n]/g, ' ') + text.slice(end);
-    const offset = node.position!.start.offset!;
-    node.value = blank(node.value);
-    // the ESTree of MDX.js, its offsets are in the source
-    const program = node.data?.estree;
-    if (program) {
-      const at = (item: object) => (item as { start: number }).start === offset + start;
-      program.body = program.body.filter((statement) => {
-        if (at(statement)) return false;
-        if (
-          statement.type === 'ExportNamedDeclaration' &&
-          statement.declaration?.type === 'VariableDeclaration'
-        ) {
-          const { declaration } = statement;
-          declaration.declarations = declaration.declarations.filter((item) => !at(item));
-        }
-        return true;
-      });
-    }
-
+    const start = offset + frontmatter.remove[0];
+    const end = offset + frontmatter.remove[1];
     return {
       ...frontmatter,
-      tree,
-      content: source.slice(0, offset) + blank(source.slice(offset)),
+      content:
+        source.slice(0, start) + source.slice(start, end).replace(/[^\n]/g, '') + source.slice(end),
       /** run it into a function of the params */
       async compile(
         addDependency: (file: string) => void,
@@ -148,113 +138,29 @@ export async function frontmatterCode(
 }
 
 /**
- * The frontmatter of a page, validated: the YAML with its frontmatter in code. A dynamic file has the frontmatter in
- * code of each params in `_frontmatterAt`.
- *
- * `code` is the members that the frontmatter export adds to `data`, for the values in code that aren't data.
- *
- * @param listed - whether to run the frontmatter in code of a dynamic file
+ * The members that the frontmatter in code adds to the YAML frontmatter. Like meta files in code, the output reads the
+ * values from the code, the schema only validates them, for each params of a dynamic page.
  */
-export async function resolveFrontmatter({
-  filePath,
-  code,
-  yaml,
-  staticParams,
-  validate,
-  addDependency,
-  listed = true,
-}: {
-  filePath: string;
-  code: Awaited<ReturnType<typeof frontmatterCode>>;
-  yaml: Record<string, unknown>;
-  staticParams: Params[] | undefined;
-  validate: (data: Record<string, unknown>) => unknown;
-  addDependency: (file: string) => void;
-  listed?: boolean;
-}): Promise<{ data: Record<string, unknown>; code?: string }> {
-  if (!code) return { data: (await validate(yaml)) as Record<string, unknown> };
-  const resolve = async (value: Record<string, unknown>, keys: Set<string>) =>
-    withoutCode(
-      filePath,
-      value,
-      (await validate({ ...yaml, ...value })) as Record<string, unknown>,
-      keys,
-    );
-  if (!staticParams) {
-    const keys = new Set<string>();
-    const data = await resolve((await code.compile(addDependency))(), keys);
-    return { data, code: keys.size > 0 ? `...${pickCode(keys)}((${code.fn})())` : undefined };
-  }
-
-  const frontmatterAt: Record<string, unknown> = {};
-  const keysAt = new Map<string, Set<string>>();
-  if (listed) {
-    const run = await code.compile(addDependency);
-    for (const item of staticParams) {
-      const key = JSON.stringify(item);
-      const keys = new Set<string>();
-      frontmatterAt[key] = await resolve(run(item), keys);
-      if (keys.size > 0) keysAt.set(key, keys);
-    }
-  }
-  return {
-    data: { ...yaml, _frontmatterAt: frontmatterAt },
-    code:
-      keysAt.size > 0
-        ? `_frontmatterCode: (props) => ${pickCodeAt(keysAt)}[JSON.stringify(props)]?.((${code.fn})(props))`
-        : undefined,
-  };
+export async function frontmatterMembers(
+  code: NonNullable<Awaited<ReturnType<typeof frontmatterCode>>>,
+  {
+    yaml,
+    staticParams,
+    validate,
+    addDependency,
+  }: {
+    yaml: Record<string, unknown>;
+    staticParams: Params[] | undefined;
+    validate: (data: Record<string, unknown>) => unknown;
+    addDependency: (file: string) => void;
+  },
+): Promise<string> {
+  const run = await code.compile(addDependency);
+  for (const params of staticParams ?? [undefined]) await validate({ ...yaml, ...run(params) });
+  return staticParams ? `_frontmatterCode: ${code.fn}` : `...(${code.fn})()`;
 }
 
-/**
- * The validated data without the values in code that aren't data, like React elements: the output reads them from
- * the code, so the schema can validate them but not transform them.
- *
- * @param keys - receives the keys of these values
- */
-export function withoutCode(
-  filePath: string,
-  code: Record<string, unknown>,
-  validated: Record<string, unknown>,
-  keys: Set<string>,
-): Record<string, unknown> {
-  let data = validated;
-  for (const key in code) {
-    if (!(key in validated) || isData(validated[key])) continue;
-    if (!isDeepStrictEqual(code[key], validated[key]))
-      throw new Error(
-        `${filePath}: the schema changed "${key}" (a transform, default or removed key), values in code that aren't data, like React elements, must pass through it unchanged`,
-      );
-    if (data === validated) data = { ...validated };
-    delete data[key];
-    keys.add(key);
-  }
-  return data;
-}
-
-/** the code of a function that picks `keys` of an object */
-export function pickCode(keys: Set<string>): string {
-  const members = Array.from(keys, (key) => {
-    const name = JSON.stringify(key);
-    return `${name}: v[${name}]`;
-  });
-  return `((v) => ({ ${members.join(', ')} }))`;
-}
-
-/**
- * The code of an object with the {@link pickCode} of each params, by the JSON of params: the keys of values in code
- * differ between params, the other params keep their validated data.
- */
-export function pickCodeAt(keysAt: Map<string, Set<string>>): string {
-  const members = Array.from(keysAt, ([key, keys]) => `${JSON.stringify(key)}: ${pickCode(keys)}`);
-  return `({ ${members.join(', ')} })`;
-}
-
-/** whether a value is the data that the output serializes, like YAML */
-function isData(value: unknown): boolean {
-  if (typeof value === 'function' || typeof value === 'symbol') return false;
-  if (typeof value !== 'object' || value === null || value instanceof Date) return true;
-  if (Array.isArray(value)) return value.every(isData);
-  const proto = Object.getPrototypeOf(value);
-  return (proto === Object.prototype || proto === null) && Object.values(value).every(isData);
+/** the code of the frontmatter export, with the members of its frontmatter in code */
+export function frontmatterValue(data: Record<string, unknown>, members?: string): string {
+  return members ? `{ ...${valueCode(data)}, ${members} }` : valueCode(data);
 }

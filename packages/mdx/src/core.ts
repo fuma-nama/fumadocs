@@ -234,7 +234,8 @@ export function createCore(options: CoreOptions) {
     },
     async init({ config: newConfig }: { config: Awaitable<LoadedConfig> }) {
       config = await newConfig;
-      this.cache.clear();
+      // a new store, the work of the previous config that is still running writes to the old one
+      this.cache = new Map();
       workspaces.clear();
       plugins = await getPlugins([postprocessPlugin(), options.plugins, config.global.plugins]);
 

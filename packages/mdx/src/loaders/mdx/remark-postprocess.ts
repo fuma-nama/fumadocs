@@ -5,12 +5,7 @@ import { flattenNode, walk } from './mdast-utils';
 import type { LLMsOptions } from 'fumadocs-core/mdx-plugins';
 import { parse } from '@fumari/oxc-wasm';
 import type { MdxjsEsm } from 'mdast-util-mdx';
-import type {
-  ExportNamedDeclaration,
-  ObjectExpression,
-  SpreadElement,
-  VariableDeclaration,
-} from '@oxc-project/types';
+import { frontmatterValue } from './code';
 import { listCode } from '../../../../shared/code-output';
 import { walkBranches } from '../../../../shared/show';
 import { remarkLLMs } from 'fumadocs-core/mdx-plugins/remark-llms';
@@ -102,18 +97,21 @@ export function remarkPostprocess({
   };
 }
 
-/** the frontmatter export, with the members of `code` after the data */
-function frontmatterExport(data: Record<string, unknown>, code: string | undefined): RootContent {
-  if (!code) return getMdastExport('frontmatter', data);
-  const program = parse(`export const frontmatter = { ...data, ${code} };`, 'tsx');
-  const declaration = (program.body[0] as ExportNamedDeclaration)
-    .declaration as VariableDeclaration;
-  const init = declaration.declarations[0].init as ObjectExpression;
-  (init.properties[0] as SpreadElement).argument = valueToEstree(data) as never;
+/** the frontmatter export, with the members that its frontmatter in code adds */
+function frontmatterExport(
+  data: Record<string, unknown>,
+  members: string | undefined,
+): RootContent {
+  if (!members) return getMdastExport('frontmatter', data);
   return {
     type: 'mdxjsEsm',
     value: '',
-    data: { estree: program as unknown as NonNullable<MdxjsEsm['data']>['estree'] },
+    data: {
+      estree: parse(
+        `export const frontmatter = ${frontmatterValue(data, members)};`,
+        'tsx',
+      ) as unknown as NonNullable<MdxjsEsm['data']>['estree'],
+    },
   };
 }
 

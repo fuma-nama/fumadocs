@@ -8,4 +8,4 @@ packages:
 
 ### Smaller API pages
 
-- API pages ship about 7 KB less JavaScript (gzip): descriptions are parsed without bundling a Markdown serializer.
+- API pages ship about 4 KB less JavaScript (gzipped).
