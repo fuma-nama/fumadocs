@@ -15,6 +15,7 @@ type Translations = UITranslations &
 
 const translations = {
   displayName: 'العربية',
+
   // fumadocs-ui
   'Ask AI(AI chat button)': 'السؤال بالذكاء الاصطناعي',
   'Back to Home(404 not found page)': 'العودة إلى الرئيسية',
@@ -445,7 +446,7 @@ const translations = {
   'What can I customize?(AI chat)': 'ما الذي يمكنني تخصيصه؟',
   'What do you want to know?(AI chat)': 'ماذا تريد أن تعرف؟',
   '{count} results(AI chat)': 'عدد النتائج: {count}',
-} satisfies Translations;
+};
 
 /**
  * Arabic

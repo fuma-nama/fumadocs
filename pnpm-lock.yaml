@@ -3170,6 +3170,9 @@ importers:
       '@fumadocs/story':
         specifier: workspace:*
         version: link:../story
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
       fumadocs-core:
         specifier: workspace:*
         version: link:../core
@@ -3179,6 +3182,9 @@ importers:
       fumadocs-ui:
         specifier: workspace:@fumadocs/base-ui@*
         version: link:../base-ui
+      gt:
+        specifier: 2.28.6
+        version: 2.28.6(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1)
       tsconfig:
         specifier: workspace:*
         version: link:../tsconfig

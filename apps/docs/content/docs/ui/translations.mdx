@@ -92,8 +92,6 @@ Language packs provide translations for `fumadocs-ui` and several other integrat
 npm i @fumadocs/language
 ```
 
-> If your desired language is missing in the official language packs, we welcome contributions to [our repository](https://github.com/fuma-nama/fumadocs).
-
 Use `preset()` to consume language packs:
 
 ```ts tab="Singular"
@@ -125,6 +123,90 @@ export const translations = i18n
   // add Traditional Chinese translations to the "cn" locale code
   .preset('cn', zhTW());
 ```
+
+### Languages
+
+Each pack is a subpath of `@fumadocs/language`.
+
+| Language                    | Subpath   | Preset     |
+| --------------------------- | --------- | ---------- |
+| Afrikaans                   | `af`      | `af()`     |
+| Albanian                    | `sq`      | `sq()`     |
+| Amharic                     | `am`      | `am()`     |
+| Arabic                      | `ar`      | `ar()`     |
+| Armenian                    | `hy`      | `hy()`     |
+| Azerbaijani                 | `az`      | `az()`     |
+| Bangla                      | `bn`      | `bn()`     |
+| Basque                      | `eu`      | `eu()`     |
+| Belarusian                  | `be`      | `be()`     |
+| Bosnian                     | `bs`      | `bs()`     |
+| Bulgarian                   | `bg`      | `bg()`     |
+| Burmese                     | `my`      | `my()`     |
+| Catalan                     | `ca`      | `ca()`     |
+| Chinese (Simplified)        | `zh-cn`   | `zhCN()`   |
+| Chinese (Traditional)       | `zh-tw`   | `zhTW()`   |
+| Croatian                    | `hr`      | `hr()`     |
+| Czech                       | `cs`      | `cs()`     |
+| Danish                      | `da`      | `da()`     |
+| Dutch                       | `nl`      | `nl()`     |
+| Esperanto                   | `eo`      | `eo()`     |
+| Estonian                    | `et`      | `et()`     |
+| Filipino                    | `fil`     | `fil()`    |
+| Finnish                     | `fi`      | `fi()`     |
+| French                      | `fr`      | `fr()`     |
+| Galician                    | `gl`      | `gl()`     |
+| Georgian                    | `ka`      | `ka()`     |
+| German                      | `de`      | `de()`     |
+| Greek                       | `el`      | `el()`     |
+| Gujarati                    | `gu`      | `gu()`     |
+| Hausa                       | `ha`      | `ha()`     |
+| Hebrew                      | `he`      | `he()`     |
+| Hindi                       | `hi`      | `hi()`     |
+| Hungarian                   | `hu`      | `hu()`     |
+| Icelandic                   | `is`      | `is()`     |
+| Igbo                        | `ig`      | `ig()`     |
+| Indonesian                  | `id`      | `id()`     |
+| Irish                       | `ga`      | `ga()`     |
+| Italian                     | `it`      | `it()`     |
+| Japanese                    | `ja`      | `ja()`     |
+| Kannada                     | `kn`      | `kn()`     |
+| Kazakh                      | `kk`      | `kk()`     |
+| Korean                      | `ko`      | `ko()`     |
+| Latin                       | `la`      | `la()`     |
+| Latvian                     | `lv`      | `lv()`     |
+| Lithuanian                  | `lt`      | `lt()`     |
+| Macedonian                  | `mk`      | `mk()`     |
+| Malay                       | `ms`      | `ms()`     |
+| Malayalam                   | `ml`      | `ml()`     |
+| Marathi                     | `mr`      | `mr()`     |
+| Mongolian                   | `mn`      | `mn()`     |
+| Norwegian Bokmål            | `nb`      | `nb()`     |
+| Norwegian Nynorsk           | `nn`      | `nn()`     |
+| Persian                     | `fa`      | `fa()`     |
+| Polish                      | `pl`      | `pl()`     |
+| Portuguese                  | `pt`      | `pt()`     |
+| Punjabi                     | `pa`      | `pa()`     |
+| Romanian                    | `ro`      | `ro()`     |
+| Russian                     | `ru`      | `ru()`     |
+| Serbian (Cyrillic)          | `sr`      | `sr()`     |
+| Serbian (Latin)             | `sr-latn` | `srLatn()` |
+| Slovak                      | `sk`      | `sk()`     |
+| Slovenian                   | `sl`      | `sl()`     |
+| Somali                      | `so`      | `so()`     |
+| Spanish                     | `es`      | `es()`     |
+| Standard Moroccan Tamazight | `zgh`     | `zgh()`    |
+| Swahili                     | `sw`      | `sw()`     |
+| Swedish                     | `sv`      | `sv()`     |
+| Tamil                       | `ta`      | `ta()`     |
+| Telugu                      | `te`      | `te()`     |
+| Thai                        | `th`      | `th()`     |
+| Turkish                     | `tr`      | `tr()`     |
+| Ukrainian                   | `uk`      | `uk()`     |
+| Urdu                        | `ur`      | `ur()`     |
+| Uzbek                       | `uz`      | `uz()`     |
+| Vietnamese                  | `vi`      | `vi()`     |
+| Welsh                       | `cy`      | `cy()`     |
+| Yoruba                      | `yo`      | `yo()`     |
 
 ### Custom Packs
 
