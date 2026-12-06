@@ -30,51 +30,38 @@ export function buildResolver(storage: VaultStorage): VaultResolver {
   const pathToFile = new Map<string, ParsedFile>();
   // a file should create two item in this map, one with extension, and one without.
   const nameToFile = new Map<string, ParsedFile>();
-  // like Obsidian, links also match regardless of case
-  const pathToFileLower = new Map<string, ParsedFile>();
-  const nameToFileLower = new Map<string, ParsedFile>();
 
-  // like Obsidian, ambiguous names prefer notes over attachments, then the
-  // shortest path
+  // like Obsidian, links match regardless of case, and ambiguous names prefer
+  // notes over attachments, then the shortest path
   function setPreferred(map: Map<string, ParsedFile>, key: string, file: ParsedFile) {
+    key = key.toLowerCase();
     const existing = map.get(key);
     map.set(key, existing ? preferred(existing, file) : file);
-  }
-
-  function addName(key: string, file: ParsedFile) {
-    setPreferred(nameToFile, key, file);
-    setPreferred(nameToFileLower, key.toLowerCase(), file);
-  }
-
-  function addPath(key: string, file: ParsedFile) {
-    setPreferred(pathToFile, key, file);
-    setPreferred(pathToFileLower, key.toLowerCase(), file);
   }
 
   for (const file of storage.files.values()) {
     const parsed = path.parse(file.path);
 
-    addName(parsed.name, file);
-    addPath(slash(path.join(parsed.dir, parsed.name)), file);
+    setPreferred(nameToFile, parsed.name, file);
+    setPreferred(pathToFile, slash(path.join(parsed.dir, parsed.name)), file);
 
-    addName(parsed.base, file);
-    pathToFile.set(file.path, file);
-    setPreferred(pathToFileLower, file.path.toLowerCase(), file);
+    setPreferred(nameToFile, parsed.base, file);
+    setPreferred(pathToFile, file.path, file);
 
     // support aliases specified in frontmatter
     if (file.format === 'content') {
       for (const alias of getAliases(file.frontmatter.aliases)) {
-        addName(alias, file);
+        setPreferred(nameToFile, alias, file);
       }
     }
   }
 
   return {
     resolveName(vaultName: string) {
-      return nameToFile.get(vaultName) ?? nameToFileLower.get(vaultName.toLowerCase());
+      return nameToFile.get(vaultName.toLowerCase());
     },
     resolvePath(vaultPath: string) {
-      return pathToFile.get(vaultPath) ?? pathToFileLower.get(vaultPath.toLowerCase());
+      return pathToFile.get(vaultPath.toLowerCase());
     },
     resolveAny(name, fromPath) {
       const dir = path.dirname(fromPath);
