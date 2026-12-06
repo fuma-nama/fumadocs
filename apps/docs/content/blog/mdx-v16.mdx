@@ -1,22 +1,31 @@
 ---
 title: Fumadocs MDX 16
-description: Collections in your app, runtime validation, async collections by default, and no esbuild.
+description: Collections in your app, runtime validation, lazy content by default, and no esbuild.
 authors: [fuma]
 tags: [Release, Fumadocs MDX]
 date: 2026-12-06
 ---
 
-Fumadocs MDX 16 defines collections only with the Macro API, validates content where your app imports it, drops `esbuild` (about 10 MB), and makes collections async by default so pages load only the content they render.
+We are pleased to announce the release of Fumadocs MDX 16. This release moves collections from the build config into the code of your app, and builds on top of it:
+
+- **Collections in your app:** define them with the Macro API, without generated entry files or a `postinstall` script.
+- **Runtime validation:** schemas run where the collection is imported, and can validate asynchronously.
+- **Lazy content by default:** a page loads only the content it renders.
+- **No esbuild:** config and macro modules compile with your app's toolchain, saving about 10 MB of install size.
+
+Upgrading from Fumadocs MDX 15? Go to the [Migration Guide](#migration-guide).
 
 ## Collections in Your App
 
-Collections are defined with the [Macro API](/docs/mdx/macro), in a module of your app like `lib/source.ts`. Fumadocs MDX generates no entry files for them, and `source.config.ts` is optional: it holds only [global options](/docs/mdx/global).
+### Macro API
+
+Collections are defined with `fumadocs-mdx/macro`, in a module of your app like `lib/source.ts`:
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
-const docs = defineDocs({
+export const docs = defineDocs({
   dir: 'content/docs',
 });
 
@@ -26,50 +35,111 @@ export const source = loader({
 });
 ```
 
-## Runtime Validation
+A collection is a regular module export, so:
+
+- server and client code import it like any other module, without a `collections/*` path alias;
+- apps of a monorepo can share it from a [workspace package](/docs/mdx/macro#monorepos);
+- `source.config.ts` is optional, and holds only [global options](/docs/mdx/global) like MDX plugins.
+
+### Runtime Validation
 
 The [schema](/docs/mdx/collections#schema) of a collection runs where the collection is imported, instead of at build time. Its defaults and transforms apply to every page and meta file, including frontmatter in code and meta files in code.
 
-The build no longer runs code in your content. Frontmatter in code and meta files in code are compiled into modules of your app, and run there like other modules.
+Schemas can validate asynchronously, like Zod's async refinements:
 
-## Async Collections
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { z } from 'zod';
+import { getAuthors } from './authors';
 
-Doc collections load the content of a page on demand. Frontmatter and `lastModified` stay on `page.data`, so listing pages doesn't load their content. On bundlers with lazy compilation, like Vite, the dev server compiles a page only when it's requested.
-
-See [Lazy Loading](/docs/mdx/async).
-
-## No esbuild
-
-`source.config.ts` and macro modules now run on your app's toolchain (Vite's module runner, Next.js's SWC, Bun, or Rolldown) with TypeScript, JSX and your tsconfig paths.
-
-## Values in Frontmatter Code
-
-[Frontmatter in code](/docs/mdx#customize-frontmatter) and meta files in code are part of the compiled page, so they can hold any value, like an [icon element](/docs/headless/page-conventions#icons):
-
-```mdx title="page.mdx"
-import { RocketIcon } from 'lucide-react';
-
-export const frontmatter = {
-  title: 'Getting Started',
-  icon: <RocketIcon />,
-};
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema.extend({
+      author: z.string().refine(async (id) => (await getAuthors()).has(id), 'Unknown author'),
+    }),
+  },
+});
 ```
 
-## Processed Markdown by Default
+Importing the collection validates every file, so `loader()` still reads the data synchronously.
 
-`includeProcessedMarkdown` defaults to `true`, so `getText('processed')` works without config. You can remove `includeProcessedMarkdown: true` from your collections. Keep the option only to pass options to it, or to set it to `false`.
+### Values in Frontmatter Code
+
+[Frontmatter in code](/docs/mdx#customize-frontmatter) and meta files in code are compiled as modules of your app, so they can hold any value. For example, an [icon](/docs/headless/page-conventions#icons) can be a React element:
+
+```mdx tab="page.mdx"
+---
+title: Getting Started
+---
+
+import { RocketIcon } from 'lucide-react';
+
+export const frontmatter = { icon: <RocketIcon /> };
+```
+
+```tsx tab="meta.tsx"
+import { BookIcon } from 'lucide-react';
+
+export default { title: 'Guide', icon: <BookIcon /> };
+```
+
+Meta files in code can now be `meta.tsx` or `meta.jsx`.
+
+## Performance
+
+### Lazy Content
+
+Doc collections are async by default. `page.data` holds the frontmatter and `lastModified`, while the content loads when the page renders:
+
+```tsx
+import { source } from '@/lib/source';
+
+for (const page of source.getPages()) {
+  // available upfront
+  console.log(page.data.title, page.data.lastModified);
+}
+
+const page = source.getPage(['getting-started'])!;
+// loaded on demand
+const { body: MDX, toc } = await page.data.load();
+```
+
+Listing pages, like for a sitemap, loads no content. On bundlers with lazy compilation, like Vite, the dev server compiles a page only when it's requested. Turbopack doesn't bundle lazily, so on Next.js only the server benefits. See [Lazy Loading](/docs/mdx/async).
+
+### Toolchain without esbuild
+
+`source.config.ts` and macro modules compile with the toolchain of your app, like Vite or the SWC compiler of Next.js. They support TypeScript, JSX and your tsconfig paths.
+
+Fumadocs MDX no longer depends on `esbuild`, which saves about 10 MB of install size. A Vite build also compiles each content file once for all of its environments, like the client and the server of React Router.
+
+## Other Changes
+
+- `includeProcessedMarkdown` defaults to `true`, so `getText('processed')` works without config.
+- `mdxAsPlaceholder` of `remarkLLMs` and `renderPlaceholder()` are deprecated: use `output: 'function'` with `asMarkdown()`.
 
 ## Migration Guide
 
-### Node.js 22.15+ or 23.5+
+The first three sections apply to most projects. The others apply only to projects that use their feature.
 
-Fumadocs MDX requires Node.js 22.15+ or 23.5+.
+### Requirements
 
-### Dependencies
+Fumadocs MDX 16 requires Node.js 22.15+ or 23.5+. Upgrade the packages:
 
-For the [Node.js loader](/docs/mdx/loader/node), install `rolldown` as a dependency. You can remove `esbuild` from your project if nothing else uses it.
+```npm
+npm i fumadocs-mdx@latest fumadocs-core@latest
+```
 
-### Collections in the Macro API
+The [Node.js loader](/docs/mdx/loader/node) compiles with Rolldown, so install it if you use `register()` from `fumadocs-mdx/node`:
+
+```npm
+npm i rolldown
+```
+
+You can remove `esbuild` from your project if nothing else uses it.
+
+### Collections
 
 Move your collections from `source.config.ts` to `lib/source.ts`, and import `defineDocs` and `defineCollections` from `fumadocs-mdx/macro`:
 
@@ -105,50 +175,30 @@ export const source = loader({
 
 The options of collections stay the same. Write them inline in the call, with `dir`, `files` and `async` as literals.
 
-Then remove the `collections/*` path from your `tsconfig.json`. Client code imports the collection instead of `collections/browser`, as shown in [Macro API](/docs/mdx/macro#browser).
+Then remove the path alias of the generated entries, and the `postinstall` script that runs the `fumadocs-mdx` command:
 
-### Removed APIs
-
-- `defineDocs` and `defineCollections` of `fumadocs-mdx/config`: import them from `fumadocs-mdx/macro`.
-- The `collections/server` and `collections/browser` entries, and the `index` option of `createMDX()` and `fumadocs-mdx/vite`: use the collections of the Macro API.
-- `fumadocs-mdx/runtime/server`, `fumadocs-mdx/runtime/browser` and `fumadocs-mdx/runtime/types`: call `.toFumadocsSource()` on the collection.
-- The `workspaces` option: define a collection for each content directory, and pass them to `loader()` as [multiple sources](/docs/headless/source-api/source#multiple-sources).
-- `fumadocs-mdx/plugins/last-modified`: use the `lastModified` option below.
-- `fumadocs-mdx/plugins/json-schema`: remove `$schema` from your meta files.
-- `fumadocs-mdx/plugins/index-file`: use the Macro API.
-- The `doc.frontmatter` and `meta.transform` hooks of plugins: transform the data in the collection schema.
-- The `fumadocs-mdx` command: remove the `postinstall` script that runs it.
-- `postInstall()` of `fumadocs-mdx/next` and `fumadocs-mdx/vite`: remove its calls.
-- The `emit` and `configureServer` hooks of plugins: Fumadocs MDX generates no files for them to extend.
-
-### Runtime Validation
-
-Schemas run in your app when the collection is imported. A collection imported by client code, like on React Router or TanStack Start in SPA mode, bundles its schema library in the browser.
-
-The context of a schema function no longer has `source`. Its `path` is now the file path from the project root, like `content/docs/index.mdx`.
-
-`docs.getPage(path, params)` returns `undefined` at params that the file doesn't list.
-
-### `lastModified` Option
-
-Enable `lastModified` on doc collections in place of the plugin. It reads the last Git commit date of each file, and custom `versionControl` functions are removed:
-
-```ts title="lib/source.ts"
-import { defineDocs } from 'fumadocs-mdx/macro';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    lastModified: true,
-  },
-});
+```json tab="tsconfig.json"
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"],
+      "collections/*": ["./.source/*"] // [!code --]
+    }
+  }
+}
 ```
 
-`page.data.lastModified` works for both sync and async collections, and `await page.data.load()` no longer returns it.
+```json tab="package.json"
+{
+  "scripts": {
+    "postinstall": "fumadocs-mdx" // [!code --]
+  }
+}
+```
 
-### Async Collections
+### Page Content
 
-Doc collections are async by default. Their content, `toc` and structured data load on demand:
+Doc collections are async by default, so their content, `toc` and structured data load on demand:
 
 ```tsx tab="Before"
 const MDX = page.data.body;
@@ -161,9 +211,12 @@ const { body: MDX, toc } = await page.data.load();
 const structuredData = await page.data.structuredData();
 ```
 
-In the browser, a page renders `body` directly and reads `toc` with `use(page.load())`. See [Macro API](/docs/mdx/macro#browser) to preload the content in your route loader.
+In the browser, import the collection in place of `collections/browser`. See [Macro API](/docs/mdx/macro#browser) for a full example:
 
-Set `async: false` to keep the previous behavior:
+- In place of `createClientLoader()`, render `page.body` and read `toc` with `use(page.load())`.
+- In place of `clientLoader.preload(path)`, call `docs.getPage(path)?.preload()` in your route loader.
+
+Set `async: false` to keep loading every page upfront:
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -176,23 +229,55 @@ export const docs = defineDocs({
 });
 ```
 
-### Removed `includeMDAST` and `getMDAST()`
+### Schemas
 
-The MDAST export is removed. Use `getText('processed')` for the Markdown form of a page.
+Schemas run in your app where the collection is imported:
 
-### Removed Dynamic Mode
+- A collection imported by client code, like on React Router or TanStack Start in SPA mode, bundles its schema library in the browser.
+- The context of a schema function no longer has `source`, and its `path` is the file path from the project root, like `content/docs/index.mdx`.
+- `docs.getPage(path, params)` returns `undefined` at params that the file doesn't list.
 
-The `dynamic` option, `.source/dynamic.ts`, and `fumadocs-mdx/runtime/dynamic` are removed. Use [Local Markdown](/docs/integrations/content/local-md) for content compiled at runtime.
+### Collection Options
 
-### Removed Deprecated APIs
+Enable `lastModified` on doc collections in place of the plugin. It reads the last Git commit date of each file, and custom `versionControl` functions are removed:
 
-- `frontmatterSchema` and `metaSchema` from `fumadocs-mdx/config`: import `pageSchema` and `metaSchema` from `fumadocs-core/source/schema`.
-- `fumadocs-mdx/node/loader`: use `register()` from `fumadocs-mdx/node`.
-- The `components` option of `getText('processed')`: pass components as page props with the `props` option of `getPage()`.
+```ts tab="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import lastModified from 'fumadocs-mdx/plugins/last-modified'; // [!code --]
 
-### `mdxOptions` and `satteriOptions` Functions
+export default defineConfig({
+  plugins: [lastModified()], // [!code --]
+});
+```
 
-These functions no longer receive the build environment (`'bundler' | 'runtime'`). It only distinguished the removed dynamic mode, so drop the argument.
+```ts tab="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    lastModified: true, // [!code ++]
+  },
+});
+```
+
+`page.data.lastModified` works for both sync and async collections, and `await page.data.load()` no longer returns it.
+
+`includeProcessedMarkdown` is on by default. Keep the option only to pass options to it, or to set it to `false`:
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  docs: {
+    postprocess: {
+      includeProcessedMarkdown: true, // [!code --]
+    },
+  },
+});
+```
+
+`mdxOptions` and `satteriOptions` functions no longer receive the build environment:
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -208,8 +293,55 @@ export const docs = defineDocs({
 });
 ```
 
+### Path Params
+
+Each `[name]` now takes its values from the nearest `staticParams` that lists it. A page's own list replaces the list of its folder instead of narrowing it, and the same goes for a nested meta file and its parent folders:
+
+```json tab="[framework]/meta.json"
+{
+  "staticParams": [{ "framework": "waku" }, { "framework": "astro" }]
+}
+```
+
+```mdx tab="[framework]/deploy.mdx"
+---
+title: Deploy
+staticParams:
+  - framework: waku
+  - framework: next
+---
+```
+
+Before, `deploy.mdx` was generated only for `waku`, the value both lists share. Now it's generated for `waku` and `next`, so list exactly the values you want in the nearest list. See [Page Params](/docs/headless/page-conventions#page-params).
+
+### Removed APIs
+
+Entries:
+
+- `collections/server`, `collections/browser`, and the `index` option of `createMDX()` and `fumadocs-mdx/vite`: use the collections of the Macro API.
+- `fumadocs-mdx/runtime/server`, `fumadocs-mdx/runtime/browser` and `fumadocs-mdx/runtime/types`: call `.toFumadocsSource()` on the collection.
+- `fumadocs-mdx/node/loader`: use `register()` from `fumadocs-mdx/node`.
+- Dynamic mode, with the `dynamic` option, `.source/dynamic.ts` and `fumadocs-mdx/runtime/dynamic`: use [Local Markdown](/docs/integrations/content/local-md) for content compiled at runtime.
+
+Options and functions:
+
+- The `workspaces` option: define a collection for each content directory, and pass them to `loader()` as [multiple sources](/docs/headless/source-api/source#multiple-sources).
+- `postInstall()` of `fumadocs-mdx/next` and `fumadocs-mdx/vite`: remove its calls.
+- `frontmatterSchema` and `metaSchema` of `fumadocs-mdx/config`: import `pageSchema` and `metaSchema` from `fumadocs-core/source/schema`.
+- `includeMDAST` and `getMDAST()`: use `getText('processed')` for the Markdown of a page.
+- The `components` option of `getText('processed')`: pass components as page props with the `props` option of `source.getPage()`.
+
+Plugins:
+
+- `fumadocs-mdx/plugins/json-schema`: remove `$schema` from your meta files.
+- `fumadocs-mdx/plugins/index-file`: use the Macro API.
+
 ### Plugin API
 
-The core object of plugins (`this.core`) no longer has a `getCompiledConfigPath()` method.
+For authors of Fumadocs MDX plugins:
+
+- The `doc.frontmatter` and `meta.transform` hooks are removed: transform the data in the collection schema.
+- The `emit` and `configureServer` hooks are removed, as Fumadocs MDX generates no files for them to extend.
+- `this.core` no longer has a `getCompiledConfigPath()` method.
 
 If something doesn't work after upgrading, open a bug report on [GitHub](https://github.com/fuma-nama/fumadocs).

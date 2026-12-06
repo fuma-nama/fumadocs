@@ -3,13 +3,13 @@ title: Macro API
 description: Define collections in your app with fumadocs-mdx/macro.
 ---
 
-## Overview
-
-Collections are defined in modules of your app, with `defineDocs` and `defineCollections` from `fumadocs-mdx/macro`. The bundler plugin (or runtime loader) compiles each call into imports of the content files, so no generated files are needed.
+`fumadocs-mdx/macro` defines collections in modules of your app. The bundler plugin compiles each call into imports of the content files, without generated files.
 
 ## Usage
 
-```ts tab="lib/source.ts"
+Define a collection and pass it to `loader()`:
+
+```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
@@ -23,26 +23,74 @@ export const source = loader({
 });
 ```
 
-```ts tab="lib/blog.ts"
-import { defineCollections } from 'fumadocs-mdx/macro';
-import { loader } from 'fumadocs-core/source';
+See [Collections](/docs/mdx/collections) for the options of `defineDocs()` and `defineCollections()`. Options of every collection, like MDX plugins, go in the [global config](/docs/mdx/global).
 
-const blog = defineCollections({
-  type: 'doc',
-  dir: 'content/blog',
-});
+### Constraints
 
-export const blogSource = loader({
-  baseUrl: '/blog',
-  source: blog.toFumadocsSource(),
-});
+The bundler plugin reads macro calls statically:
+
+- Assign each call to a top-level `const`, as the variable name identifies the collection.
+- Write the options inline, including the `docs` and `meta` objects of `defineDocs()`.
+- `dir`, `files` and `async` must be literals. Put dynamic logic in options like `schema` or `mdxOptions`.
+- Import the functions by name from `fumadocs-mdx/macro`. Re-exporting them isn't supported.
+
+```ts
+// ✓
+const docs = defineDocs({ dir: 'content/docs' });
+
+// ✗ not a top-level `const`
+export function create() {
+  return defineDocs({ dir: 'content/docs' });
+}
+
+// ✗ options through a variable
+const options = { dir: 'content/docs' };
+const guides = defineDocs(options);
 ```
 
-See [Collections](/docs/mdx/collections) for the options of both functions. Options for all collections, like MDX plugins, go in the [global config](/docs/mdx/global).
+### Browser
+
+A client component can import the collection and render a page's `body`. `body` suspends until the content loads, so preload it in your route loader:
+
+```tsx
+import { use } from 'react';
+import { docs } from '@/lib/source';
+
+// in your route loader (React Router, TanStack Start)
+export async function loader({ path }: { path: string }) {
+  await docs.getPage(path)?.preload();
+  return { path };
+}
+
+export default function Page({ path }: { path: string }) {
+  const page = docs.getPage(path);
+  if (!page) return <div>Not Found</div>;
+
+  // the promise is cached, so it can be called during render
+  const { toc } = use(page.load());
+  const MDX = page.body;
+
+  return (
+    <div className="prose">
+      <h1>{page.title}</h1>
+      <MDX />
+    </div>
+  );
+}
+```
+
+Without preloading, wrap the page in a `<Suspense>` boundary. For a page of [path params](/docs/page-conventions#path-params), pass its params too: `docs.getPage(page.path, page.params)`.
+
+<Callout type="warn">
+  The browser runs the whole module you import `docs` from, including the
+  [schema](/docs/mdx/collections#schema) of the collection. When your `loader()` has server-only
+  sources, like `openapi.staticSource()`, define collections in another module, like
+  `lib/collections.ts`, and import them from there.
+</Callout>
 
 ### Monorepos
 
-To share collections between apps, declare them in a workspace package. `dir` is relative to the app that imports the collection, so each app loads its own content.
+To share collections between apps, define them in a workspace package. `dir` is relative to the app that imports the collection, so each app loads its own content.
 
 ```ts tab="packages/content/index.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -65,55 +113,9 @@ export const blogSource = loader({
 });
 ```
 
-### Browser
-
-Macro collections work in the browser too. Import the collection in a client component and render an entry with `body`.
-
-Doc collections [load content lazily](/docs/mdx/async), so `body` suspends until the content is available. Two methods control that:
-
-- `preload()` loads the content ahead of rendering, so `body` renders without suspending. Call it in your route loader.
-- `load()` returns the loaded content, such as `toc`. Its promise is cached, so you can call it during render.
-
-```tsx
-import { use } from 'react';
-import { docs } from '@/lib/source';
-
-// in your route loader (React Router, TanStack Start)
-export async function loader({ path }: { path: string }) {
-  await docs.getPage(path)?.preload();
-  return { path };
-}
-
-export default function Page({ path }: { path: string }) {
-  const page = docs.getPage(path);
-  if (!page) return <div>Not Found</div>;
-
-  const { toc } = use(page.load());
-  const MDX = page.body;
-
-  return (
-    <div className="prose">
-      <h1>{page.title}</h1>
-      <MDX />
-    </div>
-  );
-}
-```
-
-Wrap the page in a `<Suspense>` boundary unless you preloaded its content.
-
-For a page of [path params](/docs/page-conventions#path-params), pass its params from the loader: `docs.getPage(page.path, page.params)`.
-
-<Callout type="warn">
-  The browser runs the whole module you import `docs` from, including the
-  [schema](/docs/mdx/collections#schema) of the collection. When your `loader()` has server-only
-  sources, like `openapi.staticSource()`, define collections in another module (e.g.
-  `lib/collections.ts`) and import them from there.
-</Callout>
-
 ## Configuration
 
-The Macro API is enabled by default. Pass `macro` to limit which modules may use it, or `false` to disable it. On React Router and TanStack Start, pass it to the Vite plugin.
+Every JS and TS module outside `node_modules` can use the Macro API. Pass `macro` to the plugin to limit it to some modules, or `false` to disable it. On React Router and TanStack Start, pass it to the Vite plugin.
 
 ```js tab="Next.js" title="next.config.mjs"
 import { createMDX } from 'fumadocs-mdx/next';
@@ -123,15 +125,14 @@ const withMDX = createMDX({
     // glob patterns relative to the project root
     include: ['lib/**/*.ts', 'lib/**/*.tsx'],
   },
-  // or disable entirely:
-  // macro: false,
 });
 ```
 
 ```ts tab="Vite" title="vite.config.ts"
+import { defineConfig } from 'vite';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
 
-export default {
+export default defineConfig({
   plugins: [
     fumadocsMdx({
       macro: {
@@ -139,7 +140,7 @@ export default {
       },
     }),
   ],
-};
+});
 ```
 
 ```ts tab="Waku" title="waku.config.ts"
@@ -169,24 +170,14 @@ register({
 });
 ```
 
-By default, all JS/TS modules are eligible (`node_modules` is always excluded). Narrow `include` if you want the transform to run only on specific paths.
+```ts tab="Bun" title="scripts/preload.ts"
+import { createMdxPlugin } from 'fumadocs-mdx/bun';
 
-### Constraints
-
-Macro calls are compiled statically. Keep these rules in mind:
-
-- Assign each call to a top-level `const` (the variable name identifies the collection):
-
-  ```ts
-  // ✓
-  const docs = defineDocs({ dir: 'content/docs' });
-
-  // ✗ not supported
-  export function create() {
-    return defineDocs({ dir: 'content/docs' });
-  }
-  ```
-
-- Write the options inline, including the `docs` and `meta` objects of `defineDocs`, instead of passing them through variables. Options that shape how content is bundled (`dir`, `files`, `async`) must be string or boolean literals. Put dynamic logic in options like `schema` or `mdxOptions` instead.
-
-- Re-exporting from `fumadocs-mdx/macro` is not supported.
+await Bun.plugin(
+  createMdxPlugin({
+    macro: {
+      include: ['lib/**/*.ts'],
+    },
+  }),
+);
+```

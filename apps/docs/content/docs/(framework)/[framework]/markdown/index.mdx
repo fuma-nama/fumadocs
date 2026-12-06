@@ -30,7 +30,7 @@ description: Deploy your site.
 ## Requirements
 ```
 
-An MDX page can also export its frontmatter in code. The export is merged over the YAML frontmatter, and can read the path params as [props](#props):
+An MDX page can also export its frontmatter in code. The export is merged over the YAML frontmatter, and can read [props](#props):
 
 ```mdx
 ---
@@ -44,7 +44,7 @@ export const frontmatter = {
 
 <show when={props.framework !== 'astro'}>
 
-Frontmatter in code can also hold values that aren't data, like an [icon element](/docs/headless/page-conventions#icons).
+Frontmatter in code can also set the [icon](/docs/headless/page-conventions#icons) of a page to a React element, like `icon: <RocketIcon />`.
 
 To add frontmatter properties, define the [`schema`](/docs/mdx/collections#schema) of the collection.
 

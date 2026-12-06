@@ -9,7 +9,7 @@ Content loader accepts different content sources based on a `source` interface.
 
 ### Multiple Sources
 
-Pass a record of source objects instead
+Pass a record of source objects instead:
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -125,7 +125,7 @@ Dynamic sources can only be consumed by [`dynamicLoader()`](/docs/headless/sourc
 
 ## Path Params
 
-To support [path params](/docs/headless/page-conventions#path-params) in your source, pass a file like `[framework]/deploy.mdx` as one virtual file. The loader generates a page for each value, with the data from `dataAt()`, or `data` without it. A meta file of a dynamic folder works the same way, for each folder generated for its pages:
+To support [path params](/docs/headless/page-conventions#path-params) in your source, pass a file like `[framework]/deploy.mdx` as one virtual file. The loader generates a page for each value, with the data from `dataAt()`, or `data` without it. Meta files work the same way:
 
 ```ts twoslash
 import type { StaticSource } from 'fumadocs-core/source';
@@ -148,7 +148,10 @@ const files: StaticSource['files'] = [
 
 ### Listing Params
 
-To resolve the data of each value ahead of the loader, like frontmatter in code, list the params with the loader's rules. `getStaticParams()` lists the params of a page, reading the `staticParams` of meta files from your storage. `getFolderParams()` takes the params of every page and returns those of each dynamic folder, so you can run the meta files of a folder for each of them:
+To resolve the data of each value ahead of the loader, like frontmatter in code, list the params with the loader's rules:
+
+- `getStaticParams()` lists the params of a page. It reads the `staticParams` of meta files from your storage, by their paths without extension.
+- `getFolderParams()` lists the params of each dynamic folder from those of its pages. Run the meta files in code of a folder at each of them.
 
 ```ts twoslash
 import { getFolderParams, getStaticParams, type Params } from 'fumadocs-core/source';

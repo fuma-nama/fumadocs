@@ -1,13 +1,13 @@
 ---
 title: Collections
-description: Collection of content data for your app
+description: Define the content files of your app and their schema.
 ---
 
 A collection is a set of content files of one type. Define collections with the [Macro API](/docs/mdx/macro) in a module of your app, like `lib/source.ts`.
 
-## Define Docs
+## `defineDocs()`
 
-`defineDocs` defines the pages and meta files of a content directory, which [`loader()`](/docs/headless/source-api) needs for Fumadocs.
+`defineDocs()` defines the pages and meta files of a content directory, which `loader()` turns into your docs.
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -31,19 +31,24 @@ export const source = loader({
 
 <auto-type-table path="./props.ts" name="DefineDocsOptions" />
 
-`docs` and `meta` take the options of the collection types below, without `type` and `dir`.
+`docs` and `meta` take the options of [doc and meta collections](#definecollections), without `type` and `dir`.
 
-## Define Collections
+## `defineCollections()`
 
-`defineCollections` defines a single collection, like the posts of a blog.
+`defineCollections()` defines a collection of one type, like the posts of a blog. It has no default schema, so pass one to type the frontmatter. Any [Standard Schema](https://standardschema.dev) library works, like Zod.
 
-```ts title="lib/source.ts"
+```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
+import { z } from 'zod';
 
 const blog = defineCollections({
   type: 'doc',
   dir: 'content/blog',
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+  }),
 });
 
 export const blogSource = loader({
@@ -52,23 +57,29 @@ export const blogSource = loader({
 });
 ```
 
-The `type` option sets the files of the collection:
+<Tabs items={['doc', 'meta']}>
 
-- `type: 'doc'`
+<Tab value="doc">
 
-  Markdown and MDX files.
+Markdown and MDX files.
 
-  <auto-type-table path="./props.ts" name="DefineDocCollectionsOptions" />
+<auto-type-table path="./props.ts" name="DefineDocCollectionsOptions" />
 
-- `type: 'meta'`
+</Tab>
 
-  JSON and YAML files, and [meta files in code](/docs/page-conventions#meta) (`meta.ts`, `meta.js`, `meta.tsx` or `meta.jsx`) with a default export.
+<Tab value="meta">
 
-  <auto-type-table path="./props.ts" name="DefineMetaCollectionsOptions" />
+JSON and YAML files, and [meta files in code](/docs/page-conventions#meta) like `meta.ts`.
+
+<auto-type-table path="./props.ts" name="DefineMetaCollectionsOptions" />
+
+</Tab>
+
+</Tabs>
 
 ## Schema
 
-`defineDocs` validates pages with `pageSchema` and meta files with `metaSchema` from `fumadocs-core/source/schema`. Extend them to add properties:
+The schema validates the frontmatter of pages and the data of meta files. `defineDocs()` uses `pageSchema` and `metaSchema` by default. Extend them to add properties:
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -76,6 +87,7 @@ import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     schema: pageSchema.extend({
       index: z.boolean().default(false),
@@ -89,38 +101,38 @@ export const docs = defineDocs({
 });
 ```
 
-`defineCollections` validates only with a `schema`. It accepts any [Standard Schema](https://standardschema.dev) library, like Zod.
-
-```ts title="lib/source.ts"
-import { defineCollections } from 'fumadocs-mdx/macro';
-import { z } from 'zod';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: 'content/blog',
-  schema: z.object({
-    title: z.string(),
-    date: z.coerce.date(),
-  }),
-});
-```
-
 ### Validation
 
-The schema runs where the collection is imported, on the server, or in the browser when client code imports the collection. Its defaults and transforms apply to every page and meta file, including [frontmatter in code](/docs/mdx#customize-frontmatter) and meta files in code.
-
-Schemas can validate asynchronously, like async refinements. Importing the collection throws an error on invalid data:
+The schema runs where the collection is imported, so importing the collection validates every file and throws on invalid data:
 
 ```txt
 [MDX] invalid frontmatter in content/docs/index.mdx:
 - title: Invalid input: expected string, received number
 ```
 
-### Schema per File
-
-Pass a function to choose the schema for each file. `path` is the path of the file from the project root.
+Schemas can validate asynchronously, like Zod's async refinements:
 
 ```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { z } from 'zod';
+import { getAuthors } from './authors';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema.extend({
+      author: z.string().refine(async (id) => (await getAuthors()).has(id), 'Unknown author'),
+    }),
+  },
+});
+```
+
+### Schema per File
+
+Pass a function to choose the schema of each file. `path` is the path of the file from the project root.
+
+```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
 import { z } from 'zod';
 
@@ -138,27 +150,13 @@ export const blog = defineCollections({
 
 ## Compilation
 
-These options are available on `doc` collections.
+Doc collections compile with the [global options](/docs/mdx/global), unless they set their own.
 
 ### `mdxOptions`
 
-Customize MDX options of collections compiled with unified.
+Collection-level `mdxOptions` replace the global options and the default preset. Wrap them with [`applyMdxPreset`](/docs/mdx/mdx) to keep the preset:
 
-```ts title="lib/source.ts"
-import { defineCollections } from 'fumadocs-mdx/macro';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: 'content/blog',
-  mdxOptions: {
-    // mdx options
-  },
-});
-```
-
-It replaces the [global MDX options](/docs/mdx/global) and the default preset, so you have full control over MDX options. Use [`applyMdxPreset`](/docs/mdx/mdx) to apply the default preset:
-
-```ts title="lib/source.ts"
+```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
 import { applyMdxPreset } from 'fumadocs-mdx/config';
 
@@ -173,9 +171,9 @@ export const blog = defineCollections({
 
 ### `compiler`
 
-Compile the collection with [Sätteri](/docs/mdx/mdx#satteri) instead of unified, and pass `satteriOptions` in place of `mdxOptions`.
+Set `compiler: 'satteri'` to compile with [Sätteri](/docs/mdx/mdx#satteri) instead of unified, and pass `satteriOptions` in place of `mdxOptions`.
 
-```ts title="lib/source.ts"
+```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
 
 export const blog = defineCollections({
@@ -189,17 +187,15 @@ export const blog = defineCollections({
 });
 ```
 
-Unlike `mdxOptions`, the collection-level `satteriOptions` keeps the default preset unless you pass `preset: 'minimal'`. It replaces the global `satteriOptions` instead of merging with them.
+Collection-level `satteriOptions` replace the global ones, but keep the default preset unless you pass `preset: 'minimal'`.
 
 ## Postprocessing
 
-The `postprocess` option of `doc` collections passes build-time data to your app.
+The `postprocess` option of doc collections exports build-time data to your app.
 
 ### `includeProcessedMarkdown`
 
-Export the Markdown of documents, generated by [Remark LLMs](/docs/headless/mdx/remark-llms). It's enabled by default: pass the options of `remarkLLMs`, or `false` to disable it.
-
-Read it with `getText('processed')`, e.g. from `loader()`:
+Doc collections export the Markdown of each page, generated by [Remark LLMs](/docs/headless/mdx/remark-llms). Read it with `getText('processed')`:
 
 ```ts
 import { source } from '@/lib/source';
@@ -208,14 +204,17 @@ const page = source.getPage(['...']);
 console.log(await page?.data.getText('processed'));
 ```
 
+Pass the options of Remark LLMs to customize it, or `false` to turn it off.
+
 ### `valueToExport`
 
-Some remark plugins store their output in `vfile.data` (compile-time memory), which your code cannot access. List the names of properties to export them from the compiled MDX file:
+Remark plugins may store their output in `vfile.data`, which your code can't access. List the names of properties to export them from each page:
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     postprocess: {
       // [!code ++]

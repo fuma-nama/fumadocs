@@ -35,11 +35,9 @@ export const blog = defineCollections({
 });
 ```
 
-The schema of the collection doesn't need to declare `lastModified`, it's added after validation.
-
 ### Access the Property
 
-The `lastModified` property is available on `page.data` as a `Date`, or `undefined` for a file without commits.
+`page.data.lastModified` is a `Date`, or `undefined` for a file without commits. It's added after validation, so your schema doesn't need to declare it.
 
 ```ts
 import { source } from '@/lib/source';

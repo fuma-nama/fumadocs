@@ -73,7 +73,7 @@ loader({
 
 ### Icons
 
-Resolve icon names (strings from YAML or JSON) to React elements. Elements set in [frontmatter or meta files in code](/docs/page-conventions#icons) are used directly and do not pass through this handler.
+Resolve the [icon](/docs/headless/page-conventions#icons) names of pages and meta files to React elements. Icons that are already elements, like those from frontmatter in code, skip the `icon` handler.
 
 ```ts
 import { loader } from 'fumadocs-core/source';
@@ -140,7 +140,9 @@ const page = source.getPage(['slug', 'of', 'page'], {
 });
 ```
 
-These props render the content and its outputs, like the table of contents, while frontmatter in code receives only the path params. MDX components are props too. Pass them when processed Markdown should render your components:
+The content and its outputs, like the table of contents, render with these props. Frontmatter in code only receives the path params.
+
+MDX components are props too. Pass them when processed Markdown should render your components:
 
 ```ts
 import { getMDXComponents } from '@/components/mdx';

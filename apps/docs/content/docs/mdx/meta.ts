@@ -8,9 +8,9 @@ export default {
   pages: [
     '---Guide---',
     'index',
+    'macro',
     'performance',
     '...entry',
-    'macro',
     '---Integrations---',
     '...(integrations)',
     '---Configuration---',

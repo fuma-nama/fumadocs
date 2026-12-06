@@ -104,7 +104,9 @@ The `slug` function is still used for the headings before the first heading with
 
 ### Heading Hooks
 
-A plugin with its own syntax in headings, like `[!toc]` of [Rehype TOC](#rehype-toc), reads it with a heading hook. Hooks run before Remark Heading generates the ID, whatever the order of plugins, so IDs and search records get the text without the syntax. The Markdown for LLMs keeps the authored text.
+A plugin with its own syntax in headings, like `[!toc]` of [Rehype TOC](#rehype-toc), reads it with a heading hook. Remark Heading runs the hooks before it generates the ID, so `## Changelog [!toc]` gets the ID `changelog`.
+
+Register the hook when your plugin is attached, so it runs regardless of the order of plugins:
 
 ```ts tab="unified" title="lib/remark-new-badge.ts"
 import type { HeadingHook } from 'fumadocs-core/mdx-plugins/remark-heading';
@@ -114,6 +116,7 @@ import type { Processor } from 'unified';
 /** `## Title [new]` gives the heading a `data-new` attribute */
 const newHook: HeadingHook<Nodes> = (heading, ctx) => {
   const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  // a heading can be read again after its syntax is removed
   if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
 
   const text = ctx.text(last);
@@ -134,6 +137,7 @@ import type { MdastNode, MdastPluginInput, PluginFactoryContext } from 'satteri'
 /** `## Title [new]` gives the heading a `data-new` attribute */
 const newHook: HeadingHook<MdastNode> = (heading, ctx) => {
   const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  // a heading can be read again after its syntax is removed
   if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
 
   const text = ctx.text(last);
@@ -149,7 +153,8 @@ export function remarkNewBadge(): MdastPluginInput {
 }
 ```
 
-`ctx.properties` become attributes of the heading element. A heading can be read again after its syntax is removed, so a hook skips the headings that it marked already.
+- `ctx.setText()` edits a text node of the heading. IDs and search records get the edited text, while the Markdown for LLMs keeps the authored text.
+- `ctx.properties` become the attributes of the heading element.
 
 ## Rehype TOC
 

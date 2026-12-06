@@ -3,15 +3,30 @@ title: Lazy Loading
 description: Load the content of documents on demand.
 ---
 
-Doc collections load content lazily. Only the frontmatter is bundled upfront, while the compiled content of a page is imported when you load it.
+Doc collections load the content of a page on demand. The frontmatter is bundled upfront, while the compiled content is imported when you load it.
 
-This shortens dev server start times on large sites, as bundlers with lazy compilation, like Vite, compile a page only when it's requested. Turbopack doesn't support lazy bundling, so on Next.js lazy loading only improves server performance.
+```ts
+import { source } from '@/lib/source';
 
-## Usage
+for (const page of source.getPages()) {
+  // available upfront
+  console.log(page.data.title, page.data.description);
+}
 
-Frontmatter properties are available on `page.data`. Call `load()` for the compiled content and its exports, like `toc`.
+const page = source.getPage(['getting-started']);
+// loaded on demand
+const { body: MDX, toc } = await page!.data.load();
+```
 
-With React Server Components (Next.js and Waku), await it in a server component that receives the page from `source.getPage()`:
+With lazy loading, bundlers with lazy compilation, like Vite, compile a page in development only when it's requested.
+
+<Callout title="For Next.js">
+  Turbopack doesn't support lazy bundling, so lazy loading only improves server performance.
+</Callout>
+
+## Rendering
+
+On Next.js and Waku, await `load()` in a server component:
 
 ```tsx title="components/page-content.tsx"
 import type { InferPageType } from 'fumadocs-core/source';
@@ -30,35 +45,22 @@ export async function PageContent({ page }: { page: InferPageType<typeof source>
 }
 ```
 
-React Router and TanStack Start render the content in the browser. See [Macro API](/docs/mdx/macro#browser) for how to preload it in the route loader.
+On React Router and TanStack Start, a client component renders the content. See [Macro API](/docs/mdx/macro#browser) to preload it in your route loader.
 
 ## Eager Loading
 
-Set `async: false` to bundle the content upfront. `page.data` then includes the content and its exports, without `load()`.
+Set `async: false` to bundle the content of every page upfront. `page.data` then includes the content, like `body` and `toc`, without `load()`.
 
-```ts tab="Docs Collection" title="lib/source.ts"
+```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
+    // [!code ++]
     async: false,
   },
 });
 ```
 
-```ts tab="Doc Collection" title="lib/source.ts"
-import { defineCollections } from 'fumadocs-mdx/macro';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  async: false,
-});
-```
-
-Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
-
-## Runtime Compilation
-
-For content compiled at runtime instead of at build time, use the [Local Markdown](/docs/integrations/content/local-md) content source. It compiles Markdown and MDX files on demand without a bundler step.
+Use it when your code needs the content synchronously. The dev server then compiles every page before it serves the first one.

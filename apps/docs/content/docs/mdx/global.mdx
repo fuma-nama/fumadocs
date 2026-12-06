@@ -3,9 +3,7 @@ title: Global Options
 description: Customize Fumadocs MDX
 ---
 
-Global options of Fumadocs MDX, like the MDX plugins of every collection, go in `source.config.ts` at the project root. The file is optional and has only a default export, while collections are defined with the [Macro API](/docs/mdx/macro) in your app.
-
-## Global Options
+Options for every collection, like MDX plugins, go in the default export of `source.config.ts` at the project root. The file is optional, while collections are defined in your app with the [Macro API](/docs/mdx/macro).
 
 ```ts title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -17,7 +15,7 @@ export default defineConfig({
 
 <auto-type-table path="./props.ts" name="GlobalConfig" />
 
-### MDX Options
+## MDX Options
 
 Customize the [default preset](/docs/mdx/mdx) of collections. `mdxOptions` applies to collections compiled with unified, and `satteriOptions` to collections with `compiler: 'satteri'`.
 
