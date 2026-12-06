@@ -2160,6 +2160,9 @@ importers:
       '@fuma-translate/react':
         specifier: ^1.0.2
         version: 1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@pierre/highlights':
+        specifier: ^0.6.0
+        version: 0.6.0
       cn:
         specifier: ^0.5.2
         version: 0.5.2
@@ -3851,12 +3854,6 @@ importers:
 
   packages/preview:
     dependencies:
-      '@shikijs/langs':
-        specifier: ^4.6.0
-        version: 4.6.0
-      '@shikijs/themes':
-        specifier: ^4.6.0
-        version: 4.6.0
       cac:
         specifier: ^7.1.1
         version: 7.1.1

@@ -38,6 +38,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fuma-translate/react": "^1.0.2",
+    "@pierre/highlights": "^0.6.0",
     "cn": "^0.5.2",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",

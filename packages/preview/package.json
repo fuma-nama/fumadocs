@@ -33,8 +33,6 @@
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
-    "@shikijs/langs": "^4.6.0",
-    "@shikijs/themes": "^4.6.0",
     "cac": "^7.1.1",
     "zod": "^4.6.7"
   },
