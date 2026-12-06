@@ -1,4 +1,6 @@
-import { createCore } from '@/core';
+import { _Defaults, createCore } from '@/core';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import type { NodeLoaderOptions } from '.';
 import type { InitializeHook, LoadFnOutput, LoadHook, LoadHookContext } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +9,8 @@ import { toNode } from '@/loaders/adapter';
 import { createMdxLoader } from '@/loaders/mdx';
 import { createMetaLoader } from '@/loaders/meta';
 import { mdxLoaderGlob, metaLoaderGlob } from '@/loaders';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { MacroCollector } from '@/macro/eval';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import {
   createMacroMatcher,
   MacroModuleId,
@@ -50,14 +53,20 @@ function toNodeMacro(options: ResolvedMacroOptions, root: string): LoadHook {
 }
 
 export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
+  const tsconfig = path.resolve('tsconfig.json');
   const core = createCore({
     environment: 'node-loader',
     ...options,
+    // Node.js cannot run TypeScript with JSX and the aliases of tsconfig. Like tsx, the aliases of the project's
+    // tsconfig apply to every module: Rolldown only applies them to the files it includes, not MDX files
+    evaluate: createRolldownEvaluator(
+      path.resolve(options.outDir ?? _Defaults.outDir),
+      existsSync(tsconfig) ? tsconfig : true,
+    ),
   });
 
   const configLoader = createStandaloneConfigLoader({
     core,
-    buildConfig: true,
     mode: 'production',
   });
 
@@ -68,10 +77,8 @@ export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
     const root = process.cwd();
     core.macro = new MacroCollector({
       root,
-      outDir: core.outDir,
       isDev: false,
-      // the Node.js runtime cannot evaluate TypeScript natively
-      evaluator: createNodeEvaluator({ root, outDir: core.outDir }),
+      evaluate: core.evaluate,
     });
 
     cachedLoaders.push(toNodeMacro(macroOptions, root));

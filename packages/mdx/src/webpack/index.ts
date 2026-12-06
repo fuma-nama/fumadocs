@@ -1,10 +1,9 @@
 import { type Core, createCore } from '@/core';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { MacroCollector } from '@/macro/eval';
+import { createNextEvaluator, type NextEvaluatorOptions } from '@/next/evaluate';
 
-export interface WebpackLoaderOptions {
+export interface WebpackLoaderOptions extends NextEvaluatorOptions {
   type: 'webpack' | 'turbopack';
-  /** absolute path */
-  compiledConfigPath: string;
   /** absolute path */
   configPath: string;
   /** absolute path */
@@ -29,15 +28,14 @@ export function getCore(options: WebpackLoaderOptions) {
     environment: 'webpack',
     outDir: options.outDir,
     configPath: options.configPath,
+    evaluate: createNextEvaluator(process.cwd(), options),
   });
 
   if (options.macro) {
     core.macro = new MacroCollector({
       root: core.root,
-      outDir: core.outDir,
       isDev: options.isDev,
-      // webpack/turbopack loaders run on Node.js, which cannot evaluate TypeScript natively
-      evaluator: createNodeEvaluator({ outDir: core.outDir, root: core.root }),
+      evaluate: core.evaluate,
     });
   }
 

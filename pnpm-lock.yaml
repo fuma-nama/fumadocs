@@ -3383,9 +3383,12 @@ importers:
       chokidar:
         specifier: ^6.0.0
         version: 6.0.0
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
+      estree-util-build-jsx:
+        specifier: ^3.0.1
+        version: 3.0.1
+      estree-util-to-js:
+        specifier: ^2.0.0
+        version: 2.0.0
       estree-util-value-to-estree:
         specifier: ^3.5.0
         version: 3.5.0
@@ -3429,6 +3432,9 @@ importers:
       '@types/bun':
         specifier: ^1.4.5
         version: 1.4.5
+      '@types/estree-jsx':
+        specifier: ^1.0.5
+        version: 1.0.5
       '@types/mdast':
         specifier: ^4.0.4
         version: 4.0.4

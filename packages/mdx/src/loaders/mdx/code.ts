@@ -1,11 +1,10 @@
-import path from 'node:path';
 import { statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
-import { compileFunction } from 'node:vm';
-import { buildSync } from 'esbuild';
-import { parse } from '@fumari/oxc-wasm';
+import { parse, stripTypes } from '@fumari/oxc-wasm';
 import type { ImportDeclaration, Statement } from '@oxc-project/types';
+import type { Program } from 'estree-jsx';
+import { buildJsx } from 'estree-util-build-jsx';
+import { toJs } from 'estree-util-to-js';
 import type { Params } from 'fumadocs-core/source';
 import type { Core } from '@/core';
 import type { DocCollectionItem } from '@/config/build';
@@ -13,60 +12,56 @@ import type { MdxjsEsm } from 'mdast-util-mdx';
 import { parseMDX, type BuildMDXOptions, type ParseMDXOptions } from '@/loaders/mdx/build';
 import { frontmatterModule, hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
-/** the last run of each module: its code, the modification times of the files it read, its exports */
-const modules = new Map<
-  string,
-  { contents: string; inputs: [string, number][]; exports: Record<string, unknown> }
->();
+interface ModuleRun {
+  exports: Record<string, unknown>;
+  /** the files it read with their modification times */
+  inputs: [string, number][];
+}
+
+/** the last run of each module with its code */
+const modules = new Map<string, { code?: string; run: Promise<ModuleRun> }>();
 
 /**
- * Run a module in code synchronously, like a meta file in TypeScript. Every page of a dynamic folder reads its meta
- * file, it runs again only when it or a file it reads changes.
+ * Run a module with the evaluator of the integration, like a meta file in TypeScript. Every page of a dynamic folder
+ * reads its meta file, it runs again only when it or a file it reads changes.
+ *
+ * @param code - the JavaScript of the module in place of its file
  */
-export function runModule(
+export async function runModule(
+  core: Core,
   file: string,
-  contents: string,
+  code: string | undefined,
   addDependency: (file: string) => void,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const cached = modules.get(file);
-  if (
-    cached?.contents === contents &&
-    cached.inputs.every(([input, time]) => mtime(input) === time)
-  ) {
-    for (const [input] of cached.inputs) addDependency(input);
-    return cached.exports;
+  if (cached && cached.code === code) {
+    const prev = await cached.run.catch(() => undefined);
+    if (prev?.inputs.every(([input, time]) => mtime(input) === time)) {
+      for (const [input] of prev.inputs) addDependency(input);
+      return prev.exports;
+    }
   }
 
-  const { outputFiles, metafile } = buildSync({
-    stdin: {
-      contents,
-      sourcefile: file,
-      resolveDir: path.dirname(file),
-      loader: /\.(mdx|[jt]sx)$/.test(file) ? 'tsx' : 'ts',
-    },
-    bundle: true,
-    jsx: 'automatic',
-    format: 'cjs',
-    platform: 'node',
-    packages: 'external',
-    write: false,
-    metafile: true,
-  });
-  const inputs: [string, number][] = [];
-  for (const input in metafile.inputs) {
-    if (input.startsWith('<')) continue;
-    const resolved = path.resolve(input);
-    addDependency(resolved);
-    inputs.push([resolved, mtime(resolved)]);
+  let entry = modules.get(file);
+  if (entry === cached) {
+    const run = core.evaluate(file, { code }).then(({ exports, inputs }) => ({
+      exports,
+      inputs: inputs.map((input): [string, number] => [input, mtime(input)]),
+    }));
+    entry = { code, run };
+    modules.set(file, entry);
   }
-  const module = { exports: {} as Record<string, unknown> };
-  compileFunction(outputFiles[0].text, ['module', 'exports', 'require'], { filename: file })(
-    module,
-    module.exports,
-    createRequire(file),
-  );
-  modules.set(file, { contents, inputs, exports: module.exports });
-  return module.exports;
+
+  const { exports, inputs } = await entry!.run;
+  for (const [input] of inputs) addDependency(input);
+  return exports;
+}
+
+/** compile TypeScript and JSX into JavaScript, for code in the output */
+export function compileCode(code: string, lang: 'ts' | 'tsx'): string {
+  const program = parse(stripTypes(code, lang), 'jsx') as Program;
+  buildJsx(program, { runtime: 'automatic' });
+  return toJs(program).value;
 }
 
 export function mtime(file: string): number {
@@ -130,9 +125,12 @@ export async function frontmatterCode(
       ...frontmatter,
       tree,
       content: source.slice(0, offset) + blank(source.slice(offset)),
-      /** compile it into a function of the params */
-      compile(addDependency: (file: string) => void): (params?: Params) => Record<string, unknown> {
-        return runModule(filePath, frontmatter.module, addDependency).frontmatter as never;
+      /** run it into a function of the params */
+      async compile(
+        addDependency: (file: string) => void,
+      ): Promise<(params?: Params) => Record<string, unknown>> {
+        const code = compileCode(frontmatter.module, 'tsx');
+        return (await runModule(core, filePath, code, addDependency)).frontmatter as never;
       },
     };
   }
@@ -173,13 +171,13 @@ export async function resolveFrontmatter({
       keys,
     );
   if (!staticParams) {
-    const data = await resolve(code.compile(addDependency)());
+    const data = await resolve((await code.compile(addDependency))());
     return { data, code: keys.size > 0 ? `...${pickCode(keys)}((${code.fn})())` : undefined };
   }
 
   const frontmatterAt: Record<string, unknown> = {};
   if (listed) {
-    const run = code.compile(addDependency);
+    const run = await code.compile(addDependency);
     for (const item of staticParams) {
       frontmatterAt[JSON.stringify(item)] = await resolve(run(item));
     }

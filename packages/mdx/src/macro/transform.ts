@@ -570,12 +570,12 @@ export interface MacroConfigTransformOptions {
  *
  * @returns `null` when the module doesn't use the macro API.
  */
-export async function transformMacroConfigModule({
+export function transformMacroConfigModule({
   code,
   file,
   cfg,
   registerKey,
-}: MacroConfigTransformOptions): Promise<string | null> {
+}: MacroConfigTransformOptions): string | null {
   const parsed = parseMacroModule(code, file);
   if (!parsed) return null;
 

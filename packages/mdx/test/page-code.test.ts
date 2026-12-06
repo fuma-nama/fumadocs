@@ -9,6 +9,7 @@ import type { TOCItemType } from 'fumadocs-core/toc';
 import { applyMdxPreset, defineDocs, type DocCollection } from '@/config';
 import { buildConfig } from '@/config/build';
 import { createCore } from '@/core';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createMdxLoader } from '@/loaders/mdx';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import { createMetaLoader } from '@/loaders/meta';
@@ -72,6 +73,7 @@ export const frontmatter = {
     environment: 'vite',
     configPath: path.join(dir, 'source.config.ts'),
     outDir: dir,
+    evaluate: createRolldownEvaluator(dir),
   });
   // the compiler of a collection parses its pages with the syntax of its plugins
   const mdxOptions = applyMdxPreset({ remarkPlugins: [remarkMath] });
@@ -119,7 +121,11 @@ export const frontmatter = {
   );
 
   // Sätteri parses them with the features of the collection
-  const satteriCore = createCore({ environment: 'vite', outDir: dir });
+  const satteriCore = createCore({
+    environment: 'vite',
+    outDir: dir,
+    evaluate: createRolldownEvaluator(dir),
+  });
   const satteriOptions = { features: { math: true } };
   await satteriCore.init({
     config: buildConfig(
@@ -357,17 +363,19 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
 
   const { pageSchema } = await import('fumadocs-core/source/schema');
   const { z } = await import('zod');
-  // the pages run with `require()`, the Markdown export imports `fumadocs-core/server` which is ESM-only
-  const postprocess = { includeProcessedMarkdown: false };
   const config = {
-    docs: defineDocs({ dir, docs: { files: ['*.mdx', '\\[framework\\]/*.mdx'], postprocess } }),
-    satteri: defineDocs({ dir, docs: { compiler: 'satteri', files: ['*.mdx'], postprocess } }),
+    docs: defineDocs({ dir, docs: { files: ['*.mdx', '\\[framework\\]/*.mdx'] } }),
+    satteri: defineDocs({ dir, docs: { compiler: 'satteri', files: ['*.mdx'] } }),
     other: defineDocs({
       dir: other,
       docs: { schema: pageSchema.extend({ icon: z.custom().transform((icon) => [icon]) }) },
     }),
   };
-  const core = createCore({ environment: 'vite', outDir: dir });
+  const core = createCore({
+    environment: 'vite',
+    outDir: dir,
+    evaluate: createRolldownEvaluator(dir),
+  });
   await core.init({ config: buildConfig(config, dir) });
   const load = async (filePath: string, query: Record<string, string>, loader: 'mdx' | 'meta') => {
     const out = await (loader === 'mdx' ? createMdxLoader : createMetaLoader)({
@@ -380,7 +388,7 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
       compiler: { addDependency() {} },
     });
     // run the output where its file is
-    return runModule(`${filePath}.${Math.random()}.js`, out!.code, () => undefined);
+    return runModule(core, filePath, out!.code, () => undefined);
   };
   const { runModule } = await import('@/loaders/mdx/code');
   const name = (icon: unknown) => (icon as { props: { name?: string } }).props.name;

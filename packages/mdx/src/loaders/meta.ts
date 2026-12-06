@@ -3,14 +3,14 @@ import type { ConfigLoader } from '@/loaders/config';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import type { MetaCollectionItem } from '@/config/build';
-import { pickCode, runModule, withoutCode } from '@/loaders/mdx/code';
+import { compileCode, pickCode, runModule, withoutCode } from '@/loaders/mdx/code';
 import { parse as parseCode } from '@fumari/oxc-wasm';
 import { slash } from '@/utils/codegen';
 import { getStaticParams, type MetaData, type Params } from 'fumadocs-core/source';
-import { readFileSync } from 'node:fs';
-import { transform } from 'esbuild';
+import fs from 'node:fs/promises';
 import { metaModule } from '../../../shared/frontmatter-code';
 import path from 'node:path';
+import type { Core } from '@/core';
 
 const querySchema = z.looseObject({
   collection: z.string().optional(),
@@ -18,17 +18,11 @@ const querySchema = z.looseObject({
   macro_id: z.string().optional(),
 });
 
-/** the data of a meta file, see {@link metaModule} for modules like `meta.ts` */
-function parse(
-  filePath: string,
-  source: string,
-  addDependency: (file: string) => void,
-): { data: MetaData; dataAt?: (params: Params) => MetaData } {
-  if (/\.[jt]sx?$/.test(filePath)) return metaModule(runModule(filePath, source, addDependency));
-
+/** the data of a meta file in JSON or YAML */
+function parseData(filePath: string, source: string): MetaData {
   try {
-    if (filePath.endsWith('.json')) return { data: JSON.parse(source) };
-    if (filePath.endsWith('.yaml')) return { data: parseYaml(source) };
+    if (filePath.endsWith('.json')) return JSON.parse(source);
+    if (filePath.endsWith('.yaml')) return parseYaml(source);
   } catch (e) {
     throw new Error(`invalid data in ${filePath}`, { cause: e });
   }
@@ -36,27 +30,60 @@ function parse(
   throw new Error('Unknown file type ' + filePath);
 }
 
+/** the data of a meta file, see {@link metaModule} for modules like `meta.ts` */
+async function parse(
+  core: Core,
+  filePath: string,
+  source: string,
+  addDependency: (file: string) => void,
+): Promise<{ data: MetaData; dataAt?: (params: Params) => MetaData }> {
+  if (/\.[jt]sx?$/.test(filePath))
+    return metaModule(await runModule(core, filePath, undefined, addDependency));
+  return { data: parseData(filePath, source) };
+}
+
 /** read the `staticParams` of a meta file in `dir`, by its path without the extension, like `[framework]/meta` */
-export function readStaticParams(
+async function readStaticParams(
+  core: Core,
   dir: string,
   file: string,
   addDependency: (file: string) => void,
-): Params[] | undefined {
+): Promise<Params[] | undefined> {
   for (const ext of ['.json', '.yaml', '.ts', '.js', '.tsx', '.jsx']) {
     const metaFile = path.join(dir, file + ext);
     addDependency(metaFile);
     let content: string;
     try {
-      content = readFileSync(metaFile, 'utf-8');
+      content = await fs.readFile(metaFile, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
       throw error;
     }
-    return parse(metaFile, content, addDependency).data?.staticParams;
+    return (await parse(core, metaFile, content, addDependency)).data?.staticParams;
   }
 }
 
-/** the query of a meta file in either a config collection or a macro collection */
+/**
+ * The params of a file in `dir` by {@link getStaticParams}, it reads the meta files of the folders before.
+ */
+export async function readFileParams(
+  core: Core,
+  dir: string,
+  filePath: string,
+  staticParams: Params[] | undefined,
+  addDependency: (file: string) => void,
+): Promise<Params[] | undefined> {
+  const file = slash(path.relative(dir, filePath));
+  const lists = new Map<string, Params[] | undefined>();
+  getStaticParams(file, { readStaticParams: (meta) => void lists.set(meta, undefined) });
+  await Promise.all(
+    Array.from(lists.keys(), async (meta) => {
+      lists.set(meta, await readStaticParams(core, dir, meta, addDependency));
+    }),
+  );
+  return getStaticParams(file, { staticParams, readStaticParams: (meta) => lists.get(meta) });
+}
+
 function collectionQuery({ query }: LoaderInput): z.infer<typeof querySchema> | undefined {
   const parsed = querySchema.safeParse(query);
   if (
@@ -70,19 +97,18 @@ function collectionQuery({ query }: LoaderInput): z.infer<typeof querySchema> | 
  * The module of a meta file in code, with its default export as `_meta` and the default export of `members`: the
  * values in code that aren't data are read from the code.
  */
-async function metaCode(filePath: string, source: string, members: string): Promise<string> {
+function metaCode(filePath: string, source: string, members: string): string {
   const lang = /x$/.test(filePath) ? 'tsx' : 'ts';
   const statement = parseCode(source, lang).body.find(
     (node) => node.type === 'ExportDefaultDeclaration',
   );
   if (!statement)
     throw new Error(`${filePath}: values that aren't data need the data in \`export default\``);
-  const out = await transform(
+  return compileCode(
     `${source.slice(0, statement.start)}const _meta = ${source.slice(statement.declaration.start)}
 export default { ${members} };`,
-    { loader: lang, jsx: 'automatic', format: 'esm', sourcefile: filePath },
+    lang,
   );
-  return out.code;
 }
 
 /**
@@ -131,7 +157,7 @@ export function createMetaLoader(
       }
     }
 
-    const { data, dataAt } = parse(filePath, source, compiler.addDependency);
+    const { data, dataAt } = await parse(core, filePath, source, compiler.addDependency);
     const serialize = (value: unknown) =>
       resolveJson === 'json' && filePath.endsWith('.json')
         ? { moduleType: 'json' as const, code: JSON.stringify(value) }
@@ -146,9 +172,7 @@ export function createMetaLoader(
       // the data in each folder of its params
       const { dir } = metaCollection;
       const at: Record<string, unknown> = {};
-      const list = getStaticParams(slash(path.relative(dir, filePath)), {
-        readStaticParams: (file) => readStaticParams(dir, file, compiler.addDependency),
-      });
+      const list = await readFileParams(core, dir, filePath, undefined, compiler.addDependency);
       for (const params of list ?? []) {
         const value = dataAt(params);
         at[JSON.stringify(params)] = withoutCode(
@@ -173,7 +197,7 @@ export function createMetaLoader(
     if (keys.size === 0) return serialize(out);
     return {
       moduleType: 'js' as const,
-      code: await metaCode(filePath, source, `...${JSON.stringify(out)}, ${members}`),
+      code: metaCode(filePath, source, `...${JSON.stringify(out)}, ${members}`),
     };
   }
 
@@ -186,10 +210,13 @@ export function createMetaLoader(
     bun: {
       load(source, input) {
         const query = collectionQuery(input);
+        // modules in code load like other modules
+        if (!query && /\.[jt]sx?$/.test(input.filePath))
+          return { contents: source, loader: path.extname(input.filePath).slice(1) as Bun.Loader };
         if (!query)
           return {
             loader: 'object',
-            exports: parse(input.filePath, source, () => undefined).data as Record<string, unknown>,
+            exports: parseData(input.filePath, source) as Record<string, unknown>,
           };
 
         return onMeta(source, input, query).then((out) => ({

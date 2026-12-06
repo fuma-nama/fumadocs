@@ -7,10 +7,9 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import type { ConfigLoader } from '@/loaders/config';
 import { slash } from '@/utils/codegen';
-import { getStaticParams, isDynamicPath, type PageData } from 'fumadocs-core/source';
-import { frontmatterCode, mtime, resolveFrontmatter } from '@/loaders/mdx/code';
-import { readStaticParams } from '@/loaders/meta';
-import { transform } from 'esbuild';
+import { isDynamicPath, type PageData } from 'fumadocs-core/source';
+import { compileCode, frontmatterCode, mtime, resolveFrontmatter } from '@/loaders/mdx/code';
+import { readFileParams } from '@/loaders/meta';
 import { hasFrontmatterCode } from '../../../../shared/frontmatter-code';
 
 const querySchema = z.looseObject({
@@ -117,14 +116,15 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
           ? core.transformFrontmatter({ collection: docCollection, filePath, source: value }, data)
           : data;
 
-      let staticParams;
-      if (docCollection) {
-        const { dir } = docCollection;
-        staticParams = getStaticParams(slash(path.relative(dir, filePath)), {
-          staticParams: (matter.data as PageData).staticParams,
-          readStaticParams: (file) => readStaticParams(dir, file, compiler.addDependency),
-        });
-      }
+      const staticParams = docCollection
+        ? await readFileParams(
+            core,
+            docCollection.dir,
+            filePath,
+            (matter.data as PageData).staticParams,
+            compiler.addDependency,
+          )
+        : undefined;
 
       const { data, code: dataCode } = await resolveFrontmatter({
         filePath,
@@ -139,11 +139,12 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       if (only === 'frontmatter') {
         if (!code || !dataCode)
           return { code: `export const frontmatter = ${JSON.stringify(data)}` };
-        const out = await transform(
-          `${code.imports}export const frontmatter = { ...${JSON.stringify(data)}, ${dataCode} };`,
-          { loader: 'tsx', jsx: 'automatic', format: 'esm', sourcefile: filePath },
-        );
-        return { code: out.code };
+        return {
+          code: compileCode(
+            `${code.imports}export const frontmatter = { ...${JSON.stringify(data)}, ${dataCode} };`,
+            'tsx',
+          ),
+        };
       }
 
       const { buildMDX } = await import('@/loaders/mdx/build');

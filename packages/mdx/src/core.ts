@@ -91,10 +91,30 @@ export interface ServerContext {
   watcher?: FSWatcher;
 }
 
+export interface EvaluateOptions {
+  /** the code of the entry, in place of its file */
+  code?: string;
+  /** transform the code of a module in the graph, `null` keeps it */
+  transform?: (code: string, file: string) => string | null;
+}
+
+export interface Evaluated {
+  exports: Record<string, unknown>;
+  /** absolute paths of the modules it ran, for invalidation */
+  inputs: string[];
+}
+
+/**
+ * Run a module with the modules it imports, by the bundler of the integration: TypeScript, JSX and the aliases of
+ * the app work like in its code. Packages in `node_modules` run on the runtime as they are.
+ */
+export type Evaluator = (entry: string, options?: EvaluateOptions) => Promise<Evaluated>;
+
 export interface CoreOptions {
   root?: string;
   environment: string;
   plugins?: PluginOption[];
+  evaluate?: Evaluator;
   /**
    * @defaultValue source.config.ts
    */
@@ -248,11 +268,10 @@ export function createCore(options: CoreOptions) {
     getConfig(): LoadedConfig {
       return config;
     },
-    /**
-     * The file path of compiled config file, the file may not exist (e.g. on Vite, or still compiling)
-     */
-    getCompiledConfigPath(): string {
-      return path.join(outDir, 'source.config.mjs');
+    evaluate(entry: string, evaluateOptions?: EvaluateOptions): Promise<Evaluated> {
+      if (!options.evaluate)
+        throw new Error(`the ${options.environment} integration cannot run code like ${entry}`);
+      return options.evaluate(entry, evaluateOptions);
     },
     getPlugins() {
       return plugins;

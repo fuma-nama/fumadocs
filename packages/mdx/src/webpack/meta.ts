@@ -10,7 +10,7 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function (source)
   const callback = this.async();
   const options = this.getOptions();
   this.cacheable(true);
-  this.addDependency(options.compiledConfigPath);
+  this.addDependency(options.configPath);
 
   // TODO: output json directly when Turbopack supports output format other than JavaScript.
   const jsonOutput = options.type === 'turbopack' ? 'js' : 'json';
@@ -20,7 +20,6 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function (source)
       createMetaLoader(
         createStandaloneConfigLoader({
           core: getCore(options),
-          buildConfig: false,
           mode: options.isDev ? 'dev' : 'production',
         }),
         {
