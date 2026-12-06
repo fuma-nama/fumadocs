@@ -5,19 +5,19 @@ description: ドキュメントを電子書籍リーダー向けの EPUB 形式�
 
 ## はじめに [#introduction]
 
-EPUB インテグレーションを使うと、Fumadocs のドキュメントを EPUB ファイルとしてエクスポートできます。読者は電子書籍リーダーやタブレット、各種 EPUB 対応アプリでドキュメントを手軽にダウンロードして読めるようになります。
+EPUB インテグレーションを使うと、Fumadocs のドキュメントを EPUB ファイルとしてエクスポートできます。読者はドキュメントを手軽にダウンロードし、電子書籍リーダーやタブレット、EPUB 対応のアプリで読めるようになります。
 
 MDX コンテンツを HTML に変換し、画像を解決したうえで、目次付きの標準規格に準拠した EPUB を生成します。
 
 ## セットアップ [#setup]
 
-Fumadocs CLI を使うと、セットアップを自動で行えます。`EXPORT_SECRET` で保護されたエクスポート用のルートが作成され、`includeProcessedMarkdown` が有効になります。
+Fumadocs CLI を使うと、セットアップを自動で行えます。`EXPORT_SECRET` で保護されたエクスポート用のルートが作成されます。
 
 ```package-install
 npx @fumadocs/cli feature epub
 ```
 
-または、手動で設定する場合:
+または、手動で設定することもできます。
 
 ### インストール [#installation]
 
@@ -25,45 +25,9 @@ npx @fumadocs/cli feature epub
 npm install fumadocs-epub
 ```
 
-### 処理済み Markdown を有効にする [#enable-processed-markdown]
-
-<show when={props.framework !== 'astro'}>
-  EPUB エクスポートを利用するには、docs コレクションの設定で `includeProcessedMarkdown` を有効にする必要があります。
-
-  ```ts title="source.config.ts"
-  import { defineDocs } from 'fumadocs-mdx/config';
-
-  export const docs = defineDocs({
-    docs: {
-      postprocess: {
-        // [!code ++]
-        includeProcessedMarkdown: true,
-      },
-    },
-  });
-  ```
-</show>
-
-<show when={props.framework === 'astro'}>
-  EPUB エクスポートを利用するには、インテグレーションのオプションで `includeProcessedMarkdown` を有効にする必要があります。
-
-  ```js title="astro.config.mjs"
-  import { defineConfig } from 'astro/config';
-  import fumadocs from '@fumadocs/astro';
-
-  export default defineConfig({
-    integrations: [
-      fumadocs({
-        includeProcessedMarkdown: true, // [!code ++]
-      }),
-    ],
-  });
-  ```
-</show>
-
 ### エクスポートルートを作成する [#create-export-route]
 
-`createEpubExportAPI` はルートハンドラーを作成します。このルートは `secret` で保護されており、`Authorization: Bearer <secret>` ヘッダーが一致しないリクエストは拒否されます。また、シークレット自体が設定されていない場合、ルートは `503` を返します。
+`createEpubExportAPI` はルートハンドラーを構築します。このハンドラーは `secret` で保護されており、一致する `Authorization: Bearer <secret>` ヘッダーがないリクエストは拒否されます。また、シークレット自体が設定されていない場合、ルートは `503` を返します。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/export/epub/route.ts"
@@ -165,18 +129,18 @@ npm install fumadocs-epub
   ```
 </show>
 
-公開エンドポイントにする場合や、(スクリプト内などで)ファイルを自前で生成する場合は、`exportEpub()` を直接呼び出してバッファーを返してください。
+公開エンドポイントとして提供する場合や、(スクリプト内などで)ファイルを自前で生成する場合は、`exportEpub()` を直接呼び出してバッファーを返してください。
 
 ### CLI を使用する [#using-the-cli]
 
-Fumadocs CLI を使って EPUB をエクスポートすることもできます。
+Fumadocs CLI を使用して EPUB をエクスポートすることもできます。
 
 <show when={props.framework === 'next'}>
   ```bash
   fumadocs export epub --framework next
   ```
 
-  ポート `3000`(または `PORT`)で実行中のサーバーからファイルを取得します。その際、環境変数 `EXPORT_SECRET` の値がシークレットとして使用されます。
+  ポート `3000` (または `PORT`) で実行中のサーバーからファイルを取得します。シークレットには環境変数 `EXPORT_SECRET` が使用されます。
 </show>
 
 <show when={props.framework === 'astro'}>
@@ -184,7 +148,7 @@ Fumadocs CLI を使って EPUB をエクスポートすることもできます�
   fumadocs export epub --framework astro
   ```
 
-  ポート `4321`(または `PORT`)で実行中のサーバーからファイルを取得します。その際、環境変数 `EXPORT_SECRET` の値がシークレットとして使用されます。
+  ポート `4321` (または `PORT`) で実行中のサーバーからファイルを取得します。シークレットには環境変数 `EXPORT_SECRET` が使用されます。
 </show>
 
 <show when={props.framework === 'react-router'}>
@@ -211,25 +175,25 @@ Fumadocs CLI を使って EPUB をエクスポートすることもできます�
 
 ## オプション [#options]
 
-`exportEpub` と `createEpubExportAPI` はどちらも次のオプションを受け付けます。
+`exportEpub` と `createEpubExportAPI` はどちらも次のオプションを受け取ります。
 
 | オプション          | 型                                             | 説明                                                                             |
 | -------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
 | `source`       | `LoaderOutput \| () => Promise<LoaderOutput>` | **必須。** `loader()` から得たソース、またはソースを返す関数                                         |
 | `title`        | `string`                                      | **必須。** 書籍のタイトル                                                                |
-| `author`       | `string \| string[]`                          | 著者名(複数指定可)。デフォルト: `'anonymous'`                                                |
+| `author`       | `string \| string[]`                          | 著者名 (複数可)。デフォルト: `'anonymous'`                                                 |
 | `description`  | `string`                                      | 書籍の説明                                                                          |
-| `language`     | `string`                                      | 言語コード(例: `'en'`)。デフォルト: `'en'`                                                 |
+| `language`     | `string`                                      | 言語コード (例: `'en'`)。デフォルト: `'en'`                                                |
 | `publisher`    | `string`                                      | 出版社名。デフォルト: `'anonymous'`                                                      |
 | `cover`        | `string`                                      | 表紙画像。`file://`、`http(s)://`、`/public/...`、または相対パスを指定できます                       |
-| `outputPath`   | `string`                                      | 指定すると、バッファを返すだけでなく EPUB をファイルにも書き出します                                          |
+| `outputPath`   | `string`                                      | 設定すると、バッファを返すだけでなく EPUB をファイルにも書き出します                                          |
 | `includePages` | `(page) => boolean`                           | フィルター: この関数が `true` を返すページのみを含めます                                              |
 | `excludePages` | `(page) => boolean`                           | フィルター: この関数が `true` を返すページを除外します                                               |
 | `getMarkdown`  | `(page) => string \| undefined`               | ページの Markdown。`undefined` の場合はスキップされます。デフォルト: `page.data.getText('processed')` |
 | `css`          | `string`                                      | EPUB 用のカスタム CSS。省略した場合は `defaultEpubStyles` が使用されます                            |
-| `publicDir`    | `string`                                      | `/public/...` の画像パスを解決するための public ディレクトリ。デフォルト: `./public`                    |
+| `publicDir`    | `string`                                      | `/public/...` の画像パスを解決する際の public ディレクトリ。デフォルト: `./public`                     |
 
-`createEpubExportAPI` では、さらに 2 つのオプションを指定できます。`secret`(必須。ルートを保護します)と `filename`(ダウンロード時のファイル名。デフォルトは `docs.epub`)です。
+`createEpubExportAPI` では、さらに 2 つのオプションを指定できます。`secret` (必須。ルートを保護します) と `filename` (ダウンロード時のファイル名。デフォルトは `docs.epub`) です。
 
 ### カスタム CSS [#custom-css]
 
@@ -243,7 +207,7 @@ const buffer = await exportEpub({
   title: 'My Docs',
   author: 'Me',
   css: `${defaultEpubStyles}
-/* カスタムスタイルによる上書き */
+/* カスタムのスタイル上書き */
 body { font-size: 1.1em; }
 `,
 });
@@ -258,9 +222,9 @@ const buffer = await exportEpub({
   source,
   title: 'My Docs',
   author: 'Me',
-  // /docs/getting-started 配下のドキュメントのみを対象にする
+  // /docs/getting-started 配下のドキュメントのみを対象にします
   includePages: (page) => page.path.startsWith('getting-started'),
-  // 特定のパスを除外する
+  // 特定のパスを除外します
   excludePages: (page) => page.path === 'changelog',
 });
 ```
@@ -269,6 +233,6 @@ const buffer = await exportEpub({
 
 MDX 内の画像は自動的に解決されます。
 
-* **相対パス** (例: `./image.png`) ：ページファイルを基準に解決されます
-* **パブリックパス** (例: `/og.png`) ：`public` ディレクトリを基準に解決されます
-* **リモート URL** (例: `https://...`) ：そのまま埋め込まれます
+* **相対パス** (例: `./image.png`) : ページファイルを基準に解決されます
+* **パブリックパス** (例: `/og.png`) : `public` ディレクトリを基準に解決されます
+* **リモート URL** (例: `https://...`) : そのまま埋め込まれます

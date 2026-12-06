@@ -38,7 +38,7 @@ import { File, Folder, Files } from 'fumadocs-ui/components/files';
 
 ## Remark プラグイン [#remark-plugin]
 
-[`remark-mdx-files`](/docs/headless/mdx/remark-mdx-files) は、追加の機能や構文を利用できるようにする remark プラグインです。
+[`remark-mdx-files`](/docs/headless/mdx/remark-mdx-files) は、機能や構文を拡張する remark プラグインです。
 
 ```ts tab="unified" title="source.config.ts"
 import { remarkMdxFiles } from 'fumadocs-core/mdx-plugins/remark-mdx-files';
@@ -54,13 +54,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkMdxFiles } from '@fumadocs/satteri/remark-mdx-files';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -70,9 +64,9 @@ export default defineConfig({
 });
 ```
 
-### コードブロック構文 [#codeblock-syntax]
+### CodeBlock 構文 [#codeblock-syntax]
 
-`files` コードブロックを、次のように `<Files />` コンポーネントへ変換します。
+次のように、`files` コードブロックを `<Files />` コンポーネントに変換します。
 
 ````md title="content.md"
 ```files
@@ -96,5 +90,5 @@ glob パターンから `<Files />` コンポーネントを生成します。
 ```
 
 <Callout type="warn">
-  信頼できない値を `dir` に渡さないでください。マシン上のあらゆるディレクトリのファイルが一覧表示されるおそれがあります。
+  信頼できない値を `dir` に渡さないでください。マシン上の任意のディレクトリにあるファイルが一覧表示されるおそれがあります。
 </Callout>

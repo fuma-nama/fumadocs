@@ -5,7 +5,7 @@ description: プロジェクトのリリース情報を表示します。
 
 ## インストール [#installation]
 
-タイムラインコンポーネントをインストールします。インストールすると、`@fumadocs/changelog` が依存関係に追加されます：
+タイムラインコンポーネントをインストールします。これにより、`@fumadocs/changelog` が依存関係に追加されます。
 
 ```npm
 npx @fumadocs/cli@latest add changelog
@@ -248,12 +248,12 @@ npx @fumadocs/cli@latest add changelog
 
 ### GitHub Releases [#github-releases]
 
-`githubReleases()` は、リポジトリで公開されているリリースを1ページ分返します。さらに古いリリースがある場合は、`nextPage` も返されます。
+`githubReleases()` は、リポジトリで公開されているリリースを1ページ分返します。さらに古いリリースがある場合は `nextPage` も返します。
 
 * バージョンは、`fumadocs-ui@16.17.0` のようなリリース名、またはそのタグから読み取られます。
-* プレリリースのエントリーには `prerelease` プロパティがあります。
-* GitHub では、認証なしのリクエストは1時間あたり60回までに制限されています。`token` を渡したうえで、ページをキャッシュしてください<show when={props.framework === 'next'}>(例: `export const revalidate = 3600`)</show>。
-* GitHub で一覧取得できるのは最初の1000件のリリースまでです(トークンを使用した場合は10000件まで)。それ以降のページにはエントリーが含まれません。
+* 各エントリには、プレリリースかどうかを示す `prerelease` プロパティがあります。
+* GitHub では、認証なしのリクエストは1時間あたり60回に制限されています。`token` を渡し、ページをキャッシュしてください<show when={props.framework === 'next'}>(例: `export const revalidate = 3600`)</show>。
+* GitHub で取得できるのは最初の1000件のリリースまでで、トークンを使用した場合は10000件までです。それ以降のページにはエントリが含まれません。
 
 <auto-type-table type="import('@fumadocs/changelog/github').GitHubReleasesOptions" />
 
@@ -264,11 +264,33 @@ npx @fumadocs/cli@latest add changelog
 <auto-type-table type="import('@fumadocs/changelog').ChangelogEntry" />
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  たとえば、MDX ファイルのコレクションから作成できます。`body` を渡せば、コンテンツを独自にレンダリングできます。
+  たとえば、フロントマターに `date` を持つ MDX ファイルのコレクションから作成できます。コンテンツを自分でレンダリングする場合は `body` を渡します。
 </show>
 
 <show when={props.framework === 'next'}>
-  ```tsx title="app/(home)/changelog/page.tsx"
+  ```ts tab="lib/source.ts"
+  import { defineCollections } from 'fumadocs-mdx/macro';
+  import { loader } from 'fumadocs-core/source';
+  import { pageSchema } from 'fumadocs-core/source/schema';
+  import { z } from 'zod';
+
+  const changelog = defineCollections({
+    type: 'doc',
+    dir: 'content/changelog',
+    // タイムラインはすべてのエントリーをレンダリングするため、事前に読み込む
+    async: false,
+    schema: pageSchema.extend({
+      date: z.iso.date().or(z.date()),
+    }),
+  });
+
+  export const changelogSource = loader({
+    baseUrl: '/changelog',
+    source: changelog.toFumadocsSource(),
+  });
+  ```
+
+  ```tsx tab="app/(home)/changelog/page.tsx"
   import { changelogSource } from '@/lib/source';
   import { getMDXComponents } from '@/components/mdx';
   import { ChangelogTimeline, type ChangelogTimelineEntry } from '@/components/changelog';
@@ -295,7 +317,29 @@ npx @fumadocs/cli@latest add changelog
 </show>
 
 <show when={props.framework === 'waku'}>
-  ```tsx title="src/pages/(home)/changelog/index.tsx"
+  ```ts tab="src/lib/source.ts"
+  import { defineCollections } from 'fumadocs-mdx/macro';
+  import { loader } from 'fumadocs-core/source';
+  import { pageSchema } from 'fumadocs-core/source/schema';
+  import { z } from 'zod';
+
+  const changelog = defineCollections({
+    type: 'doc',
+    dir: 'content/changelog',
+    // タイムラインはすべてのエントリーをレンダリングするため、事前に読み込む
+    async: false,
+    schema: pageSchema.extend({
+      date: z.iso.date().or(z.date()),
+    }),
+  });
+
+  export const changelogSource = loader({
+    baseUrl: '/changelog',
+    source: changelog.toFumadocsSource(),
+  });
+  ```
+
+  ```tsx tab="src/pages/(home)/changelog/index.tsx"
   import { changelogSource } from '@/lib/source';
   import { getMDXComponents } from '@/components/mdx';
   import { ChangelogTimeline, type ChangelogTimelineEntry } from '@/components/changelog';

@@ -3,11 +3,11 @@ title: Remark Image
 description: 画像にサイズ属性を追加します。
 ---
 
-画像要素に `width` 属性と `height` 属性を追加する remark プラグインです。これらの属性は、Next.js をはじめとする一部のフレームワークで画像最適化 (Image Optimization) を行うために必要です。
+画像要素に `width` 属性と `height` 属性を追加する remark プラグインです。これらの属性は、Next.js をはじめとする一部のフレームワークで画像最適化 (Image Optimization) を行う際に必要となります。
 
 ## 使い方 [#usage]
 
-Fumadocs MDX ではデフォルトで有効になっています。オプションは `remarkImageOptions` で指定できます。オプションは unified と Sätteri のどちらでも共通です。
+Fumadocs MDX ではデフォルトで有効になっています。オプションは `remarkImageOptions` で指定します。オプションは unified と Sätteri で共通です。
 
 サポート対象:
 
@@ -17,20 +17,20 @@ Fumadocs MDX ではデフォルトで有効になっています。オプショ�
 
 ### 仕組み [#how-it-works]
 
-`useImport` を使用すると、ローカル画像は**静的インポート**に変換され、バンドラーで処理されます。Fumadocs MDX では、`dynamic` コレクションを除いてこの機能が有効です。
-Next.js では組み込みの画像ローダーがこれらを処理し、Next.js Image の `placeholder` オプションにも対応しています。
+`useImport` を使用すると、ローカル画像は**静的インポート**に変換され、バンドラーによって処理されます。Fumadocs MDX ではデフォルトで有効になっています。
+Next.js では組み込みの画像ローダーがこれを処理するため、Next.js Image の `placeholder` オプションを利用できます。
 
-それ以外の場合は、ファイルシステムまたは HTTP リクエストで画像を取得し、そのサイズを求めます。
+それ以外の場合は、ファイルシステムまたは HTTP リクエストを使用して画像をダウンロードし、サイズを取得します。
 
 <Callout type="warn">
-  信頼できない画像 URL は渡さないでください。画像はコンパイル時に取得され、プライベートホストも例外ではありません。外部画像をスキップするには `external: false` を設定してください。
+  信頼できない画像 URL を渡さないでください。画像はコンパイル時に取得され、その対象にはプライベートホストも含まれます。外部画像をスキップするには、`external: false` を設定してください。
 </Callout>
 
 ### オプション [#options]
 
 <auto-type-table path="../props.ts" name="RemarkImageOptions" />
 
-### 例: インポートを含む場合 [#example-with-imports]
+### 例: インポートを使用する場合 [#example-with-imports]
 
 ```mdx
 ![Hello](/hello.png)
@@ -46,7 +46,7 @@ import HelloImage from './public/hello.png';
 <img alt="Test" src="https://example.com/image.png" width="1980" height="1080" />
 ```
 
-なお、`./public/hello.png` は public ディレクトリ内の画像を指します。
+ここで、`./public/hello.png` は public ディレクトリ内の画像を指します。
 
 ### 例: インポートを使用しない場合 [#example-without-imports]
 
@@ -65,11 +65,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -100,8 +96,8 @@ export default defineConfig({
 ![Hello](./hello.png)
 ```
 
-`useImport` を無効にした状態で使用すると**動作しない**点に注意してください。
-Next.js は、コード内でインポートされていない画像を公開アセットに追加しません。
+`useImport` を無効にした状態では**動作しない**ため注意してください。
+Next.js は、コード内でインポートされていない画像を public アセットに追加しません。
 public ディレクトリ内の画像は、相対パスを使わずにそのまま参照できます。
 
 ### 例: public ディレクトリ [#example-public-directory]
@@ -122,12 +118,8 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import path from 'node:path';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
 
 export default defineConfig({
   satteriOptions: {

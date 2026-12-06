@@ -5,7 +5,7 @@ description: パッケージマネージャーごとのコードブロックを�
 
 ## 使い方 [#usage]
 
-Remark NPM は remark プラグインです。Fumadocs MDX ではデフォルトで有効になっています。オプションは `remarkNpmOptions` で指定できます。
+Remark NPM は remark プラグインです。Fumadocs MDX ではデフォルトで有効になっています。オプションは `remarkNpmOptions` で渡します。
 
 必要なコンポーネントを定義します。
 
@@ -96,11 +96,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -113,4 +109,4 @@ export default defineConfig({
 });
 ```
 
-これにより、`<CodeBlockTabs />` に [`persist`](/docs/ui/components/tabs#persistent) prop が付与されます。
+これにより、`<CodeBlockTabs />` に [`persist`](/docs/ui/components/tabs#persistent) prop が追加されます。

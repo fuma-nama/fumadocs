@@ -3,14 +3,9 @@ title: Macro API
 description: 使用 fumadocs-mdx/macro 在您的應用程式中定義集合。
 ---
 
-## 概覽 [#overview]
+## 概觀 [#overview]
 
-透過 `fumadocs-mdx/macro`，直接在您的應用程式模組中宣告集合。
-
-打包工具 (或執行階段載入器) 會將 `defineDocs` / `defineCollections` 編譯為內容檔案的匯入陳述式。
-
-* 無需產生程式碼。
-* 無需 `source.config.ts`。
+集合是在應用程式的模組中，透過 `fumadocs-mdx/macro` 提供的 `defineDocs` 與 `defineCollections` 來定義。打包工具外掛 (或執行階段載入器) 會將每次呼叫編譯成內容檔案的匯入，因此不需要另外產生任何檔案。
 
 ## 使用方式 [#usage]
 
@@ -43,13 +38,11 @@ export const blogSource = loader({
 });
 ```
 
-集合選項大致與 [config API](/docs/mdx/collections) 相同。
-
-使用巨集定義集合時，您仍可保留 `source.config.ts`，用來設定[全域選項](/docs/mdx/global)與外掛。
+兩個函式的選項請參閱[集合](/docs/mdx/collections)。適用於所有集合的選項 (例如 MDX 外掛) 則請寫在[全域設定](/docs/mdx/global)中。
 
 ### Monorepo [#monorepos]
 
-若要在多個應用程式之間共用集合，請在工作區套件中宣告這些集合。`dir` 的路徑是相對於匯入該集合的應用程式而言，因此每個應用程式都會載入各自的內容。
+若要在多個應用程式之間共用集合，請在工作區套件中宣告這些集合。`dir` 是相對於匯入該集合的應用程式的路徑，因此每個應用程式都會載入各自的內容。
 
 ```ts tab="packages/content/index.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -74,41 +67,11 @@ export const blogSource = loader({
 
 ### 瀏覽器 [#browser]
 
-巨集集合同樣可以在瀏覽器中使用。只要在用戶端元件中匯入集合，再透過 `body` 算繪項目即可，不需要[用戶端載入器](/docs/mdx/entry/browser)。
+巨集集合同樣可以在瀏覽器中使用。請在用戶端元件中匯入集合，再透過 `body` 算繪項目。
 
-```tsx
-import { docs } from '@/lib/source';
+doc 集合會[延遲載入內容](/docs/mdx/async)，因此 `body` 會先暫停 (suspend) ，等到內容可用為止。以下兩個方法可控制這項行為：
 
-export default function Page({ path }: { path: string }) {
-  const page = docs.getPage(path);
-  if (!page) return <div>Not Found</div>;
-
-  const MDX = page.body;
-
-  return (
-    <div className="prose">
-      <h1>{page.title}</h1>
-      <MDX />
-    </div>
-  );
-}
-```
-
-若頁面使用了[路徑參數](/docs/page-conventions#path-params)，請從載入器傳入其參數：`docs.getPage(page.path, page.params)`。
-
-<Callout type="warn">
-  瀏覽器會執行您匯入 `docs` 的那個模組的全部內容。若您的 `loader()` 含有僅限伺服器的
-  來源 (例如 `openapi.staticSource()`) ，請在另一個模組中定義集合 (例如
-  `lib/collections.ts`) ，再從該模組匯入。
-</Callout>
-
-#### Async 集合 [#async-collections]
-
-啟用 [`async`](/docs/mdx/async) 後，只有 frontmatter 會預先打包，內容則會隨需擷取。
-
-`body` 的運作方式相同，只是它會先暫停 (suspend) ，直到內容就緒為止。另有兩個方法可以控制這個行為：
-
-* `preload()` 會在算繪前先載入內容，讓 `body` 算繪時不必暫停。請在您的路由載入器中呼叫它。
+* `preload()` 會在算繪前預先載入內容，讓 `body` 不必暫停即可算繪。請在您的路由載入器中呼叫它。
 * `load()` 會回傳已載入的內容，例如 `toc`。它的 promise 會被快取，因此您可以在算繪期間呼叫它。
 
 ```tsx
@@ -137,11 +100,20 @@ export default function Page({ path }: { path: string }) {
 }
 ```
 
-由於內容採用延遲載入，除非您已預先載入，否則請用 `<Suspense>` 邊界包住頁面。
+除非您已預先載入頁面內容，否則請將頁面包在 `<Suspense>` 邊界中。
+
+若頁面使用[路徑參數](/docs/page-conventions#path-params)，請從載入器傳入其參數：`docs.getPage(page.path, page.params)`。
+
+<Callout type="warn">
+  瀏覽器會執行您用來匯入 `docs` 的整個模組，包括集合的
+  [schema](/docs/mdx/collections#schema)。若您的 `loader()` 含有僅限伺服器端的
+  來源 (例如 `openapi.staticSource()`) ，請將集合定義在另一個模組中 (例如
+  `lib/collections.ts`) ，再從該模組匯入。
+</Callout>
 
 ## 設定 [#configuration]
 
-Macro API 預設為啟用。傳入 `macro` 可限制哪些模組能使用它，傳入 `false` 則會將其停用。若使用 React Router 或 TanStack Start，請將其傳給 Vite 外掛。
+Macro API 預設為啟用。傳入 `macro` 可限制哪些模組能使用它，傳入 `false` 則可將其停用。若使用 React Router 或 TanStack Start，請將此選項傳給 Vite 外掛。
 
 ```js tab="Next.js" title="next.config.mjs"
 import { createMDX } from 'fumadocs-mdx/next';
@@ -197,13 +169,13 @@ register({
 });
 ```
 
-預設情況下，所有 JS/TS 模組都會納入處理 (`node_modules` 一律排除) 。若您只想讓轉換套用在特定路徑上，請縮小 `include` 的範圍。
+預設情況下，所有 JS/TS 模組都會套用轉換 (`node_modules` 一律排除) 。若您只想對特定路徑執行轉換，請縮小 `include` 的範圍。
 
 ### 限制 [#constraints]
 
 巨集呼叫會以靜態方式編譯，請留意以下規則：
 
-* 將每個呼叫指派給頂層的 `const` (集合由變數名稱識別) ：
+* 將每個呼叫指派給頂層的 `const` (變數名稱即用來識別集合) ：
 
   ```ts
   // ✓
@@ -215,8 +187,6 @@ register({
   }
   ```
 
-* 會影響內容打包方式的選項 (`dir`、`files`、`async`) 必須能夠靜態分析 (即字串／布林常值) 。動態邏輯請改放在 `schema` 或 `mdxOptions` 等選項中。
-
-* Macro API 目前尚不支援 [`dynamic`](/docs/mdx/async#dynamic-mode) 集合。如需延遲載入，建議改用 [`async`](/docs/mdx/async)。
+* 請直接以內嵌方式撰寫選項 (包括 `defineDocs` 的 `docs` 與 `meta` 物件) ，不要透過變數傳入。影響內容打包方式的選項 (`dir`、`files`、`async`) 必須是字串或布林字面值。動態邏輯請改放在 `schema` 或 `mdxOptions` 等選項中。
 
 * 不支援從 `fumadocs-mdx/macro` 重新匯出。

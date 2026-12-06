@@ -1,11 +1,11 @@
 ---
 title: RSS フィード
-description: ドキュメントやブログの RSS フィードを生成します。
+description: ドキュメントやブログ用の RSS フィードを生成します。
 ---
 
 ## セットアップ [#setup]
 
-フィードオブジェクトは次のように作成できます。
+フィードオブジェクトを作成します。ページの日付は、Fumadocs MDX コレクションの [`lastModified`](/docs/mdx/last-modified) オプション、または Astro インテグレーションの `lastModified: true` オプションから取得されます。
 
 ```ts title="lib/rss.ts"
 import { Feed } from 'feed';
@@ -63,7 +63,7 @@ export function getRSS() {
   ```ts tab="app/routes/rss.ts"
   import { getRSS } from '@/lib/rss';
 
-  export async function loader() {
+  export function loader() {
     return new Response(getRSS());
   }
   ```
@@ -86,7 +86,7 @@ export function getRSS() {
   export const Route = createFileRoute('/rss.xml')({
     server: {
       handlers: {
-        GET: async () => new Response(getRSS()),
+        GET: () => new Response(getRSS()),
       },
     },
   });
@@ -101,7 +101,7 @@ export function getRSS() {
     return new Response(getRSS());
   }
 
-  export async function getConfig() {
+  export function getConfig() {
     return {
       render: 'static' as const,
     } as const;
@@ -120,7 +120,7 @@ export function getRSS() {
 
 ### フィードをリンクする [#link-the-feed]
 
-フィードリーダーがフィードを検出できるように、各ページからリンクしておきます。
+フィードリーダーがフィードを検出できるように、ページからリンクします。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/layout.tsx"

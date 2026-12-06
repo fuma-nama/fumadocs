@@ -36,7 +36,7 @@ AsyncAPI サーバーインスタンスと `<AsyncAPIPage />` コンポーネン
 ```ts tab="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
-// 注意: これはサーバーサイドの API です
+// 注: これはサーバーサイドの API です
 export const asyncapi = createAsyncAPI({
   // AsyncAPI スキーマ。外部 URL を指定することもできます。
   input: ['./asyncapi.yaml'],
@@ -50,14 +50,14 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage();
 ```
 
-各オプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
+それぞれのオプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
 
 ### ページを生成する [#generate-pages]
 
-`staticSource()` を [`loader()`](/docs/headless/source-api/source) に渡します。これにより、実際のファイルを書き出さずにページを生成できます。
+`staticSource()` を [`loader()`](/docs/headless/source-api/source) に渡します。ファイルを書き出すことなくページを生成できます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントコードからインポートできるよう、`docs` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアント側のコードから import できるように、`docs` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -80,7 +80,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -95,12 +95,9 @@ export const AsyncAPIPage = createAsyncAPIPage();
   import { docs } from '@/lib/collections';
   import { asyncapi } from '@/lib/asyncapi';
 
-  // [!code --:6]
+  // [!code --:3]
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
 
   // `staticSource()` がファイルを読み込むため、サーバー専用になりました [!code ++]
@@ -114,7 +111,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -125,9 +122,6 @@ export const AsyncAPIPage = createAsyncAPIPage();
 
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
   ```
 </show>
@@ -140,12 +134,9 @@ export const AsyncAPIPage = createAsyncAPIPage();
   import { docs } from '@/lib/collections';
   import { asyncapi } from '@/lib/asyncapi';
 
-  // [!code --:6]
+  // [!code --:3]
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
 
   // `staticSource()` がファイルを読み込むため、サーバー専用になりました [!code ++]
@@ -159,7 +150,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -170,9 +161,6 @@ export const AsyncAPIPage = createAsyncAPIPage();
 
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
   ```
 </show>
@@ -197,7 +185,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -221,16 +209,16 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
+      // [!code ++:2] オプション: ページツリー内の各ページ項目にメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
   ```
 </show>
 
-`staticSource()` は、デフォルトでオペレーションごとに 1 ページを生成します。カスタマイズするには [ページの生成](/docs/integrations/asyncapi/generate-files) を参照してください。
+`staticSource()` はデフォルトでオペレーションごとに1ページを生成します。生成されるページをカスタマイズする方法については、[ページの生成](/docs/integrations/asyncapi/generate-files)を参照してください。
 
-**これで `source` のページは `docs` と `asyncapi` の 2 種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
+**`source` のページは `docs` と `asyncapi` の2種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -243,17 +231,17 @@ export const docsLlms = llms(source, {
       return `# ${page.data.title}\n\n${await page.data.getText('processed')}`;
     }
 
-    // 以下、元の処理...
+    // 以下は既存の処理...
   },
 });
 ```
 
 <show when={props.framework !== 'astro'}>
-  docs ページで `<AsyncAPIPage />` を使用して、AsyncAPI ページをレンダリングします。
+  docs ページで `<AsyncAPIPage />` を使用して、AsyncAPI ページをレンダリングします:
 </show>
 
 <show when={props.framework === 'astro'}>
-  AsyncAPI ページは、`<AsyncAPIPage />` を docs レイアウトでラップした専用のアイランドでレンダリングします。
+  AsyncAPI ページは専用のアイランド内でレンダリングします。このアイランドは、`<AsyncAPIPage />` を Docs レイアウトでラップしたものです:
 </show>
 
 <show when={props.framework === 'next'}>
@@ -342,7 +330,7 @@ export const docsLlms = llms(source, {
 
   // [!code ++:7]
   // サーバー関数の戻り値に対する型レベルのチェックでは AsyncAPI ドキュメントを検証できないため、
-  // シリアライズ可能な型として登録します(`@tanstack/router-core` を解決できない場合はインストールしてください)
+  // シリアライズ可能な型として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       asyncapiDocument: AsyncAPI.AsyncAPIObject;
@@ -367,39 +355,37 @@ export const docsLlms = llms(source, {
       const page = source.getPage(slugs);
       if (!page) throw notFound();
 
-      // [!code ++:9]
-      const pageTree = await source.serializePageTree(source.getPageTree());
+      // [!code ++:7]
       if (page.type === 'asyncapi') {
         return {
           type: 'asyncapi',
           title: page.data.title,
           props: page.data.getAsyncAPIPageProps(),
-          pageTree,
         };
       }
 
-      return { type: 'docs', path: page.path, pageTree }; // [!code highlight]
+      return { type: 'docs', path: page.path }; // [!code highlight]
     });
 
   function Page() {
-    const data = useFumadocsLoader(Route.useLoaderData());
+    const data = Route.useLoaderData();
+
+    // [!code ++:10]
+    if (data.type === 'asyncapi') {
+      return (
+        <DocsPage full>
+          <DocsTitle>{data.title}</DocsTitle>
+          <DocsBody>
+            <AsyncAPIPage {...data.props} />
+          </DocsBody>
+        </DocsPage>
+      );
+    }
 
     return (
-      <DocsLayout {...baseOptions()} tree={data.pageTree}>
-        {/* [!code ++:8] */}
-        {data.type === 'asyncapi' && (
-          <DocsPage full>
-            <DocsTitle>{data.title}</DocsTitle>
-            <DocsBody>
-              <AsyncAPIPage {...data.props} />
-            </DocsBody>
-          </DocsPage>
-        )}
-        <Suspense>
-          {/* [!code highlight] */}
-          {data.type === 'docs' && <Content path={data.path} />}
-        </Suspense>
-      </DocsLayout>
+      <Suspense>
+        <Content path={data.path} />
+      </Suspense>
     );
   }
   ```
@@ -502,7 +488,7 @@ export const docsLlms = llms(source, {
   ```
 </show>
 
-<Callout type="warn" title="移行が完了していることを必ず確認してください！">
+<Callout type="warn" title="移行が完了しているか必ず確認してください!">
   次に進む前に、型チェックを実行してください。
 
   ```npm
@@ -510,4 +496,4 @@ export const docsLlms = llms(source, {
   ```
 </Callout>
 
-ページを生成する代わりに MDX ファイルをコンテンツディレクトリに書き出す場合は、[MDX ファイル](/docs/integrations/asyncapi/generate-files#mdx-files)を参照してください。
+代わりに MDX ファイルをコンテンツディレクトリに書き出したい場合は、[MDX ファイル](/docs/integrations/asyncapi/generate-files#mdx-files)を参照してください。

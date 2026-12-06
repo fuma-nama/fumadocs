@@ -15,7 +15,7 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
     npm i fumadocs-mdx fumadocs-core @types/mdx
     ```
 
-    Next.js の設定ファイルにプラグインを追加します。
+    Next.js の設定にプラグインを追加します。
 
     ```js title="next.config.mjs"
     import { createMDX } from 'fumadocs-mdx/next';
@@ -33,9 +33,9 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
     ```
 
     <Callout title="ESM 専用" type="warn">
-      Fumadocs MDX は ESM 専用です。ESM を正しく解決するため、`next.config.mjs` の使用をおすすめします。
+      Fumadocs MDX は ESM 専用です。ESM を正しく解決するために、`next.config.mjs` の使用をおすすめします。
 
-      TypeScript の設定ファイルを使用するには、Node.js ネイティブの TypeScript リゾルバーが必要です。詳しくは [Next.js のドキュメント](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)を参照してください。
+      TypeScript の設定ファイルを使う場合は、Node.js ネイティブの TypeScript リゾルバーが必要です。詳しくは [Next.js のドキュメント](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)を参照してください。
     </Callout>
 
     ### Fumadocs との統合 [#integrate-with-fumadocs]
@@ -58,7 +58,7 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
 
     ### 完了 [#done]
 
-    これで `content/docs` フォルダーにコンテンツを作成できます。
+    これで `content/docs` フォルダーにコンテンツを書けるようになりました。
   </div>
 </section>
 
@@ -69,11 +69,11 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
     `fumadocs-mdx/macro` を使って、アプリのモジュール内でコレクションを定義します。
   </Card>
 
-  <Card title="Config API" href="/docs/mdx/collections">
-    `source.config.ts` でコレクションを定義し、生成されたエントリーファイルを利用します。
+  <Card title="コレクション" href="/docs/mdx/collections">
+    フロントマターのスキーマなど、コレクションをカスタマイズします。
   </Card>
 
   <Card title="遅延読み込み" href="/docs/mdx/async">
-    パフォーマンスのボトルネックでお困りの場合は、遅延読み込みをお試しください。
+    ドキュメントのコンテンツをオンデマンドで読み込みます。
   </Card>
 </Cards>

@@ -38,7 +38,7 @@ import { frameworkName } from '@/lib/framework';
 
   ## Docker [#docker]
 
-  此 Dockerfile 改編自官方的 [Next.js Dockerfile 範例](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile)，使用前需在您的 Next.js 設定中加入 `output: 'standalone'`：
+  此 Dockerfile 改編自官方的 [Next.js Dockerfile 範例](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile)，且需要在您的 Next.js 設定中加入 `output: 'standalone'`：
 
   ```zsh title="Dockerfile"
   # syntax=docker.io/docker/dockerfile:1
@@ -67,9 +67,9 @@ import { frameworkName } from '@/lib/framework';
   COPY --from=deps /app/node_modules ./node_modules
   COPY . .
 
-  # Next.js 會收集完全匿名的一般使用情況遙測資料。
-  # 詳細資訊請參閱：https://nextjs.org/telemetry
-  # 若要在建置期間停用遙測，請取消註解下一行。
+  # Next.js 會收集關於一般使用情況的完全匿名遙測資料。
+  # 詳情請見：https://nextjs.org/telemetry
+  # 若想在建置期間停用遙測，請取消註解下一行。
   # ENV NEXT_TELEMETRY_DISABLED=1
 
   RUN \
@@ -79,12 +79,12 @@ import { frameworkName } from '@/lib/framework';
     else echo "Lockfile not found." && exit 1; \
     fi
 
-  # 正式環境映像檔：複製所有檔案並執行 next
+  # 正式環境映像檔，複製所有檔案並執行 next
   FROM base AS runner
   WORKDIR /app
 
   ENV NODE_ENV=production
-  # 若要在執行階段停用遙測，請取消註解下一行。
+  # 若想在執行階段停用遙測，請取消註解下一行。
   # ENV NEXT_TELEMETRY_DISABLED=1
 
   RUN addgroup --system --gid 1001 nodejs
@@ -108,6 +108,4 @@ import { frameworkName } from '@/lib/framework';
   ENV HOSTNAME="0.0.0.0"
   CMD ["node", "server.js"]
   ```
-
-  若您 `package.json` 中的 `postinstall` 會執行 `fumadocs-mdx`，請在 `deps` 階段一併複製 `next.config.*`、`source.config.ts` 及其匯入的本機檔案，因為該指令碼會打包設定檔。
 </show>

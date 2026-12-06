@@ -10,7 +10,7 @@ npm install takumi-js
 ```
 
 <show when={props.framework === 'next'}>
-  `takumi-js` は Node.js 上でネイティブバインディング (`@takumi-rs/core`) を読み込みます。サーバーバンドルに含まれないように、外部パッケージとして指定してください。
+  `takumi-js` は Node.js 上でネイティブバインディング (`@takumi-rs/core`) を読み込みます。サーバーバンドルに含まれないよう、外部パッケージとして指定してください。
 
   ```ts title="next.config.ts"
   import type { NextConfig } from 'next';
@@ -77,13 +77,13 @@ npm install takumi-js
   // [!code ++]
   import { getPageImagePath } from '@/lib/shared';
 
-  // ローダー内の任意の場所で
+  // ローダー内の任意の箇所
   return {
     // [!code ++]
     imagePath: getPageImagePath(page.slugs, page.locale),
   };
 
-  // コンポーネントまたはクライアントローダー内の任意の場所で
+  // コンポーネントまたはクライアントローダー内の任意の箇所
   return (
     <>
       {/* [!code ++] */}
@@ -120,7 +120,7 @@ npm install takumi-js
     }),
   });
 
-  // サーバー関数内の任意の場所で
+  // サーバー関数内の任意の箇所
   return {
     // [!code ++]
     imageUrl: getPageImageUrl(page).url,
@@ -133,9 +133,9 @@ npm install takumi-js
   // [!code ++]
   import { getPageImageUrl } from '@/lib/shared';
 
-  // ページコンポーネント内の任意の場所で
+  // ページコンポーネント内の任意の箇所
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={toc}>
       {/* [!code ++] */}
       <meta property="og:image" content={getPageImageUrl(page).url} />
       {/* ... */}
@@ -182,7 +182,7 @@ npm install takumi-js
   ```
 </show>
 
-> `/docs/my-page` の画像は `/og/docs/my-page/image.webp` に配置されます。WebP 画像は PNG 画像よりもファイルサイズが小さいためです。PNG を生成したい場合は、代わりに `image.png` と `format: 'png'` を使用してください。
+> WebP 画像は PNG 画像よりもサイズが小さいため、`/docs/my-page` の画像は `/og/docs/my-page/image.webp` に配置しています。PNG で生成する場合は、代わりに `image.png` と `format: 'png'` を使用してください。
 
 次に、画像を生成するルートを作成します。
 
@@ -303,7 +303,7 @@ npm install takumi-js
   ```
 
   ```ts tab="vite.config.ts"
-  // SPA モードの場合のみ: TanStack Start はレスポンスをテキストとしてプリレンダリングするため、画像が破損します
+  // SPA モードの場合のみ: TanStack Start はレスポンスをテキストとしてプリレンダリングするため、画像が壊れてしまいます
   import { defineConfig } from 'vite';
   import { nitro } from 'nitro/vite';
   // [!code ++:3]
@@ -367,10 +367,10 @@ npm install takumi-js
   </include>
 </show>
 
-> Takumi には全ウェイト (100-900) に対応した [`Geist`](https://vercel.com/font) フォントと `Geist Mono` フォントが同梱されているため、フォントの設定は不要です。
+> Takumi には全ウェイト (100-900) に対応した [`Geist`](https://vercel.com/font) と `Geist Mono` フォントがバンドルされているため、フォントを設定する必要はありません。
 
 高度な使い方については、[Takumi のドキュメント](https://takumi.kane.tw/docs)を参照してください。
 
 ### その他のテンプレート [#other-templates]
 
-利用できるテンプレートについては、[Takumi Templates](https://takumi.kane.tw/docs/templates) を参照してください。
+利用可能なテンプレートについては、[Takumi Templates](https://takumi.kane.tw/docs/templates)を参照してください。

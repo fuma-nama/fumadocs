@@ -1,19 +1,19 @@
 ---
 title: Twoslash
-description: 在您的文件中使用 TypeScript Twoslash
+description: 在文件中使用 TypeScript Twoslash
 ---
 
 ## 使用方式 [#usage]
 
-由於預設的程式碼語法突顯器 [Shiki](https://github.com/shikijs/shiki) 已提供 Twoslash 整合，您只需加入一個 transformer 即可。
-型別資訊由原生 TypeScript 7 編譯器負責解析，並以您專案的工作目錄為基準。
+由於預設的程式碼語法突顯器 [Shiki](https://github.com/shikijs/shiki) 提供 Twoslash 整合，您只需新增一個 transformer 即可。
+型別資訊由原生的 TypeScript 7 編譯器，以您專案的工作目錄為基準進行解析。
 
 ```package-install
 fumadocs-twoslash
 ```
 
 <show when={props.framework === 'next'}>
-  將 `typescript` 從伺服器端 bundle 中排除，改為外部套件：
+  將 `typescript` 從伺服器 bundle 中排除，改為外部套件：
 
   ```js title="next.config.mjs"
   const config = {
@@ -24,7 +24,7 @@ fumadocs-twoslash
   ```
 </show>
 
-`transformerTwoslash` 是一個 Shiki transformer。請將它加入 rehype code 外掛的 transformer 中：
+`transformerTwoslash` 是一個 Shiki transformer，請將它加入 rehype code 外掛的 transformer 中：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -45,15 +45,9 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import { transformerTwoslash } from 'fumadocs-twoslash';
 import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
 
 export default defineConfig({
   satteriOptions: {
@@ -91,7 +85,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-現在您可以在程式碼區塊中加上 `twoslash` meta 字串。
+現在您可以在程式碼區塊加上 `twoslash` meta 字串。
 
 ````md
 ```ts twoslash
@@ -114,7 +108,7 @@ transformerTwoslash({
 
 ### 範例 [#example]
 
-進一步了解 [Twoslash 標記法](https://twoslash.netlify.app/refs/notations)。
+深入了解 [Twoslash 標記法](https://twoslash.netlify.app/refs/notations)。
 
 ````ts twoslash tab="Output" lineNumbers
 type Player = {

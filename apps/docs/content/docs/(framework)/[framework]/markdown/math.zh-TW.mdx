@@ -3,7 +3,7 @@ title: 數學公式
 description: 在 Markdown/MDX 中撰寫數學公式。
 ---
 
-## 開始使用 [#getting-started]
+## 快速開始 [#getting-started]
 
 ### 安裝 [#install]
 
@@ -17,8 +17,8 @@ katex
 
 ### 新增外掛 [#add-plugins]
 
-在 unified 中，`remark-math` 是負責解析數學語法的 remark 外掛，而 `rehype-katex` 則是透過 KaTeX 算繪數學式的 rehype 外掛。
-在 Sätteri 中，數學語法是由解析器直接支援的功能。只要啟用此功能，預設組合就會使用 KaTeX 進行算繪。
+在 unified 中，`remark-math` 是負責解析數學語法的 remark 外掛，`rehype-katex` 則是使用 KaTeX 算繪數學內容的 rehype 外掛。
+在 Sätteri 中，數學語法是解析器本身提供的功能。只要啟用該功能，預設集就會使用 KaTeX 進行算繪。
 
 ```ts tab="unified" title="source.config.ts"
 import rehypeKatex from 'rehype-katex';
@@ -28,20 +28,14 @@ import { defineConfig } from 'fumadocs-mdx/config';
 export default defineConfig({
   mdxOptions: {
     remarkPlugins: [remarkMath],
-    // 請放在第一個，因為它必須在語法突顯器之前執行
+    // 請放在最前面，因為它必須在語法突顯器之前執行
     rehypePlugins: (v) => [rehypeKatex, ...v],
   },
 });
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -60,10 +54,10 @@ import 'katex/dist/katex.css';
 
 ### 完成 [#done]
 
-在您的文件中輸入 TeX 數學式，例如畢氏定理：
+現在您可以在文件中輸入 TeX 數學式，例如畢氏定理：
 
 ````mdx
-Inline: $$c = \pm\sqrt{a^2 + b^2}$$
+行內：$$c = \pm\sqrt{a^2 + b^2}$$
 
 ```math
 c = \pm\sqrt{a^2 + b^2}
@@ -76,7 +70,7 @@ c = \pm\sqrt{a^2 + b^2}
 c = \pm\sqrt{a^2 + b^2}
 ```
 
-泰勒展開式 (以冪級數表示全純函數 $$f(x)$$) ：
+泰勒展開式 (將全純函數 $$f(x)$$ 表示為冪級數) ：
 
 ```math
 \displaystyle {\begin{aligned}T_{f}(z)&=\sum _{k=0}^{\infty }{\frac {(z-c)^{k}}{2\pi i}}\int _{\gamma }{\frac {f(w)}{(w-c)^{k+1}}}\,dw\\&={\frac {1}{2\pi i}}\int _{\gamma }{\frac {f(w)}{w-c}}\sum _{k=0}^{\infty }\left({\frac {z-c}{w-c}}\right)^{k}\,dw\\&={\frac {1}{2\pi i}}\int _{\gamma }{\frac {f(w)}{w-c}}\left({\frac {1}{1-{\frac {z-c}{w-c}}}}\right)\,dw\\&={\frac {1}{2\pi i}}\int _{\gamma }{\frac {f(w)}{w-z}}\,dw=f(z),\end{aligned}}
