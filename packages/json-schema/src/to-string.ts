@@ -43,13 +43,8 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
     else if (schema === false) return 'never';
 
     if (schema.enum?.length === 1) {
-      switch (typeof schema.enum[0]) {
-        case 'bigint':
-        case 'boolean':
-        case 'number':
-        case 'string':
-          return JSON.stringify(schema.enum[0]);
-      }
+      const literal = stringifyLiteral(schema.enum[0]);
+      if (literal) return literal;
     }
 
     if (alias) {
@@ -59,6 +54,11 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
         const ref = rawRef.split('/');
         if (ref.length > 0) return ref[ref.length - 1];
       }
+    }
+
+    if (schema.const !== undefined) {
+      const literal = stringifyLiteral(schema.const);
+      if (literal) return literal;
     }
 
     if (Array.isArray(schema.type)) {
@@ -100,4 +100,18 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
   }
 
   return run(value, alias);
+}
+
+function stringifyLiteral(value: unknown): string | undefined {
+  if (value === null) return 'null';
+
+  switch (typeof value) {
+    case 'bigint':
+    case 'boolean':
+    case 'number':
+    case 'string':
+      return JSON.stringify(value);
+  }
+
+  return undefined;
 }
