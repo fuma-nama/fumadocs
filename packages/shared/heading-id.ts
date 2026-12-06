@@ -4,6 +4,62 @@ import { showCondition } from './show';
 /** a custom ID at the end of heading text, like `[#id]` */
 export const headingIdRegex = /\s*\[#(?<slug>[^]+?)]\s*$/;
 
+/** a heading as hooks read it, the first plugin that reads a heading applies the hooks */
+export interface HeadingHookContext<N> {
+  /** the properties of its element */
+  properties: Record<string, unknown>;
+  /** the text of a text node, with the edits of the hooks */
+  text: (node: N) => string;
+  /** edit a text node, search records see the edit and the Markdown keeps the authored text */
+  setText: (node: N, value: string) => void;
+}
+
+/**
+ * Read the syntax of a plugin in a heading, like `[!toc]`. A plugin registers it in the `headingHooks` of the
+ * processor data (unified) or the document data (Sätteri) before the plugins run, so the order of plugins doesn't
+ * matter. A heading can be read again with its syntax removed: a hook skips the headings it marked.
+ */
+export type HeadingHook<N> = (heading: N, ctx: HeadingHookContext<N>) => void;
+
+/** how a tree is edited */
+export interface HeadingEditor<N> {
+  /** the properties of the element, when the heading is read first */
+  properties: Record<string, unknown>;
+  /** set the value of a text node */
+  set: (node: N, value: string) => void;
+  /** replace the Markdown of a text node in search records */
+  searchSource: (node: N, text: () => string) => void;
+  /** after the hooks */
+  done?: () => void;
+}
+
+const headings = new WeakMap<object, HeadingHookContext<never>>();
+
+/** apply the hooks to a heading once, whichever plugin reads it first */
+export function applyHeadingHooks<N extends object>(
+  heading: N,
+  hooks: readonly HeadingHook<N>[] = [],
+  editor: HeadingEditor<N>,
+): HeadingHookContext<N> {
+  let ctx = headings.get(heading) as HeadingHookContext<N> | undefined;
+  if (ctx) return ctx;
+
+  const texts = new Map<N, string>();
+  ctx = {
+    properties: editor.properties,
+    text: (node) => texts.get(node) ?? (node as { value: string }).value,
+    setText(node, value) {
+      if (!texts.has(node)) editor.searchSource(node, () => texts.get(node)!);
+      texts.set(node, value);
+      editor.set(node, value);
+    },
+  };
+  headings.set(heading, ctx as HeadingHookContext<never>);
+  for (const hook of hooks) hook(heading, ctx);
+  editor.done?.();
+  return ctx;
+}
+
 /** the code of the IDs from code, by the static ID of their heading: `remarkHeading` shares it in the data of a file */
 export type HeadingIds = Record<string, string | undefined>;
 

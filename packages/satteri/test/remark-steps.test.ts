@@ -32,7 +32,7 @@ describe('remark-steps', () => {
     expect(code).not.toContain('[step]');
   });
 
-  it('leaves the [step] tag out of search records only', async () => {
+  it('leaves the [step] tag out of IDs and search records', async () => {
     const options = await applySatteriPreset({
       rehypeCodeOptions: false,
       mdastPlugins: [remarkSteps(), remarkLlms()],
@@ -46,16 +46,16 @@ describe('remark-steps', () => {
 
     expect(data.structuredData).toEqual({
       headings: [
-        { id: 'install-step', content: 'Install' },
+        { id: 'install', content: 'Install' },
         { id: 'config', content: 'Configure' },
       ],
       contents: [
-        { heading: 'install-step', content: 'Run it.' },
+        { heading: 'install', content: 'Run it.' },
         { heading: 'config', content: '> ### Quoted' },
       ],
     });
     expect(data.markdown).toBe(
-      '### Install [step] [#install-step]\n\nRun it.\n\n### Configure [step] [#config]\n\n> ### Quoted [step] [#quoted-step]\n',
+      '### Install [step] [#install]\n\nRun it.\n\n### Configure [step] [#config]\n\n> ### Quoted [step] [#quoted]\n',
     );
   });
 

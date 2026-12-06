@@ -1,5 +1,5 @@
 import { listCode, type CodeNode, type CodeOutput } from './code-output';
-import { headingIdRegex, type HeadingIds } from './heading-id';
+import type { HeadingIds } from './heading-id';
 import type { tableRowToStructuredData } from 'fumadocs-core/search';
 import type {
   StructuredData,
@@ -104,7 +104,7 @@ export function createStructuredRecords<N extends CodeNode>(
         }
 
         pending.push(() => {
-          const content = s.inner(node).replace(headingIdRegex, '').trim();
+          const content = s.inner(node).trim();
           push({ id, code: file._headingIds?.[id], content }, conditions);
         });
       } else {

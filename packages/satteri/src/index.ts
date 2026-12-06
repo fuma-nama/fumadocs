@@ -1,7 +1,10 @@
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import type { RehypeTocItemType } from './rehype-toc';
-import type { Features } from 'satteri';
+import type { Features, MdastNode } from 'satteri';
+import type { HeadingHook } from '../../shared/heading-id';
+
+export type { HeadingHook, HeadingHookContext } from '../../shared/heading-id';
 
 /** host compiler hooks (e.g. a bundler loader), used for watch-mode dependency tracking */
 export interface CompilerHooks {
@@ -14,6 +17,8 @@ declare module 'satteri' {
     structuredData?: StructuredData;
     /** `remark-heading` */
     toc?: TOCItemType[];
+    /** read the syntax of plugins in headings before they get IDs, plugin factories register them */
+    headingHooks?: HeadingHook<MdastNode>[];
     /** `rehype-toc` */
     rehypeToc?: RehypeTocItemType[];
     /** `remark-llms` */

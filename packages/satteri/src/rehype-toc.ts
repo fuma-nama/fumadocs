@@ -1,6 +1,7 @@
-import type { HastPluginInput, HastVisitorContext } from 'satteri';
-import type { Element, ElementContent } from 'hast';
-import { esmScope, handleTag, jsxToSource } from '@/utils';
+import type { HastPluginInput, HastVisitorContext, PluginFactoryContext } from 'satteri';
+import type { Element } from 'hast';
+import { esmScope, jsxToSource } from '@/utils';
+import { tocHook } from '../../shared/toc';
 import { componentsCode, listCode, type ListEntry } from '../../shared/code-output';
 import { textParts } from '../../shared/heading-id';
 import { isStaticOutput, showConditions } from '../../shared/show';
@@ -31,8 +32,6 @@ export interface RehypeTocESMItemType {
   _step?: number;
 }
 
-const TocOnlyTag = '[toc]';
-const NoTocTag = '[!toc]';
 const HeadingTags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
 declare module 'satteri' {
@@ -45,7 +44,8 @@ declare module 'satteri' {
 export function rehypeToc({ exportToc = true }: RehypeTocOptions = {}): HastPluginInput &
   ExtraPluginHooks {
   const resolved = exportToc === true ? { as: 'esm' as const, name: 'toc' } : exportToc;
-  const plugin: HastPluginInput & ExtraPluginHooks = () => {
+  const plugin: HastPluginInput & ExtraPluginHooks = (factory: PluginFactoryContext) => {
+    (factory.data.headingHooks ??= []).push(tocHook);
     const items: ListEntry[] = [];
     const numbers = stepNumberCode();
     /** the components of titles */
@@ -81,25 +81,13 @@ export function rehypeToc({ exportToc = true }: RehypeTocOptions = {}): HastPlug
           const element = node as Element;
           if (element.children.length === 0) return;
 
-          const { id } = element.properties;
+          const { id, 'data-fd-toc': toc } = element.properties;
           if (typeof id !== 'string') return;
           const code = ctx.data._headingIds?.[id];
+          const title = ctx.textContent(element);
+          const { children } = element;
 
-          let title = ctx.textContent(element);
-          let children: ElementContent[] = element.children;
-          const last = children[children.length - 1];
-          const text = last?.type === 'text' ? last : undefined;
-          const noToc = text && handleTag(text.value, NoTocTag);
-          const tocOnly = noToc === false && handleTag(text!.value, TocOnlyTag);
-          const stripped = typeof noToc === 'string' ? noToc : tocOnly;
-          if (text && typeof stripped === 'string') {
-            title = title.slice(0, title.length - text.value.length) + stripped;
-            // visited nodes are frozen, the tag is stripped in a copy
-            children = [...children.slice(0, -1), { ...text, value: stripped }];
-          }
-
-          if (typeof tocOnly === 'string') ctx.removeNode(element);
-          else if (text && typeof noToc === 'string') ctx.setProperty(text, 'value', noToc);
+          if (toc === 'only') ctx.removeNode(element);
           if (!resolved) return;
 
           const step =
@@ -112,9 +100,9 @@ export function rehypeToc({ exportToc = true }: RehypeTocOptions = {}): HastPlug
           if (step !== undefined && ctx.data._show) {
             stepCode = numbers.next(step, Number(element.tagName[1]));
             // a step that isn't in the TOC counts among the steps
-            if (typeof noToc === 'string') items.push({ code: stepCode, when, run: true });
+            if (toc === 'hidden') items.push({ code: stepCode, when, run: true });
           }
-          if (typeof noToc === 'string') return;
+          if (toc === 'hidden') return;
           let titleCode: string;
           if (resolved.as === 'esm') {
             titleCode = jsxToSource({ type: 'root', children }, components);

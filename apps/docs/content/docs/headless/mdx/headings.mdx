@@ -102,6 +102,55 @@ export default defineConfig({
 
 The `slug` function is still used for the headings before the first heading with an expression, so keep the two consistent.
 
+### Heading Hooks
+
+A plugin with its own syntax in headings, like `[!toc]` of [Rehype TOC](#rehype-toc), reads it with a heading hook. Hooks run before Remark Heading generates the ID, whatever the order of plugins, so IDs and search records get the text without the syntax. The Markdown for LLMs keeps the authored text.
+
+```ts tab="unified" title="lib/remark-new-badge.ts"
+import type { HeadingHook } from 'fumadocs-core/mdx-plugins/remark-heading';
+import type { Nodes } from 'mdast';
+import type { Processor } from 'unified';
+
+/** `## Title [new]` gives the heading a `data-new` attribute */
+const newHook: HeadingHook<Nodes> = (heading, ctx) => {
+  const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
+
+  const text = ctx.text(last);
+  if (!text.endsWith(' [new]')) return;
+  ctx.setText(last, text.slice(0, -' [new]'.length));
+  ctx.properties['data-new'] = true;
+};
+
+export function remarkNewBadge(this: Processor) {
+  (this.data().headingHooks ??= []).push(newHook);
+}
+```
+
+```ts tab="Sätteri" title="lib/remark-new-badge.ts"
+import type { HeadingHook } from '@fumadocs/satteri';
+import type { MdastNode, MdastPluginInput, PluginFactoryContext } from 'satteri';
+
+/** `## Title [new]` gives the heading a `data-new` attribute */
+const newHook: HeadingHook<MdastNode> = (heading, ctx) => {
+  const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
+
+  const text = ctx.text(last);
+  if (!text.endsWith(' [new]')) return;
+  ctx.setText(last, text.slice(0, -' [new]'.length));
+  ctx.properties['data-new'] = true;
+};
+
+export function remarkNewBadge(): MdastPluginInput {
+  return (factory: PluginFactoryContext) => {
+    (factory.data.headingHooks ??= []).push(newHook);
+  };
+}
+```
+
+`ctx.properties` become attributes of the heading element. A heading can be read again after its syntax is removed, so a hook skips the headings that it marked already.
+
 ## Rehype TOC
 
 A rehype plugin that exports the table of contents. Unlike Remark Heading, it keeps JSX nodes in heading titles.

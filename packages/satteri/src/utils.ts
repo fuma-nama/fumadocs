@@ -10,6 +10,8 @@ import {
 } from 'satteri';
 import type { Program } from 'estree-jsx';
 import { parse as parseCode } from '@fumari/oxc-wasm';
+import { applyHeadingHooks, type HeadingHookContext } from '../../shared/heading-id';
+import { replaceSource } from './stringifier';
 import type {
   rehypeCodeFromHighlighter,
   RehypeCodeFromHighlighterOptions,
@@ -41,13 +43,20 @@ export function flattenNode(node: MdastNode): string {
   return '';
 }
 
-export function handleTag(value: string, tag: string): string | false {
-  const idx = value.indexOf(tag);
-  if (idx !== -1) {
-    return value.slice(0, idx).trimEnd() + value.slice(idx + tag.length);
-  }
-
-  return false;
+/** a heading after the `headingHooks` of the document, edits are applied after the pass */
+export function readHeading(
+  heading: MdastNode,
+  ctx: MdastVisitorContext,
+): HeadingHookContext<MdastNode> {
+  const data = heading.data as { hProperties?: Record<string, unknown> } | undefined;
+  const properties = { ...data?.hProperties };
+  return applyHeadingHooks<MdastNode>(heading, ctx.data.headingHooks, {
+    properties,
+    set: (node, value) => ctx.setProperty(node, 'value' as never, value as never),
+    searchSource: (node, text) => replaceSource(ctx, node, text, 'search'),
+    // every plugin is a pass: the plugins of later passes read the properties, the syntax is gone
+    done: () => ctx.setProperty(heading, 'data', { ...data, hProperties: properties }),
+  });
 }
 
 type JsxElement = Parameters<typeof defaultHandlers.mdxJsxFlowElement>[0];

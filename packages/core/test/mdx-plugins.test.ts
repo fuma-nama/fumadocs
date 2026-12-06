@@ -300,7 +300,7 @@ test('Remark Steps: a step title that starts with inline content', async () => {
   `);
 });
 
-test('Remark Steps: tags in search records only', async () => {
+test('Remark Steps: tags in neither IDs nor search records', async () => {
   const file = new VFile(
     '### Install [step]\n\nRun it.\n\n### Configure [step] [#config]\n\n> ### Quoted [step]\n',
   );
@@ -313,16 +313,16 @@ test('Remark Steps: tags in search records only', async () => {
 
   expect(file.data.structuredData).toEqual({
     headings: [
-      { id: 'install-step', content: 'Install' },
+      { id: 'install', content: 'Install' },
       { id: 'config', content: 'Configure' },
     ],
     contents: [
-      { heading: 'install-step', content: 'Run it.' },
+      { heading: 'install', content: 'Run it.' },
       { heading: 'config', content: '> ### Quoted' },
     ],
   });
   expect(file.data.markdown).toBe(
-    '### Install [step] [#install-step]\n\nRun it.\n\n### Configure [step] [#config]\n\n> ### Quoted [step] [#quoted-step]\n',
+    '### Install [step] [#install]\n\nRun it.\n\n### Configure [step] [#config]\n\n> ### Quoted [step] [#quoted]\n',
   );
 });
 
@@ -466,6 +466,42 @@ test('Rehype Toc: step numbers survive rehype-raw', async () => {
 
   expect(await steps(false)).toEqual([1, 2]);
   expect(await steps(true)).toEqual([1, 2]);
+});
+
+test('Rehype Toc: markers in neither IDs nor search records', async () => {
+  const file = new VFile('## Changelog [!toc]\n\n## API Reference [toc]\n\n## Use `[!toc]`\n');
+  let html: string[] = [];
+  const processor = remark()
+    .use(remarkHeading)
+    .use(remarkStructure)
+    .use(remarkRehype)
+    .use(rehypeToc, { exportToc: { as: 'data' } })
+    .use(() => (tree: Root) => {
+      html = (tree as unknown as { children: { properties?: { id?: string } }[] }).children.flatMap(
+        (node) => node.properties?.id ?? [],
+      );
+    });
+  await processor.run(processor.parse(file), file);
+
+  expect(html).toEqual(['changelog', 'use-toc']);
+  expect(file.data.rehypeToc?.map((item) => item.url)).toEqual(['#api-reference', '#use-toc']);
+  expect(file.data.structuredData?.headings).toEqual([
+    { id: 'changelog', content: 'Changelog' },
+    { id: 'api-reference', content: 'API Reference' },
+    { id: 'use-toc', content: 'Use `[!toc]`' },
+  ]);
+});
+
+test('Remark Steps: IDs without the order of plugins', async () => {
+  const ids = async (plugins: PluggableList) => {
+    const file = new VFile('### Install [step]\n\n### 2. Deploy\n');
+    const processor = remark().use(plugins);
+    await processor.run(processor.parse(file), file);
+    return file.data.toc?.map((item) => item.url);
+  };
+
+  expect(await ids([remarkSteps, remarkHeading])).toEqual(['#install', '#deploy']);
+  expect(await ids([remarkHeading, remarkSteps])).toEqual(['#install', '#deploy']);
 });
 
 test('parse meta strings', () => {
@@ -1159,14 +1195,14 @@ test('Remark Heading: headings with IDs from code stay headings for other plugin
   };
 
   expect(renderToStaticMarkup(runtime.jsx(mod.default, { name: 'X', components }))).toBe(
-    '<div class="fd-steps"><div class="fd-step"><h4 id="install-step" data-fd-step="1">Install</h4><p>A</p></div><div class="fd-step"><h4 id="use-x-new-step" data-fd-step="2">Use X <b>new</b></h4><p>B</p></div><div class="fd-step"><h4 id="deploy-step" data-fd-step="3">Deploy</h4></div></div>',
+    '<div class="fd-steps"><div class="fd-step"><h4 data-fd-step="1" id="install">Install</h4><p>A</p></div><div class="fd-step"><h4 data-fd-step="2" id="use-x-new">Use X <b>new</b></h4><p>B</p></div><div class="fd-step"><h4 data-fd-step="3" id="deploy">Deploy</h4></div></div>',
   );
   const titles = (props: object) =>
     toc(props).map((item) => [item.url, item._step, renderToStaticMarkup(item.title)]);
   expect(titles({ name: 'X', components })).toEqual([
-    ['#install-step', 1, 'Install'],
-    ['#use-x-new-step', 2, 'Use X <b>new</b>'],
-    ['#deploy-step', 3, 'Deploy'],
+    ['#install', 1, 'Install'],
+    ['#use-x-new', 2, 'Use X <b>new</b>'],
+    ['#deploy', 3, 'Deploy'],
   ]);
   // without the MDX components, a component of a title is its content
   expect(titles({ name: 'X' })[1][2]).toBe('Use X new');

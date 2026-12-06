@@ -5,8 +5,7 @@ import { applySatteriPreset } from '@/preset';
 async function compile(source: string) {
   const options = await applySatteriPreset({
     rehypeCodeOptions: false,
-    // structuredData contains the raw heading text (tags included), which
-    // would pollute the rendered-body assertions below
+    // search records contain the text of headings
     remarkStructureOptions: false,
   })('bundler');
   const { code } = await compileMdx({ source, filePath: '/test.mdx', options });
@@ -90,7 +89,7 @@ describe('rehype-toc', () => {
     expect(tocExport(code)).toMatchInlineSnapshot(`
       "[{
           title: _jsx(_Fragment, { children: "Toc Only" }),
-          url: "#toc-only-toc",
+          url: "#toc-only",
           depth: 2
       }, {
           title: _jsx(_Fragment, { children: "Normal" }),
@@ -100,5 +99,21 @@ describe('rehype-toc', () => {
     `);
     // the heading element itself is removed from the page
     expect(rendered).not.toContain('Toc Only');
+  });
+
+  it('leaves markers out of IDs and search records', async () => {
+    const options = await applySatteriPreset({ rehypeCodeOptions: false })('bundler');
+    const { code, data } = await compileMdx({
+      source: '## Changelog [!toc]\n\n## API Reference [toc]\n\n## Use `[!toc]`\n',
+      filePath: '/test.mdx',
+      options,
+    });
+
+    expect(code).toContain('id: "changelog"');
+    expect(data.structuredData?.headings).toEqual([
+      { id: 'changelog', content: 'Changelog' },
+      { id: 'api-reference', content: 'API Reference' },
+      { id: 'use-toc', content: 'Use `[!toc]`' },
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import type { HeadingHookContext } from './heading-id';
 import { groupLists, showCondition } from './show';
 
 interface StepNode {
@@ -18,9 +19,9 @@ export interface StepsOptions<N> {
   steps: string;
   step: string;
   /** edit a node in place, so it stays the node that other plugins know */
-  set: (node: N, key: 'value' | 'data' | 'children', value: unknown) => void;
-  /** replace the Markdown of a node in search records */
-  searchSource: (node: N, text: (source: string) => string) => void;
+  set: (node: N, key: 'data' | 'children', value: unknown) => void;
+  /** the properties of a heading after the heading hooks */
+  read: (heading: N) => Record<string, unknown>;
 }
 
 const StepRegex = /^(\d+)\.\s(.*)$/;
@@ -31,29 +32,27 @@ function removeTag(text: string): string {
   return idx === -1 ? text : text.slice(0, idx).trimEnd() + text.slice(idx + StepTag.length);
 }
 
-interface Step<N> {
-  text: N;
-  value: string;
-  tag: boolean;
-}
-
-/**
- * Read a heading as a step, `1. Title` or `Title [step]`: its text with the syntax of the step, and the text without
- * it.
- */
-export function readStep<N extends StepNode & { children?: N[] }>(heading: N): Step<N> | undefined {
+/** a heading hook: a step is `1. Title` or `Title [step]`, its heading gets the number of the step */
+export function stepHook<N extends StepNode & { children?: N[] }>(
+  heading: N,
+  ctx: HeadingHookContext<N>,
+): void {
+  if ('data-fd-step' in ctx.properties) return;
   const content = heading.children!;
   const head = content[0];
-  const match = head?.type === 'text' && StepRegex.exec(head.value!);
-  if (match) return { text: head, value: match[2], tag: false };
-
-  const tail = content[content.length - 1];
-  if (tail?.type === 'text' && tail.value!.includes(StepTag))
-    return { text: tail, value: removeTag(tail.value!), tag: true };
+  const match = head?.type === 'text' && StepRegex.exec(ctx.text(head));
+  if (match) ctx.setText(head, match[2]);
+  else {
+    const tail = content[content.length - 1];
+    const text = tail?.type === 'text' ? ctx.text(tail) : '';
+    if (!text.includes(StepTag)) return;
+    ctx.setText(tail, removeTag(text));
+  }
+  ctx.properties['data-fd-step'] = true;
 }
 
 /**
- * Group the steps among sibling nodes: headings like `1. Title` or `Title [step]`. Each step is wrapped with its
+ * Group the steps among sibling nodes, the headings that {@link stepHook} reads. Each step is wrapped with its
  * content, a heading of another kind at their level or above ends the list.
  *
  * @returns the siblings, `undefined` without steps
@@ -62,7 +61,7 @@ export function groupSteps<N extends StepNode & { children?: N[] }>(
   children: N[],
   options: StepsOptions<N>,
 ): N[] | undefined {
-  const { steps, step, set, searchSource } = options;
+  const { steps, step, set, read } = options;
   const div = (className: string, children: N[]) =>
     ({
       type: 'mdxJsxFlowElement',
@@ -71,20 +70,18 @@ export function groupSteps<N extends StepNode & { children?: N[] }>(
       children,
     }) as unknown as N;
 
-  return groupLists<N, Step<N>>(
+  return groupLists<N, N>(
     children,
     (node, first) => {
-      if (node.type !== 'heading' || properties(node)?.['data-fd-step'] !== undefined) return;
+      // a number: grouped already
+      if (node.type !== 'heading' || typeof properties(node)?.['data-fd-step'] === 'number') return;
       if (first && node.depth !== first.depth)
         return node.depth! < first.depth! ? false : undefined;
-      return readStep(node) ?? false;
+      return read(node)['data-fd-step'] === true && node;
     },
     (nodes, items) => {
       const headings = new Set<N>();
-      for (const { node, data } of items) {
-        set(data.text, 'value', data.value);
-        // the Markdown keeps the tag, search records don't
-        if (data.tag) searchSource(data.text, removeTag);
+      for (const { node } of items) {
         set(node, 'data', {
           ...node.data,
           hProperties: { ...properties(node), 'data-fd-step': headings.add(node).size },

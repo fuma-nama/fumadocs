@@ -1,4 +1,4 @@
-import type { Nodes, Root, RootContent } from 'mdast';
+import type { Heading, Nodes, Root, RootContent } from 'mdast';
 import { valueToEstree } from 'estree-util-value-to-estree';
 import type { Expression, Program } from 'estree-jsx';
 import type { MdxJsxFlowElement, MdxJsxTextElement, MdxjsEsm } from 'mdast-util-mdx';
@@ -6,7 +6,9 @@ import { Parser } from 'acorn';
 import acornJsx from 'acorn-jsx';
 import type Hast from 'hast';
 import type { VFile } from 'vfile';
-import { createStringifier } from './stringifier';
+import type { Processor } from 'unified';
+import { createStringifier, replaceSource } from './stringifier';
+import { applyHeadingHooks, type HeadingHookContext } from '../../../shared/heading-id';
 import {
   createCodeOutput as createSharedCodeOutput,
   moduleScope,
@@ -55,13 +57,19 @@ export function toMdxExport(name: string, value: unknown): MdxjsEsm {
   return toEsm(`export let ${name} = _fumadocs0;`, [valueToEstree(value)]);
 }
 
-export function handleTag(value: string, tag: string): string | false {
-  const idx = value.indexOf(tag);
-  if (idx !== -1) {
-    return value.slice(0, idx).trimEnd() + value.slice(idx + tag.length);
-  }
-
-  return false;
+/** a heading after the `headingHooks` of the processor */
+export function readHeading(
+  heading: Heading,
+  processor: Processor,
+  file: VFile,
+): HeadingHookContext<Nodes> {
+  return applyHeadingHooks<Nodes>(heading, processor.data().headingHooks, {
+    properties: ((heading.data ||= {}).hProperties ||= {}),
+    set: (node, value) => {
+      (node as { value: string }).value = value;
+    },
+    searchSource: (node, text) => replaceSource(file, node, text, 'search'),
+  });
 }
 
 const parser = Parser.extend(acornJsx());
