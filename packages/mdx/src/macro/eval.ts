@@ -1,11 +1,26 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseMacroId, transformMacroConfigModule } from './transform';
-import { buildCollection, type CollectionItem } from '@/config/build';
-import { defineDocs, type AnyCollection } from '@/config/define';
 import { slash } from '@/utils/codegen';
 import type { Evaluator } from '@/core';
 import { mtime, stamp } from '@/loaders/mdx/code';
+import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
+import type {
+  DefineDocCollectionsOptions,
+  DefineDocsOptions,
+  DefineMetaCollectionsOptions,
+  DocMacroOptions,
+} from './index';
+
+/** the doc collection of a macro, with the options that its files compile with */
+export interface DocCollectionItem extends Omit<DocMacroOptions, 'postprocess'> {
+  /** the macro id */
+  name: string;
+  cwd: string;
+  /** content directory (absolute) */
+  dir: string;
+  postprocess: Partial<PostprocessOptions>;
+}
 
 export interface MacroCollectorOptions {
   root: string;
@@ -13,16 +28,18 @@ export interface MacroCollectorOptions {
   evaluate: Evaluator;
 }
 
-interface MacroRegistration {
-  fn: 'defineDocs' | 'defineCollections';
-  options: Record<string, unknown> | undefined;
-}
+type MacroRegistration =
+  | { fn: 'defineDocs'; options: DefineDocsOptions | undefined }
+  | {
+      fn: 'defineCollections';
+      options: DefineDocCollectionsOptions | DefineMetaCollectionsOptions;
+    };
 
 interface MacroModule {
   /**
-   * collections declared by the module, keyed by macro id
+   * the doc collections declared by the module, keyed by macro id
    */
-  collections: Map<string, CollectionItem>;
+  collections: Map<string, DocCollectionItem>;
 
   /**
    * absolute paths of modules involved in the evaluation, with their modification times
@@ -31,7 +48,7 @@ interface MacroModule {
 }
 
 export interface ResolvedMacroCollection {
-  collection: CollectionItem;
+  collection: DocCollectionItem;
 
   /**
    * absolute paths of modules involved, add them as dependencies for invalidation
@@ -116,7 +133,7 @@ export class MacroCollector {
       fn: MacroRegistration['fn'],
       options: MacroRegistration['options'],
     ) => {
-      registrations.set(id, { fn, options });
+      registrations.set(id, { fn, options } as MacroRegistration);
       return {};
     };
 
@@ -138,14 +155,28 @@ export class MacroCollector {
       delete (globalThis as Record<symbol, unknown>)[key];
     }
 
-    const collections = new Map<string, CollectionItem>();
-    for (const [id, def] of registrations) {
-      const collection =
-        def.fn === 'defineDocs'
-          ? defineDocs((def.options ?? {}) as never)
-          : (def.options as unknown as AnyCollection);
+    const collections = new Map<string, DocCollectionItem>();
+    for (const [id, { fn, options }] of registrations) {
+      let dir: string;
+      let docs: DocMacroOptions;
+      if (fn === 'defineDocs') {
+        dir = options?.dir ?? 'content/docs';
+        docs = options?.docs ?? {};
+      } else if (options.type === 'doc') {
+        dir = options.dir;
+        docs = options;
+      } else {
+        // meta files compile without their collection
+        continue;
+      }
 
-      collections.set(id, buildCollection(id, collection as AnyCollection, this.root));
+      collections.set(id, {
+        ...docs,
+        name: id,
+        cwd: this.root,
+        dir: path.resolve(this.root, dir),
+        postprocess: { includeProcessedMarkdown: true, ...docs.postprocess },
+      });
     }
 
     return {

@@ -57,15 +57,9 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import { rehypeCodeFromHighlighter } from '@fumadocs/satteri/rehype-code';
 import { highlighter } from './lib/highlighter';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
 
 export default defineConfig({
   satteriOptions: {

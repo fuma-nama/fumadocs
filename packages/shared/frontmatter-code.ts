@@ -66,17 +66,20 @@ function collectNames(node: unknown, out: Set<string>) {
   for (const value of Object.values(node)) collectNames(value, out);
 }
 
+/** the exports of a meta file, a meta file in code can export a function of the params of its folder */
+export interface MetaExports<Meta extends MetaData = MetaData> {
+  default?: Meta | ((params: Params) => Meta);
+  staticParams?: Params[];
+}
+
 /**
- * The data of a meta file in code, like `meta.ts`, from its exports: the default export, which can be a function of
- * the params of its folder, and the `staticParams` as a named export or in its data.
+ * The data of a meta file from its exports: the default export, which can be a function of the params of its folder,
+ * and the `staticParams` as a named export or in its data.
  */
 export function metaModule<Meta extends MetaData>({
   default: data,
   staticParams = (data as MetaData | undefined)?.staticParams,
-}: {
-  default?: Meta | ((params: Params) => Meta);
-  staticParams?: Params[];
-}): { data: Meta; dataAt?: (params: Params) => Meta } {
+}: MetaExports<Meta>): { data: Meta; dataAt?: (params: Params) => Meta } {
   if (typeof data === 'function') return { data: { staticParams } as Meta, dataAt: data };
-  return { data: { ...data, staticParams } as Meta };
+  return { data: (staticParams ? { ...data, staticParams } : data) as Meta };
 }

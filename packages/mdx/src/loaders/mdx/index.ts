@@ -1,28 +1,25 @@
 import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import type { Loader, LoaderOutput } from '@/loaders/adapter';
 import { z } from 'zod';
-import type { DocCollectionItem } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import type { ConfigLoader } from '@/loaders/config';
-import type { PageData } from 'fumadocs-core/source';
+import { isDynamicPath } from 'fumadocs-core/source';
 import {
   compileCode,
   frontmatterCode,
-  frontmatterMembers,
   frontmatterValue,
   mtime,
   stamp,
+  valueCode,
 } from '@/loaders/mdx/code';
-import { readFileParams } from '@/loaders/meta';
 import { resolveLastModified } from '@/loaders/mdx/last-modified';
-import { hasFrontmatterCode } from '../../../../shared/frontmatter-code';
+import { slash } from '@/utils/codegen';
 
 const querySchema = z.looseObject({
   only: z.literal(['frontmatter', 'all']).default('all'),
-  collection: z.string().optional(),
-  workspace: z.string().optional(),
   macro_id: z.string().optional(),
 });
 
@@ -44,34 +41,17 @@ interface Compiled {
 export function createMdxLoader({ getCore }: ConfigLoader): Loader {
   const uncached: Loader = {
     async load({ getSource, development: isDevelopment, query, compiler, filePath, importsOnly }) {
-      let core = await getCore();
-      // macro collections live on the root core, read it before switching to a workspace
-      const macro = core.macro;
+      const core = await getCore();
       const value = await getSource();
       const matter = frontmatter(value);
-      const {
-        collection: collectionName,
-        workspace,
-        only,
-        macro_id: macroId,
-      } = querySchema.parse(query);
-      if (workspace) {
-        core = core.getWorkspaces().get(workspace) ?? core;
-      }
+      const { only, macro_id: macroId } = querySchema.parse(query);
 
       let after: (() => Promise<void>) | undefined;
-      const { experimentalBuildCache = false } = core.getConfig().global;
-      if (
-        !isDevelopment &&
-        !importsOnly &&
-        experimentalBuildCache &&
-        only === 'all' &&
-        // the frontmatter in code depends on the files it imports and the meta files of its params
-        !hasFrontmatterCode(matter.content)
-      ) {
+      const { experimentalBuildCache = false } = core.getConfig();
+      if (!isDevelopment && !importsOnly && experimentalBuildCache && only === 'all') {
         const cacheDir = experimentalBuildCache;
         // macro ids contain path separators, keep the key a valid file name
-        const scope = (macroId ?? collectionName ?? 'global').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const scope = (macroId ?? 'global').replace(/[^a-zA-Z0-9_-]/g, '_');
         const cacheKey = `${scope}_${generateCacheHash(filePath)}`;
 
         const cached = await fs
@@ -93,61 +73,31 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       }
 
       let docCollection: DocCollectionItem | undefined;
-      if (macro && macroId !== undefined) {
-        const resolved = await macro.resolve(macroId);
+      if (core.macro && macroId !== undefined) {
+        const resolved = await core.macro.resolve(macroId);
         for (const input of resolved.inputs) compiler.addDependency(input);
-
-        const item = resolved.collection;
-        if (item.type === 'docs') docCollection = item.docs;
-        else if (item.type === 'doc') docCollection = item;
-      } else {
-        const collection = collectionName ? core.getCollection(collectionName) : undefined;
-
-        switch (collection?.type) {
-          case 'doc':
-            docCollection = collection;
-            break;
-          case 'docs':
-            docCollection = collection.docs;
-            break;
-        }
+        docCollection = resolved.collection;
       }
 
       // ensure the line number is correct in errors
       const source = '\n'.repeat(countLines(matter.matter)) + matter.content;
       const code = await frontmatterCode(core, docCollection, { filePath, source, isDevelopment });
-
+      // a dynamic file reads the params of its pages at runtime
+      const members =
+        code &&
+        (docCollection && isDynamicPath(slash(path.relative(docCollection.dir, filePath)))
+          ? `_frontmatterCode: ${code.fn}`
+          : `...(${code.fn})()`);
       const yaml = matter.data as Record<string, unknown>;
-      const validate = (data: Record<string, unknown>) =>
-        docCollection
-          ? core.transformFrontmatter({ collection: docCollection, filePath, source: value }, data)
-          : data;
-      let data = yaml;
-      let members: string | undefined;
-      if (code) {
-        members = await frontmatterMembers(code, {
-          yaml,
-          staticParams: docCollection
-            ? await readFileParams(
-                core,
-                docCollection.dir,
-                filePath,
-                (yaml as PageData).staticParams,
-                compiler.addDependency,
-              )
-            : undefined,
-          validate,
-          addDependency: compiler.addDependency,
-        });
-      } else {
-        data = await validate(yaml);
-      }
+      // its own export, the schema of the collection doesn't declare it
       const lastModified = await resolveLastModified(docCollection, filePath);
-      if (lastModified) data = { ...data, lastModified };
+      const lastModifiedExport = lastModified
+        ? `\nexport const lastModified = ${valueCode(lastModified)};`
+        : '';
 
       if (only === 'frontmatter') {
         // the head of a lazy page: its data before loading
-        const head = `export default ${frontmatterValue(data, members)};`;
+        const head = `export const frontmatter = ${frontmatterValue(yaml, members)};${lastModifiedExport}`;
         return { code: code ? compileCode(code.imports + head, 'tsx') : head };
       }
 
@@ -156,14 +106,14 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         isDevelopment,
         source: code ? code.content : source,
         filePath,
-        frontmatter: data,
+        frontmatter: yaml,
         frontmatterCode: members,
         importsOnly,
         _compiler: compiler,
       });
 
       const out: LoaderOutput = {
-        code: compiled.code,
+        code: compiled.code + lastModifiedExport,
         moduleType: 'js',
         map: compiled.map,
       };

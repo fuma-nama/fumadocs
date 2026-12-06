@@ -20,10 +20,11 @@ npm i -D @types/d3-force
 
 Enable `extractLinkReferences` on your content source.
 
-```ts title="source.config.ts"
-import { defineDocs } from 'fumadocs-mdx/config';
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     postprocess: {
       // [!code ++]

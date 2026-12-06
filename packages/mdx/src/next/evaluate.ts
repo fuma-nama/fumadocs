@@ -28,7 +28,6 @@ export function getEvaluatorOptions({
 }
 
 interface Evaluation extends EvaluateOptions {
-  entry: string;
   compile: (code: string, file: string) => string;
   inputs: Set<string>;
 }
@@ -53,7 +52,7 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
     }
 
     const id = randomUUID();
-    const evaluation: Evaluation = { ...evaluateOptions, entry, compile, inputs: new Set() };
+    const evaluation: Evaluation = { ...evaluateOptions, compile, inputs: new Set() };
     // kept for the `import()` of its modules that run later, like in an async `mdxOptions`: Node.js keeps the modules too
     evaluations.set(id, evaluation);
     const exports = await import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
@@ -111,7 +110,6 @@ function idOf(url: string | undefined): string | undefined {
 }
 
 const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
-  // the entry as is, its code replaces the file
   if (idOf(specifier)) return { url: specifier, shortCircuit: true };
   const id = idOf(context.parentURL);
   if (!id) return nextResolve(specifier, context);
@@ -133,10 +131,7 @@ const load: module.LoadHookSync = (url, context, nextLoad) => {
   const evaluation = evaluations.get(id)!;
   const file = fileURLToPath(url);
   evaluation.inputs.add(file);
-  let code =
-    file === evaluation.entry && evaluation.code !== undefined
-      ? evaluation.code
-      : readFileSync(file, 'utf-8');
+  let code = readFileSync(file, 'utf-8');
   if (file.endsWith('.json')) code = `export default ${code}`;
   else code = evaluation.compile(evaluation.transform?.(code, file) ?? code, file);
 

@@ -25,10 +25,11 @@ ESM is removed, headings get their IDs (see `headingIds`), and included content 
 
 `remarkLLMs` is a remark plugin. Fumadocs MDX enables it by default on both unified and Sätteri, and takes its options from `includeProcessedMarkdown`:
 
-```ts title="source.config.ts"
-import { defineDocs } from 'fumadocs-mdx/config';
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     postprocess: {
       // or `false` to disable it

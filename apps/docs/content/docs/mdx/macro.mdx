@@ -5,12 +5,7 @@ description: Define collections in your app with fumadocs-mdx/macro.
 
 ## Overview
 
-Declare collections directly in your application modules with `fumadocs-mdx/macro`.
-
-The bundler (or runtime loader) compiles `defineDocs` / `defineCollections` into imports of content files.
-
-- No codegen needed.
-- No `source.config.ts` needed.
+Collections are defined in modules of your app, with `defineDocs` and `defineCollections` from `fumadocs-mdx/macro`. The bundler plugin (or runtime loader) compiles each call into imports of the content files, so no generated files are needed.
 
 ## Usage
 
@@ -43,9 +38,7 @@ export const blogSource = loader({
 });
 ```
 
-Collection options are largely the same as the [config API](/docs/mdx/collections).
-
-You can still keep a `source.config.ts` for [global options](/docs/mdx/global) and plugins while defining collections with macros.
+See [Collections](/docs/mdx/collections) for the options of both functions. Options for all collections, like MDX plugins, go in the [global config](/docs/mdx/global).
 
 ### Monorepos
 
@@ -74,7 +67,7 @@ export const blogSource = loader({
 
 ### Browser
 
-Macro collections work in the browser too. Import the collection in a client component and render an entry with `body`, no [client loader](/docs/mdx/entry/browser) needed.
+Macro collections work in the browser too. Import the collection in a client component and render an entry with `body`.
 
 Doc collections [load content lazily](/docs/mdx/async), so `body` suspends until the content is available. Two methods control that:
 
@@ -112,7 +105,8 @@ Wrap the page in a `<Suspense>` boundary unless you preloaded its content.
 For a page of [path params](/docs/page-conventions#path-params), pass its params from the loader: `docs.getPage(page.path, page.params)`.
 
 <Callout type="warn">
-  The browser runs the whole module you import `docs` from. When your `loader()` has server-only
+  The browser runs the whole module you import `docs` from, including the
+  [schema](/docs/mdx/collections#schema) of the collection. When your `loader()` has server-only
   sources, like `openapi.staticSource()`, define collections in another module (e.g.
   `lib/collections.ts`) and import them from there.
 </Callout>
@@ -193,6 +187,6 @@ Macro calls are compiled statically. Keep these rules in mind:
   }
   ```
 
-- Options that shape how content is bundled (`dir`, `files`, `async`) must be statically analyzable (string / boolean literals). Put dynamic logic in options like `schema` or `mdxOptions` instead.
+- Write the options inline, including the `docs` and `meta` objects of `defineDocs`, instead of passing them through variables. Options that shape how content is bundled (`dir`, `files`, `async`) must be string or boolean literals. Put dynamic logic in options like `schema` or `mdxOptions` instead.
 
 - Re-exporting from `fumadocs-mdx/macro` is not supported.

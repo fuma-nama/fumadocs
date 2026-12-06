@@ -3386,9 +3386,6 @@ importers:
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
-      chokidar:
-        specifier: ^6.0.0
-        version: 6.0.0
       estree-util-build-jsx:
         specifier: ^3.0.1
         version: 3.0.1
@@ -3401,9 +3398,6 @@ importers:
       magic-string:
         specifier: ^1.4.5
         version: 1.4.5
-      picocolors:
-        specifier: ^1.1.1
-        version: 1.1.1
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7

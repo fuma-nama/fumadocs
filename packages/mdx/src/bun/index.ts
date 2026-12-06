@@ -29,13 +29,13 @@ export interface MdxPluginOptions extends Pick<CoreOptions, 'configPath' | 'outD
 }
 
 const EvalQueryKey = 'fd-eval';
-const pendingEvals = new Map<string, EvaluateOptions & { entry: string }>();
+const pendingEvals = new Map<string, EvaluateOptions | undefined>();
 let runtimeEvalHook = false;
 
 /** import the module on the runtime of Bun, which runs TypeScript and JSX */
 const evaluate: Evaluator = async (entry, options) => {
   const token = randomUUID();
-  pendingEvals.set(token, { ...options, entry });
+  pendingEvals.set(token, options);
   try {
     return { exports: await import(`${entry}?${EvalQueryKey}=${token}`), inputs: [entry] };
   } finally {
@@ -46,9 +46,6 @@ const evaluate: Evaluator = async (entry, options) => {
 async function loadEvaluated(args: Bun.OnLoadArgs): Promise<Bun.OnLoadResult> {
   const [file, query = ''] = args.path.split('?', 2);
   const options = pendingEvals.get(new URLSearchParams(query).get(EvalQueryKey) ?? '');
-  if (options?.code !== undefined && file === options.entry)
-    return { contents: options.code, loader: 'js' };
-
   const source = await Bun.file(file).text();
   return { contents: options?.transform?.(source, file) ?? source, loader: bunLoader(file) };
 }
@@ -99,14 +96,12 @@ export function createMdxPlugin(options: MdxPluginOptions = {}): BunPlugin {
         });
       }
 
-      await core.init({
-        config: loadConfig(core).then((result) => result.config),
-      });
+      await core.init({ config: loadConfig(core) });
 
       // content files of macro collections are modules too, their loaders go before the macro's
       const configLoader = createIntegratedConfigLoader(core);
       toBun(mdxLoaderGlob, createMdxLoader(configLoader))(build);
-      if (!disableMetaFile) toBun(metaLoaderGlob, createMetaLoader(configLoader, {}))(build);
+      if (!disableMetaFile) toBun(metaLoaderGlob, createMetaLoader())(build);
 
       if (macroOptions) {
         const root = process.cwd();

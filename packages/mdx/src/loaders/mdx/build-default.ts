@@ -1,5 +1,6 @@
 import { applyMdxPreset } from '@/config/preset';
-import type { DocCollectionItem, LoadedConfig } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
+import type { GlobalConfig } from '@/config/define';
 import type { Core } from '@/core';
 import { createProcessor, type ProcessorOptions } from '@mdx-js/mdx';
 import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
@@ -84,12 +85,18 @@ async function processorOf(
   isDevelopment: boolean,
   importsOnly: boolean,
 ) {
-  // the store of the config they are from
-  const cache = core.cache as Map<string, Processor>;
   const mdxOptions = await getMDXOptions(core.getConfig(), collection);
+  // in the store of the config they are from, for the object of the collection: it is new when its module runs again
+  const storeKey = `build-mdx:${collection?.name ?? 'global'}`;
+  let store = core.cache.get(storeKey) as
+    | { collection?: DocCollectionItem; processors: Map<string, Processor> }
+    | undefined;
+  if (!store || store.collection !== collection)
+    core.cache.set(storeKey, (store = { collection, processors: new Map() }));
+  const cache = store.processors;
 
   return function getProcessor(format: 'md' | 'mdx') {
-    const key = `build-mdx:${collection?.name ?? 'global'}:${format}:${importsOnly}`;
+    const key = `${format}:${importsOnly}`;
     let processor = cache.get(key);
 
     if (!processor) {
@@ -133,34 +140,29 @@ function remarkImportsOnly(): Transformer<Root, Root> {
   };
 }
 
+/** by the collection or the config they are from */
 const mdxOptionsCache = new WeakMap<
-  LoadedConfig,
-  Map<string, ProcessorOptions | Promise<ProcessorOptions>>
+  GlobalConfig | DocCollectionItem,
+  ProcessorOptions | Promise<ProcessorOptions>
 >();
 
-function getMDXOptions(config: LoadedConfig, collection?: DocCollectionItem) {
-  let cacheMap = mdxOptionsCache.get(config);
-  if (!cacheMap) {
-    cacheMap = new Map();
-    mdxOptionsCache.set(config, cacheMap);
-  }
-  const key = collection?.name ?? '';
-  const cached = cacheMap.get(key);
-  if (cached) return cached;
-  let result: ProcessorOptions | Promise<ProcessorOptions>;
+function getMDXOptions(config: GlobalConfig, collection?: DocCollectionItem) {
+  const owner = collection?.mdxOptions ? collection : config;
+  let result = mdxOptionsCache.get(owner);
+  if (result) return result;
 
   if (collection?.mdxOptions) {
     const optionsFn = collection.mdxOptions;
     result = typeof optionsFn === 'function' ? optionsFn() : optionsFn;
   } else {
     result = (async () => {
-      const optionsFn = config.global.mdxOptions;
+      const optionsFn = config.mdxOptions;
       const options = typeof optionsFn === 'function' ? await optionsFn() : optionsFn;
 
       return applyMdxPreset(options)();
     })();
   }
 
-  cacheMap.set(key, result);
+  mdxOptionsCache.set(owner, result);
   return result;
 }

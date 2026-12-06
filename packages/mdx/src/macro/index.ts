@@ -2,7 +2,6 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 import type { ProcessorOptions } from '@mdx-js/mdx';
 import type { MetaData, PageData } from 'fumadocs-core/source';
 import type { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
-import type { CollectionSchema } from '@/config/define';
 import type { ExtractedReference, PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 
 // referenced by entry types, re-exported so declaration emit in consumer projects can name it
@@ -16,10 +15,16 @@ import type {
   MacroMetaCollection,
 } from '@/runtime/macro';
 
+/** the file that a schema function validates */
 export interface MacroSchemaContext {
+  /** path of the file from the project root, like `content/docs/index.mdx` */
   path: string;
-  source: string;
 }
+
+/** a schema, or a function of the file it validates that returns one, it runs where the collection is imported */
+export type CollectionSchema<Schema extends StandardSchemaV1 = StandardSchemaV1> =
+  | Schema
+  | ((ctx: MacroSchemaContext) => Schema);
 
 type DocMacroFlags = {
   schema: StandardSchemaV1;
@@ -70,7 +75,7 @@ export interface DocMacroOptions<T extends DocMacroFlags = DocMacroFlags> {
 
   postprocess?: Partial<PostprocessOptions>;
 
-  schema?: CollectionSchema<T['schema'], MacroSchemaContext>;
+  schema?: CollectionSchema<T['schema']>;
 
   /** include last modified date in collection entries */
   lastModified?: T['lastModified'];
@@ -84,7 +89,7 @@ export interface MetaMacroOptions<Schema extends StandardSchemaV1 = StandardSche
    */
   files?: string[];
 
-  schema?: CollectionSchema<Schema, MacroSchemaContext>;
+  schema?: CollectionSchema<Schema>;
 }
 
 export interface DefineDocsOptions<

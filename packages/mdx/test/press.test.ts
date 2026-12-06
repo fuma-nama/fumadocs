@@ -5,7 +5,7 @@ import { asMarkdown } from 'fumadocs-core/server';
 import { loader } from 'fumadocs-core/source';
 import type { MDXComponents, MDXProps } from 'mdx/types';
 import mdxPlugin, { type MdxPluginOptions } from '@/press';
-import { server, toFumadocsSource } from '@/runtime/server';
+import { doc, docAsync } from '@/runtime/macro';
 
 const lastModified = new Date('2026-11-03');
 const toc = [{ title: 'Intro', url: '#intro', depth: 2 }];
@@ -14,7 +14,8 @@ const compiled = {
   default: (props: MDXProps) => createElement('p', props),
   toc: () => toc,
   structuredData: () => [{ content: 'Hello' }],
-  frontmatter: { title: 'Hello', date: '2026-11-04', lastModified },
+  frontmatter: { title: 'Hello', date: '2026-11-04' },
+  lastModified,
   _markdown({ components }: MDXProps) {
     asMarkdown();
     return createElement(components!.custom as () => string);
@@ -22,22 +23,20 @@ const compiled = {
 };
 
 async function createSite(async: boolean, options?: MdxPluginOptions) {
-  const create = server<Record<string, never>, never>();
   // lazy collections load the frontmatter first
   const docs = async
-    ? await create.docLazy(
-        'docs',
-        'content',
-        { 'index.mdx': compiled.frontmatter },
-        { 'index.mdx': async () => compiled },
-      )
-    : await create.doc('docs', 'content', { 'index.mdx': compiled });
+    ? await docAsync({
+        base: 'content',
+        head: { 'index.mdx': { frontmatter: compiled.frontmatter, lastModified } },
+        body: { 'index.mdx': async () => compiled },
+      })
+    : await doc({ base: 'content', entries: { 'index.mdx': compiled } });
   const plugin = mdxPlugin(options);
   const ctx: PluginContext = {
     withBase: (pathname) => pathname,
     getLoader: () => source,
   };
-  const source = loader(toFumadocsSource(docs as never[], []), { baseUrl: '/' });
+  const source = loader(docs.toFumadocsSource(), { baseUrl: '/' });
   return { ctx, plugin, page: source.getPages()[0] };
 }
 

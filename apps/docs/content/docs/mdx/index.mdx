@@ -98,8 +98,6 @@ For example, a `doc` collection will transform the `.md` and `.mdx` files:
   <File name="meta.json" className="opacity-50 cursor-not-allowed" aria-disabled />
 </Files>
 
-You can also define collections in `source.config.ts` with the [Config API](/docs/mdx/collections), which generates entry files under `.source`.
-
 ## Installation
 
 Configure Fumadocs MDX on:
@@ -131,7 +129,7 @@ These properties are exported from MDX files by default.
 
 ### Customize Frontmatter
 
-Use the [`schema`](/docs/mdx/collections#schema-1) option to pass a validation schema to validate frontmatter and define its output properties.
+Use the [`schema`](/docs/mdx/collections#schema) option to pass a validation schema to validate frontmatter and define its output properties.
 
 An MDX page can also export [frontmatter in code](/docs/markdown#frontmatter). The export is merged over the YAML frontmatter, and the collection schema validates the result:
 
@@ -149,7 +147,7 @@ export const frontmatter = {
 
 The export is part of the compiled page, so it can hold any value, like an [icon element](/docs/headless/page-conventions#icons). It can use the page's imports and the exports written before it in the same block, but not the content or components of the page. `staticParams` stays in the YAML frontmatter, because the loader reads it before the export runs.
 
-At build time, the loader runs the export only to validate the merged frontmatter. The page keeps its YAML and code as written, so schema transforms and defaults don't apply to it, YAML fields included. A key that the schema doesn't declare stays on `page.data`. [Meta files in code](/docs/page-conventions#meta) work the same way.
+The schema [validates](/docs/mdx/collections#validation) the merged frontmatter where the collection is imported, and its defaults and transforms apply to it. For a page with [path params](/docs/page-conventions#path-params), the export runs for each set of params, and each page is validated on its own. [Meta files in code](/docs/page-conventions#meta) work the same way.
 
 ### Customize Compiler
 

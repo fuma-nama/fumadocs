@@ -80,7 +80,7 @@ export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
 
   cachedLoaders.push(toNode(mdxLoaderGlob, createMdxLoader(configLoader)));
   if (!options.disableMetaFile) {
-    cachedLoaders.push(toNode(metaLoaderGlob, createMetaLoader(configLoader, {})));
+    cachedLoaders.push(toNode(metaLoaderGlob, createMetaLoader()));
   }
 };
 

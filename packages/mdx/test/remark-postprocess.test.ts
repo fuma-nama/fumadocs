@@ -2,8 +2,7 @@ import { expect, test } from 'vitest';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import remarkDirective from 'remark-directive';
-import { defineCollections } from '@/config';
-import { buildConfig } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import { createCore } from '@/core';
 import { buildMDX } from '@/loaders/mdx/build';
 
@@ -14,20 +13,16 @@ test('processed Markdown is on by default and keeps the authored source', async 
     environment: 'test',
     outDir: '.source',
   });
-  const config = buildConfig(
-    {
-      docs: defineCollections({
-        type: 'doc',
-        dir,
-      }),
-      default: { mdxOptions: { rehypeCodeOptions: false, remarkPlugins: [remarkDirective] } },
-    },
-    process.cwd(),
-  );
-  await core.init({ config });
+  await core.init({
+    config: { mdxOptions: { rehypeCodeOptions: false, remarkPlugins: [remarkDirective] } },
+  });
 
-  const collection = config.collections.get('docs');
-  if (collection?.type !== 'doc') throw new Error('missing collection');
+  const collection: DocCollectionItem = {
+    name: 'docs',
+    cwd: process.cwd(),
+    dir,
+    postprocess: { includeProcessedMarkdown: true },
+  };
   const { code } = await buildMDX(core, collection, {
     filePath: path.join(dir, 'page.mdx'),
     source: [

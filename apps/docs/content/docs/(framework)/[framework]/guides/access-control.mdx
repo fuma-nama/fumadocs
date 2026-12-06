@@ -18,8 +18,19 @@ If you are using [`loader()`](/docs/headless/source-api) API, you can create the
 For example, this setup with Fumadocs MDX only shows the MDX files with frontmatter `permission: public`.
 
 ```ts title="lib/source.ts"
-import { docs } from 'collections/server';
+import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader, update } from 'fumadocs-core/source';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { z } from 'zod';
+
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema.extend({
+      permission: z.enum(['public', 'admin']).optional(),
+    }),
+  },
+});
 
 const filteredSource = update(docs.toFumadocsSource())
   .files((files) =>
@@ -41,9 +52,9 @@ export const source = loader(filteredSource, {
 For more complicated setups, you can turn `source` into a factory function.
 
 ```ts title="lib/source.ts"
-import { docs } from 'collections/server';
 import { loader, update } from 'fumadocs-core/source';
 
+// `docs` from above
 // uncached, it's better to cache it in-memory for real use case.
 export function createSource(permission: 'public' | 'admin') {
   const filteredSource = update(docs.toFumadocsSource())

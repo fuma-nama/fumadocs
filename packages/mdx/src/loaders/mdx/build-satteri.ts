@@ -1,7 +1,8 @@
 import { pathToFileURL } from 'node:url';
 import type { Core } from '@/core';
-import type { DocCollectionItem, LoadedConfig } from '@/config/build';
-import type { BuildMDXOptions, CompiledMDXProperties, ParseMDXOptions } from '@/loaders/mdx/build';
+import type { DocCollectionItem } from '@/macro/eval';
+import type { GlobalConfig } from '@/config/define';
+import type { BuildMDXOptions, ParseMDXOptions } from '@/loaders/mdx/build';
 import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 import type { MdxCompileOptions, Data, MdastPluginInput, MdastPluginDefinition } from 'satteri';
 import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
@@ -10,9 +11,6 @@ import { listCode } from '../../../../shared/code-output';
 import { showConditions } from '../../../../shared/show';
 import type { ExtraPluginHooks } from '@fumadocs/satteri/compile';
 import type { Root } from 'mdast';
-
-export type CompiledSatteriMDXProperties<Frontmatter = Record<string, unknown>> =
-  CompiledMDXProperties<Frontmatter>;
 
 export async function buildSatteriMDX(
   core: Core,
@@ -122,9 +120,10 @@ function postprocessPlugin({
   };
 }
 
+/** by the collection or the config they are from */
 const satteriOptionsCache = new WeakMap<
-  LoadedConfig,
-  Map<string, MdxCompileOptions | Promise<MdxCompileOptions>>
+  GlobalConfig | DocCollectionItem,
+  Promise<MdxCompileOptions>
 >();
 
 export type SatteriOptionsInput =
@@ -141,31 +140,12 @@ async function resolvePresetOptions(input: SatteriOptionsInput): Promise<MdxComp
 }
 
 function getSatteriOptions(
-  config: LoadedConfig,
+  config: GlobalConfig,
   collection?: DocCollectionItem,
-): MdxCompileOptions | Promise<MdxCompileOptions> {
-  let cache = satteriOptionsCache.get(config);
-  if (!cache) {
-    cache = new Map();
-    satteriOptionsCache.set(config, cache);
-  }
-
-  const key = collection?.name ?? '';
-  const cached = cache.get(key);
-  if (cached) return cached;
-
-  let result: MdxCompileOptions | Promise<MdxCompileOptions>;
-
-  if (collection?.compiler === 'satteri') {
-    result = resolvePresetOptions(collection.satteriOptions ?? config.global.satteriOptions);
-  } else if (collection) {
-    throw new Error(
-      `Collection "${collection.name}" uses the default MDX compiler. Use getMDXOptions() instead of getSatteriOptions().`,
-    );
-  } else {
-    result = resolvePresetOptions(config.global.satteriOptions);
-  }
-
-  cache.set(key, result);
+): Promise<MdxCompileOptions> {
+  const owner = collection?.satteriOptions ? collection : config;
+  let result = satteriOptionsCache.get(owner);
+  if (!result)
+    satteriOptionsCache.set(owner, (result = resolvePresetOptions(owner.satteriOptions)));
   return result;
 }

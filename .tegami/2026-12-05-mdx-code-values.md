@@ -11,7 +11,6 @@ packages:
 ### Icons and other values in frontmatter code
 
 - `fumadocs-mdx`: frontmatter in code and meta files in code are part of the compiled page, so they can hold any value, like `icon: <RocketIcon />`.
-- `fumadocs-mdx`: the schema only validates pages with frontmatter in code and meta files in code, so its transforms and defaults don't apply to them.
 - `fumadocs-mdx`: meta files in code can be `meta.tsx` or `meta.jsx`.
 - `fumadocs-core`: refactored `icon` of `pageSchema`, `metaSchema`, `PageData` and `MetaData` to accept a React element as well as an icon name.
 - `@fumadocs/satteri`: `collectExports()` of plugins can replace the `frontmatter` export.

@@ -3,8 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
 import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
-import { defineCollections } from '@/config';
-import { buildConfig, type DocCollectionItem } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import { createCore } from '@/core';
 import { buildMDX } from '@/loaders/mdx/build';
 
@@ -17,27 +16,23 @@ test('buildMDX with satteri compiler', async () => {
     outDir: '.source',
   });
 
-  const config = buildConfig(
-    {
-      docs: defineCollections({
-        type: 'doc',
-        compiler: 'satteri',
-        dir: baseDir,
-        satteriOptions: {
-          rehypeCodeOptions: {
-            ...rehypeCodeDefaultOptions,
-            lazy: false,
-            langs: ['js'],
-          },
-        },
-      }),
+  const collection: DocCollectionItem = {
+    name: 'docs',
+    cwd: process.cwd(),
+    compiler: 'satteri',
+    dir: baseDir,
+    satteriOptions: {
+      rehypeCodeOptions: {
+        ...rehypeCodeDefaultOptions,
+        lazy: false,
+        langs: ['js'],
+      },
     },
-    process.cwd(),
-  );
+    postprocess: { includeProcessedMarkdown: true },
+  };
 
-  await core.init({ config });
+  await core.init({ config: {} });
 
-  const collection = config.collections.get('docs') as DocCollectionItem;
   const compiled = await buildMDX(core, collection, {
     filePath: path.join(baseDir, 'satteri-fixture.mdx'),
     source: `---
@@ -76,19 +71,15 @@ test('buildMDX with default mdx compiler', async () => {
     outDir: '.source',
   });
 
-  const config = buildConfig(
-    {
-      docs: defineCollections({
-        type: 'doc',
-        dir: baseDir,
-      }),
-    },
-    process.cwd(),
-  );
+  const collection: DocCollectionItem = {
+    name: 'docs',
+    cwd: process.cwd(),
+    dir: baseDir,
+    postprocess: { includeProcessedMarkdown: true },
+  };
 
-  await core.init({ config });
+  await core.init({ config: {} });
 
-  const collection = config.collections.get('docs') as DocCollectionItem;
   const compiled = await buildMDX(core, collection, {
     filePath: path.join(baseDir, 'mdx-fixture.mdx'),
     source: `---
@@ -112,24 +103,20 @@ test('buildMDX with satteri compiler resolves includes', async () => {
     outDir: '.source',
   });
 
-  const config = buildConfig(
-    {
-      docs: defineCollections({
-        type: 'doc',
-        compiler: 'satteri',
-        dir: baseDir,
-        satteriOptions: {
-          rehypeCodeOptions: false,
-        },
-      }),
+  const collection: DocCollectionItem = {
+    name: 'docs',
+    cwd: process.cwd(),
+    compiler: 'satteri',
+    dir: baseDir,
+    satteriOptions: {
+      rehypeCodeOptions: false,
     },
-    process.cwd(),
-  );
+    postprocess: { includeProcessedMarkdown: true },
+  };
 
-  await core.init({ config });
+  await core.init({ config: {} });
 
   const fixture = path.join(baseDir, 'fixtures/remark-include/index.mdx');
-  const collection = config.collections.get('docs') as DocCollectionItem;
   const dependencies: string[] = [];
   const compiled = await buildMDX(core, collection, {
     filePath: fixture,

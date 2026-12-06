@@ -5,33 +5,48 @@ description: Output the last modified time of a document
 
 ## Usage
 
-You can add the plugin from the config file.
+Enable `lastModified` on a doc collection. It reads the date of the last Git commit of each file.
 
-<Callout type="warning" title="Git is used by default">
+<Callout type="warning" title="Git is required">
   Please ensure you have Git installed on your machine, and **the repository is not shallow
   cloned**, as it relies on your local Git history.
 </Callout>
 
-```ts title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import lastModified from 'fumadocs-mdx/plugins/last-modified';
+```ts tab="Docs" title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
-export default defineConfig({
-  // [!code ++]
-  plugins: [lastModified()],
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    // [!code ++]
+    lastModified: true,
+  },
 });
 ```
 
+```ts tab="Doc" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  // [!code ++]
+  lastModified: true,
+});
+```
+
+The schema of the collection doesn't need to declare `lastModified`, it's added after validation.
+
 ### Access the Property
 
-The `lastModified` property is available on `page.data` as a `Date`.
+The `lastModified` property is available on `page.data` as a `Date`, or `undefined` for a file without commits.
 
 ```ts
 import { source } from '@/lib/source';
 
 const page = source.getPage(['...']);
 
-console.log(page.data.lastModified);
+console.log(page?.data.lastModified);
 ```
 
-You can display it from UI like [`<DocsPage />`](/docs/ui/layouts/page#last-updated-time)
+You can display it from UI like [`<DocsPage />`](/docs/ui/layouts/page#last-updated-time).

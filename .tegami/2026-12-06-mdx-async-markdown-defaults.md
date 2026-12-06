@@ -10,7 +10,7 @@ packages:
 ### Async collections and processed Markdown by default
 
 - `fumadocs-mdx`: doc collections are async by default. Their content loads when a page renders: read `body` and `toc` from `await page.data.load()`. Set `async: false` to load every page upfront.
-- `fumadocs-mdx`: `lastModified` is part of the frontmatter: read `page.data.lastModified`, or `frontmatter.lastModified` in client loaders. `load()` no longer returns it.
+- `fumadocs-mdx`: `page.data.lastModified` is available before the content loads, and `load()` no longer returns it.
 - `fumadocs-mdx`: `includeProcessedMarkdown` is on by default, so `getText('processed')` works without config.
 - `fumadocs-mdx`: removed `includeMDAST` and `getMDAST()`.
 - `@fumadocs/astro`: refactored `includeProcessedMarkdown` to default to `true`.

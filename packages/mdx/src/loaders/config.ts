@@ -41,9 +41,7 @@ export function createStandaloneConfigLoader({
       if (!prev || hash !== prev.hash) {
         prev = {
           hash,
-          init: core.init({
-            config: loadConfig(core).then((result) => result.config),
-          }),
+          init: core.init({ config: loadConfig(core) }),
         };
       }
 

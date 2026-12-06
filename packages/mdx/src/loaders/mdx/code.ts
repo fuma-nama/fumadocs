@@ -5,65 +5,10 @@ import type { Program } from 'estree-jsx';
 import { buildJsx } from 'estree-util-build-jsx';
 import { toJs } from 'estree-util-to-js';
 import { valueToEstree } from 'estree-util-value-to-estree';
-import type { Params } from 'fumadocs-core/source';
 import type { Core } from '@/core';
-import type { DocCollectionItem } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import { parseMDX, type BuildMDXOptions, type ParseMDXOptions } from '@/loaders/mdx/build';
 import { frontmatterModule, hasFrontmatterCode } from '../../../../shared/frontmatter-code';
-
-interface ModuleRun {
-  /** the code it ran in place of its file */
-  code?: string;
-  result: Promise<{
-    exports: Record<string, unknown>;
-    /** the files it read with their modification times */
-    inputs: [string, number][];
-  }>;
-}
-
-/** the last run of each module */
-const modules = new Map<string, ModuleRun>();
-
-/**
- * Run a module with the evaluator of the integration, like a meta file in TypeScript. Every page of a dynamic folder
- * reads its meta file, it runs again only when it or a file it reads changes.
- *
- * @param code - the JavaScript of the module in place of its file
- */
-export async function runModule(
-  core: Core,
-  file: string,
-  code: string | undefined,
-  addDependency: (file: string) => void,
-): Promise<Record<string, unknown>> {
-  let run = modules.get(file);
-  const prev = run && run.code === code ? await run.result.catch(() => undefined) : undefined;
-  if (!prev || prev.inputs.some(([input, time]) => mtime(input) !== time)) {
-    const latest = modules.get(file);
-    // concurrent calls of the same code share the first new run
-    if (latest !== run && latest?.code === code) {
-      run = latest;
-    } else {
-      const started = Date.now();
-      run = {
-        code,
-        result: core.evaluate(file, { code }).then(({ exports, inputs }) => ({
-          exports,
-          // its code replaces the file, a change of the file is a change of the code
-          inputs: stamp(
-            code === undefined ? inputs : inputs.filter((input) => input !== file),
-            started,
-          ),
-        })),
-      };
-      modules.set(file, run);
-    }
-  }
-
-  const { exports, inputs } = await run!.result;
-  for (const [input] of inputs) addDependency(input);
-  return exports;
-}
 
 /** compile TypeScript and JSX into JavaScript, for code in the output */
 export function compileCode(code: string, lang: 'ts' | 'tsx'): string {
@@ -126,38 +71,8 @@ export async function frontmatterCode(
       ...frontmatter,
       content:
         source.slice(0, start) + source.slice(start, end).replace(/[^\n]/g, '') + source.slice(end),
-      /** run it into a function of the params */
-      async compile(
-        addDependency: (file: string) => void,
-      ): Promise<(params?: Params) => Record<string, unknown>> {
-        const code = compileCode(frontmatter.module, 'tsx');
-        return (await runModule(core, filePath, code, addDependency)).frontmatter as never;
-      },
     };
   }
-}
-
-/**
- * The members that the frontmatter in code adds to the YAML frontmatter. Like meta files in code, the output reads the
- * values from the code, the schema only validates them, for each params of a dynamic page.
- */
-export async function frontmatterMembers(
-  code: NonNullable<Awaited<ReturnType<typeof frontmatterCode>>>,
-  {
-    yaml,
-    staticParams,
-    validate,
-    addDependency,
-  }: {
-    yaml: Record<string, unknown>;
-    staticParams: Params[] | undefined;
-    validate: (data: Record<string, unknown>) => unknown;
-    addDependency: (file: string) => void;
-  },
-): Promise<string> {
-  const run = await code.compile(addDependency);
-  for (const params of staticParams ?? [undefined]) await validate({ ...yaml, ...run(params) });
-  return staticParams ? `_frontmatterCode: ${code.fn}` : `...(${code.fn})()`;
 }
 
 /** the code of the frontmatter export, with the members of its frontmatter in code */

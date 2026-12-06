@@ -28,7 +28,7 @@ These plugins are applied by default:
 
 Add other remark plugins with:
 
-```ts tab="Global Config"
+```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 import { myPlugin } from './remark-plugin';
 
@@ -41,12 +41,14 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { myPlugin } from './remark-plugin';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     remarkPlugins: [myPlugin],
     // You can also pass a function to control the order of remark plugins.
@@ -64,7 +66,7 @@ These plugins are applied by default:
 
 Same as remark plugins, you can pass an array or a function to add other rehype plugins.
 
-```ts tab="Global Config"
+```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 import { myPlugin } from './rehype-plugin';
 
@@ -75,12 +77,14 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { myPlugin } from './rehype-plugin';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     rehypePlugins: (v) => [myPlugin, ...v],
   }),
@@ -91,7 +95,7 @@ export const blog = defineCollections({
 
 Customize the options of built-in plugins like:
 
-```ts tab="Global Config"
+```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
@@ -110,11 +114,13 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     rehypeCodeOptions: {
       // options
@@ -139,15 +145,20 @@ export const blog = defineCollections({
 
 Set `compiler: 'satteri'` on a [collection](/docs/mdx/collections#compiler). It reads the global `satteriOptions` instead of `mdxOptions`:
 
-```ts title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-import { remarkSteps } from '@fumadocs/satteri/remark-steps';
+```ts tab="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     compiler: 'satteri',
   },
 });
+```
+
+```ts tab="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { remarkSteps } from '@fumadocs/satteri/remark-steps';
 
 export default defineConfig({
   satteriOptions: {
@@ -188,12 +199,14 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { SourceMapGenerator } from 'source-map';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     SourceMapGenerator,
   }),

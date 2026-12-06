@@ -11,15 +11,17 @@ Content loader accepts different content sources based on a `source` interface.
 
 Pass a record of source objects instead
 
-```ts
+```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
-import { blog, docs } from 'collections/server';
-import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+const docs = defineDocs({ dir: 'content/docs' });
+const blog = defineDocs({ dir: 'content/blog' });
 
 export const source = loader(
   {
     docs: docs.toFumadocsSource(),
-    openapi: blog.toFumadocsSource(),
+    blog: blog.toFumadocsSource(),
   },
   {
     baseUrl: '/docs',

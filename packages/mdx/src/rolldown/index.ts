@@ -1,4 +1,4 @@
-import { buildConfig } from '@/config/build';
+import { buildConfig } from '@/config/load-from-file';
 import { _Defaults, type CoreOptions, createCore } from '@/core';
 import { mdxLoaderGlob, metaLoaderGlob } from '@/loaders';
 import { toVite } from '@/loaders/adapter';
@@ -45,7 +45,7 @@ export default async function mdx(
     evaluate: createRolldownEvaluator(outDir),
   });
   await core.init({
-    config: buildConfig(await config, root),
+    config: buildConfig(await config),
   });
 
   const plugins: RolldownPlugin[] = [];
@@ -93,7 +93,7 @@ export default async function mdx(
   const configLoader = createIntegratedConfigLoader(core);
   const mdxLoader = toVite(createMdxLoader(configLoader));
   const metaLoader = toVite(
-    createMetaLoader(configLoader, {
+    createMetaLoader({
       // rolldown has built-in plugin for JSON files
       json: 'json',
     }),

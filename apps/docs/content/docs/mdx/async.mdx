@@ -36,8 +36,8 @@ React Router and TanStack Start render the content in the browser. See [Macro AP
 
 Set `async: false` to bundle the content upfront. `page.data` then includes the content and its exports, without `load()`.
 
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
+```ts tab="Docs Collection" title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
@@ -47,8 +47,8 @@ export const docs = defineDocs({
 });
 ```
 
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
+```ts tab="Doc Collection" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
 
 export const doc = defineCollections({
   type: 'doc',
@@ -57,7 +57,7 @@ export const doc = defineCollections({
 });
 ```
 
-Collections of the [Macro API](/docs/mdx/macro) take the same option. Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
+Use it when your code needs the content synchronously. The dev server then compiles every page before serving the first one.
 
 ## Runtime Compilation
 

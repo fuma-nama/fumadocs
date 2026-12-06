@@ -22,9 +22,13 @@ description: Turn content sources into a unified interface
 
 You can use it with content sources like Fumadocs MDX, see [`source`](/docs/headless/source-api/source) for details.
 
-```ts
+```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
-import { docs } from 'collections/server';
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+const docs = defineDocs({
+  dir: 'content/docs',
+});
 
 export const source = loader({
   source: docs.toFumadocsSource(),

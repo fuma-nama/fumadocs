@@ -2,8 +2,7 @@ import type { Plugin, PluginContext } from 'fumadocs-core/framework/plugin';
 import type { LoaderConfig, Page } from 'fumadocs-core/source';
 import type { MDXComponents } from 'mdx/types';
 import { createElement, type ComponentProps } from 'react';
-import type { AsyncDocCollectionEntry } from '@/runtime/server';
-import type { DocData, DocMethods } from '@/runtime/types';
+import type { DocData, DocMethods, MacroAsyncDocEntry } from '@/runtime/macro';
 
 type Awaitable<T> = T | Promise<T>;
 
@@ -16,7 +15,7 @@ export interface MdxPluginOptions<P extends Page = Page> {
 }
 
 /** a page of a Fumadocs MDX collection, loaded on demand or eagerly with `async: false` */
-type Entry = DocMethods & (DocData | Pick<AsyncDocCollectionEntry, 'load' | 'structuredData'>);
+type Entry = DocMethods & (DocData | Pick<MacroAsyncDocEntry, 'load' | 'structuredData'>);
 
 /**
  * Render the pages of Fumadocs MDX collections: their body, Markdown, table of contents, structured data and dates.
@@ -74,7 +73,7 @@ export default function mdxPlugin<Config extends LoaderConfig = LoaderConfig>({
       if (data.date instanceof Date) return data.date;
       if (typeof data.date === 'string') return new Date(data.date);
     },
-    // from the `last-modified` plugin
+    // with the `lastModified` option of its collection
     getPageLastModified({ data }) {
       if (isEntry(data) && 'lastModified' in data && data.lastModified instanceof Date)
         return data.lastModified;

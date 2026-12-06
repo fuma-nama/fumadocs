@@ -4,7 +4,7 @@ import type { TOCItemType } from 'fumadocs-core/toc';
 import type { FC } from 'react';
 import type { MDXProps } from 'mdx/types';
 import type { Core } from '@/core';
-import type { DocCollectionItem } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import type { StructuredRecords } from '../../../../shared/structured-data';
 import type { Root } from 'mdast';
 
@@ -48,6 +48,9 @@ export interface CompiledMDXProperties<Frontmatter = Record<string, unknown>> {
    * A string, or for runtime output a component, render it with `renderToMarkdown` from `fumadocs-core/server`.
    */
   _markdown?: string | FC<MDXProps>;
+
+  /** with the `lastModified` option of its collection */
+  lastModified?: Date;
 }
 
 export async function buildMDX(
@@ -81,5 +84,5 @@ export async function parseMDX(
 
 // files compiled without a collection (e.g. `page.mdx` routes) follow the global compiler
 function compilerOf(core: Core, collection: DocCollectionItem | undefined) {
-  return collection ? collection.compiler : core.getConfig().global.compiler;
+  return collection ? collection.compiler : core.getConfig().compiler;
 }

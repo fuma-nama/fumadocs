@@ -4,55 +4,21 @@ import { glob } from 'tinyglobby';
 export interface GlobImportOptions {
   base: string;
   query?: Record<string, string | undefined>;
-  import?: string;
   eager?: boolean;
 }
 
-export interface CodeGenOptions {
-  target: 'default' | 'vite';
-  outDir: string;
-  /**
-   * add .js extension to imports
-   */
-  jsExtension: boolean;
-  globCache: Map<string, Promise<string[]>>;
-}
-
-export type CodeGen = ReturnType<typeof createCodegen>;
-
 /**
- * Code generator (one instance per file)
+ * Generate the glob imports of a module (one instance per module), as `import.meta.glob()` on Vite, or as imports of the
+ * matched files for other bundlers
+ *
+ * @param dir - the directory of the module
  */
-export function createCodegen({
-  target = 'default',
-  outDir = '',
-  jsExtension = false,
-  globCache = new Map(),
-}: Partial<CodeGenOptions>) {
-  const banner: string[] = ['// @ts-nocheck'];
-
-  if (target === 'vite') {
-    banner.push('/// <reference types="vite/client" />');
-  }
+export function createCodegen({ target, dir }: { target: 'default' | 'vite'; dir: string }) {
+  const globCache = new Map<string, Promise<string[]>>();
 
   return {
-    options: {
-      target,
-      outDir,
-    } as CodeGenOptions,
-    lines: [] as string[],
     /** eager imports of each glob, in call order */
     imports: [] as string[][],
-    addImport(statement: string) {
-      this.lines.unshift(statement);
-    },
-    async pushAsync(insert: Promise<string | undefined>[]) {
-      for (const line of await Promise.all(insert)) {
-        if (line === undefined) continue;
-
-        this.lines.push(line);
-      }
-    },
 
     async generateGlobImport(
       patterns: string | string[],
@@ -73,7 +39,7 @@ export function createCodegen({
 
       return `import.meta.glob(${JSON.stringify(patterns)}, ${JSON.stringify(
         {
-          base: normalizeViteGlobPath(path.relative(outDir, base)),
+          base: normalizeViteGlobPath(path.relative(dir, base)),
           query: query ? stringifyQuery(query) || undefined : undefined,
           ...rest,
         },
@@ -83,7 +49,7 @@ export function createCodegen({
     },
     async generateNodeGlobImport(
       patterns: string | string[],
-      { base, eager = false, query = {}, import: importName }: GlobImportOptions,
+      { base, eager = false, query = {} }: GlobImportOptions,
     ): Promise<string> {
       const cacheKey = JSON.stringify({ patterns, base });
       let files = globCache.get(cacheKey);
@@ -103,24 +69,13 @@ export function createCodegen({
       const search = stringifyQuery(query);
       let code: string = '{';
       for (const [i, item] of (await files).entries()) {
-        const fullPath = path.join(base, item);
-        const importPath = this.formatImportPath(fullPath) + search;
+        const importPath = this.formatImportPath(path.join(base, item)) + search;
         if (eager) {
           const name = `__fd_glob_${id}_${i}`;
-          imports.push(
-            importName
-              ? `import { ${importName} as ${name} } from ${JSON.stringify(importPath)}`
-              : `import * as ${name} from ${JSON.stringify(importPath)}`,
-          );
-
+          imports.push(`import * as ${name} from ${JSON.stringify(importPath)}`);
           code += `${JSON.stringify(item)}: ${name}, `;
         } else {
-          let line = `${JSON.stringify(item)}: () => import(${JSON.stringify(importPath)})`;
-          if (importName) {
-            line += `.then(mod => mod.${importName})`;
-          }
-
-          code += `${line}, `;
+          code += `${JSON.stringify(item)}: () => import(${JSON.stringify(importPath)}), `;
         }
       }
 
@@ -128,24 +83,11 @@ export function createCodegen({
       return code;
     },
     formatImportPath(file: string) {
-      const ext = path.extname(file);
-      let filename: string;
-
-      if (ext === '.ts') {
-        filename = file.substring(0, file.length - ext.length);
-        if (jsExtension) filename += '.js';
-      } else {
-        filename = file;
-      }
-
-      const relative = path.relative(outDir, filename);
+      const relative = path.relative(dir, file);
       const importPath = slash(relative);
       // across Windows drives, `path.relative()` returns an absolute path
       if (path.isAbsolute(relative) || importPath.startsWith('../')) return importPath;
       return `./${importPath}`;
-    },
-    toString() {
-      return [...banner, ...this.imports.flat(), ...this.lines].join('\n');
     },
   };
 }
@@ -185,11 +127,4 @@ export function slash(path: string): string {
   }
 
   return path.replaceAll('\\', '/');
-}
-
-export function ident(code: string, tab: number = 1) {
-  return code
-    .split('\n')
-    .map((v) => '  '.repeat(tab) + v)
-    .join('\n');
 }
