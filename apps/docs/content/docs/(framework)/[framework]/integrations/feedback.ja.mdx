@@ -1,12 +1,12 @@
 ---
 title: フィードバック
-description: ユーザーからのフィードバックを受け取ります
+description: ユーザーからフィードバックを受け取る
 ---
 
 ## 概要 [#overview]
 
-フィードバックを集めると、読者がドキュメントをどう評価しているか、どのページに改善が必要かを把握できます。
-Fumadocs には、ページ単位やコンテンツのブロック単位でフィードバックを収集するためのコンポーネントが用意されています。
+フィードバックを活用すると、読者がドキュメントをどう評価しているか、どのページに改善が必要かを把握できます。
+Fumadocs には、ページ単位やコンテンツブロック単位でフィードバックを収集するためのコンポーネントが用意されています。
 
 ## インストール [#installation]
 
@@ -24,7 +24,7 @@ npx @fumadocs/cli@latest add feedback
 
 ### ページフィードバック [#page-feedback]
 
-ドキュメントページの最下部に `<Feedback />` を追加します。`onSendAction` コールバックは、読者がフィードバックを送信したときに実行されます。
+ドキュメントページの末尾に `<Feedback />` を追加します。`onSendAction` コールバックは、読者がフィードバックを送信したときに実行されます。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
   フィードバックはサーバーアクションで処理します。たとえば、`on_rate_docs` イベントとして PostHog に送信できます。
@@ -36,7 +36,7 @@ npx @fumadocs/cli@latest add feedback
   export default async function Page() {
     return (
       <DocsPage>
-        {/* ページの最下部に配置 */}
+        {/* ページの末尾 */}
         <Feedback
           onSendAction={async (feedback) => {
             'use server';
@@ -70,7 +70,7 @@ npx @fumadocs/cli@latest add feedback
   function Content() {
     return (
       <DocsPage>
-        {/* ページの最下部に配置 */}
+        {/* ページの末尾 */}
         <Feedback onSendAction={(feedback) => sendFeedback({ data: feedback })} />
       </DocsPage>
     );
@@ -88,7 +88,7 @@ npx @fumadocs/cli@latest add feedback
   function Content() {
     return (
       <DocsPage>
-        {/* ページの最下部に配置 */}
+        {/* ページの末尾 */}
         <Feedback
           onSendAction={async (feedback) => {
             const res = await fetch('/api/feedback', {
@@ -131,7 +131,7 @@ npx @fumadocs/cli@latest add feedback
 </show>
 
 <show when={props.framework === 'astro'}>
-  フィードバックはエンドポイントで処理します。たとえば、`on_rate_docs` イベントとして PostHog に送信できます。このエンドポイントはリクエストごとにレンダリングされるため、プロジェクトに[アダプター](https://docs.astro.build/en/guides/on-demand-rendering/)が必要です。
+  フィードバックはエンドポイントで処理します。たとえば、`on_rate_docs` イベントとして PostHog に送信できます。エンドポイントはリクエストごとにレンダリングされるため、プロジェクトに[アダプター](https://docs.astro.build/en/guides/on-demand-rendering/)が必要です。
 
   ```ts title="src/pages/api/feedback.ts"
   import type { APIRoute } from 'astro';
@@ -150,7 +150,7 @@ npx @fumadocs/cli@latest add feedback
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
   <Callout type="warn">
-    サーバーアクションは誰でも任意の入力で呼び出せるため、フィードバックを保存・送信する前に必ずバリデーションを行ってください。
+    サーバーアクションは誰でも任意の入力で呼び出せるため、フィードバックは保存・送信する前に必ず検証してください。
   </Callout>
 </show>
 
@@ -158,7 +158,7 @@ npx @fumadocs/cli@latest add feedback
 
 ブロックフィードバックを使うと、読者はテキストを選択したときに開くポップオーバーから、コンテンツの特定のブロックにコメントできます。
 
-各ブロックにIDを付与するremarkプラグイン`remarkBlockId`を追加します。
+各ブロックに ID を付与する remark プラグイン `remarkBlockId` を追加します。
 
 <show when={props.framework !== 'astro'}>
   ```ts tab="unified" title="source.config.ts"
@@ -184,13 +184,7 @@ npx @fumadocs/cli@latest add feedback
 
   ```ts tab="Sätteri" title="source.config.ts"
   import { remarkBlockId } from '@fumadocs/satteri/remark-block-id';
-  import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-  export const docs = defineDocs({
-    docs: {
-      compiler: 'satteri',
-    },
-  });
+  import { defineConfig } from 'fumadocs-mdx/config';
 
   export default defineConfig({
     satteriOptions: {
@@ -220,7 +214,7 @@ npx @fumadocs/cli@latest add feedback
   ```
 </show>
 
-次に、ページのコンテンツを`<FeedbackText />`でラップします。`onSendAction`コールバックは、読者がブロックに対するフィードバックを送信したときに実行されます。
+次に、ページのコンテンツを `<FeedbackText />` でラップします。`onSendAction` コールバックは、読者がブロックに対してフィードバックを送信したときに実行されます。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
   ```tsx
@@ -297,32 +291,32 @@ npx @fumadocs/cli@latest add feedback
   }
   ```
 
-  ページフィードバックと同様に別のエンドポイントで処理します。ただし、リクエストボディは`blockFeedback`でパースしてください。
+  ページフィードバックと同様に別のエンドポイントで処理します。ただし、リクエストボディのパースには `blockFeedback` を使用してください。
 </show>
 
 <Callout type="info" title="補足">
-  `remark-block-id`はブロックの内容とページ内での順序からブロックIDを生成するため、サードパーティのサービスでもブロックを追跡できます。
+  `remark-block-id` はブロックの内容とページ内での順序からブロック ID を生成するため、サードパーティのサービスでもブロックを追跡できます。
 </Callout>
 
-### GitHub Discussion との連携 [#integrating-with-github-discussion]
+### GitHub Discussionとの連携 [#integrating-with-github-discussion]
 
-フィードバックを GitHub Discussion に送信するには、以下のファイルをコピーしてベースとして利用できます。
+フィードバックをGitHub Discussionに送信するには、次のファイルをコピーしてベースとして利用できます。
 
 <include cwd meta="title='lib/github.ts'">
   ./lib/github.ts
 </include>
 
-1. 独自の GitHub App を作成し、その App ID と秘密鍵を取得します。
+1. GitHub Appを作成し、そのアプリIDと秘密鍵を取得します。
 2. 必要な環境変数を設定します。
-3. `owner`、`repo`、`DocsCategory` などの定数を置き換えます。
+3. `owner`、`repo`、`DocsCategory`などの定数を置き換えます。
 4. <show when={props.framework === 'next' || props.framework === 'waku'}>
-     フィードバックコンポーネントで `onPageFeedbackAction` と `onBlockFeedbackAction` を使用します。
+     フィードバックコンポーネントで`onPageFeedbackAction`と`onBlockFeedbackAction`を使用します。
    </show>
    <show when={props.framework === 'tanstack-start'}>
-     `'use server'` ディレクティブを削除し、サーバー関数から `onPageFeedbackAction` と
-     `onBlockFeedbackAction` を呼び出します。
+     `'use server'`ディレクティブを削除し、サーバー関数から`onPageFeedbackAction`と
+     `onBlockFeedbackAction`を呼び出します。
    </show>
    <show when={props.framework === 'react-router' || props.framework === 'astro'}>
-     `'use server'` ディレクティブを削除し、エンドポイントから `onPageFeedbackAction` と
-     `onBlockFeedbackAction` を呼び出します。
+     `'use server'`ディレクティブを削除し、エンドポイントから`onPageFeedbackAction`と
+     `onBlockFeedbackAction`を呼び出します。
    </show>

@@ -5,17 +5,17 @@ description: 自訂 MDX 處理器的預設設定。
 
 Fumadocs MDX 提供 MDX 預設組合，可簡化**語法突顯**等功能的設定。
 
-它預設使用 unified 進行編譯。您也可以讓集合改用 [Sätteri](#satteri) 編譯，Sätteri 同樣提供包含相同外掛的預設組合。
+它預設使用 unified 編譯。您也可以讓集合改用 [Sätteri](#satteri) 編譯，Sätteri 同樣提供包含相同外掛的預設組合。
 
-## 預設組合 (Default Preset)  [#default-preset]
+## 預設 Preset [#default-preset]
 
-這是專為文件網站設計的預設組合，在全域 MDX 選項中預設為啟用。
+這是專為文件網站設計的 preset，在全域 MDX 選項中預設為啟用。
 
 如需覆寫預設值，可傳入一個繼承自 [`ProcessorOptions`](https://mdxjs.com/packages/mdx/#processoroptions) 的介面：
 
 ### Remark 外掛 [#remark-plugins]
 
-以下外掛會預設套用：
+以下外掛預設會套用：
 
 * Remark GFM - [GitHub Flavored Markdown](https://github.github.com/gfm)。
 * [Remark Heading](/docs/headless/mdx/headings) - 擷取目錄。
@@ -24,32 +24,34 @@ Fumadocs MDX 提供 MDX 預設組合，可簡化**語法突顯**等功能的設�
 * [Remark NPM](/docs/headless/mdx/remark-npm) - 套件管理器指令。
 * [Remark Structure](/docs/headless/mdx/structure) - 產生搜尋索引。
 
-[引入](/docs/mdx/include)功能一律啟用，即使未使用此預設集也是如此。
+[引入](/docs/mdx/include)功能一律啟用，即使不在預設組合中也是如此。
 
-您可以透過以下方式新增其他 remark 外掛：
+您可以透過以下方式加入其他 remark 外掛：
 
-```ts tab="Global Config"
+```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 import { myPlugin } from './remark-plugin';
 
 export default defineConfig({
   mdxOptions: {
     remarkPlugins: [myPlugin],
-    // 您也可以傳入函式來控制 remark 外掛的順序。
+    // 您也可以傳入一個函式來控制 remark 外掛的順序。
     remarkPlugins: (v) => [myPlugin, ...v],
   },
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { myPlugin } from './remark-plugin';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     remarkPlugins: [myPlugin],
-    // 您也可以傳入函式來控制 remark 外掛的順序。
+    // 您也可以傳入一個函式來控制 remark 外掛的順序。
     remarkPlugins: (v) => [myPlugin, ...v],
   }),
 });
@@ -62,9 +64,9 @@ export const blog = defineCollections({
 * [Rehype Code](/docs/headless/mdx/rehype-code) - 語法突顯。
 * [Rehype 目錄](/docs/headless/mdx/headings#rehype-toc) - 匯出目錄。
 
-如同 remark 外掛，您可以傳入陣列或函式來新增其他 rehype 外掛。
+如同 remark 外掛，您可以傳入陣列或函式來加入其他 rehype 外掛。
 
-```ts tab="Global Config"
+```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 import { myPlugin } from './rehype-plugin';
 
@@ -75,12 +77,14 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { myPlugin } from './rehype-plugin';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     rehypePlugins: (v) => [myPlugin, ...v],
   }),
@@ -91,7 +95,7 @@ export const blog = defineCollections({
 
 您可以自訂內建外掛的選項，例如：
 
-```ts tab="Global Config"
+```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
@@ -110,11 +114,13 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     rehypeCodeOptions: {
       // 選項
@@ -137,17 +143,22 @@ export const blog = defineCollections({
 @fumadocs/satteri satteri
 ```
 
-在[集合](/docs/mdx/collections#compiler)中設定 `compiler: 'satteri'`。該集合會讀取全域的 `satteriOptions`，而非 `mdxOptions`：
+請在[集合](/docs/mdx/collections#compiler)中設定 `compiler: 'satteri'`。這樣一來，它會讀取全域的 `satteriOptions`，而非 `mdxOptions`：
 
-```ts title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-import { remarkSteps } from '@fumadocs/satteri/remark-steps';
+```ts tab="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     compiler: 'satteri',
   },
 });
+```
+
+```ts tab="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { remarkSteps } from '@fumadocs/satteri/remark-steps';
 
 export default defineConfig({
   satteriOptions: {
@@ -161,15 +172,15 @@ export default defineConfig({
 });
 ```
 
-Remark 與 rehype 外掛無法在 Sätteri 上執行。Fumadocs 已將自家外掛移植至 `@fumadocs/satteri/<name>`，例如 `@fumadocs/satteri/remark-steps`。這兩個外掛選項都可接受陣列或函式，用法與 `mdxOptions` 相同。
+remark 與 rehype 外掛無法在 Sätteri 上執行。Fumadocs 已將自家外掛移植至 `@fumadocs/satteri/<name>`，例如 `@fumadocs/satteri/remark-steps`。這兩個外掛選項都與 `mdxOptions` 一樣，可接受陣列或函式。
 
-預設組合會套用與 unified 相同的外掛。GFM 與 directives 是預設啟用的解析器 `features`，而設定 `features: { math: true }` 也會使用 KaTeX 算繪[數學公式](/docs/markdown/math)。
+預設組合所套用的外掛與 unified 上的相同。GFM 與 directives 屬於預設啟用的剖析器 `features`，此外，設定 `features: { math: true }` 也會透過 KaTeX 算繪[數學公式](/docs/markdown/math)。
 
-全域的 `compiler` 選項僅用於選擇集合以外 MDX 檔案的編譯器。
+全域的 `compiler` 選項只會決定集合以外 MDX 檔案所使用的編譯器。
 
 ## Source Map [#source-map]
 
-由於產生 source map 會拖慢編譯速度，unified 預設會停用此功能。
+在 unified 中，source map 預設為停用，因為產生 source map 會拖慢編譯速度。
 
 若要啟用，請安裝 `source-map`，並將其產生器傳入 MDX 選項：
 
@@ -188,12 +199,14 @@ export default defineConfig({
 });
 ```
 
-```ts tab="Collection Config"
-import { defineCollections, applyMdxPreset } from 'fumadocs-mdx/config';
+```ts tab="Collection Config" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { SourceMapGenerator } from 'source-map';
 
 export const blog = defineCollections({
   type: 'doc',
+  dir: 'content/blog',
   mdxOptions: applyMdxPreset({
     SourceMapGenerator,
   }),

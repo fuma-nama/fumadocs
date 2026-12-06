@@ -3,258 +3,75 @@ title: 集合
 description: 應用程式的內容資料集合
 ---
 
-## 定義集合 [#define-collections]
+集合是一組同類型的內容檔案。請在應用程式的模組中 (例如 `lib/source.ts`) 使用 [Macro API](/docs/mdx/macro) 定義集合。
 
-您可以定義集合來解析特定的一組檔案。本頁範例會在 `source.config.ts` 中定義集合，而 [Macro API](/docs/mdx/macro) 則是在 `lib/source.ts` 中定義，兩者的選項大致相同。
+## 定義文件 [#define-docs]
 
-```ts
-import { defineCollections } from 'fumadocs-mdx/config';
-import { z } from 'zod';
+`defineDocs` 用來定義內容目錄中的頁面與 meta 檔案，供 Fumadocs 的 [`loader()`](/docs/headless/source-api) 使用。
 
-export const blog = defineCollections({
-  type: 'doc',
-  dir: './content/blog',
-  schema: z.object({
-    // schema
-  }),
-  // 其他選項
-});
-```
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+import { loader } from 'fumadocs-core/source';
 
-### `type` [#type]
-
-集合可接受的類型。
-
-```ts
-import { defineCollections } from 'fumadocs-mdx/config';
-
-// 僅掃描 meta 檔案
-export const metaFiles = defineCollections({
-  type: 'meta',
-  // 選項
-});
-```
-
-* `type: meta`
-
-  接受 JSON/YAML 檔案，以及具有預設匯出 (default export) 的程式碼模組 (`meta.ts` 或 `meta.js`) 。請參閱 [Meta](/docs/page-conventions#meta)。可用選項：
-
-  <auto-type-table path="./props.ts" name="MetaCollection" />
-
-* `type: doc`
-
-  Markdown/MDX 文件。可用選項：
-
-  <auto-type-table path="./props.ts" name="DocCollection" />
-
-### `schema` [#schema]
-
-用來驗證檔案資料的 schema (`doc` 類型驗證的是 frontmatter，`meta` 類型驗證的是檔案內容) 。
-
-```ts
-import { defineCollections } from 'fumadocs-mdx/config';
-import { z } from 'zod';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: './content/blog',
-  schema: z.object({
-    name: z.string(),
-  }),
-});
-```
-
-> 支援與 [Standard Schema](https://standardschema.dev) 相容的函式庫，包括 Zod。
-
-請注意，驗證是在建置時進行，因此輸出必須可序列化。
-您也可以傳入一個函式，該函式會接收轉換上下文 (transform context) 。
-
-```ts
-import { defineCollections } from 'fumadocs-mdx/config';
-import { z } from 'zod';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: './content/blog',
-  schema: (ctx) => {
-    return z.object({
-      name: z.string(),
-      testPath: z.string().default(
-        // 檔案的絕對路徑
-        ctx.path,
-      ),
-    });
-  },
-});
-```
-
-### `mdxOptions` [#mdxoptions]
-
-針對以 unified 編譯的集合，在集合層級自訂 MDX 選項。
-
-> 此 API 僅適用於 `doc` 類型。
-
-```ts title="source.config.ts"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: './content/blog',
-  mdxOptions: {
-    // MDX 選項
-  },
-});
-```
-
-這是刻意的設計：此設定會移除您的全域設定與 Fumadocs MDX 所套用的所有預設設定，讓您完全掌控 MDX 選項。
-
-您可以使用 [`applyMdxPreset`](/docs/mdx/mdx) 套用預設的 MDX 設定組合。
-
-```ts title="source.config.ts"
-import { applyMdxPreset, defineCollections } from 'fumadocs-mdx/config';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: './content/blog',
-  mdxOptions: applyMdxPreset({
-    // 擴充預設組合
-  }),
-});
-```
-
-### `compiler` [#compiler]
-
-> 此 API 僅適用於 `doc` 類型。
-
-改用 [Sätteri](/docs/mdx/mdx#satteri) 而非 unified 來編譯此集合，並改為傳入 `satteriOptions` 以取代 `mdxOptions`。
-
-```ts title="source.config.ts"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const blog = defineCollections({
-  type: 'doc',
-  dir: './content/blog',
-  compiler: 'satteri',
-  // 選用，預設為全域的 `satteriOptions`
-  satteriOptions: {
-    // Sätteri 選項
-  },
-});
-```
-
-與 `mdxOptions` 不同，除非您傳入 `preset: 'minimal'`，否則集合層級的 `satteriOptions` 仍會沿用內建的預設組合。此外，它會直接取代全域的 `satteriOptions`，而不會與其合併。
-
-### `postprocess` [#postprocess]
-
-> 此 API 僅適用於 `doc` 類型。
-
-您可以使用 `postprocess` API 將建置階段的資訊傳遞至執行階段。
-
-* #### `includeProcessedMarkdown` [#includeprocessedmarkdown]
-
-  匯出由 [Remark LLMs](/docs/headless/mdx/remark-llms) 產生的文件 Markdown。可傳入 `true` 或其選項。
-
-  ```ts tab="docs"
-  import { defineDocs } from 'fumadocs-mdx/config';
-
-  export default defineDocs({
-    docs: {
-      postprocess: {
-        // [!code ++]
-        includeProcessedMarkdown: true,
-      },
-    },
-  });
-  ```
-
-  ```ts tab="doc"
-  import { defineCollections } from 'fumadocs-mdx/config';
-
-  export const blog = defineCollections({
-    type: 'doc',
-    postprocess: {
-      // [!code ++]
-      includeProcessedMarkdown: true,
-    },
-  });
-  ```
-
-  請使用 `getText('processed')` 讀取，例如透過 `loader()`：
-
-  ```ts
-  import { source } from '@/lib/source';
-
-  const page = source.getPage('...');
-  console.log(await page.data.getText('processed'));
-  ```
-
-* #### `valueToExport` [#valuetoexport]
-
-  部分 remark 外掛會將輸出儲存在 `vfile.data` (編譯階段的記憶體) 中，您的程式碼無法存取這些資料。
-
-  您可以指定要納入的屬性名稱，這些屬性會轉換為 ESM 匯出，讓您在匯入 MDX 檔案時即可存取。
-
-  ```ts tab="docs"
-  import { defineDocs } from 'fumadocs-mdx/config';
-
-  export default defineDocs({
-    docs: {
-      postprocess: {
-        // [!code ++]
-        valueToExport: ['dataName'],
-      },
-    },
-  });
-  ```
-
-  ```ts tab="doc"
-  import { defineCollections } from 'fumadocs-mdx/config';
-
-  export const blog = defineCollections({
-    type: 'doc',
-    postprocess: {
-      // [!code ++]
-      valueToExport: ['dataName'],
-    },
-  });
-  ```
-
-## 定義 Docs [#define-docs]
-
-為 Fumadocs 定義集合。
-
-```ts
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: '/my/content/dir',
+const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
-    // 選填，`doc` 集合的選項
+    // doc 集合的選項
   },
   meta: {
-    // 選填，`meta` 集合的選項
+    // meta 集合的選項
   },
 });
-```
 
-### `dir` [#dir]
-
-請透過 `defineDocs` 自訂內容目錄，而不是在個別集合中分別設定：
-
-```ts
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/guides',
+export const source = loader({
+  baseUrl: '/docs',
+  source: docs.toFumadocsSource(),
 });
 ```
 
-### `schema` [#schema-1]
+<auto-type-table path="./props.ts" name="DefineDocsOptions" />
 
-您可以擴充 `docs` 與 `meta` 預設的 Zod 4 schema。
+`docs` 與 `meta` 可使用下列集合類型的選項，但不包含 `type` 與 `dir`。
 
-```ts
-import { defineDocs } from 'fumadocs-mdx/config';
+## 定義集合 [#define-collections]
+
+`defineCollections` 用於定義單一集合，例如部落格的文章。
+
+```ts title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { loader } from 'fumadocs-core/source';
+
+const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+});
+
+export const blogSource = loader({
+  baseUrl: '/blog',
+  source: blog.toFumadocsSource(),
+});
+```
+
+`type` 選項用於設定集合包含的檔案類型：
+
+* `type: 'doc'`
+
+  Markdown 與 MDX 檔案。
+
+  <auto-type-table path="./props.ts" name="DefineDocCollectionsOptions" />
+
+* `type: 'meta'`
+
+  JSON 與 YAML 檔案，以及具有預設匯出的[程式碼形式 meta 檔案](/docs/page-conventions#meta) (`meta.ts`、`meta.js`、`meta.tsx` 或 `meta.jsx`) 。
+
+  <auto-type-table path="./props.ts" name="DefineMetaCollectionsOptions" />
+
+## Schema [#schema]
+
+`defineDocs` 會以 `fumadocs-core/source/schema` 中的 `pageSchema` 驗證頁面，並以 `metaSchema` 驗證 meta 檔案。您可以擴充這兩個 schema 來新增屬性：
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
 
@@ -268,6 +85,142 @@ export const docs = defineDocs({
     schema: metaSchema.extend({
       // 其他屬性
     }),
+  },
+});
+```
+
+`defineCollections` 只有在提供 `schema` 時才會進行驗證。它支援任何 [Standard Schema](https://standardschema.dev) 函式庫，例如 Zod。
+
+```ts title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { z } from 'zod';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+  }),
+});
+```
+
+### 驗證 [#validation]
+
+schema 會在匯入集合的地方執行：通常是在伺服器上；若用戶端程式碼匯入了集合，則會在瀏覽器中執行。schema 的預設值與轉換會套用到每個頁面與 meta 檔案，包括[程式碼中的 frontmatter](/docs/mdx#customize-frontmatter) 以及程式碼中的 meta 檔案。
+
+schema 也可以進行非同步驗證，例如非同步 refinement。若資料無效，匯入集合時會擲出錯誤：
+
+```txt
+[MDX] invalid frontmatter in content/docs/index.mdx:
+- title: Invalid input: expected string, received number
+```
+
+### 依檔案指定 Schema [#schema-per-file]
+
+傳入一個函式，即可為每個檔案選擇對應的 schema。`path` 是該檔案相對於專案根目錄的路徑。
+
+```ts title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { z } from 'zod';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  schema: ({ path }) =>
+    z.object({
+      title: z.string(),
+      // 例如 `content/blog/hello.mdx`
+      file: z.string().default(path),
+    }),
+});
+```
+
+## 編譯 [#compilation]
+
+以下選項適用於 `doc` 集合。
+
+### `mdxOptions` [#mdxoptions]
+
+自訂以 unified 編譯的集合所使用的 MDX 選項。
+
+```ts title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  mdxOptions: {
+    // MDX 選項
+  },
+});
+```
+
+它會取代[全域 MDX 選項](/docs/mdx/global)與預設的 preset，讓您能完全掌控 MDX 選項。請使用 [`applyMdxPreset`](/docs/mdx/mdx) 套用預設的 preset：
+
+```ts title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  mdxOptions: applyMdxPreset({
+    // 擴充預設設定
+  }),
+});
+```
+
+### `compiler` [#compiler]
+
+改用 [Sätteri](/docs/mdx/mdx#satteri) 取代 unified 來編譯此集合，並改為傳入 `satteriOptions`，而非 `mdxOptions`。
+
+```ts title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  compiler: 'satteri',
+  // 選填，預設使用全域的 `satteriOptions`
+  satteriOptions: {
+    // Sätteri 選項
+  },
+});
+```
+
+與 `mdxOptions` 不同，集合層級的 `satteriOptions` 會保留內建的預設組合，除非您傳入 `preset: 'minimal'`。此外，它會直接取代全域的 `satteriOptions`，而不會與其合併。
+
+## 後處理 [#postprocessing]
+
+`doc` 集合的 `postprocess` 選項可將建置時期的資料傳遞給您的應用程式。
+
+### `includeProcessedMarkdown` [#includeprocessedmarkdown]
+
+匯出由 [Remark LLMs](/docs/headless/mdx/remark-llms) 產生的文件 Markdown。此選項預設為啟用：您可以傳入 `remarkLLMs` 的選項，或傳入 `false` 加以停用。
+
+您可以透過 `getText('processed')` 讀取，例如從 `loader()` 讀取：
+
+```ts
+import { source } from '@/lib/source';
+
+const page = source.getPage(['...']);
+console.log(await page?.data.getText('processed'));
+```
+
+### `valueToExport` [#valuetoexport]
+
+部分 remark 外掛會將輸出儲存在 `vfile.data` (編譯期的記憶體) 中，您的程式碼無法存取這些資料。請列出要匯出的屬性名稱，以便從編譯後的 MDX 檔案中將其匯出：
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  docs: {
+    postprocess: {
+      // [!code ++]
+      valueToExport: ['dataName'],
+    },
   },
 });
 ```

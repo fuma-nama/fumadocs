@@ -7,18 +7,29 @@ import { frameworkName } from '@/lib/framework';
 
 ## 概覽 [#overview]
 
-由於 Fumadocs 的設計相當有彈性，實作存取控制十分簡單。
+由於 Fumadocs 的設計相當靈活，實作存取控制十分簡單。
 
 ## 載入器 API [#loader-api]
 
-如果您使用 [`loader()`](/docs/headless/source-api) API，可以視需要建立載入器，並篩選內容來源中的檔案，藉此限制可存取的內容。
+若您使用 [`loader()`](/docs/headless/source-api) API，可以視需要建立載入器，並篩選內容來源中的檔案，藉此限制可存取的內容。
 
 <show when={props.framework !== 'astro'}>
-  例如，以下搭配 Fumadocs MDX 的設定只會顯示 frontmatter 含有 `permission: public` 的 MDX 檔案。
+  例如，以下使用 Fumadocs MDX 的設定只會顯示 frontmatter 含有 `permission: public` 的 MDX 檔案。
 
   ```ts title="lib/source.ts"
-  import { docs } from 'collections/server';
+  import { defineDocs } from 'fumadocs-mdx/macro';
   import { loader, update } from 'fumadocs-core/source';
+  import { pageSchema } from 'fumadocs-core/source/schema';
+  import { z } from 'zod';
+
+  const docs = defineDocs({
+    dir: 'content/docs',
+    docs: {
+      schema: pageSchema.extend({
+        permission: z.enum(['public', 'admin']).optional(),
+      }),
+    },
+  });
 
   const filteredSource = update(docs.toFumadocsSource())
     .files((files) =>
@@ -37,13 +48,13 @@ import { frameworkName } from '@/lib/framework';
   });
   ```
 
-  若設定較為複雜，您可以將 `source` 改寫為工廠函式。
+  若需要更複雜的設定，可以將 `source` 改為工廠函式。
 
   ```ts title="lib/source.ts"
-  import { docs } from 'collections/server';
   import { loader, update } from 'fumadocs-core/source';
 
-  // 未快取，實際使用時建議快取在記憶體中。
+  // 沿用上方的 `docs`
+  // 未經快取，實際使用時建議將其快取在記憶體中。
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(docs.toFumadocsSource())
       .files((files) =>
@@ -88,7 +99,7 @@ import { frameworkName } from '@/lib/framework';
   });
   ```
 
-  若設定較為複雜，您可以將 `source` 改寫為工廠函式。
+  若需要更複雜的設定，可以將 `source` 改為工廠函式。
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -98,7 +109,7 @@ import { frameworkName } from '@/lib/framework';
   const pages = await getCollection('docs');
   const metas = await getCollection('meta');
 
-  // 未快取，實際使用時建議快取在記憶體中。
+  // 未經快取，實際使用時建議將其快取在記憶體中。
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(toFumadocsSource(pages, metas))
       .files((files) =>
@@ -117,7 +128,7 @@ import { frameworkName } from '@/lib/framework';
   ```
 </show>
 
-接著為每位使用者建立來源：
+接著為每位使用者建立各自的來源：
 
 ```ts
 // [!code --]
@@ -133,9 +144,9 @@ const page = source.getPage(params.slugs);
 
 ### 優點 [#advantages]
 
-這種做法的特別之處在於，**存取限制是在輸入層級就套用**，而不是在算繪階段或建置時才進行。
+這種做法的特別之處在於，**存取限制是在輸入層級進行**，而不是在算繪階段或建置期間。
 
-如此可確保受保護的內容完全被過濾掉，且絲毫不犧牲彈性。
+這能確保受保護的內容被完整過濾，同時完全不犧牲彈性。
 
 ## 自訂實作 [#custom-implementation]
 
@@ -214,7 +225,7 @@ const page = source.getPage(params.slugs);
     // 算繪頁面...
   }
 
-  // 每次請求時算繪；靜態頁面建置時沒有使用者資訊
+  // 每次請求時算繪，因為靜態頁面建置時沒有使用者資訊
   export const getConfig = async () => ({ render: 'dynamic' }) as const;
   ```
 </show>
@@ -224,7 +235,7 @@ const page = source.getPage(params.slugs);
   ---
   import { source } from '@/lib/source';
 
-  // 每次請求時算繪，需要轉接器
+  // 每次請求時算繪，需要搭配轉接器
   export const prerender = false;
 
   const slugs = Astro.params.slug?.split('/').filter((v) => v.length > 0) ?? [];
@@ -240,6 +251,6 @@ const page = source.getPage(params.slugs);
   ```
 </show>
 
-請注意，頁面樹 (側邊欄項目) 、搜尋、Markdown 路由及其他細節都需要由您自行處理。
+請注意，頁面樹 (側邊欄項目) 、搜尋、Markdown 路由及其他細節都需要由您自行管理。
 
-這種做法彈性最高，但 Fumadocs 不會替您處理存取控制。設定較為費工，實作時請參閱 {frameworkName(props.framework)} 的文件。
+這種做法的彈性最大，但 Fumadocs 不會替您處理存取控制。設定起來較為費工，實作時請參閱 {frameworkName(props.framework)} 的文件。

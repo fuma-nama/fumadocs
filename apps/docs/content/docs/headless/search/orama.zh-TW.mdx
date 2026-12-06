@@ -3,7 +3,7 @@ title: 內建搜尋
 description: Fumadocs 的內建文件搜尋功能
 ---
 
-Fumadocs 支援使用 [ZBSearch](https://www.zbsearch.dev) 進行文件搜尋。這是預設選項，也是我們推薦的選項，因為它可以自行託管，而且完全免費。
+Fumadocs 支援透過 [ZBSearch](https://www.zbsearch.dev) 進行文件搜尋。這是預設且推薦的選項，因為您可以免費自行架設。
 
 ## 設定 [#setup]
 
@@ -11,7 +11,7 @@ Fumadocs 支援使用 [ZBSearch](https://www.zbsearch.dev) 進行文件搜尋。
 
 ### 從來源建立 [#from-source]
 
-透過來源 (source) 物件建立伺服器。
+從 `source` 物件建立伺服器。
 
 <include cwd meta="tab=&#x22;Next.js&#x22; title=&#x22;app/api/search/route.ts&#x22;">
   ../../examples/next/app/api/search/route.ts
@@ -34,7 +34,7 @@ import type { APIRoute } from 'astro';
 import { createFromSource } from 'fumadocs-core/search/server';
 import { source } from '@/lib/source';
 
-// 於每次請求時算繪，需要搭配轉接器
+// 每次請求時算繪，需要轉接器
 export const prerender = false;
 
 const server = createFromSource(source);
@@ -44,91 +44,17 @@ export const GET: APIRoute = ({ request }) => server.GET(request);
 
 ### 從搜尋索引建立 [#from-search-indexes]
 
-從搜尋索引建立伺服器，每個索引都需要包含 `structuredData` 欄位。
+根據搜尋索引建立伺服器。每個索引都需要 `structuredData` 欄位。
 
 這個欄位通常由您的內容來源 (例如 Fumadocs MDX) 提供。您也可以使用 [Remark Structure](/docs/headless/mdx/structure) 外掛，從 Markdown/MDX 文件中擷取。
 
-```ts tab="Next.js" title="app/api/search/route.ts"
-import { source } from '@/lib/source';
-import { createSearchAPI } from 'fumadocs-core/search/server';
+將[搜尋路由](#from-source)中的 `createFromSource(source)` 替換為 `createSearchAPI()`：
 
-export const { GET } = createSearchAPI('advanced', {
-  indexes: source.getPages().map((page) => ({
-    title: page.data.title,
-    description: page.data.description,
-    url: page.url,
-    id: page.url,
-    structuredData: page.data.structuredData,
-  })),
-});
-```
-
-```ts tab="React Router" title="app/routes/search.ts"
-import type { Route } from './+types/search';
+```ts
 import { createSearchAPI } from 'fumadocs-core/search/server';
 import { source } from '@/lib/source';
 
 const server = createSearchAPI('advanced', {
-  indexes: source.getPages().map((page) => ({
-    title: page.data.title,
-    description: page.data.description,
-    url: page.url,
-    id: page.url,
-    structuredData: page.data.structuredData,
-  })),
-});
-
-export async function loader({ request }: Route.LoaderArgs) {
-  return server.GET(request);
-}
-```
-
-```ts tab="TanStack Start" title="src/routes/api/search.ts"
-import { createFileRoute } from '@tanstack/react-router';
-import { source } from '@/lib/source';
-import { createSearchAPI } from 'fumadocs-core/search/server';
-
-const server = createSearchAPI('advanced', {
-  indexes: source.getPages().map((page) => ({
-    title: page.data.title,
-    description: page.data.description,
-    url: page.url,
-    id: page.url,
-    structuredData: page.data.structuredData,
-  })),
-});
-
-export const Route = createFileRoute('/api/search')({
-  server: {
-    handlers: {
-      GET: async ({ request }) => server.GET(request),
-    },
-  },
-});
-```
-
-```ts tab="Waku" title="src/pages/_api/api/search.ts"
-import { source } from '@/lib/source';
-import { createSearchAPI } from 'fumadocs-core/search/server';
-
-export const { GET } = createSearchAPI('advanced', {
-  indexes: source.getPages().map((page) => ({
-    title: page.data.title,
-    description: page.data.description,
-    url: page.url,
-    id: page.url,
-    structuredData: page.data.structuredData,
-  })),
-});
-```
-
-```ts tab="Astro" title="src/pages/api/search.ts"
-import type { APIRoute } from 'astro';
-import { createSearchAPI } from 'fumadocs-core/search/server';
-import { source } from '@/lib/source';
-
-const server = createSearchAPI('advanced', {
-  // `structuredData` 會隨需載入
   indexes: () =>
     Promise.all(
       source.getPages().map(async (page) => ({
@@ -140,18 +66,13 @@ const server = createSearchAPI('advanced', {
       })),
     ),
 });
-
-// 每次請求時算繪，需搭配轉接器
-export const prerender = false;
-
-export const GET: APIRoute = ({ request }) => server.GET(request);
 ```
 
 ### 搜尋文件 [#searching-documents]
 
 您可以透過以下方式搜尋文件：
 
-* **Fumadocs UI**：內建支援，詳情請參閱[搜尋 UI](/docs/search/orama)。
+* **Fumadocs UI**：已內建支援，詳情請參閱[搜尋 UI](/docs/search/orama)。
 * **搜尋用戶端**：
 
 ```ts twoslash
@@ -166,21 +87,21 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch();
 
 ### 標籤篩選 [#tag-filter]
 
-支援依標籤篩選結果，適合用來實作類似本文件網站的多文件架構。
+支援依標籤篩選搜尋結果，適合用來實作類似本文件網站的多文件架構。
 
 ```ts
 import { source } from '@/lib/source';
 import { createFromSource } from 'fumadocs-core/search/server';
 
 const server = createFromSource(source, {
-  buildIndex(page) {
+  async buildIndex(page) {
     return {
       title: page.data.title,
       description: page.data.description,
       url: page.url,
       id: page.url,
-      structuredData: page.data.structuredData,
-      // 使用您想要的值，例如 page.slugs[0] [!code ++:2]
+      structuredData: await page.data.structuredData(),
+      // 填入您想要的值，例如 page.slugs[0] [!code ++:2]
       tag: '<value>',
     };
   },
@@ -202,7 +123,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
 
 ### 靜態模式 [#static-export]
 
-若要在靜態網站中使用，請使用搜尋伺服器提供的 `staticGET`，並將該路由設為靜態或預先算繪。
+若要支援靜態網站，請使用搜尋伺服器提供的 `staticGET`，並將該路由設為靜態或預先算繪。
 
 ```ts tab="Next.js" title="app/api/search/route.ts"
 import { source } from '@/lib/source';
@@ -244,7 +165,7 @@ export default defineConfig({
       prerender: {
         enabled: true,
       },
-      // [!code ++:2] 預先算繪索引檔
+      // [!code ++:2] 預先算繪索引檔案
       pages: [{ path: '/api/search' }],
     }),
   ],
@@ -275,13 +196,13 @@ const server = createFromSource(source);
 export const GET: APIRoute = () => server.staticGET();
 ```
 
-> `createSearchAPI` 同樣提供 `staticGET`。
+> `createSearchAPI` 也提供 `staticGET`。
 
 接著更新您的搜尋用戶端：
 
 * **Fumadocs UI**：在搜尋 UI 中使用[靜態用戶端](/docs/search/orama#static)。
 
-* **搜尋用戶端**：改用 `useStaticSearch()` 取代 `useFetchSearch()`。
+* **搜尋用戶端**：改用 `useStaticSearch()`，取代 `useFetchSearch()`。
 
   ```ts
   import { useStaticSearch } from 'fumadocs-core/search/client';
@@ -293,14 +214,14 @@ export const GET: APIRoute = () => server.staticGET();
 
 <Callout type="warn" title="請注意">
   靜態搜尋需要用戶端下載匯出的搜尋索引。
-  對於大型文件網站，這可能會造成可觀的負擔。
+  對大型文件網站來說，這可能造成相當大的負擔。
 
   遇到這類情況，建議您改用 Orama Cloud 或 Algolia 等雲端解決方案。
 </Callout>
 
 ## 國際化 [#internationalization]
 
-搜尋功能開箱即用，支援所有語言：預設的 `multilingual` 模式採用 Unicode 斷詞，因此所有語系 (包括中文與日文) 都共用同一個搜尋資料庫，完全不需要額外設定。
+搜尋功能開箱即支援所有語言：預設的 `multilingual` 模式採用 Unicode 斷詞，因此所有語系 (包括中文與日文) 都共用同一個搜尋資料庫，完全不需要任何設定。
 
 ```ts title="app/api/search/route.ts" tab="From Source"
 import { source } from '@/lib/source';
@@ -317,24 +238,25 @@ import { i18n } from '@/lib/i18n';
 
 const server = createI18nSearchAPI('advanced', {
   i18n, // [!code ++]
-  indexes: source.getLanguages().flatMap(({ language, pages }) =>
-    pages.map((page) => ({
-      title: page.data.title,
-      description: page.data.description,
-      structuredData: page.data.structuredData,
-      id: `${language}:${page.url}`, // [!code ++]
-      url: page.url,
-      locale: language, // [!code ++]
-    })),
-  ),
+  indexes: () =>
+    Promise.all(
+      source.getPages().map(async (page) => ({
+        title: page.data.title,
+        description: page.data.description,
+        structuredData: await page.data.structuredData(),
+        id: `${page.locale}:${page.url}`, // [!code ++]
+        url: page.url,
+        locale: page.locale!, // [!code ++]
+      })),
+    ),
 });
 ```
 
 並更新您的搜尋用戶端：
 
-* **Fumadocs UI**：無需任何變更，只要正確設定 i18n，Fumadocs UI 就會自動處理。
+* **Fumadocs UI**：無需任何變更，只要您正確設定 i18n，Fumadocs UI 就會自動處理。
 * **搜尋用戶端**：
-  在搜尋用戶端加入 `locale`，如此一來，使用者只能搜尋到指定語系的頁面。
+  在搜尋用戶端中加入 `locale`，使用者便只能搜尋到指定語系的頁面。
 
 ```ts
 import { useFetchSearch } from 'fumadocs-core/search/client';
@@ -344,7 +266,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
 });
 ```
 
-這同樣適用於**靜態模式**，只是要改為將 `locale` 傳入 `useStaticSearch()`。
+這也同樣適用於**靜態模式**，只要改為將 `locale` 傳入 `useStaticSearch()` 即可。
 
 <Callout title="特定語言的分詞">
   `multilingual` 模式不會套用特定語言的詞幹提取 (stemming) 或停用詞 (stop-words) 。
@@ -377,7 +299,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
   });
   ```
 
-  請注意，啟用 `localeMap` 後，系統會為每個語系各建立一個獨立的搜尋資料庫。
+  請注意，啟用 `localeMap` 後，系統會為每個語系分別建立獨立的搜尋資料庫。
 
   <Callout type="warn" title="靜態模式">
     自訂的 `tokenizer` 也必須提供給用戶端，因為用戶端需要以相同方式對查詢進行分詞。
@@ -387,7 +309,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
 
 ## 無頭式 [#headless]
 
-您可以將搜尋伺服器架設在其他後端上，例如 Express 或 Elysia。
+您也可以將搜尋伺服器架設在其他後端，例如 Express 或 Elysia。
 
 ```ts
 import { initAdvancedSearch } from 'fumadocs-core/search/server';
@@ -397,6 +319,6 @@ const server = initAdvancedSearch({
 });
 
 server.search('query', {
-  // 您可以在這裡指定 `locale` 和 `tag`
+  // 您可以在此指定 `locale` 和 `tag`
 });
 ```

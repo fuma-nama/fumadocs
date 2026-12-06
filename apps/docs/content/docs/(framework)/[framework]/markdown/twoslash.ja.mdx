@@ -5,7 +5,7 @@ description: ドキュメントで TypeScript Twoslash を使用する
 
 ## 使い方 [#usage]
 
-デフォルトのコードシンタックスハイライターである [Shiki](https://github.com/shikijs/shiki) には Twoslash インテグレーションがあるため、transformer を追加するだけで簡単に利用できます。
+デフォルトのコードシンタックスハイライターである [Shiki](https://github.com/shikijs/shiki) には Twoslash 連携が用意されているため、トランスフォーマーを追加するだけで簡単に利用できます。
 型情報は、プロジェクトの作業ディレクトリを起点として、ネイティブ版の TypeScript 7 コンパイラによって解決されます。
 
 ```package-install
@@ -13,7 +13,7 @@ fumadocs-twoslash
 ```
 
 <show when={props.framework === 'next'}>
-  サーバーバンドルから `typescript` を除外 (外部化) します。
+  `typescript` をサーバーバンドルから外部化します。
 
   ```js title="next.config.mjs"
   const config = {
@@ -24,7 +24,7 @@ fumadocs-twoslash
   ```
 </show>
 
-`transformerTwoslash` は Shiki のトランスフォーマーです。rehype code プラグインの `transformers` に追加してください。
+`transformerTwoslash` は Shiki のトランスフォーマーです。rehype code プラグインの transformers に追加してください。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -45,15 +45,9 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import { transformerTwoslash } from 'fumadocs-twoslash';
 import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
 
 export default defineConfig({
   satteriOptions: {
@@ -91,7 +85,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-これで、コードブロックに `twoslash` メタ文字列を追加できます。
+これで、コードブロックに `twoslash` メタ文字列を指定できるようになります。
 
 ````md
 ```ts twoslash
@@ -114,7 +108,7 @@ transformerTwoslash({
 
 ### 例 [#example]
 
-詳しくは [Twoslash の記法](https://twoslash.netlify.app/refs/notations)を参照してください。
+[Twoslash の記法(notations)](https://twoslash.netlify.app/refs/notations)について、詳しくはリンク先をご覧ください。
 
 ````ts twoslash tab="Output" lineNumbers
 type Player = {

@@ -1,11 +1,11 @@
 ---
 title: Remark 步驟
-description: 從標題產生步驟
+description: 根據標題產生步驟
 ---
 
 ## 使用方式 [#usage]
 
-Remark 步驟是一個 remark 外掛，請將它加入您的設定：
+Remark 步驟是一個 remark 外掛，請將它加入您的設定檔：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -19,12 +19,8 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import { remarkSteps } from '@fumadocs/satteri/remark-steps';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
 
 export default defineConfig({
   satteriOptions: {
@@ -48,18 +44,18 @@ export default defineConfig({
 ```
 
 ```md tab="Using Number"
-# 1. 標題 1
+# 1. Heading 1
 
-## 1. 子標題 1
+## 1. Sub Heading 1
 
-## 2. 子標題 2
+## 2. Sub Heading 2
 
-# 2. 標題 2
+# 2. Heading 2
 ```
 
 ### 輸出 [#output]
 
-此外掛應會產生以下結構。
+此外掛應產生下列結構。
 
 ```mdx
 <div className="fd-steps">

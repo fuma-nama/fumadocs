@@ -5,36 +5,48 @@ description: 輸出文件的最後修改時間
 
 ## 使用方式 [#usage]
 
-您可以在設定檔中加入此外掛。
+在 doc 集合上啟用 `lastModified`，即可讀取每個檔案最後一次 Git commit 的日期。
 
-<Callout type="warning" title="預設使用 Git">
-  請確認您的電腦已安裝 Git，且**儲存庫並非透過淺層複製 (shallow
-  clone) 取得**，因為此功能需要讀取您本機的 Git 歷史紀錄。
+<Callout type="warning" title="需要 Git">
+  此功能依賴本機的 Git 歷史紀錄，請確認您的電腦已安裝 Git，
+  且**儲存庫並非以淺層複製 (shallow clone) 取得**。
 </Callout>
 
-```ts title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import lastModified from 'fumadocs-mdx/plugins/last-modified';
+```ts tab="Docs" title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
-export default defineConfig({
-  // [!code ++]
-  plugins: [lastModified()],
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    // [!code ++]
+    lastModified: true,
+  },
 });
 ```
 
+```ts tab="Doc" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  // [!code ++]
+  lastModified: true,
+});
+```
+
+集合的 schema 不需要宣告 `lastModified`，因為它會在驗證完成後才加入。
+
 ### 存取屬性 [#access-the-property]
 
-完成後，每份文件都會匯出 `lastModified` 屬性 (型別為 `Date`) 。
+您可以透過 `page.data` 取得 `lastModified` 屬性，其型別為 `Date`；若檔案沒有任何 commit，則為 `undefined`。
 
 ```ts
 import { source } from '@/lib/source';
 
 const page = source.getPage(['...']);
 
-console.log(page.data.lastModified);
-// 或使用延遲載入
-const { lastModified } = await page.data.load();
-console.log(lastModified);
+console.log(page?.data.lastModified);
 ```
 
-您可以透過 [`<DocsPage />`](/docs/ui/layouts/page#last-updated-time) 等 UI 元件來顯示此資訊
+您可以在 [`<DocsPage />`](/docs/ui/layouts/page#last-updated-time) 等 UI 中顯示它。

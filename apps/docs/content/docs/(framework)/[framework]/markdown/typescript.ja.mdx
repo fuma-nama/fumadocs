@@ -15,7 +15,7 @@ fumadocs-typescript
 
 ### MDX との統合 [#mdx-integration]
 
-`remarkAutoTypeTable` は remark プラグインです。設定に追加してください。
+`remarkAutoTypeTable` は remark プラグインです。設定ファイルに追加してください。
 
 ```ts title="source.config.ts" tab="unified"
 import {
@@ -40,17 +40,11 @@ export default defineConfig({
 ```ts title="source.config.ts" tab="Sätteri"
 import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
 import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 
 const generator = createGenerator({
-  // 推奨: キャッシュ用のディレクトリを指定してください
+  // 推奨: キャッシュ用のディレクトリを指定します
   cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
 });
 
 export default defineConfig({
@@ -60,12 +54,12 @@ export default defineConfig({
 });
 ```
 
-これにより、`auto-type-table` コンポーネントを利用できるようになります。
+`auto-type-table` コンポーネントが使えるようになります。
 
 [自動型テーブル](/docs/ui/components/auto-type-table)と同じように使用できますが、次のルールが追加されます。
 
-* 属性の値は文字列である必要があります。
-* `path` には、MDX ファイル自体からの相対パスを指定します。
+* 属性の値は文字列で指定する必要があります。
+* `path` には MDX ファイル自体からの相対パスを指定します。
 * MDX コンポーネントに [`TypeTable`](/docs/ui/components/type-table) も追加する必要があります。
 
 ```ts title="path/to/file.ts"
@@ -79,14 +73,14 @@ export interface MyInterface {
 ```
 
 <Callout type="warn">
-  信頼できない値を `path` に渡さないでください。マシン上の任意の TypeScript ファイルが読み取られるおそれがあります。
+  `path` には信頼できない値を渡さないでください。マシン上のあらゆる TypeScript ファイルが読み取られるおそれがあります。
 </Callout>
 
 ## アノテーション [#annotations]
 
-### 非表示にする [#hide]
+### 非表示 [#hide]
 
-フィールドに `@internal` TSDoc タグを付けると、そのフィールドを非表示にできます。
+TSDoc の `@internal` タグを追加すると、フィールドを非表示にできます。
 
 ```ts
 interface MyInterface {
@@ -99,7 +93,7 @@ interface MyInterface {
 
 ### 簡略化された型 [#simplified-type]
 
-TSDoc の `@remarks` タグを使用すると、型の簡略名を指定できます。
+TSDoc の `@remarks` タグを使うと、型の簡略名を指定できます。
 
 ```ts
 interface MyInterface {
@@ -110,11 +104,11 @@ interface MyInterface {
 }
 ```
 
-これにより、`time` プロパティの型が `timestamp` として表示されます。
+これにより、`time` プロパティの型は `timestamp` として表示されます。
 
 ### 完全な型 [#full-type]
 
-`@fumadocsType` TSDoc タグを使用すると、型の完全な名前を指定できます。
+`@fumadocsType` TSDoc タグを使うと、型の完全な名前を指定できます。
 
 ```ts
 interface MyInterface {
@@ -127,9 +121,9 @@ interface MyInterface {
 
 ### Type Href [#type-href]
 
-型テーブルと組み合わせて使用すると、プロパティから他の場所へリンクできます。
+型テーブルと組み合わせて使用すると、プロパティを他の場所へリンクできます。
 
-型テーブルはアンカー ID を自動で生成するため、それを使って別の型テーブルへリンクできます。
+型テーブルはアンカー ID を自動で生成するため、それを使って別の型テーブルにリンクできます。
 
 ```ts
 interface MyInterface {

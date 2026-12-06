@@ -1,114 +1,64 @@
 ---
 title: 遅延読み込み
-description: コレクションの出力に対して遅延読み込みを設定します。
+description: ドキュメントのコンテンツをオンデマンドで読み込みます。
 ---
 
-## はじめに [#introduction]
+doc コレクションはコンテンツを遅延読み込みします。事前にバンドルされるのはフロントマターのみで、ページのコンパイル済みコンテンツはページを読み込む時点でインポートされます。
 
-デフォルトでは、すべての Markdown ファイルと MDX ファイルを事前にコンパイルする必要があります。この制約は開発サーバーにも同様に当てはまります。
-
-そのため、大規模なドキュメントサイトでは開発サーバーの起動に時間がかかる場合があります。これを改善するには、doc コレクションで非同期モードまたは動的モードを有効にできます。
-
-## 非同期モード [#async-mode]
-
-非同期モードでは、非同期インポートを使ってコレクションの出力を生成します。
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    async: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  async: true,
-});
-```
-
-使用するバンドラーによっては、開発サーバーでのコンパイル時間を大幅に短縮できる場合があります。
-
-<Callout title="Next.js の場合">
-  現時点では Turbopack が遅延バンドルに対応していないため、非同期モードで改善されるのはサーバーのパフォーマンスのみです。
-</Callout>
-
-## 動的モード [#dynamic-mode]
-
-動的モードでは、**オンデマンドでコンパイル**を行い、その出力をランタイムで実行します。
-
-`shiki` をインストールし、外部化(externalize)しておくことを推奨します。
-
-```npm
-npm i shiki
-```
-
-次のように、コレクションで動的モードを有効にします。
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    dynamic: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  dynamic: true,
-});
-```
-
-次に、[Dynamic Entry](/docs/mdx/entry/dynamic) の手順に従い、動的エントリからコレクションにアクセスするよう変更してください。
-
-<Callout title="制約" type="warn">
-  動的モードでは、MDX の機能にいくつかの制限があります。
-
-  * **MDX ファイル内では import/export を使用できません。** MDX コンポーネントは、代わりに `components` prop で渡してください。
-  * **画像は URL で参照する必要があります(例: `/images/test.png`)。** `./image.png` のような**ファイルパス**は使用しないでください。画像は `public` フォルダーに配置し、URL で参照してください。
-</Callout>
+Vite のように遅延コンパイルに対応したバンドラーは、リクエストされたページだけをコンパイルするため、大規模なサイトでは開発サーバーの起動時間を短縮できます。なお、Turbopack は遅延バンドルに対応していないため、Next.js で遅延読み込みによって改善されるのはサーバーのパフォーマンスのみです。
 
 ## 使い方 [#usage]
 
-フロントマターのプロパティは引き続き `page` オブジェクトから参照できますが、コンパイル済みのコンテンツ (およびそのエクスポート) を読み込むには、非同期関数 `load()` を呼び出す必要があります。
+フロントマターのプロパティは `page.data` から利用できます。コンパイル済みのコンテンツや、`toc` などのエクスポートを取得するには `load()` を呼び出してください。
 
-例:
+React Server Components (Next.js と Waku) では、`source.getPage()` からページを受け取るサーバーコンポーネント内で `load()` を await します。
 
-```tsx title="page.tsx"
+```tsx title="components/page-content.tsx"
+import type { InferPageType } from 'fumadocs-core/source';
 import { source } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
-const page = source.getPage(['...']);
+export async function PageContent({ page }: { page: InferPageType<typeof source> }) {
+  const { body: MDX } = await page.data.load();
 
-if (page) {
-  // フロントマターのプロパティはそのまま利用できます
-  console.log(page.data);
-
-  // Markdown コンテンツの取得には await が必要です
-  const { body: MdxContent, toc } = await page.data.load();
-
-  console.log(toc);
-
-  return <MdxContent components={getMDXComponents()} />;
+  return (
+    <article>
+      <h1>{page.data.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
 }
 ```
 
-非同期モードまたは動的モードを使用する場合は、検索の実装にサードパーティのサービスを利用することを強く推奨します。こうしたサービスは一般に、インデックス対象となる大量のコンテンツをより適切に処理できます。
+React Router と TanStack Start では、コンテンツはブラウザでレンダリングされます。ルートローダーでコンテンツをプリロードする方法については、[Macro API](/docs/mdx/macro#browser) を参照してください。
+
+## 即時読み込み [#eager-loading]
+
+コンテンツを事前にバンドルするには、`async: false` を設定します。これにより、`load()` を呼び出さなくても、`page.data` にコンテンツとそのエクスポートが含まれるようになります。
+
+```ts tab="Docs Collection" title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    async: false,
+  },
+});
+```
+
+```ts tab="Doc Collection" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const doc = defineCollections({
+  type: 'doc',
+  dir: 'content/docs',
+  async: false,
+});
+```
+
+コードからコンテンツに同期的にアクセスする必要がある場合に使用してください。この場合、開発サーバーは最初のページを返す前にすべてのページをコンパイルします。
+
+## ランタイムコンパイル [#runtime-compilation]
+
+コンテンツをビルド時ではなくランタイムにコンパイルしたい場合は、[ローカル Markdown](/docs/integrations/content/local-md) コンテンツソースを使用してください。バンドラーを介さずに、Markdown や MDX ファイルをリクエスト時にオンデマンドでコンパイルします。

@@ -10,7 +10,7 @@ npm install takumi-js
 ```
 
 <show when={props.framework === 'next'}>
-  `takumi-js` 在 Node.js 上會載入原生綁定 (`@takumi-rs/core`) 。請將它標記為外部套件，避免被打包進伺服器 bundle：
+  `takumi-js` 在 Node.js 上會載入原生綁定 (`@takumi-rs/core`) 。請將它標記為外部套件，避免被打包進伺服器端的 bundle：
 
   ```ts title="next.config.ts"
   import type { NextConfig } from 'next';
@@ -24,7 +24,7 @@ npm install takumi-js
 
 ## 中繼資料圖片 [#metadata-image]
 
-新增一個回傳頁面圖片 URL 的函式，並在文件頁面的中繼資料中引用該圖片：
+新增一個函式來回傳頁面的圖片 URL，並在文件頁面的中繼資料中引用該圖片：
 
 <show when={props.framework === 'next'}>
   ```ts tab="lib/source.ts"
@@ -77,13 +77,13 @@ npm install takumi-js
   // [!code ++]
   import { getPageImagePath } from '@/lib/shared';
 
-  // 在您的 loader 中的某處
+  // 在您的載入器中
   return {
     // [!code ++]
     imagePath: getPageImagePath(page.slugs, page.locale),
   };
 
-  // 在您的元件或用戶端 loader 中的某處
+  // 在您的元件或用戶端載入器中
   return (
     <>
       {/* [!code ++] */}
@@ -120,7 +120,7 @@ npm install takumi-js
     }),
   });
 
-  // 在您的 server function 中的某處
+  // 在您的 server function 中
   return {
     // [!code ++]
     imageUrl: getPageImageUrl(page).url,
@@ -133,9 +133,9 @@ npm install takumi-js
   // [!code ++]
   import { getPageImageUrl } from '@/lib/shared';
 
-  // 在您的頁面元件中的某處
+  // 在您的頁面元件中
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={toc}>
       {/* [!code ++] */}
       <meta property="og:image" content={getPageImageUrl(page).url} />
       {/* ... */}
@@ -303,7 +303,7 @@ npm install takumi-js
   ```
 
   ```ts tab="vite.config.ts"
-  // 僅限 SPA 模式：TanStack Start 會將回應以文字形式預先算繪，導致圖片無法正常顯示
+  // 僅限 SPA 模式：TanStack Start 會將回應以文字形式預先算繪，導致圖片損壞
   import { defineConfig } from 'vite';
   import { nitro } from 'nitro/vite';
   // [!code ++:3]
@@ -367,10 +367,10 @@ npm install takumi-js
   </include>
 </show>
 
-> Takumi 已內建完整字重軸 (100-900) 的 [`Geist`](https://vercel.com/font) 與 `Geist Mono` 字型，無須另外設定字型。
+> Takumi 已內建完整字重軸 (100-900) 的 [`Geist`](https://vercel.com/font) 與 `Geist Mono` 字型，無需另外設定字型。
 
-進階用法請參閱 [Takumi 官方文件](https://takumi.kane.tw/docs)。
+進階用法請參閱 [Takumi 文件](https://takumi.kane.tw/docs)。
 
 ### 其他範本 [#other-templates]
 
-可用的範本請參閱 [Takumi 範本](https://takumi.kane.tw/docs/templates)。
+可用的範本請參閱 [Takumi Templates](https://takumi.kane.tw/docs/templates)。

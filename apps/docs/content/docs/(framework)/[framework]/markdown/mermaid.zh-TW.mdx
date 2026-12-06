@@ -85,7 +85,7 @@ function MermaidContent({ chart }: { chart: string }) {
 
 ### Pele [#pele]
 
-[Pele](https://pele.run) 是一款輕量的 Mermaid 算繪器，可輸出能套用主題的 SVG。
+[Pele](https://pele.run) 是一個輕量級的 Mermaid 算繪器，可輸出可套用主題的 SVG。
 
 ```npm
 npm install pele
@@ -95,7 +95,7 @@ npm install pele
   ./components/mdx/mermaid.tsx
 </include>
 
-將它的字型與顏色對應至 Fumadocs，讓圖表隨淺色／深色模式切換：
+將它的字型與色彩對應到 Fumadocs，讓圖表隨淺色／深色模式切換：
 
 <include cwd meta="title=&#x22;global.css&#x22;">
   ./app/global.css#pele
@@ -103,7 +103,7 @@ npm install pele
 
 ### Beautiful Mermaid [#beautiful-mermaid]
 
-[`beautiful-mermaid`](https://github.com/lukilabs/beautiful-mermaid) 是一款第三方 Mermaid 算繪器。
+[`beautiful-mermaid`](https://github.com/lukilabs/beautiful-mermaid) 是第三方 Mermaid 算繪器。
 
 ```npm
 npm install beautiful-mermaid
@@ -135,7 +135,7 @@ export function Mermaid({ chart }: { chart: string }) {
 
 ## 使用方式 [#usage]
 
-將此元件加入 MDX 元件中：
+將此元件加入為 MDX 元件：
 
 ```tsx title="components/mdx.tsx"
 import defaultMdxComponents from 'fumadocs-ui/mdx';
@@ -151,7 +151,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-接著，就可以在 MDX 檔案中使用它。
+接著，即可在 MDX 檔案中使用它。
 
 ```mdx
 <Mermaid
@@ -221,9 +221,9 @@ Sit down: 5: Me
   </Tab>
 </Tabs>
 
-### 以程式碼區塊使用 [#as-codeblock]
+### 作為程式碼區塊 [#as-codeblock]
 
-您可以使用 remark 外掛 `remarkMdxMermaid`，將 `mermaid` 程式碼區塊轉換為 MDX 的用法。
+您可以使用 remark 外掛 `remarkMdxMermaid`，將 `mermaid` 程式碼區塊轉換為 MDX 的寫法。
 
 ```ts tab="unified" title="source.config.ts"
 import { remarkMdxMermaid } from 'fumadocs-core/mdx-plugins';
@@ -238,13 +238,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkMdxMermaid } from '@fumadocs/satteri/remark-mdx-mermaid';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {

@@ -15,7 +15,7 @@ description: 在 Next.js 中使用 Fumadocs MDX
     npm i fumadocs-mdx fumadocs-core @types/mdx
     ```
 
-    在 Next.js 設定中加入外掛：
+    將外掛加入 Next.js 設定檔：
 
     ```js title="next.config.mjs"
     import { createMDX } from 'fumadocs-mdx/next';
@@ -35,7 +35,7 @@ description: 在 Next.js 中使用 Fumadocs MDX
     <Callout title="僅支援 ESM" type="warn">
       Fumadocs MDX 僅支援 ESM，建議使用 `next.config.mjs`，以確保 ESM 能正確解析。
 
-      若要使用 TypeScript 設定檔，則需啟用 Node.js 原生 TypeScript 解析器，詳情請參閱 [Next.js 文件](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)。
+      若要使用 TypeScript 設定檔，則需搭配 Node.js 原生 TypeScript 解析器，詳情請參閱 [Next.js 文件](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)。
     </Callout>
 
     ### 與 Fumadocs 整合 [#integrate-with-fumadocs]
@@ -66,14 +66,14 @@ description: 在 Next.js 中使用 Fumadocs MDX
 
 <Cards>
   <Card title="Macro API" href="/docs/mdx/macro">
-    使用 `fumadocs-mdx/macro` 在應用程式模組中定義集合。
+    使用 `fumadocs-mdx/macro` 在您的應用程式模組中定義集合。
   </Card>
 
-  <Card title="Config API" href="/docs/mdx/collections">
-    在 `source.config.ts` 中定義集合，並透過產生的進入點檔案存取。
+  <Card title="集合" href="/docs/mdx/collections">
+    自訂集合，例如 frontmatter 的 schema。
   </Card>
 
   <Card title="延遲載入" href="/docs/mdx/async">
-    遇到效能瓶頸了嗎？您可以試試延遲載入。
+    隨需載入文件內容。
   </Card>
 </Cards>

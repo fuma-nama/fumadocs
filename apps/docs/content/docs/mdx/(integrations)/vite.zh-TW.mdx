@@ -5,7 +5,7 @@ description: 搭配 Vite 使用 Fumadocs MDX
 
 ## 設定 [#setup]
 
-此外掛適用於 React Router、TanStack Start、Waku 及其他 Vite 應用程式。Next.js 有[專屬的設定方式](/docs/mdx/next)。Astro 則是搭配 [`@fumadocs/astro`](/docs/astro/manual-installation) 使用 Astro 本身的內容集合，而非 Fumadocs MDX。
+此外掛適用於 React Router、TanStack Start、Waku 及其他 Vite 應用程式。Next.js 有[專屬的設定方式](/docs/mdx/next)。Astro 則是搭配 [`@fumadocs/astro`](/docs/astro/manual-installation) 使用其本身的內容集合，而非 Fumadocs MDX。
 
 <div className="fd-steps [&_h3]:fd-step">
   ### 安裝 [#installation]
@@ -70,7 +70,7 @@ description: 搭配 Vite 使用 Fumadocs MDX
   import { defineDocs } from 'fumadocs-mdx/macro';
   import { loader } from 'fumadocs-core/source';
 
-  const docs = defineDocs({
+  export const docs = defineDocs({
     dir: 'content/docs',
   });
 
@@ -92,11 +92,11 @@ description: 搭配 Vite 使用 Fumadocs MDX
     使用 `fumadocs-mdx/macro` 在應用程式模組中定義集合。
   </Card>
 
-  <Card title="Config API" href="/docs/mdx/collections">
-    在 `source.config.ts` 中定義集合，並透過自動產生的進入點檔案存取內容。
+  <Card title="集合" href="/docs/mdx/collections">
+    自訂集合，例如 frontmatter 的 schema。
   </Card>
 
   <Card title="延遲載入" href="/docs/mdx/async">
-    遇到效能瓶頸了嗎？您可以試試延遲載入。
+    隨需載入文件內容。
   </Card>
 </Cards>

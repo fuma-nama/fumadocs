@@ -5,7 +5,7 @@ description: コードブロックからファイルを生成します。
 
 ## はじめに [#introduction]
 
-このプラグインは、次のようなコードブロックを受け取ります。
+このプラグインは、次のようなコードブロックを処理します。
 
 ````md
 ```files
@@ -18,7 +18,7 @@ project
 ```
 ````
 
-これを次のように変換します。
+次のように変換します。
 
 ```mdx
 <Files>
@@ -36,7 +36,7 @@ project
 
 ## セットアップ [#setup]
 
-Remark Files は remark プラグインです。設定ファイルに追加してください。
+Remark Files は remark プラグインです。設定に追加してください。
 
 ```ts tab="unified" title="source.config.ts"
 import { remarkMdxFiles } from 'fumadocs-core/mdx-plugins';
@@ -51,11 +51,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkMdxFiles } from '@fumadocs/satteri/remark-mdx-files';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -64,4 +60,4 @@ export default defineConfig({
 });
 ```
 
-また、MDX コンポーネント `<Files />`、`<Folder />`、`<File />` が定義済みであることを確認してください。
+また、`<Files />`、`<Folder />`、`<File />` の MDX コンポーネントが定義されていることも確認してください。

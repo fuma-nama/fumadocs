@@ -8,7 +8,7 @@ preview: inlineTOC
 
 ## 使用方式 [#usage]
 
-您可以在 MDX 內容中使用它。在 Fumadocs MDX 的 MDX 檔案中，匯出的 `toc` 是一個以頁面 props 為參數的函式：
+您可以在 MDX 內容中使用它。在 Fumadocs MDX 的 MDX 檔案中，`toc` 匯出的是一個以頁面 props 為參數的函式：
 
 ```mdx title="content.mdx"
 import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
@@ -16,23 +16,25 @@ import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 <InlineTOC items={toc(props)}>Table of Contents</InlineTOC>
 ```
 
-或是將它加入每個頁面。
+或者，透過您傳給 `<DocsPage />` 的 `toc`，將它加入每個頁面：
 
 ```tsx title="page.tsx"
-import { DocsPage } from 'fumadocs-ui/layouts/docs/page';
+import type { ReactNode } from 'react';
+import type { TOCItemType } from 'fumadocs-core/toc';
+import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 
-export default function Page() {
-  // ...
+export function Page({ toc, children }: { toc: TOCItemType[]; children: ReactNode }) {
   return (
-    <DocsPage>
+    <DocsPage toc={toc}>
       {/* [!code ++] */}
-      <InlineTOC items={page.data.toc}>Table of Contents</InlineTOC>
+      <InlineTOC items={toc}>Table of Contents</InlineTOC>
+      <DocsBody>{children}</DocsBody>
     </DocsPage>
   );
 }
 ```
 
-## 參考資料 [#reference]
+## 參考 [#reference]
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="InlineTOCProps" />

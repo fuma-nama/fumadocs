@@ -6,7 +6,7 @@ preview: graphView
 
 ## インストール [#installation]
 
-CLI を使用してインストールできます。
+CLI を使ってインストールできます。
 
 ```npm
 npx @fumadocs/cli add graph-view
@@ -18,12 +18,13 @@ TypeScript を使用する場合は、型定義もインストールしてくだ
 npm i -D @types/d3-force
 ```
 
-コンテンツソースで `extractLinkReferences` を有効にします。
+コンテンツソースで `extractLinkReferences` を有効にしてください。
 
-```ts title="source.config.ts"
-import { defineDocs } from 'fumadocs-mdx/config';
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
+  dir: 'content/docs',
   docs: {
     postprocess: {
       // [!code ++]
@@ -35,7 +36,7 @@ export const docs = defineDocs({
 
 ## 使い方 [#usage]
 
-MDX ファイル内や、レイアウトコンポーネント内 (例：`page.tsx`) で使用できます。
+MDX ファイル内、またはレイアウトコンポーネント内 (例: `page.tsx`) で使用できます。
 
 ```tsx title="page.tsx"
 import { GraphView } from '@/components/graph-view';

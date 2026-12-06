@@ -1,115 +1,64 @@
 ---
 title: 延遲載入
-description: 為集合的輸出設定延遲載入。
+description: 隨需載入文件的內容。
 ---
 
-## 簡介 [#introduction]
+doc 集合會延遲載入內容。只有 frontmatter 會預先打包，頁面編譯後的內容則會等到您載入該頁面時才匯入。
 
-預設情況下，所有 Markdown 與 MDX 檔案都必須先經過預先編譯，開發伺服器也同樣受此限制。
-
-對於大型文件網站而言，這可能會拉長開發伺服器的啟動時間。您可以在 doc 集合上啟用 Async 或 Dynamic 模式來改善這個問題。
-
-## Async 模式 [#async-mode]
-
-Async 模式會透過非同步匯入來產生集合的輸出。
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    async: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  async: true,
-});
-```
-
-視您使用的打包工具而定，這可能會大幅縮短開發伺服器的編譯時間。
-
-<Callout title="Next.js 使用者">
-  Turbopack 目前不支援延遲打包，因此 Async 模式只會提升伺服器
-  效能。
-</Callout>
-
-## Dynamic 模式 [#dynamic-mode]
-
-Dynamic 模式會進行**隨需編譯**，並在執行階段執行編譯後的輸出結果。
-
-建議您安裝 `shiki` 並將其設為外部相依套件 (externalize) ：
-
-```npm
-npm i shiki
-```
-
-在集合中啟用 Dynamic 模式，方式如下：
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    dynamic: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  dynamic: true,
-});
-```
-
-接著，請依照 [Dynamic Entry](/docs/mdx/entry/dynamic) 的說明，改從 dynamic entry 存取集合。
-
-<Callout title="限制" type="warn">
-  Dynamic 模式對部分 MDX 功能有所限制。
-
-  * **MDX 檔案中不可使用 import/export。** 若要使用 MDX 元件，請改由 `components` prop 傳入。
-  * **圖片必須以 URL 參照 (例如 `/images/test.png`) 。** 請勿使用 `./image.png` 這類**檔案路徑**。請將圖片放在 `public` 資料夾中，並以 URL 參照。
-</Callout>
+在大型網站上，這能縮短開發伺服器的啟動時間，因為支援延遲編譯的打包工具 (例如 Vite) 只會在頁面受到請求時才進行編譯。Turbopack 不支援延遲打包，因此在 Next.js 上，延遲載入只能提升伺服器效能。
 
 ## 使用方式 [#usage]
 
-您仍可在 `page` 物件上存取 frontmatter 屬性，但必須呼叫非同步函式 `load()`，才能載入編譯後的內容 (及其匯出項目) 。
+Frontmatter 屬性可透過 `page.data` 取得。呼叫 `load()` 即可取得編譯後的內容及其匯出項目，例如 `toc`。
 
-例如：
+使用 React 伺服器元件 (Next.js 與 Waku) 時，請在接收 `source.getPage()` 所回傳頁面的伺服器元件中 await 此呼叫：
 
-```tsx title="page.tsx"
+```tsx title="components/page-content.tsx"
+import type { InferPageType } from 'fumadocs-core/source';
 import { source } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
-const page = source.getPage(['...']);
+export async function PageContent({ page }: { page: InferPageType<typeof source> }) {
+  const { body: MDX } = await page.data.load();
 
-if (page) {
-  // 可直接使用 frontmatter 屬性
-  console.log(page.data);
-
-  // Markdown 內容需要使用 await 載入
-  const { body: MdxContent, toc } = await page.data.load();
-
-  console.log(toc);
-
-  return <MdxContent components={getMDXComponents()} />;
+  return (
+    <article>
+      <h1>{page.data.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
 }
 ```
 
-使用 Async 或 Dynamic 模式時，強烈建議您改用第三方服務實作搜尋功能，這類服務通常更擅長為大量內容建立索引。
+React Router 與 TanStack Start 會在瀏覽器中算繪內容。若要了解如何在路由載入器中預先載入內容，請參閱 [Macro API](/docs/mdx/macro#browser)。
+
+## 預先載入 (Eager Loading)  [#eager-loading]
+
+設定 `async: false` 即可預先打包內容。如此一來，`page.data` 會直接包含內容及其匯出項目，無須呼叫 `load()`。
+
+```ts tab="Docs Collection" title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    async: false,
+  },
+});
+```
+
+```ts tab="Doc Collection" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const doc = defineCollections({
+  type: 'doc',
+  dir: 'content/docs',
+  async: false,
+});
+```
+
+若您的程式碼需要同步取得內容，請使用此方式。如此一來，開發伺服器會先編譯所有頁面，才提供第一個頁面。
+
+## 執行階段編譯 [#runtime-compilation]
+
+若內容需要在執行階段而非建置階段編譯，請使用 [本機 Markdown](/docs/integrations/content/local-md) 內容來源。它會隨需編譯 Markdown 與 MDX 檔案，不需經過打包工具處理。
