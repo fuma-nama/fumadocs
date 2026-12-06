@@ -20,10 +20,7 @@ def build_signature(func: griffe.Function) -> str:
     for i, p in enumerate(parameters):
         if i != 0:
             s += ", "
-        if p.kind in (
-            griffe.ParameterKind.positional_or_keyword,
-            griffe.ParameterKind.keyword_only,
-        ):
+        if p.kind != griffe.ParameterKind.positional_only:
             if positional_only and i != 0:
                 s += "/, "
             positional_only = False
@@ -37,11 +34,14 @@ def build_signature(func: griffe.Function) -> str:
             s += f"**{p.name}"
         elif p.kind == griffe.ParameterKind.var_positional:
             s += f"*{p.name}"
+            keyword_only = True
         else:
             s += p.name
             if p.default is not None:
                 s += f"={p.default}"
 
+    if positional_only and parameters:
+        s += ", /"
     s += ")"
     if func.returns:
         s += f" -> {func.returns}"
