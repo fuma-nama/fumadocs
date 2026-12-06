@@ -38,6 +38,11 @@ export interface DocCollectionBase<
   Schema extends StandardSchemaV1 = StandardSchemaV1,
 > extends BaseCollection {
   postprocess?: Partial<PostprocessOptions>;
+  /**
+   * Load the content of a page when it is rendered, instead of loading every page up front.
+   *
+   * @defaultValue true
+   */
   async?: boolean;
   schema?: CollectionSchema<Schema, SchemaContext>;
 

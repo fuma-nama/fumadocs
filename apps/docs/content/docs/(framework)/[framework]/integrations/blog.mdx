@@ -311,10 +311,10 @@ export default async function Page(props: PageProps<'/blog/[slug]'>) {
   if (!page || !found) notFound();
 
   const { post, newer, older } = found;
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
 
   return (
-    <BlogPage toc={page.data.toc}>
+    <BlogPage toc={toc}>
       <BlogHeader>
         <BlogBackLink href="/blog" />
         <BlogTitle>{post.title}</BlogTitle>
@@ -479,16 +479,16 @@ import {
   BlogTitle,
 } from '@/components/blog';
 
-export default function Page({ slug }: PageProps<'/blog/[slug]'>) {
+export default async function Page({ slug }: PageProps<'/blog/[slug]'>) {
   const page = blogSource.getPage([slug]);
   const found = page && findPost(getPosts(blogSource.getPages(), blogAuthors), page.url);
   if (!page || !found) unstable_notFound();
 
   const { post, newer, older } = found;
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
 
   return (
-    <BlogPage toc={page.data.toc}>
+    <BlogPage toc={toc}>
       <BlogHeader>
         <BlogBackLink href="/blog" />
         <BlogTitle>{post.title}</BlogTitle>

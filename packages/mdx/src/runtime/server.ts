@@ -380,17 +380,8 @@ function createDocMethods(
       }
 
       throw new Error(
-        "getText('processed') requires `includeProcessedMarkdown` to be enabled in your collection config.",
+        "getText('processed') requires `includeProcessedMarkdown`, which is disabled in your collection config.",
       );
-    },
-    async getMDAST() {
-      const { _mdast: mdast } = await load();
-
-      if (!mdast)
-        throw new Error(
-          'getMDAST() requires `includeMDAST` to be enabled in your collection config.',
-        );
-      return JSON.parse(mdast);
     },
   };
 }

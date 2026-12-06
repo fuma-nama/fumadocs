@@ -69,7 +69,6 @@
     "tinyexec": "^1.4.0",
     "tinyglobby": "^0.2.17",
     "unified": "^11.0.5",
-    "unist-util-remove-position": "^5.0.0",
     "vfile": "^6.0.3",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

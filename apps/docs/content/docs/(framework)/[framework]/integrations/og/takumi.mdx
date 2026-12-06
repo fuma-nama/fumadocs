@@ -145,8 +145,9 @@ return {
 import { getPageImageUrl } from '@/lib/shared';
 
 // Somewhere in your page component
+const { toc } = await page.data.load();
 return (
-  <DocsPage toc={page.data.toc}>
+  <DocsPage toc={toc}>
     {/* [!code ++] */}
     <meta property="og:image" content={getPageImageUrl(page).url} />
     {/* ... */}

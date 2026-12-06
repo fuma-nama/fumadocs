@@ -11,7 +11,7 @@ It converts your MDX content to HTML, resolves images, and produces a standards-
 
 ## Setup
 
-Fumadocs CLI can set it up for you. It creates the export route, protected by an `EXPORT_SECRET`, and enables `includeProcessedMarkdown`:
+Fumadocs CLI can set it up for you. It creates the export route, protected by an `EXPORT_SECRET`:
 
 ```package-install
 npx @fumadocs/cli feature epub
@@ -25,47 +25,9 @@ Or manually:
 npm install fumadocs-epub
 ```
 
-### Enable Processed Markdown
-
-<show when={props.framework !== 'astro'}>
-
-EPUB export requires `includeProcessedMarkdown` in your docs collection config:
-
-```ts title="source.config.ts"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    postprocess: {
-      // [!code ++]
-      includeProcessedMarkdown: true,
-    },
-  },
-});
-```
-
-</show>
-
-<show when={props.framework === 'astro'}>
-
-EPUB export requires `includeProcessedMarkdown` in the integration options:
-
-```js title="astro.config.mjs"
-import { defineConfig } from 'astro/config';
-import fumadocs from '@fumadocs/astro';
-
-export default defineConfig({
-  integrations: [
-    fumadocs({
-      includeProcessedMarkdown: true, // [!code ++]
-    }),
-  ],
-});
-```
-
-</show>
-
 ### Create Export Route
+
+EPUB export reads the processed Markdown of each page, which `includeProcessedMarkdown` enables by default.
 
 `createEpubExportAPI` builds the route handler. It is guarded by `secret`: without a matching `Authorization: Bearer <secret>` header the request is rejected, and the route answers `503` when the secret itself is unset.
 

@@ -79,8 +79,13 @@ export function buildCollection(
     };
   }
 
+  if (collection.type === 'meta')
+    return { ...collection, ...buildPrimitiveCollection(name, collection, cwd) };
+
   return {
     ...collection,
+    async: collection.async ?? true,
+    postprocess: { includeProcessedMarkdown: true, ...collection.postprocess },
     ...buildPrimitiveCollection(name, collection, cwd),
   };
 }

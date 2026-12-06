@@ -196,8 +196,8 @@ async function detectSource(
     loader: /export const source\b/.test(source),
     dynamic: /export (async )?function getSource\b/.test(source),
     collections,
-    // pages of Astro collections load their data on demand
-    async: astro || /async:\s*true/.test(content),
+    // pages of Fumadocs MDX and Astro collections load their data on demand, unless `async: false`
+    async: collections !== null && !/async:\s*false/.test(content),
     baseUrl: baseUrl ?? '/docs',
     dir: /dir:\s*['"]([^'"]*)['"]/.exec(content)?.[1] ?? 'content/docs',
   };

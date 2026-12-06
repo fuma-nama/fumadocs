@@ -28,12 +28,12 @@ export const i18n = defineI18n({
 const sharedConstants = `export const docsRoute = '/docs';
 `;
 
-const source = (async: boolean, i18n: boolean) => `import { loader } from 'fumadocs-core/source';
+const source = (i18n: boolean) => `import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { docsRoute } from './shared';
 ${i18n ? "import { i18n } from '@/lib/i18n';\n" : ''}
 export const docs = defineDocs({
-  dir: 'content/docs',${async ? '\n  docs: {\n    async: true,\n  },' : ''}
+  dir: 'content/docs',
 });
 
 export const source = loader({
@@ -121,11 +121,11 @@ ${i18n ? '  const { locale } = useI18n();\n' : ''}  const search = useStaticSear
 }
 `;
 
-function shared(input: TemplateInput, async: boolean): Record<string, string> {
+function shared(input: TemplateInput): Record<string, string> {
   const i18n = input.i18n !== null;
   return {
     'lib/shared.ts': sharedConstants,
-    'lib/source.ts': source(async, i18n),
+    'lib/source.ts': source(i18n),
     'lib/layout.shared.tsx': layoutShared(input.i18n),
     'components/mdx.tsx': mdx,
     ...(input.static ? { 'components/search.tsx': search(i18n) } : {}),
@@ -193,7 +193,7 @@ export const templates: Record<Framework, Template> = {
     const lang = i18n ? ', params.lang' : '';
 
     return {
-      ...shared(input, false),
+      ...shared(input),
       [`${dir}/layout.tsx`]: input.static
         ? `'use client';
 ${providerImports(input)}${i18n ? "import { use } from 'react';\n" : ''}
@@ -238,10 +238,10 @@ export default async function Page(props: PageProps<'${route}/docs/[[...slug]]'>
   const page = source.getPage(params.slug${lang});
   if (!page) notFound();
 
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage toc={toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
@@ -278,7 +278,7 @@ export async function generateMetadata(props: PageProps<'${route}/docs/[[...slug
   'react-router': (input) => {
     const i18n = input.i18n !== null;
     return {
-      ...shared(input, true),
+      ...shared(input),
       'routes/docs/layout.tsx': `import { Outlet${i18n ? ', useParams' : ''} } from 'react-router';
 ${providerImports(input)}${i18n ? i18nImport : ''}
 export default function Layout() {
@@ -339,7 +339,7 @@ export async function loader(${input.static ? '' : '{ request }: Route.LoaderArg
     const seg = localeSegment('tanstack-start', input.i18n);
     const i18n = input.i18n !== null;
     return {
-      ...shared(input, true),
+      ...shared(input),
       'routes/_docs.tsx': `import { createFileRoute, Outlet${i18n ? ', useParams' : ''} } from '@tanstack/react-router';
 ${providerImports(input)}${i18n ? i18nImport : ''}
 export const Route = createFileRoute('/_docs')({
@@ -454,13 +454,13 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import { getMDXComponents } from '@/components/mdx';
 ${i18n ? "import { DocsLayout } from 'fumadocs-ui/layouts/docs';\nimport { baseOptions } from '@/lib/layout.shared';\n" : ''}
-export default function Page({ slug${i18n ? ', lang' : ''} }: PageProps<'${i18n ? '/[lang]' : ''}/docs/[...slug]'>) {
+export default async function Page({ slug${i18n ? ', lang' : ''} }: PageProps<'${i18n ? '/[lang]' : ''}/docs/[...slug]'>) {
   const page = source.getPage(slug${i18n ? ', lang' : ''});
   if (!page) unstable_notFound();
 
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
   const content = (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={toc}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
@@ -496,7 +496,7 @@ export async function getConfig() {
 `;
 
     return {
-      ...shared(input, false),
+      ...shared(input),
       'pages/(docs)/_layout.tsx': i18n
         ? `import type { ReactNode } from 'react';
 import { Provider } from '@/components/provider';
@@ -557,7 +557,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   astro: (input) => {
     const i18n = input.i18n !== null;
     return {
-      ...shared(input, false),
+      ...shared(input),
       'lib/source.ts': `import { getCollection } from 'astro:content';
 import { loader } from 'fumadocs-core/source';
 import { toFumadocsSource } from '@fumadocs/astro/source';

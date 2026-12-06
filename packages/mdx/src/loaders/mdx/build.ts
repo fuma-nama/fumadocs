@@ -45,15 +45,11 @@ export interface CompiledMDXProperties<Frontmatter = Record<string, unknown>> {
     | ((props: Record<string, unknown>) => ExtractedReference[]);
 
   /**
-   * Enable from `postprocess` option.
+   * Unless disabled with the `postprocess` option.
    *
    * A string, or for runtime output a component, render it with `renderToMarkdown` from `fumadocs-core/server`.
    */
   _markdown?: string | FC<MDXProps>;
-  /**
-   * Enable from `postprocess` option.
-   */
-  _mdast?: string;
 }
 
 export async function buildMDX(

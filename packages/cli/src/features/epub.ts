@@ -4,13 +4,7 @@ import type { Framework } from '@/project';
 import { type FormattedRoute, formatRoute, routeModule } from '@/project/route';
 import { addReactRouterPrerenderArray } from '@/codemod';
 import { docs } from './docs';
-import {
-  includeProcessedMarkdown,
-  registerReactRouterRoutes,
-  requiresMarkdown,
-  type SourceRef,
-  sourceRef,
-} from './utils';
+import { registerReactRouterRoutes, requiresMarkdown, type SourceRef, sourceRef } from './utils';
 
 /** Astro inlines `import.meta.env` at build time, `getSecret()` reads secrets at runtime */
 const api = ({ dynamic, ref }: SourceRef, astro: boolean) => `import { ${ref} } from '@/lib/source';
@@ -44,8 +38,6 @@ export const epub: Feature = {
   async apply(ctx) {
     const { baseDir, framework } = ctx.project;
     ctx.addDependencies({ 'fumadocs-epub': null });
-
-    await includeProcessedMarkdown(ctx);
 
     const route = formatRoute({ segments: ['export/epub'] }, framework, null);
     await ctx.write(

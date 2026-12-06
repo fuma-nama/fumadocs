@@ -76,7 +76,7 @@ export const frontmatter = {
   // the compiler of a collection parses its pages with the syntax of its plugins
   const mdxOptions = applyMdxPreset({ remarkPlugins: [remarkMath] });
   await core.init({
-    config: buildConfig({ docs: defineDocs({ dir, docs: { mdxOptions } }) }, dir),
+    config: buildConfig({ docs: defineDocs({ dir, docs: { mdxOptions, async: false } }) }, dir),
   });
   const mdx = createMdxLoader({ getCore: async () => core });
   const dependencies: string[] = [];
@@ -123,7 +123,7 @@ export const frontmatter = {
   const satteriOptions = { features: { math: true } };
   await satteriCore.init({
     config: buildConfig(
-      { docs: defineDocs({ dir, docs: { compiler: 'satteri', satteriOptions } }) },
+      { docs: defineDocs({ dir, docs: { compiler: 'satteri', satteriOptions, async: false } }) },
       dir,
     ),
   });
@@ -357,9 +357,11 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
 
   const { pageSchema } = await import('fumadocs-core/source/schema');
   const { z } = await import('zod');
+  // the pages run with `require()`, the Markdown export imports `fumadocs-core/server` which is ESM-only
+  const postprocess = { includeProcessedMarkdown: false };
   const config = {
-    docs: defineDocs({ dir, docs: { files: ['*.mdx', '\\[framework\\]/*.mdx'] } }),
-    satteri: defineDocs({ dir, docs: { compiler: 'satteri', files: ['*.mdx'] } }),
+    docs: defineDocs({ dir, docs: { files: ['*.mdx', '\\[framework\\]/*.mdx'], postprocess } }),
+    satteri: defineDocs({ dir, docs: { compiler: 'satteri', files: ['*.mdx'], postprocess } }),
     other: defineDocs({
       dir: other,
       docs: { schema: pageSchema.extend({ icon: z.custom().transform((icon) => [icon]) }) },

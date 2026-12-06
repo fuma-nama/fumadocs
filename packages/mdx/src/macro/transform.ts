@@ -440,7 +440,7 @@ export async function transformMacroModule({
           'async',
           isBoolean,
           'a boolean literal',
-        ) ?? false;
+        ) ?? true;
       return { files, isAsync };
     }
 

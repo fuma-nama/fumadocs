@@ -102,9 +102,9 @@ For a page of [path params](/docs/page-conventions#path-params), pass its params
   `lib/collections.ts`) and import them from there.
 </Callout>
 
-#### Async collections
+#### Async Collections
 
-With [`async`](/docs/mdx/async) enabled, only the frontmatter is bundled upfront and the content is fetched on demand.
+Doc collections [load content lazily](/docs/mdx/async) by default: only the frontmatter is bundled upfront and the content is fetched on demand.
 
 `body` works the same way, except it suspends until the content is available. Two extra methods control that:
 

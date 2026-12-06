@@ -42,9 +42,11 @@ export interface DocMacroOptions<T extends DocMacroFlags = DocMacroFlags> {
   files?: string[];
 
   /**
-   * Load the compiled content lazily.
+   * Load the content of a page when it is rendered, instead of loading every page up front.
    *
    * Must be statically analyzable (boolean literal).
+   *
+   * @defaultValue true
    */
   async?: T['async'];
 
@@ -137,7 +139,7 @@ function macroError(): Error {
 export function defineDocs<
   DocSchema extends StandardSchemaV1 = typeof pageSchema,
   MetaSchema extends StandardSchemaV1 = typeof metaSchema,
-  const Async extends boolean = false,
+  const Async extends boolean = true,
   const LastModified extends boolean = false,
 >(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- compiled away by the bundler plugin
@@ -181,7 +183,7 @@ export function defineCollections<MetaSchema extends StandardSchemaV1 = Standard
 
 export function defineCollections<
   DocSchema extends StandardSchemaV1 = StandardSchemaV1,
-  const Async extends boolean = false,
+  const Async extends boolean = true,
   const LastModified extends boolean = false,
 >(
   options: DefineDocCollectionsOptions<{

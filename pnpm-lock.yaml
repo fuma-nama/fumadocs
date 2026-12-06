@@ -2163,18 +2163,21 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
-      remark:
-        specifier: ^15.0.1
-        version: 15.0.1(supports-color@8.1.1)
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@8.1.1)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
       remend:
         specifier: ^1.5.1
         version: 1.5.1
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
     devDependencies:
       '@ai-sdk/react':
         specifier: ^4.0.195
@@ -2333,15 +2336,18 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
-      remark:
-        specifier: ^15.0.1
-        version: 15.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@8.1.1)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
       shiki:
         specifier: ^4.6.0
         version: 4.6.0
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -2993,15 +2999,18 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
-      remark:
-        specifier: ^15.0.1
-        version: 15.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@8.1.1)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
       shiki:
         specifier: ^4.6.0
         version: 4.6.0
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
     devDependencies:
       '@tailwindcss/oxide':
         specifier: ^4.3.5
@@ -3395,9 +3404,6 @@ importers:
       unified:
         specifier: ^11.0.5
         version: 11.0.5
-      unist-util-remove-position:
-        specifier: ^5.0.0
-        version: 5.0.0
       vfile:
         specifier: ^6.0.3
         version: 6.0.3
@@ -3696,9 +3702,9 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
-      remark:
-        specifier: ^15.0.1
-        version: 15.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@8.1.1)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
@@ -3708,6 +3714,9 @@ importers:
       undici:
         specifier: ^8.14.0
         version: 8.14.0
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -3800,9 +3809,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      remark:
-        specifier: ^15.0.1
-        version: 15.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@8.1.1)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
@@ -3815,6 +3824,9 @@ importers:
       tsdown:
         specifier: 0.23.8
         version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.24.2)(typescript@7.0.2)(unrun@0.3.1)
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       vite:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
@@ -3839,12 +3851,15 @@ importers:
 
   packages/preview:
     dependencies:
+      '@shikijs/langs':
+        specifier: ^4.6.0
+        version: 4.6.0
+      '@shikijs/themes':
+        specifier: ^4.6.0
+        version: 4.6.0
       cac:
         specifier: ^7.1.1
         version: 7.1.1
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -4391,15 +4406,18 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.3.1(react@19.3.1)
-      remark:
-        specifier: ^15.0.1
-        version: 15.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@8.1.1)
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
       shiki:
         specifier: ^4.6.0
         version: 4.6.0
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
     devDependencies:
       '@scalar/json-magic':
         specifier: ^0.24.1

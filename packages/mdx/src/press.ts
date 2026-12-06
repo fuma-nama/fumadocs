@@ -15,7 +15,7 @@ export interface MdxPluginOptions<P extends Page = Page> {
   components?: MDXComponents | ((page: P) => MDXComponents);
 }
 
-/** a page of a Fumadocs MDX collection, loaded eagerly or with `async: true` */
+/** a page of a Fumadocs MDX collection, loaded on demand or eagerly with `async: false` */
 type Entry = DocMethods & (DocData | Pick<AsyncDocCollectionEntry, 'load' | 'structuredData'>);
 
 /**

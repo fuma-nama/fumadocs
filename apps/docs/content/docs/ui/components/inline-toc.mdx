@@ -22,12 +22,13 @@ Or adding it to every page.
 import { DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 
-export default function Page() {
+export default async function Page() {
   // ...
+  const { toc } = await page.data.load();
   return (
-    <DocsPage>
+    <DocsPage toc={toc}>
       {/* [!code ++] */}
-      <InlineTOC items={page.data.toc}>Table of Contents</InlineTOC>
+      <InlineTOC items={toc}>Table of Contents</InlineTOC>
     </DocsPage>
   );
 }

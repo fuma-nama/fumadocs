@@ -76,11 +76,9 @@ const docs = defineDocs({
       method: z.string().optional(),
     }),
     postprocess: {
-      includeProcessedMarkdown: true,
       extractLinkReferences: true,
       valueToExport: ['elementIds'],
     },
-    async: true,
     lastModified: true,
     satteriOptions() {
       const typeTableOptions: RemarkAutoTypeTableOptions = {
@@ -172,7 +170,6 @@ const blog = defineCollections({
     /** Open Graph image, defaults to the site banner */
     ogImage: z.string().optional(),
   }),
-  async: true,
   async satteriOptions() {
     return {
       rehypeCodeOptions: false,

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { ImportDeclaration } from '@babel/types';
 import type { Feature, FeatureContext } from '@/features';
-import { findSource, includeProcessedMarkdown } from './utils';
+import { findSource } from './utils';
 import { docs } from './docs';
 
 const providers = {
@@ -37,8 +37,6 @@ export const ai: Feature<{ provider: AIProvider }> = {
     const { cwd, baseDir, info, config, source, framework } = ctx.project;
     await ctx.install(`ai/${provider}`);
     ctx.env(providers[provider].env, '');
-    // the search index of the chat route reads the processed Markdown of pages
-    await includeProcessedMarkdown(ctx);
     if (source.dynamic) await readDynamicSource(ctx);
 
     // e.g. `./components` -> `@/components/ai/layout`

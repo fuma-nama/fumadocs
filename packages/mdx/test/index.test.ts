@@ -55,6 +55,7 @@ const cases: {
       docs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
+        async: false,
       }),
       blogs: defineCollections({
         type: 'doc',
@@ -62,6 +63,7 @@ const cases: {
         postprocess: {
           extractLinkReferences: true,
         },
+        async: false,
       }),
       default: defineConfig({
         plugins: [
@@ -87,7 +89,6 @@ const cases: {
       docs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
-        async: true,
       }),
       blogs: defineCollections({
         type: 'doc',
@@ -95,7 +96,6 @@ const cases: {
         postprocess: {
           extractLinkReferences: true,
         },
-        async: true,
       }),
     },
   },
@@ -105,6 +105,7 @@ const cases: {
       docs: defineCollections({
         type: 'doc',
         dir: path.join(baseDir, './fixtures/generate-index'),
+        async: false,
       }),
       default: defineConfig({
         workspaces: {
@@ -114,7 +115,6 @@ const cases: {
               docs: defineCollections({
                 type: 'doc',
                 dir: '.',
-                async: true,
               }),
             },
           },

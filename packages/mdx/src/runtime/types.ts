@@ -1,6 +1,5 @@
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
-import type { Root } from 'mdast';
 import type { MDXContent } from 'mdx/types';
 
 export interface DocData {
@@ -47,11 +46,9 @@ export interface DocMethods {
    * get document as text.
    *
    * - `type: raw` - read the original content from file system.
-   * - `type: processed` - get the processed Markdown content, only available when `includeProcessedMarkdown` is enabled on collection config.
+   * - `type: processed` - get the processed Markdown content, unless `includeProcessedMarkdown` is disabled on collection config.
    */
   getText: (type: 'raw' | 'processed') => Promise<string>;
-
-  getMDAST: () => Promise<Root>;
 }
 
 export interface MetaMethods {

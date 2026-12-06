@@ -53,7 +53,7 @@ test('project: macro collections in lib/source.ts', async () => {
   const { source, baseDir } = await project({
     'package.json': pkg,
     'app/layout.tsx': '',
-    'lib/source.ts': `export const docs = defineDocs({ dir: 'docs', docs: { async: true } });
+    'lib/source.ts': `export const docs = defineDocs({ dir: 'docs' });
 export const source = loader({ baseUrl: '/', source: docs.toFumadocsSource() });`,
   });
   expect(baseDir).toBe('');
@@ -71,7 +71,7 @@ test('project: config API with src dir & baseUrl from lib/shared.ts', async () =
   const { source, baseDir } = await project({
     'package.json': pkg,
     'src/app/layout.tsx': '',
-    'source.config.ts': `export const docs = defineDocs({ dir: 'content/docs' });`,
+    'source.config.ts': `export const docs = defineDocs({ dir: 'content/docs', docs: { async: false } });`,
     'src/lib/shared.ts': `export const docsRoute = '/guide';`,
     'src/lib/source.ts': `import { docsRoute } from './shared';
 export const source = loader({ baseUrl: docsRoute, source: docs.toFumadocsSource() });`,
@@ -150,16 +150,9 @@ test('llms: required by mcp, detected by `docsLlms`', async () => {
 
   await run(llms, {}, app);
   expect(await read(app, 'lib/source.ts')).toContain('export const docsLlms = llms(source');
-  expect(await read(app, 'source.config.ts')).toContain('includeProcessedMarkdown: true');
   expect(await llms.detect!(app)).toBe(true);
   await run(mcp, {}, app);
   expect(await read(app, 'app/api/mcp/route.ts')).toContain('docsLlms');
-});
-
-test('ai: the chat route reads processed Markdown', async () => {
-  const app = await project(nextDocs);
-  await run(ai, { provider: 'openrouter' }, app, ['ai/openrouter']);
-  expect(await read(app, 'source.config.ts')).toContain('includeProcessedMarkdown: true');
 });
 
 test('llms: files at their paths on Astro', async () => {

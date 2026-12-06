@@ -3,12 +3,7 @@ import path from 'node:path';
 import type { Project } from '@/project';
 import type { FormattedRoute } from '@/project/route';
 import type { FeatureContext, PackageJson } from '@/features';
-import {
-  addImport,
-  addProxyMatcher,
-  addReactRouterRoute,
-  enableProcessedMarkdown,
-} from '@/codemod';
+import { addImport, addProxyMatcher, addReactRouterRoute } from '@/codemod';
 import { exists } from '@/utils/fs';
 import type { SourceFile } from '@/codemod';
 
@@ -109,16 +104,6 @@ export const requiresMarkdown = (project: Project) =>
   project.source.collections !== null ||
   project.source.dynamic ||
   'requires Fumadocs MDX, `@fumadocs/astro` or a runtime content source';
-
-/** enable `includeProcessedMarkdown` on the collections of the project, if any */
-export async function includeProcessedMarkdown(ctx: FeatureContext) {
-  const { collections } = ctx.project.source;
-  if (!collections) return;
-  await ctx.source(collections, (file) => {
-    if (!enableProcessedMarkdown(file))
-      throw new Error(`cannot enable \`includeProcessedMarkdown\` in ${collections}`);
-  });
-}
 
 /** how generated code refers to the loader of `lib/source.ts` */
 export interface SourceRef {

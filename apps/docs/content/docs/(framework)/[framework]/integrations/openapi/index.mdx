@@ -96,12 +96,9 @@ import { defineDocs } from 'fumadocs-mdx/macro'; // [!code --]
 import { docs } from '@/lib/collections';
 import { openapi } from '@/lib/openapi';
 
-// [!code --:6]
+// [!code --:3]
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 
 // server-only now, as `staticSource()` reads files [!code ++]
@@ -126,9 +123,6 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 ```
 
@@ -143,12 +137,9 @@ import { defineDocs } from 'fumadocs-mdx/macro'; // [!code --]
 import { docs } from '@/lib/collections';
 import { openapi } from '@/lib/openapi';
 
-// [!code --:6]
+// [!code --:3]
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 
 // server-only now, as `staticSource()` reads files [!code ++]
@@ -173,9 +164,6 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({
   dir: 'content/docs',
-  docs: {
-    async: true,
-  },
 });
 ```
 

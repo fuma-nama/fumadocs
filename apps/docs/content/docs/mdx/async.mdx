@@ -1,17 +1,43 @@
 ---
-title: Lazy Loading
-description: Configure lazy loading on collection outputs.
+title: Async Loading
+description: How doc collections load content lazily.
 ---
 
-## Introduction
+## Overview
 
-By default, all Markdown and MDX files need to be pre-compiled first. The same constraint also applies to the development server.
+Doc collections (`defineDocs` docs and `defineCollections({ type: 'doc' })`) load content lazily by default. Only frontmatter is bundled upfront. The compiled content, table of contents and other exports load on demand with `page.data.load()`.
 
-This may result in longer dev server start times for large docs sites. You can enable async mode on doc collections to improve this.
+On large sites, this shortens dev server start times, since a page compiles only when it's requested.
 
-## Async Mode
+<Callout title="For Next.js">
+  Turbopack does not support lazy bundling. Async mode still improves server performance, but does
+  not skip compilation on the dev server.
+</Callout>
 
-Async mode will generate collection outputs using async imports.
+## Usage
+
+Frontmatter properties like `title` and `description` are available on the `page` object directly. Content requires `load()`:
+
+```tsx title="page.tsx"
+import { source } from '@/lib/source';
+import { getMDXComponents } from '@/components/mdx';
+
+const page = source.getPage(['...']);
+
+if (page) {
+  // frontmatter properties are available
+  console.log(page.data.title);
+
+  // content requires await
+  const { body: MdxContent, toc } = await page.data.load();
+
+  return <MdxContent components={getMDXComponents()} />;
+}
+```
+
+## Eager Loading
+
+Set `async: false` on a collection to bundle all content upfront. Properties like `body`, `toc` and `structuredData` are then available on `page.data` directly, without `load()`.
 
 ```ts tab="Docs Collection"
 import { defineDocs } from 'fumadocs-mdx/config';
@@ -19,8 +45,7 @@ import { defineDocs } from 'fumadocs-mdx/config';
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    // [!code ++]
-    async: true,
+    async: false,
   },
 });
 ```
@@ -31,43 +56,12 @@ import { defineCollections } from 'fumadocs-mdx/config';
 export const doc = defineCollections({
   type: 'doc',
   dir: 'content/docs',
-  // [!code ++]
-  async: true,
+  async: false,
 });
 ```
 
-Depending on your bundler, this may reduce compilation time significantly on development server.
-
-<Callout title="For Next.js">
-  Turbopack doesn't support lazy bundling at the moment, async mode will only improve server
-  performance.
-</Callout>
+Eager loading is useful when you render all entries on one page (like a changelog) and each file is small.
 
 ## Runtime Compilation
 
 For content compiled at runtime instead of at build time, use the [Local Markdown](/docs/integrations/content/local-md) content source. It compiles Markdown and MDX files on demand without a bundler step.
-
-## Usage
-
-Frontmatter properties are still available on the `page` object, but you need to invoke the `load()` async function to load the compiled content and its exports.
-
-```tsx title="page.tsx"
-import { source } from '@/lib/source';
-import { getMDXComponents } from '@/components/mdx';
-
-const page = source.getPage(['...']);
-
-if (page) {
-  // frontmatter properties are available
-  console.log(page.data);
-
-  // Markdown content requires await
-  const { body: MdxContent, toc } = await page.data.load();
-
-  console.log(toc);
-
-  return <MdxContent components={getMDXComponents()} />;
-}
-```
-
-When using async mode, we recommend third-party services for search, which handle large amounts of content to index.
