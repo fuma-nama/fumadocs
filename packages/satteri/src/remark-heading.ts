@@ -7,7 +7,7 @@ import {
   type MdxJsxFlowElementHast,
 } from 'satteri';
 import type { Heading } from 'mdast';
-import { headingIdCode, headingIdRegex } from '../../shared/heading-id';
+import { headingIdCode, headingIdRegex, tocMarkerRegex } from '../../shared/heading-id';
 import { showConditions } from '../../shared/show';
 import { esmScope, parse } from './utils';
 
@@ -63,6 +63,7 @@ export function remarkHeading({
             ctx.setProperty(lastNode, 'value', stripped);
           }
         }
+        title = title.replace(tocMarkerRegex, '');
 
         if (!hProperties.id) {
           hProperties.id = resolveSlug(node, title);

@@ -90,9 +90,8 @@ export function remarkHeading({
         }
       }
 
-      let text: string | undefined;
+      const text = flattenNode(heading).replace(tocMarkerRegex, '');
       if (!props.id) {
-        text = flattenNode(heading).replace(tocMarkerRegex, '');
         props.id = slug(root, heading, text);
         const code = fromCode && ids.next(heading.children, when);
         if (code) (file.data._headingIds ??= {})[props.id as string] = code;
@@ -104,7 +103,7 @@ export function remarkHeading({
 
       if (generateToc) {
         toc.push({
-          title: text ?? flattenNode(heading).replace(tocMarkerRegex, ''),
+          title: text,
           url: `#${props.id}`,
           depth: heading.depth,
         });

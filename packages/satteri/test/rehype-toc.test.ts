@@ -90,7 +90,7 @@ describe('rehype-toc', () => {
     expect(tocExport(code)).toMatchInlineSnapshot(`
       "[{
           title: _jsx(_Fragment, { children: "Toc Only" }),
-          url: "#toc-only-toc",
+          url: "#toc-only",
           depth: 2
       }, {
           title: _jsx(_Fragment, { children: "Normal" }),
