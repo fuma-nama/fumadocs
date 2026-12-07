@@ -9,9 +9,9 @@ import {
 import { cn } from '@/lib/cn';
 import { Led, mod, Thumb, turning } from '../../ui/material';
 import m from '../../ui/material.module.css';
-import { type Screen, tabs, useScreen } from './screen';
+import { tabs } from './screen';
 
-const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n));
+export const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n));
 
 function arrow(e: KeyboardEvent): number | undefined {
   if (e.key === 'ArrowRight' || e.key === 'ArrowUp') return 1;
@@ -251,33 +251,47 @@ export function Selector({ value, on, onChange, onEngage, className }: SelectorP
 }
 
 interface FaderProps {
-  screen: Screen;
-  onChange: (scroll: number) => void;
+  label: string;
+  /** where its cap stands, from 0 to 1 */
+  value: number;
+  valueText: string;
+  /** its engraved scale, drawn in an 84 by 2.4 box */
+  ticks: string;
+  onChange: (at: number) => void;
+  /** an arrow key's step, or an infinite one for Home and End */
+  onStep: (by: number) => void;
   onEngage: (active: boolean) => void;
   className: string;
+  children?: ReactNode;
 }
 
-export function Fader({ screen, onChange, onEngage, className }: FaderProps) {
-  const scroll = useScreen(screen, 'scroll');
+export function Fader({
+  label,
+  value,
+  valueText,
+  ticks,
+  onChange,
+  onStep,
+  onEngage,
+  className,
+  children,
+}: FaderProps) {
   const { travel, handlers } = useSlide(onChange, onEngage);
-
-  let ticks = '';
-  for (let i = 0; i <= 20; i++) ticks += `M${i * 4.2} 0v${i % 5 === 0 ? 2.4 : 1.4}`;
 
   return (
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Scroll"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(scroll * 100)}
-      aria-valuetext={`${Math.round(scroll * 100)}%`}
+      aria-valuenow={Math.round(value * 100)}
+      aria-valuetext={valueText}
       onKeyDown={(e) => {
         const by = arrow(e);
         if (by === undefined) return;
         e.preventDefault();
-        onChange(clamp(scroll + by * 0.05, 1));
+        onStep(by);
       }}
       {...handlers}
       className={cn(
@@ -298,8 +312,9 @@ export function Fader({ screen, onChange, onEngage, className }: FaderProps) {
         </svg>
         <span
           className={cn(m.fader, 'top-0 h-84 w-34 -translate-x-1/2')}
-          style={{ left: `${scroll * 100}%` }}
+          style={{ left: `${value * 100}%` }}
         />
+        {children}
       </span>
     </div>
   );

@@ -4,6 +4,7 @@
   --paper: #cfcdc6;
   --ink: #191917;
   --ink-muted: #4f4e4a;
+  --ink-rule: var(--ink);
   /* the docs' framework primary, so the landing and the docs share one primary */
   --orange: var(--framework-color);
   /* AA as small text on the paper */
@@ -65,6 +66,9 @@
   --paper: #161615;
   --ink: #e8e6e0;
   --ink-muted: #9b9992;
+  /* a light line on the dark paper reads heavier than the ink line on the light paper, and
+     louder than the primary */
+  --ink-rule: color-mix(in srgb, var(--ink) 55%, var(--paper));
   --orange-ink: var(--orange);
 
   --body: #2a2a28;

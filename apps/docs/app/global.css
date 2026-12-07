@@ -31,6 +31,7 @@
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-rule: var(--ink-rule);
   --color-orange: var(--orange);
   --color-orange-ink: var(--orange-ink);
   --color-on-orange: var(--on-orange);

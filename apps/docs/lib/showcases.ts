@@ -9,7 +9,6 @@ import AssistantUI from '@/public/showcases/assistant-ui.png';
 import VisionUI from '@/public/showcases/vision-ui.png';
 import MixSpace from '@/public/showcases/mix-space.png';
 import TurboStarter from '@/public/showcases/turbostarter.png';
-import HexaasBlog from '@/public/showcases/hexaas-blog.png';
 
 export interface ShowcaseObject {
   image?: StaticImageData | string;
@@ -344,7 +343,6 @@ export const blogs: ShowcaseObject[] = [
     url: 'https://www.stutuer.tech',
   },
   {
-    image: HexaasBlog,
     name: "hexaa's blog",
     url: 'https://hexaa.sh/blog',
   },

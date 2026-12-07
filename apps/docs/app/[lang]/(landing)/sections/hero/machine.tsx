@@ -7,9 +7,40 @@ import { createScreen, layouts, type Screen, tabs, useScreen } from './screen';
 import { Grille, Key, Led, mod, Scale } from '../../ui/material';
 import { Hint, onlyNear } from '../../ui/stage';
 import m from '../../ui/material.module.css';
-import { Fader, Index, Selector, Turn } from './parts';
+import { clamp, Fader, Index, Selector, Turn } from './parts';
 
 const zooms = [0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5];
+
+/** the fader's scale: 21 ticks, every fifth longer */
+let scale = '';
+for (let i = 0; i <= 20; i++) scale += `M${i * 4.2} 0v${i % 5 === 0 ? 2.4 : 1.4}`;
+
+/** the fader scrolls the screen; only it follows the scroll */
+function Scroll({
+  screen,
+  onChange,
+  onEngage,
+  className,
+}: {
+  screen: Screen;
+  onChange: (at: number) => void;
+  onEngage: (active: boolean) => void;
+  className: string;
+}) {
+  const scroll = useScreen(screen, 'scroll');
+  return (
+    <Fader
+      label="Scroll"
+      value={scroll}
+      valueText={`${Math.round(scroll * 100)}%`}
+      ticks={scale}
+      onChange={onChange}
+      onStep={(by) => onChange(clamp(scroll + by * 0.05, 1))}
+      onEngage={onEngage}
+      className={className}
+    />
+  );
+}
 
 type Part = 'theme' | 'layout' | 'tab' | 'scroll' | 'zoom';
 
@@ -164,7 +195,7 @@ export function Machine({ presets, pages, version, className }: MachineProps) {
           </Turn>
         </div>
 
-        <Fader
+        <Scroll
           screen={screen}
           onChange={wake(screen.scrollTo)}
           onEngage={engage('scroll')}

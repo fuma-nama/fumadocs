@@ -4,12 +4,12 @@ import { fetchContributors } from '@/lib/get-contributors';
 import { owner, repo } from '@/lib/github';
 import { arrange, showcases, vercel } from '@/lib/showcases';
 import { row, url } from '../../markdown';
-import { fine, Go, heavy, type Metric, Section, text } from '../../ui/story';
+import { fine, Go, heavy, type Metric, rule, Section, text } from '../../ui/story';
 import { Stage } from '../../ui/stage';
 import { copy, quotes } from '../../content';
 import { Gallery, type Site } from './gallery';
 
-const { title, body } = copy.proof;
+const { title } = copy.proof;
 
 export const emblem = (
   <>
@@ -52,7 +52,6 @@ export async function Proof() {
       id="proof"
       layout="panorama"
       title={title}
-      body={body}
       metrics={metrics}
       emblem={emblem}
       marks={{ under: 'featured', sides: [sites[0].name, sites[sites.length - 1].name] }}
@@ -63,10 +62,7 @@ export async function Proof() {
       </Stage>
       <div className="mt-12 grid gap-y-10 md:grid-cols-3 md:gap-x-(--col-gap) xl:mt-14">
         {quotes.map((quote) => (
-          <figure
-            key={quote.handle}
-            className="grid grid-rows-[1fr_auto] gap-y-6 border-t-(length:--rule) border-ink pt-5"
-          >
+          <figure key={quote.handle} className={cn(rule, 'grid grid-rows-[1fr_auto] gap-y-6 pt-5')}>
             <blockquote
               className={cn(text.prose, 'max-w-[30em] [text-box:trim-start_cap_alphabetic]')}
             >

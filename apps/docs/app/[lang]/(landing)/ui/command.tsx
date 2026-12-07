@@ -6,7 +6,7 @@ import { plate, Plate, type PlateProps, plateRoot } from './story';
 
 /**
  * The plate lies on the sheet it copies to, drawn by the fine pen in the second tone where the page's
- * light casts it. Pressed, the plate goes down onto the sheet; copied, the sheet prints solid.
+ * light casts it. Copied, the sheet prints solid.
  */
 export function Command({ command, tone }: { command: string } & Pick<PlateProps, 'tone'>) {
   const [checked, onClick] = useCopyButton(() => navigator.clipboard.writeText(command));
@@ -34,10 +34,7 @@ export function Command({ command, tone }: { command: string } & Pick<PlateProps
           )}
         />
       </span>
-      <Plate
-        tone={tone}
-        className="group-hover/plate:-translate-x-[calc(var(--light-x)*1.5px)] group-hover/plate:-translate-y-[calc(var(--light-y)*1.5px)] group-active/plate:translate-x-[calc(var(--light-x)*6px)] group-active/plate:translate-y-[calc(var(--light-y)*6px)]"
-      >
+      <Plate tone={tone}>
         <code className={plate.code}>{command}</code>
         <Icon aria-hidden strokeWidth={2} className="size-3.5 shrink-0" />
       </Plate>

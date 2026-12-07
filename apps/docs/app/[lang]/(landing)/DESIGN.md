@@ -8,7 +8,7 @@ Each rule below comes with its reason.
 
 Every section after the hero is built from the same parts:
 
-- **Print:** the `Heading`, a short paragraph, and the section's action under a rule.
+- **Print:** the `Heading`, a short paragraph, and the section's action under a rule. The paragraph says what the stage can't show; a section whose stage already shows it has none.
 - **Spine band:** real metrics, one emblem of the family in a frame drawn by its corners, perforations and chevrons.
 - **Picture:** a product photograph. One white object of the machine's family, posed in 3D on a baked set lit by its own pattern of light. Most rows show a device with live Fumadocs UI on its screen. Others make the feature itself the object, so the page breaks its run of screens without leaving the machines' world: Write plugs a card of the page's MDX into the hero's machine, Details' device is the search dialog, and Proof hangs the real sites as a gallery wall.
 
@@ -16,14 +16,15 @@ A new section varies the arrangement of these parts, the stage's proportion, the
 
 ## Colour
 
-| Token          | Light                      | Dark (black edition) | Use                                                               |
-| -------------- | -------------------------- | -------------------- | ----------------------------------------------------------------- |
-| `--paper`      | `#cfcdc6`                  | `#161615`            | the ground                                                        |
-| `--ink`        | `#191917`                  | `#e8e6e0`            | text and every drawn mark                                         |
-| `--orange`     | `hsl(41 100% 40%)`         | `#fff383`            | the signal: the wordmark, the feature in a scene, the main action |
-| `--orange-ink` | the signal, 55% with black | the signal           | small text in the signal, AA on the ground and on a screen        |
-| `--on-orange`  | `#191917`                  | `#191917`            | text and pictograms on the signal                                 |
-| `--body`       | `#f1f0ec`                  | `#2a2a28`            | the machine's grained body                                        |
+| Token          | Light                      | Dark (black edition)      | Use                                                                                                |
+| -------------- | -------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--paper`      | `#cfcdc6`                  | `#161615`                 | the ground                                                                                         |
+| `--ink`        | `#191917`                  | `#e8e6e0`                 | text and every drawn mark                                                                          |
+| `--ink-rule`   | the ink                    | the ink, 55% on the paper | the solid rules: a light line on black reads heavier than ink on paper, and louder than the signal |
+| `--orange`     | `hsl(41 100% 40%)`         | `#fff383`                 | the signal: the wordmark, the feature in a scene, the main action                                  |
+| `--orange-ink` | the signal, 55% with black | the signal                | small text in the signal, AA on the ground and on a screen                                         |
+| `--on-orange`  | `#191917`                  | `#191917`                 | text and pictograms on the signal                                                                  |
+| `--body`       | `#f1f0ec`                  | `#2a2a28`                 | the machine's grained body                                                                         |
 
 - Orange is a signal, never a ground. In a scene it lies on the feature, never on the device: the eye goes to the signal first, and an orange dial or key made the scenes read as hardware for sale. The UI on a screen keeps its primary in the signal (`--orange-ink`, so its text stays legible), and a row whose point is one change marks only that change, as Generate's new field and the failed check in Write's log do. The hint ring is the one orange a device carries, and only until its control is used.
 - The signal is the primary of the docs' framework section (`--framework-color` in `app/global.css`), so the landing and the docs share one primary. The OG images and the banner use its light value.
@@ -58,19 +59,19 @@ Parts are DOM boxes measured in the machine's millimetres (`--mm`, with Tailwind
 
 ## Hero
 
-The hero is drawn as the banner is: one large object and everything else small, so size alone leads the eye. From 1280 px the reader starts at the machine, reads the heading beside it, then the paragraph and the strengths, and ends at the first action. Below that the machine can't sit beside the print and would fill the first view, so the print comes first: the reader learns what Fumadocs is and finds the first action, then tries the machine.
+The hero is drawn as the banner is: one large object and everything else small, so size alone leads the eye. It reads left to right: the reader learns what Fumadocs is from the print and finds the first action, then tries the machine.
 
 - The machine is the object, and the largest thing on the page: 62% of the grid from 1280 px, beside the print; below that it follows the print, centred at 76 to 84% of the grid on a tablet and across the grid on a phone, with the wordmark at its foot.
-- The order is set in CSS, so the wordmark's `h1` stays first in the DOM and desktop focus runs from the machine to the print. The print's opening rule shows only beside the machine, since below 1280 px the navbar's edge already runs over the heading.
+- The DOM follows the reading order, so focus runs from the print to the machine. The print's heading is the page's `h1`, as on every page in this style, and the wordmark is hidden from assistive technology as the object's ground.
 - Every first view from 360 × 640 to 1024 × 768 holds the heading, the paragraph and the first action.
 - Its screen shows the docs as they are: the site's own theme with the section colour as its primary, and from a 1440 px page the full 1280 px layout with its table of contents. Below that, the 768 px layout at 10 px or more; on a phone, a 320 px layout at 11 to 13 px. Its parts are white and its screen's primary is its one orange, so the reader looks at the docs, not the hardware.
 - The theme dial, its main control, carries the page's hint (`Hint` in `ui/stage.tsx`), drawn once the machine is in view and gone after the first turn, as each row marks its main control.
 - The orange wordmark is set to the machine's width and lies behind its foot, the machine covering the top of its letters. It names the object as its ground and reads last, where the banner sets it, instead of being the first word the reader meets.
 - The print is small: the `Heading` at about 35 px (`small`: 22rem of measure, 26rem from 1536 px), a third under a row's, the paragraph in the prose size, and readouts. The gap between the machine and the print is the hero's size contrast.
-- From 1280 px the print's parts spread over the machine's height: the heading at its top edge and the action on the wordmark's baseline, so the print and the object share both edges and the paper between the parts is even rather than one hole.
+- From 1280 px the print keeps its own gaps and is centred on the machine's height, wordmark included.
 - The strengths are a grid of three, each its row's emblem over a two-line readout broken as a heading is (`headingBreak`), linking down to its row. Two lines at every width keep the three side by side down to 320 px.
-- The frameworks band is the banner's: a perforation whose chevrons point at the machine, the frameworks' emblem (Fumadocs set into the framework under it) in a frame drawn by its corners, the count, and the names. The count is decoration of the band, as on the banner, and each name links to its installation guide.
-- The action is the print's footer, under its own rule: the go plate and the command's copy plate, as every row closes. It comes last because the reader acts after knowing what Fumadocs is.
+- The frameworks band is the banner's: a perforation whose chevrons point right at the machine, the frameworks' emblem (Fumadocs set into the framework under it) in a frame drawn by its corners, the count, and the names. The count is decoration of the band, as on the banner, and each name links to its installation guide.
+- The action is the print's footer, under its rule: the go plate and the command's copy plate, as every row closes. It comes last because the reader acts after knowing what Fumadocs is.
 
 ## Stages
 
@@ -79,6 +80,7 @@ A stage card shows the app through one object on a set, seen by a real camera an
 - One object per card, posed with real depth: turned, tilted or seen from above, so its thickness and its shadow show. Two face the camera square on: Proof's wall, as an installation photograph does, and Generate's monitor, since its screen is the subject. The monitor's shadow on the floor still shows its depth. Parts that belong to the object may leave it, such as rows rising off a screen or plates of an exploded stack. Several objects split the focus.
 - A card about many things, like Proof's sites, keeps one focus by light instead of by count: the works repeat, and the front one alone stands in the strongest light, so the eye lands there before it counts the rest.
 - The row's point is the largest thing in the card (a screen, Write's card and log, Details' dialog), and the text a row is about reads at the card's size: its lines sit at least 15 px apart on screen from a 1280 px page and 14 px on a phone, measured from the first characters of two lines. A row gets there by framing the screen closer, laying the UI out narrower and drawing it larger, or showing only the part that makes its point, as Write's log prints only the example and its failed check.
+- On a phone, below 640 px, the card runs edge to edge across the page's gutters with square corners, a photograph printed to the trim. Text laid flat in a card insets 18 px of the 360 px phone frame, the page's 5vw gutter, so it starts on the page's text edge, as Write's log does.
 - When a row's point is one piece of UI, it rises off the screen as its own plane, as Features' pane and Start's cards do, or the device is that UI, as Details' search dialog is.
 - The set is rendered once in Blender and served as AVIF in `ui/studio`. It is a seamless room or a bare wall whose only art is light (a pool, slats, a band of sun, hard shadows), and its light is the object's light. No runtime 3D: the browser draws only the object and its live UI.
 - A body that never moves at rest is `baked` (`Body` in `ui/stage.tsx`): its side walls and floor shadow are drawn in its set, captured from the page as the browser draws them, and the page draws only its face and what stands on it. Parts that move, such as the plates of an exploded stack, stay live. A static object can also be rendered whole in its set, with the page laying only its live parts into it, as Details' slab and Write's machine are. A live part that goes into the render is clipped where the render covers it, as Write's card is at its slot.
@@ -98,7 +100,7 @@ Write is a card plugged into a machine. The card is the page's MDX, the machine 
 - The replay is a key on the face's front margin, over the slot's other end, of the hero's keys' family with a ↺ pictogram. It sits on the face because the wall is in the machine's shade, where a key is lost in the dark edition. Its hit area reaches past its small cap to at least 24 px tall from a 320 px page.
 - The log is type on the floor, not UI on a screen. Its header names the page and the code block's line, as a build log does. The example's lines and the check's error follow, all taken from the page and Twoslash's report (`diagnose()`). The example is four short lines, so it prints whole and the error stays at `4:22`.
 - Behind the log the floor measures 205 to 225 in the light edition, about the paper's value or lighter, and 27 to 34 in the dark, so the log takes the page's own inks. The ink, the line numbers and the error measure 12.7:1, 5.9:1 and 4.9:1 in the light edition and 12.7:1, 5.6:1 and 13.9:1 in the dark.
-- In the wide frame the log is the readout's size on screen, 11 px on a 16 px line, and at most 14 px on the stage, which it reaches at 1280 px with its lines 15.1 px apart. The card's lines sit 15.1 px apart at 1280 px and 17.4 px at 1440 px. In the tall frame the log is 10.5 px. On a phone the log's lines sit 17.1 px apart at 390 px and 14 px at 320 px, the card's 15.9 px and 13 px.
+- In the wide frame the log is the readout's size on screen, 11 px on a 16 px line, and at most 14 px on the stage, which it reaches at 1280 px with its lines 15.1 px apart. The card's lines sit 15.1 px apart at 1280 px and 17.4 px at 1440 px. In the tall frame the log is 10.5 px. On a phone the log's lines sit 19 px apart at 390 px and 15.6 px at 320 px, the card's 17.7 px and 14.4 px.
 - The scroll-in slides the card in over 740 ms and latches its last 1.2 mm by 860 ms, when the light comes on. The log then prints line by line from 960 ms as a terminal does, the error last at 1560 ms, and the hint draws round the key at 2.5 s. Pressing the key plays it all again. Under reduced motion the seated card, the lit light and the whole log show.
 
 ## Layers
@@ -125,7 +127,7 @@ Details is the search dialog made a machine: one slab of the family's body with 
 - The set is floor only, lit by the sun through a window out of frame (`light` and `window` in `pose.ts`) from the upper left. Its patch lies round the whole slab, its edges on a steeper diagonal than the slab's, so the shade takes two opposite corners of the frame as the dark anchors and never crosses the UI. The slab's own hard shadow falls in the patch, down and to the right.
 - In the light edition the slab measures about 246, the sunlit floor 216, the shade 151, and the set's median 216. In the dark edition the graphite slab measures 63 with its chamfers up to 117, the sunlit floor 57, and the shade under 5. The sun lights the face evenly, so the face's map leaves the live parts at their own colours.
 - The set's light dims the dialog's small muted labels below AA, so the table's header takes the foreground. All text measures at least 4.7:1 from 320 to 1440 px in both editions.
-- The results are drawn at 1.2 times the dialog's size. Their lines sit 16.8 px apart on screen at 1280 px, 19.3 px at 1440, 16.6 px at 390 and 13.6 px at 320.
+- The results are drawn at 1.2 times the dialog's size. Their lines sit 16.8 px apart on screen at 1280 px, 19.3 px at 1440, 18.4 px at 390 and 15.1 px at 320.
 - The scroll-in types the query into the field, then the results rise into the tray, the answer landing as the active row. Live results come in without it. The hotkey's caps carry the hint and press as one chord: pressing them brings back the designed search and plays the scroll-in again.
 - The phone's frame is 470 × 520 under the same camera, the slab turned 12° so it fits the narrower frame, after the print.
 
@@ -136,7 +138,7 @@ Generate is a monitor facing the camera square on, its screen the real OpenAPI p
 - The screen renders `fumadocs-openapi`'s page from `openapi.json`, a trimmed copy of Scalar's Galaxy API, laid out with `renderOperationLayout`: the endpoint bar and the response's Schema UI on the left, the example request and response on the right. Parameters and other operations are left out, since they add text and no point. The schema's root stays short enough for a phone's screen.
 - The playground is the page's own dialog. Try in Playground opens it on the screen, and Send goes through `/api/proxy` to the real API, which returns the planet the example shows.
 - The monitor is about 3:2, centred in the panorama with the set around it: the screen in a 16 px margin, and a chin under it with the readout, the key beside it and the grille. The phone's monitor is the same face, upright. It leans back as far as the camera looks down, so its screen is flat to the lens. A soft key from the upper left and the sweep wall make it a photograph.
-- The page is laid out 882 px wide, the narrowest that keeps the schema beside a whole cURL line, and drawn at 0.82 with code lines at 1.5. The schema's filter stacks under its breadcrumbs. The example's lines sit 15.1 px apart at 1280 px and 17.0 px at 1440. On a phone the screen holds the endpoint bar and the schema, 392 px wide at 0.754, their lines 17.3 px apart at 390 px and 14.2 px at 320.
+- The page is laid out 882 px wide, the narrowest that keeps the schema beside a whole cURL line, and drawn at 0.82 with code lines at 1.5. The schema's filter stacks under its breadcrumbs. The example's lines sit 15.1 px apart at 1280 px and 17.0 px at 1440. On a phone the screen holds the endpoint bar and the schema, 392 px wide at 0.754, their lines 19.2 px apart at 390 px and 15.8 px at 320.
 - The page's primary is the ink, so orange marks only the field: its schema row and its key in the example, through the CSS Custom Highlight API so the page's markup stays its own. The readout names the file, its revision and the change that made it (`+temperature`), which the screen doesn't show, so the key's plus or minus beside it reads as the next change.
 - The screen is off until the card is seen, and wakes as the page draws on it. The scroll-in renders the parts in (`move.render`), opens `physicalProperties` as a reader would, then lands the field. Each card keeps its frame, and its content draws again from the field's line down. The schema opens only while its card is whole in view, since the page scrolls an opened schema into view. The demo stops at the visitor's first pointer, key or focus on the card, and never moves focus or scrolls.
 - The key removes the field and adds it back. A removal mirrors the landing: the content goes up to the field's line, the revision commits, and the lines left below it draw in.
@@ -161,6 +163,8 @@ A narrow band beside each stage carries a second system, set apart from the phot
 - Real metrics, each a number over a tiny label, linked to its source and computed at build time.
 - One abstract emblem per section, drawn as one family: a circle form with fill and negative space, one heavy stroke, one hairline. An emblem is a sign of the section's idea, never a UI icon.
 - Frames drawn only by their corners, perforations, and chevrons pointing at the stage.
+- In a print the band is the hero's compact one (`Band` in `ui/story.tsx`): a perforation, the emblem in a 64 px frame, and what it counts beside it: counts alone centred on the frame by their ink, a list starting with its cap on the frame's top line, as the hero's names. A band is never taller than what it says, so a head's band carries no anchor or marks.
+- Below `xl` a row's band is the compact one too: its sign folds to the 64 px frame, without its anchor, marks and chevrons, with the counts beside it. A panorama keeps the frame on its axis, the counts before it and its action after it. From `xl` the band runs down the page's axis and costs the rows no height, so it keeps the full sign.
 
 ## Controls
 
@@ -172,13 +176,13 @@ A control is a plate printed with the heavy pen (`Plate` in `ui/story.tsx`): a s
 - A label names its destination with the name the site uses for it. Commands and file names are mono, at the plate's size.
 - A drawing that already links its parts, like the Features orbit whose moons are links, takes no plate.
 - The corners take the heavy pen's round join, 1.5 px.
-- States move the plate as one, along the page's light: hover deepens an ink plate and leads a go plate toward its point, with the band's chevron ahead of it, or lifts a copy plate off its sheet; pressing pushes it into the paper; focus draws the orange ring round its shape, the point included.
+- A plate never moves: hover deepens an ink plate and shows the band's chevron ahead of a go plate, pressing darkens it, and focus draws the orange ring round its shape, the point included. The machines' keys and the scenes' parts are objects, not plates, and keep their travel.
 
 ## Layout
 
-- A Swiss grid with rules over columns and an 8 px vertical rhythm. A row is balanced by its own layout: its text block fills most of the card's height, with no decoration crossing empty paper.
-- From 768 to 1279 px, the heading and paragraph sit side by side. On phones, everything stacks in reading order. Nothing overflows from 320 to 1920 px.
-- In a row, reading order is heading, prose, figure, function. From 1280 px the hero and the `/showcase` head lead with their object, as the banner does. Below that their print comes first, so the reader meets what the page is before the object fills the view.
+- A Swiss grid and an 8 px vertical rhythm. A solid rule (`--rule` wide, in `--ink-rule`) does one job each time: it separates a section from the one before, sets a footer's action apart from the print, or tops a column or group whose title is a readout. The first section's heading takes none, since the navbar's edge already runs over it, and a group whose heading is large enough to mark its start takes none. A row is balanced by its own layout: its text block fills most of the card's height, with no decoration crossing empty paper.
+- The paragraph sits under its heading at every width, so the two read as one group; set apart in the next column, it read as a second, unrelated block. On phones, everything stacks in reading order. Nothing overflows from 320 to 1920 px.
+- In a row, reading order is heading, prose, figure, function. The hero and each page's head read left to right too: the print first, its object after it, beside it from the width it fits, with the print centred on the object's height.
 - A print may carry a legend under its paragraph when the stage's parts need names, as Layers names its three plates. It is drawn with the pens and set in readouts.
 - Start's command carries what it creates: the template's files hang from its plate by the fine pen and follow the template on the device, so the action and its result read as one unit.
 
@@ -199,11 +203,11 @@ A control is a plate printed with the heavy pen (`Plate` in `ui/story.tsx`): a s
 
 ## Showcase
 
-`/showcase` is a sheet of the landing: its head follows the hero, and its catalogue runs on the rows' columns with the spine band continuing down the page's axis between them, held in view as the prints pass. Every print there is framed by its corners, and the band's numbers are the sites' own data, so the catalogue is drawn with the band's system instead of sitting under it as a plain grid.
+`/showcase` is a sheet of the landing: its head follows the hero, and its catalogue runs on the rows' columns with the spine band continuing down the page's axis between them from `xl`, held in view as the prints pass. Every print there is framed by its corners, and the band's numbers are the sites' own data, so the catalogue is drawn with the band's system instead of sitting under it as a plain grid.
 
-- The head follows the hero's order: from 1280 px the viewer comes first, with the heading at the hero's size, the band, and "Suggest your site" as the print's footer beside it. Below that the print comes first and the viewer follows.
-- The band fills the print between the heading and the action, where a row's print would leave paper: the sign with the featured sites' names up its sides, then the counts of sites and blogs. From 1280 px the stage is half a sign short of the page's axis, so the head's sign sits on the axis of the catalogue's band under it, and the page reads as one spine.
-- The print's parts spread over the stage's height, the action on its foot, as in the hero.
+- The head follows the hero's order: the print first, with the heading at the hero's size, the band, and "Suggest your site" as its footer, and the viewer after it, beside it from 768 px.
+- The band is the hero's compact one, its chevrons pointing at the viewer, with the counts of sites and blogs.
+- Each list opens with a rule and a readout heading: Vercel's SDKs, the sites, the blogs. The sites without a screenshot start a row of their own, since one beside a screenshot has empty paper above its name. The blogs are listed without screenshots, as one screenshot left the other blogs' slots empty.
 
 ## Markdown
 

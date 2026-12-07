@@ -28,6 +28,17 @@
   box-shadow: var(--shadow-card);
 }
 
+/* a phone's card runs edge to edge across the page's gutters, a photograph printed to the trim */
+@media (width < 40rem) {
+  .frame {
+    margin-inline: calc(var(--gutter) * -1);
+  }
+
+  .card {
+    border-radius: 0;
+  }
+}
+
 .details {
   background-image: url(./studio/details-wide-light.avif);
 }
@@ -98,6 +109,14 @@
 
 :global(.dark) .showcase {
   background-image: url(./studio/showcase-wide-dark.avif);
+}
+
+.blog {
+  background-image: url(./studio/blog-wide-light.avif);
+}
+
+:global(.dark) .blog {
+  background-image: url(./studio/blog-wide-dark.avif);
 }
 
 .start {
@@ -487,6 +506,14 @@
     background-image: url(./studio/showcase-tall-dark.avif);
   }
 
+  .blog {
+    background-image: url(./studio/blog-tall-light.avif);
+  }
+
+  :global(.dark) .blog {
+    background-image: url(./studio/blog-tall-dark.avif);
+  }
+
   .start {
     background-image: url(./studio/start-tall-light.avif);
   }
@@ -567,6 +594,12 @@
   --edge-side: #f8f7f3;
 }
 
+.blog {
+  --edge-top: #f6f5f2;
+  --edge-lit: #c9c8c4;
+  --edge-side: #e2e1dd;
+}
+
 .start {
   --edge-top: #cdccc8;
   --edge-lit: #c4c3bf;
@@ -614,6 +647,12 @@
   --edge-top: #2a2a29;
   --edge-lit: #1d1d1c;
   --edge-side: #4d4d4b;
+}
+
+:global(.dark) .blog {
+  --edge-top: #4a4845;
+  --edge-lit: #1e1e1d;
+  --edge-side: #2e2e2d;
 }
 
 :global(.dark) .start {

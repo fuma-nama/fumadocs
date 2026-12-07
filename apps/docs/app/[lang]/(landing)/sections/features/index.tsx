@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
@@ -34,7 +34,8 @@ import { blogAuthors, blogLoader, source } from '@/lib/source';
 import { GET as feed } from '@/app/blog/rss.xml/route';
 import { generate, getImageResponseOptions } from '@/app/og/[...slug]/generate';
 import { docsPage, row, url } from '../../markdown';
-import { fine, heavy, Section, text } from '../../ui/story';
+import { fine, Section, text } from '../../ui/story';
+import { signs } from '../../ui/signs';
 import { copy, integrations } from '../../content';
 import {
   AsyncAPIPreview,
@@ -45,7 +46,7 @@ import {
   StoryPreview,
 } from './console';
 
-const { title, body } = copy.features;
+const { title } = copy.features;
 
 const tables = defineCollections({
   type: 'doc',
@@ -325,101 +326,6 @@ interface Moon {
   line: string;
 }
 
-const signs: Record<string, ReactNode> = {
-  openapi: (
-    <>
-      <path d="M48 18A34 34 0 0 0 48 86Z" fill="currentColor" />
-      <path d="M56 18A34 34 0 0 1 56 86" {...fine} />
-      <path d="M64 52H78" {...heavy} />
-    </>
-  ),
-  asyncapi: (
-    <>
-      <clipPath id="moon-asyncapi">
-        <circle cx={52} cy={52} r={34} />
-      </clipPath>
-      <g clipPath="url(#moon-asyncapi)" fill="currentColor">
-        <rect x={18} y={0} width={18} height={104} />
-        <rect x={41} y={0} width={13} height={104} />
-        <rect x={58} y={0} width={9} height={104} />
-        <rect x={71} y={0} width={6} height={104} />
-        <rect x={80} y={0} width={6} height={104} />
-      </g>
-      <path d="M4 52H100" {...fine} />
-    </>
-  ),
-  graphql: (
-    <>
-      <clipPath id="moon-graphql">
-        <circle cx={52} cy={52} r={34} />
-      </clipPath>
-      <g clipPath="url(#moon-graphql)" fill="currentColor">
-        <rect x={0} y={0} width={43} height={104} />
-        <rect x={61} y={0} width={43} height={104} />
-      </g>
-      <g clipPath="url(#moon-graphql)" fill="currentColor" transform="translate(0 14)">
-        <rect x={47} y={0} width={10} height={104} />
-      </g>
-      <path d="M52 4V100" {...fine} />
-    </>
-  ),
-  blog: (
-    <>
-      <circle cx={40} cy={40} r={28} {...fine} />
-      <circle cx={62} cy={62} r={32} fill="var(--paper)" />
-      <circle cx={62} cy={62} r={28} fill="currentColor" />
-    </>
-  ),
-  changelog: (
-    <>
-      <circle cx={52} cy={52} r={34} fill="currentColor" />
-      <circle cx={38} cy={64} r={9} {...heavy} stroke="var(--paper)" />
-      <circle cx={44} cy={59} r={20} {...heavy} stroke="var(--paper)" />
-      <path d="M90 22A44 44 0 0 1 64 94" {...fine} />
-    </>
-  ),
-  feedback: (
-    <>
-      <path d="M18 58A34 34 0 0 0 86 58Z" fill="currentColor" />
-      <path d="M18 46A34 34 0 0 1 86 46" {...heavy} />
-      <path d="M4 52H100" {...fine} />
-    </>
-  ),
-  llms: (
-    <>
-      <path d="M52 18A34 34 0 0 0 52 86Z" fill="currentColor" />
-      <g fill="currentColor">
-        <circle cx={62} cy={32} r={3} />
-        <circle cx={62} cy={42} r={3} />
-        <circle cx={62} cy={52} r={3} />
-        <circle cx={62} cy={62} r={3} />
-        <circle cx={62} cy={72} r={3} />
-        <circle cx={72} cy={32} r={3} />
-        <circle cx={72} cy={42} r={3} />
-        <circle cx={72} cy={52} r={3} />
-        <circle cx={72} cy={62} r={3} />
-        <circle cx={72} cy={72} r={3} />
-        <circle cx={82} cy={52} r={3} />
-      </g>
-      <path d="M52 18A34 34 0 0 1 52 86" {...fine} />
-    </>
-  ),
-  og: (
-    <>
-      <circle cx={38} cy={52} r={28} fill="currentColor" />
-      <circle cx={84} cy={52} r={12} fill="currentColor" />
-      <path d="M38 24L84 40M38 80L84 64" {...fine} />
-    </>
-  ),
-  story: (
-    <>
-      <circle cx={52} cy={52} r={30} fill="currentColor" />
-      <path d="M58 46L70 34" {...heavy} stroke="var(--paper)" />
-      <path d="M22.3 81.7A42 42 0 1 1 81.7 81.7" {...fine} />
-    </>
-  ),
-};
-
 function Orbit({ moons }: { moons: Moon[] }) {
   return (
     <nav
@@ -543,7 +449,6 @@ export async function Features() {
       id="features"
       layout="panorama"
       title={title}
-      body={body}
       metrics={[{ value: moons.length, label: 'integrations', href: '/docs/next' }]}
       around={<Orbit moons={moons} />}
       emblem={<Emblem />}

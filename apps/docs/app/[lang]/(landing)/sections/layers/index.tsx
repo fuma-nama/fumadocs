@@ -65,9 +65,9 @@ const plates = [
 
 function Legend() {
   return (
-    <dl className="grid grid-cols-[auto_auto_1fr] items-center gap-x-4">
+    <dl className="grid grid-cols-[auto_auto_1fr] items-center gap-x-4 max-sm:gap-y-1.5">
       {plates.map((plate, i) => (
-        <div key={plate.name} className="col-span-3 grid h-5 grid-cols-subgrid items-center">
+        <div key={plate.name} className="col-span-3 grid min-h-5 grid-cols-subgrid items-center">
           <svg aria-hidden viewBox="0 0 78 20" className="h-5 w-[78px] overflow-visible">
             <path d={`M${26 - i * 6} 4h48l-9 12h-48Z`} {...plate.pen} />
           </svg>

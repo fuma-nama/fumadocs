@@ -12,7 +12,17 @@ export const text = {
   prose: 'text-[clamp(1rem,0.875rem+0.208vw,1.125rem)] leading-[1.42] text-pretty',
   readout:
     'font-mono text-[11px] leading-4 font-normal tracking-[0.01em] [font-variant-ligatures:none]',
+  /** the controls' size, for what supports the prose: a post's description, its sections, a label */
+  small: 'text-[13px] leading-5',
+  /** a count beside its readout label */
+  figure: 'text-[22px] leading-none font-semibold tracking-[-0.02em] tabular-nums',
 };
+
+/** the rule over a print's parts */
+export const rule = 'border-t-(length:--rule) border-ink-rule';
+
+/** a sheet of prints, from `xl` two columns either side of the band's, as a row's */
+export const sheet = 'xl:grid-cols-[repeat(2,minmax(0,1fr))_8.5rem_repeat(2,minmax(0,1fr))]';
 
 export const frame = 'mx-auto w-full max-w-[calc(var(--max)+2*var(--gutter))] px-(--gutter)';
 
@@ -124,8 +134,7 @@ export function Plate({
   return (
     <span
       className={cn(
-        'relative z-0 flex items-center transition-transform duration-150 ease-out group-active/plate:brightness-90 group-active/plate:duration-75 motion-reduce:transition-none',
-        'group-active/plate:translate-x-[calc(var(--light-x)*2px)] group-active/plate:translate-y-[calc(var(--light-y)*2px)]',
+        'relative z-0 flex items-center group-active/plate:brightness-90',
         at.face,
         point && at.end,
         tone === 'signal' ? 'text-on-orange' : 'text-ink',
@@ -183,18 +192,19 @@ export function Go({
   tone,
   size = 'control',
   children,
+  className,
   ...props
 }: ComponentProps<typeof Link> & Pick<PlateProps, 'tone' | 'size'>) {
   return (
-    <Link prefetch={false} {...props} className={cn(plateRoot(size), 'outline-none')}>
-      <Plate tone={tone} size={size} point className="group-hover/plate:translate-x-1">
+    <Link prefetch={false} {...props} className={cn(plateRoot(size), 'outline-none', className)}>
+      <Plate tone={tone} size={size} point>
         {children}
       </Plate>
       <svg
         aria-hidden
         viewBox="0 0 7 12"
         className={cn(
-          'absolute start-[calc(100%+8px)] h-3 w-[7px] overflow-visible opacity-0 transition-[opacity,translate] duration-150 ease-out group-hover/plate:translate-x-1 group-hover/plate:opacity-45 motion-reduce:transition-none',
+          'absolute start-[calc(100%+8px)] h-3 w-[7px] overflow-visible opacity-0 transition-opacity duration-150 ease-out group-hover/plate:opacity-45 motion-reduce:transition-none',
           sizes[size].chevron,
         )}
       >
@@ -249,12 +259,23 @@ export function Perforation({ className }: { className?: string }) {
   );
 }
 
+/** the band's chevrons, pointing to the end */
+export function Chevrons({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 30 12" className={cn('h-3 w-[30px] opacity-45', className)}>
+      <path d="M2 1.5L6.5 6L2 10.5M12 1.5L16.5 6L12 10.5M22 1.5L26.5 6L22 10.5" {...fine} />
+    </svg>
+  );
+}
+
 /**
  * A row: its print, its stage, and the band between them. `layout` places the same parts:
  *
  * - `end` and `start`: from `xl`, the band on the page's axis between the print and the stage.
  * - `panorama`: the wide stage under the print, the band as a strip under it.
  * - `portrait`: the tall stage on the start side, the band inside the print.
+ *
+ * Below `xl` the band is the compact one: its sign folds to the frame beside the counts.
  */
 export function Section({
   id,
@@ -286,72 +307,41 @@ export function Section({
   children: ReactNode;
 }) {
   const sign = { id, marks, emblem };
-  const last = (
-    <div
-      className={cn(
-        'flex flex-wrap gap-x-6 gap-y-3 border-t-(length:--rule) border-ink pt-4',
-        !body && 'md:max-xl:pt-8 xl:mt-auto',
-      )}
-    >
-      {closure}
+  // the paragraph under its heading at every width, so the two read as one group
+  const copy = (
+    <div className={cn(rule, 'grid gap-y-8 pt-8 xl:gap-y-10 xl:pt-12')}>
+      <Heading title={title} />
+      {body && <p className={cn(text.prose, 'max-w-[36em] 2xl:max-w-[27em]')}>{body}</p>}
+      {legend && <div className="xl:-mt-4">{legend}</div>}
     </div>
   );
 
   if (layout === 'panorama')
     return (
       <section id={id} className={cn(frame, 'pt-(--section)')}>
-        <div className="grid gap-x-(--col-gap) gap-y-8 border-t-(length:--rule) border-ink pt-8 md:grid-cols-2 md:items-start xl:pt-12">
-          <Heading title={title} />
-          {body && (
-            <p className={cn(text.prose, 'max-w-[36em] md:[text-box:trim-start_cap_alphabetic]')}>
-              {body}
-            </p>
-          )}
-        </div>
+        {copy}
         <div className="mt-12 xl:mt-14">{children}</div>
         <div className="mt-10 grid gap-y-6 max-md:justify-items-center xl:mt-12">
           <Perforation />
-          {/* on a phone the sign's parts join the band's column, so the closure comes last */}
-          <div className="grid items-center gap-y-10 max-md:contents xl:*:col-start-1 xl:*:row-start-1">
+          <div className="grid items-center gap-y-6 md:gap-y-10 xl:*:col-start-1 xl:*:row-start-1">
             <Sign
               {...sign}
               point="up"
-              before={<Metrics metrics={metrics} />}
+              before={<Metrics metrics={metrics} className="justify-center text-center" />}
               after={
                 closure && (
                   <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">{closure}</div>
                 )
               }
-              className="max-md:contents"
             />
             {around}
           </div>
-          <Perforation className="max-md:order-last" />
+          <Perforation />
         </div>
       </section>
     );
 
-  const copy = (
-    <div
-      className={cn(
-        'grid gap-x-(--col-gap) gap-y-8 border-t-(length:--rule) border-ink pt-8 xl:gap-y-10 xl:pt-12',
-        body && 'md:max-xl:grid-cols-2 md:max-xl:items-start',
-      )}
-    >
-      <Heading title={title} />
-      {body && (
-        <p
-          className={cn(
-            text.prose,
-            'max-w-[36em] md:max-xl:[text-box:trim-start_cap_alphabetic] 2xl:max-w-[27em]',
-          )}
-        >
-          {body}
-        </p>
-      )}
-      {legend && <div className="md:max-xl:col-start-2 xl:-mt-4">{legend}</div>}
-    </div>
-  );
+  const last = <div className={cn(rule, 'flex flex-wrap gap-x-6 gap-y-3 pt-4')}>{closure}</div>;
 
   if (layout === 'portrait')
     return (
@@ -360,10 +350,18 @@ export function Section({
         <div className="grid gap-y-10 xl:grid-cols-[calc(50%-8rem)_minmax(0,1fr)] xl:gap-x-16">
           <div className="xl:order-last xl:flex xl:flex-col xl:gap-y-14">
             {copy}
-            <Band {...sign} metrics={metrics} className="mt-10 xl:mt-0" />
+            <div className="mt-10 grid gap-y-5 xl:mt-0 xl:gap-y-6">
+              <Perforation />
+              <Sign
+                {...sign}
+                point="start"
+                after={<Metrics metrics={metrics} className="xl:justify-center xl:text-center" />}
+                className="grid-cols-[auto_auto_1fr]"
+              />
+            </div>
             <div className="mt-10 xl:mt-0">{last}</div>
           </div>
-          <div className="mx-auto w-full max-w-[30rem] xl:max-w-none">{children}</div>
+          <div className="mx-auto w-full sm:max-w-[30rem] xl:max-w-none">{children}</div>
         </div>
       </section>
     );
@@ -371,26 +369,25 @@ export function Section({
   const start = layout === 'start';
   return (
     <section id={id} className={cn(frame, 'pt-(--section)')}>
-      <div className="grid gap-y-10 xl:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] xl:gap-x-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-10 xl:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] xl:gap-x-6">
         <div
           className={cn(
             'flex flex-col gap-y-10 xl:gap-y-14 2xl:w-full 2xl:max-w-[37rem]',
             start ? 'xl:order-last xl:ps-10 2xl:justify-self-end' : 'xl:pe-10',
-            !body && 'md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:gap-x-(--col-gap)',
           )}
         >
           {copy}
           {last}
         </div>
-        <div className="flex flex-col items-center gap-y-4 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-x-12 xl:flex xl:gap-0">
-          <Perforation className="md:col-span-3" />
+        <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-6 gap-y-5 xl:flex xl:flex-col xl:gap-0">
+          <Perforation className="col-span-2" />
           <Metrics
             metrics={metrics}
-            className="md:justify-self-end xl:mt-6 xl:flex-col xl:items-center xl:gap-y-5"
+            className="col-start-2 row-start-2 xl:mt-6 xl:flex-col xl:items-center xl:justify-center xl:gap-y-5 xl:text-center"
           />
           <Perforation className="hidden xl:mt-6 xl:block" />
-          <Sign {...sign} point={layout} className="md:col-start-2 xl:my-auto" />
-          <Perforation className="md:col-span-3" />
+          <Sign {...sign} point={layout} className="col-start-1 row-start-2 xl:my-auto" />
+          <Perforation className="hidden xl:block" />
         </div>
         <div className={cn(start && 'xl:order-first')}>{children}</div>
       </div>
@@ -398,46 +395,66 @@ export function Section({
   );
 }
 
-/** the band set inside a print, its sign pointing back at the stage */
+/** the frame an emblem is set in, drawn by its corners */
+const corners = (
+  <svg aria-hidden viewBox="0 0 128 128" className="absolute inset-0 size-full opacity-45">
+    <path
+      d="M1 13V1H13M115 1H127V13M127 115V127H115M13 127H1V115"
+      {...fine}
+      strokeLinecap="butt"
+      vectorEffect="non-scaling-stroke"
+    />
+  </svg>
+);
+
+/**
+ * The banner's band set in a print: its chevrons point at the stage, then the emblem in its frame,
+ * and what the band counts.
+ */
 export function Band({
-  metrics,
+  emblem,
+  children,
   className,
-  ...sign
-}: Pick<ComponentProps<typeof Sign>, 'id' | 'marks' | 'emblem'> & {
-  metrics: Metric[];
+}: {
+  /** drawn on a 104 unit square */
+  emblem: ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn('grid gap-y-6', className)}>
-      <Perforation />
-      <Sign
-        {...sign}
-        point="start"
-        after={<Metrics metrics={metrics} />}
-        className="xl:grid-cols-[auto_auto_1fr]"
-      />
-      <Perforation />
+    <div className={cn('grid content-start gap-y-5', className)}>
+      <div className="flex items-center gap-x-3">
+        <Perforation className="w-auto flex-1" />
+        <Chevrons className="hidden shrink-0 xl:block" />
+      </div>
+      <div className="flex items-start gap-x-6">
+        <div className="relative grid size-16 shrink-0 place-items-center">
+          {corners}
+          <svg aria-hidden viewBox="0 0 104 104" className="size-11 overflow-visible">
+            {emblem}
+          </svg>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
 
-function Metrics({ metrics, className }: { metrics: Metric[]; className?: string }) {
+export function Metrics({ metrics, className }: { metrics: Metric[]; className?: string }) {
   return (
-    <div className={cn('flex flex-wrap justify-center gap-x-10 gap-y-5', className)}>
+    <div className={cn('flex flex-wrap gap-x-10 gap-y-5', className)}>
       {metrics.map((item) => (
         <Link
           key={item.label}
           href={item.href}
           prefetch={false}
-          className="group/pair grid justify-items-center gap-1.5"
+          className="group/pair grid gap-1.5"
         >
-          <span className="text-[22px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
-            {item.value}
-          </span>
+          <span className={text.figure}>{item.value}</span>
           <span
             className={cn(
               text.readout,
-              'whitespace-nowrap text-ink-muted group-hover/pair:underline group-hover/pair:underline-offset-4',
+              'text-ink-muted group-hover/pair:underline group-hover/pair:underline-offset-4',
             )}
           >
             {item.label}
@@ -448,88 +465,108 @@ function Metrics({ metrics, className }: { metrics: Metric[]; className?: string
   );
 }
 
-/**
- * `before` and `after` sit on the frame's centre line: the marks over and under the frame are one
- * line each, so the frame is the middle of its column.
- */
-export function Sign({
-  id,
-  marks,
-  emblem,
-  point,
-  before,
-  after,
-  className,
-}: {
+interface SignProps {
   id: string;
   marks: { under: string; sides: [string, string] };
+  /** drawn on a 104 unit square */
   emblem: ReactNode;
+  /** where its chevrons point */
   point: 'end' | 'start' | 'up';
   before?: ReactNode;
   after?: ReactNode;
   className?: string;
-}) {
-  const corners = 'M1 13V1H13M115 1H127V13M127 115V127H115M13 127H1V115';
+}
+
+/**
+ * `before` and `after` sit on the frame's centre line: the marks over and under the frame are one
+ * line each, so the frame is the middle of its column. Below `xl` it folds to the compact band's
+ * frame, without its marks and chevrons.
+ */
+export function Sign({ id, marks, emblem, point, before, after, className }: SignProps) {
   const chevrons = (
-    <svg
-      aria-hidden
-      viewBox="0 0 30 12"
+    <Chevrons
       className={cn(
-        'h-3 w-[30px] opacity-45 md:col-start-2',
+        'col-start-2 hidden xl:block',
         point === 'up' && '-rotate-90',
         point === 'start' && '-scale-x-100',
-        point !== 'up' && 'hidden xl:block',
       )}
-    >
-      <path d="M2 1.5L6.5 6L2 10.5M12 1.5L16.5 6L12 10.5M22 1.5L26.5 6L22 10.5" {...fine} />
-    </svg>
+    />
   );
 
   return (
     <figure
       className={cn(
-        'flex flex-col items-center gap-y-6 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:justify-items-center md:gap-y-3',
+        'grid grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-y-3',
         className,
       )}
     >
       {point === 'up' && chevrons}
-      {before && <div className="md:col-start-1 md:justify-self-end md:pe-12">{before}</div>}
-      <div className="grid justify-items-center gap-2 md:col-start-2">
+      {before && <div className="col-start-1 justify-self-end pe-6 xl:pe-12">{before}</div>}
+      <div className="col-start-2 grid justify-items-center gap-2">
         <a
           href={`#${id}`}
-          className={cn(text.readout, 'text-ink-muted hover:underline hover:underline-offset-4')}
+          className={cn(
+            text.readout,
+            'text-ink-muted hover:underline hover:underline-offset-4 max-xl:hidden',
+          )}
         >
           #{id}
         </a>
-        <div className="relative grid size-32 place-items-center">
-          <svg aria-hidden viewBox="0 0 128 128" className="absolute inset-0 size-full opacity-45">
-            <path d={corners} fill="none" stroke="currentColor" strokeWidth={1.5} />
-          </svg>
+        <div className="relative grid size-16 place-items-center xl:size-32">
+          {corners}
           {marks.sides.map((mark, i) => (
             <span
               key={mark}
               aria-hidden
               className={cn(
                 text.readout,
-                'absolute top-1/2 -translate-y-1/2 whitespace-nowrap opacity-45 [writing-mode:vertical-rl]',
+                'absolute top-1/2 -translate-y-1/2 whitespace-nowrap opacity-45 [writing-mode:vertical-rl] max-xl:hidden',
                 i === 0 ? '-left-1 rotate-180' : '-right-1',
               )}
             >
               {mark}
             </span>
           ))}
-          <svg aria-hidden viewBox="0 0 104 104" className="size-24 overflow-visible">
+          <svg aria-hidden viewBox="0 0 104 104" className="size-11 overflow-visible xl:size-24">
             {emblem}
           </svg>
         </div>
-        <span className={cn(text.readout, 'whitespace-nowrap text-ink-muted')}>{marks.under}</span>
+        <span className={cn(text.readout, 'whitespace-nowrap text-ink-muted max-xl:hidden')}>
+          {marks.under}
+        </span>
       </div>
-      {after && (
-        <div className="max-md:order-last md:col-start-3 md:justify-self-start md:ps-12">
-          {after}
-        </div>
-      )}
+      {after && <div className="col-start-3 justify-self-start ps-6 xl:ps-12">{after}</div>}
       {point !== 'up' && chevrons}
     </figure>
+  );
+}
+
+/** a perforation running down the spine, set either side of it */
+const rail =
+  'absolute inset-y-0 w-0 border-l-(length:--rule) opacity-45 [border-image:repeating-linear-gradient(to_bottom,currentColor_0_6px,transparent_6px_11px)_1]';
+
+/**
+ * The band running down a sheet's axis beside its prints, from `xl`: the sign held under the navbar
+ * between two perforations. Below, the head's band stands over the sheet.
+ */
+export function Spine({
+  rows,
+  className,
+  ...sign
+}: Omit<SignProps, 'point' | 'before' | 'after'> & {
+  /** the sheet's row tracks it spans */
+  rows: number;
+}) {
+  return (
+    <li
+      className={cn('relative col-start-3 hidden xl:block', className)}
+      style={{ gridRow: `1 / span ${rows}` }}
+    >
+      <span aria-hidden className={cn(rail, '-left-3')} />
+      <span aria-hidden className={cn(rail, '-right-3')} />
+      <div className="sticky top-24 grid justify-items-center py-2">
+        <Sign {...sign} point="up" />
+      </div>
+    </li>
   );
 }
