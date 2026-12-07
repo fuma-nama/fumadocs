@@ -9,6 +9,7 @@ import { block } from '../markdown';
 import {
   Band,
   fine,
+  footer,
   frame,
   Go,
   Heading,
@@ -94,7 +95,7 @@ export default function Page() {
               className="self-center"
             />
           </Band>
-          <div className={cn(rule, 'pt-4')}>
+          <div className={footer}>
             <Go href={suggest} target="_blank" rel="noreferrer noopener">
               Suggest your site
             </Go>

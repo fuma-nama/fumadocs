@@ -8,7 +8,7 @@ Each rule below comes with its reason.
 
 Every section after the hero is built from the same parts:
 
-- **Print:** the `Heading`, a short paragraph, and the section's action under a rule. The paragraph says what the stage can't show; a section whose stage already shows it has none.
+- **Print:** the `Heading`, a short paragraph, and the section's action, closed off from the paragraph by a perforation. The paragraph says what the stage can't show; a section whose stage already shows it has none.
 - **Spine band:** real metrics, one emblem of the family in a frame drawn by its corners, perforations and chevrons.
 - **Picture:** a product photograph. One white object of the machine's family, posed in 3D on a baked set lit by its own pattern of light. Most rows show a device with live Fumadocs UI on its screen. Others make the feature itself the object, so the page breaks its run of screens without leaving the machines' world: Write plugs a card of the page's MDX into the hero's machine, Details' device is the search dialog, and Proof hangs the real sites as a gallery wall.
 
@@ -71,7 +71,7 @@ The hero is drawn as the banner is: one large object and everything else small, 
 - From 1280 px the print keeps its own gaps and is centred on the machine's height, wordmark included.
 - The strengths are a grid of three, each its row's emblem over a two-line readout broken as a heading is (`headingBreak`), linking down to its row. Two lines at every width keep the three side by side down to 320 px.
 - The frameworks band is the banner's: a perforation whose chevrons point right at the machine, the frameworks' emblem (Fumadocs set into the framework under it) in a frame drawn by its corners, the count, and the names. The count is decoration of the band, as on the banner, and each name links to its installation guide.
-- The action is the print's footer, under its rule: the go plate and the command's copy plate, as every row closes. It comes last because the reader acts after knowing what Fumadocs is.
+- The action is the print's footer, after the band: the go plate and the command's copy plate. It comes last because the reader acts after knowing what Fumadocs is.
 
 ## Stages
 
@@ -80,6 +80,7 @@ A stage card shows the app through one object on a set, seen by a real camera an
 - One object per card, posed with real depth: turned, tilted or seen from above, so its thickness and its shadow show. Two face the camera square on: Proof's wall, as an installation photograph does, and Generate's monitor, since its screen is the subject. The monitor's shadow on the floor still shows its depth. Parts that belong to the object may leave it, such as rows rising off a screen or plates of an exploded stack. Several objects split the focus.
 - A card about many things, like Proof's sites, keeps one focus by light instead of by count: the works repeat, and the front one alone stands in the strongest light, so the eye lands there before it counts the rest.
 - The row's point is the largest thing in the card (a screen, Write's card and log, Details' dialog), and the text a row is about reads at the card's size: its lines sit at least 15 px apart on screen from a 1280 px page and 14 px on a phone, measured from the first characters of two lines. A row gets there by framing the screen closer, laying the UI out narrower and drawing it larger, or showing only the part that makes its point, as Write's log prints only the example and its failed check.
+- The frame is cropped round its object, as Details' and Write's are, so a card is never taller than its object needs. A tall object takes a wider frame that keeps its size on screen, never a portrait card: Agents' reader is framed 690 × 640, and its row sets the band between print and stage like the others.
 - On a phone, below 640 px, the card runs edge to edge across the page's gutters with square corners, a photograph printed to the trim. Text laid flat in a card insets 18 px of the 360 px phone frame, the page's 5vw gutter, so it starts on the page's text edge, as Write's log does.
 - When a row's point is one piece of UI, it rises off the screen as its own plane, as Features' pane and Start's cards do, or the device is that UI, as Details' search dialog is.
 - The set is rendered once in Blender and served as AVIF in `ui/studio`. It is a seamless room or a bare wall whose only art is light (a pool, slats, a band of sun, hard shadows), and its light is the object's light. No runtime 3D: the browser draws only the object and its live UI.
@@ -123,7 +124,7 @@ Details is the search dialog made a machine: one slab of the family's body with 
 - Before anyone types, the device shows a designed search for `hide prefix` in the shape of live results. Typing searches the docs as the dialog does, and the results replace it as they arrive. An empty field leaves the tray empty, and a search without results says so in one quiet line. More results than fit scroll in the tray, without a scrollbar: ↓ and ↑ bring the active one into view.
 - The answer is marked as the dialog marks it, as its active result with the docs' own selection fill. ↓ and ↑ in the field and the pointer move the selection, and Enter or a click opens its page.
 - The live parts carry the set's light: the script bakes the light on the seats' floors into one map of the face (`details-face-*.webp`), which multiplies their colours.
-- The slab lies face up on the floor, turned 20° on the diagonal, and the camera looks down 62° from over it, so the face is nearly square to the lens and its thickness and shadow still show. It is the page's only oblique overhead: the slab is turned on the diagonal so its thickness shows, while Layers looks down at a stack square to the frame. Agents above it floats a reader at 40° in a portrait frame, Proof below faces a wall square on, so the three read as different photographs. The wide frame is 640 × 440, a landscape against Agents' portrait.
+- The slab lies face up on the floor, turned 20° on the diagonal, and the camera looks down 62° from over it, so the face is nearly square to the lens and its thickness and shadow still show. It is the page's only oblique overhead: the slab is turned on the diagonal so its thickness shows, while Layers looks down at a stack square to the frame. Agents above it floats a reader at 40° in a frame cropped round it, Proof below faces a wall square on, so the three read as different photographs. The wide frame is 640 × 440, a landscape under Agents' near-square 690 × 640.
 - The set is floor only, lit by the sun through a window out of frame (`light` and `window` in `pose.ts`) from the upper left. Its patch lies round the whole slab, its edges on a steeper diagonal than the slab's, so the shade takes two opposite corners of the frame as the dark anchors and never crosses the UI. The slab's own hard shadow falls in the patch, down and to the right.
 - In the light edition the slab measures about 246, the sunlit floor 216, the shade 151, and the set's median 216. In the dark edition the graphite slab measures 63 with its chamfers up to 117, the sunlit floor 57, and the shade under 5. The sun lights the face evenly, so the face's map leaves the live parts at their own colours.
 - The set's light dims the dialog's small muted labels below AA, so the table's header takes the foreground. All text measures at least 4.7:1 from 320 to 1440 px in both editions.
@@ -171,7 +172,7 @@ A narrow band beside each stage carries a second system, set apart from the phot
 A control is a plate printed with the heavy pen (`Plate` in `ui/story.tsx`): a solid fill with its label cut out of it. A plate reads as pressable from the page's own drawing, with no web chrome, and stays a fine printed detail beside what it closes.
 
 - The signal fills each footer's first action, so every row carries the primary colour where the reader acts; other plates print in ink at the second tone (ink at 12% over the paper).
-- A footer's or the band's control is set between the paragraph and the readouts, as the navbar's controls are: 13 px, weight 400, in a 28 px plate, 16 px under the rule from the paragraph's edge. A link inside a readout caption takes the readout's 11 px in a 20 px plate, with a 24 px hit area.
+- A footer's or the band's control is set between the paragraph and the readouts, as the navbar's controls are: 13 px, weight 400, in a 28 px plate. A link inside a readout caption takes the readout's 11 px in a 20 px plate, with a 24 px hit area.
 - The form says the job. A go plate (`Go`) is cut to a point toward where it leads, at the chevrons' right angle. A copy plate (`Command`) lies on the sheet it copies to, drawn by the fine pen in the second tone where the page's light casts it; copied, the sheet prints solid. Search shows its shortcut in the second tone.
 - A label names its destination with the name the site uses for it. Commands and file names are mono, at the plate's size.
 - A drawing that already links its parts, like the Features orbit whose moons are links, takes no plate.
@@ -180,11 +181,13 @@ A control is a plate printed with the heavy pen (`Plate` in `ui/story.tsx`): a s
 
 ## Layout
 
-- A Swiss grid and an 8 px vertical rhythm. A solid rule (`--rule` wide, in `--ink-rule`) does one job each time: it separates a section from the one before, sets a footer's action apart from the print, or tops a column or group whose title is a readout. The first section's heading takes none, since the navbar's edge already runs over it, and a group whose heading is large enough to mark its start takes none. A row is balanced by its own layout: its text block fills most of the card's height, with no decoration crossing empty paper.
+- A Swiss grid and an 8 px vertical rhythm. A solid rule (`--rule` wide, in `--ink-rule`) does one job each time: it separates a section from the one before, or tops a column or group whose title is a readout. The first section's heading takes none, since the navbar's edge already runs over it, and a group whose heading is large enough to mark its start takes none. A row is balanced by its own layout: its text block fills most of the card's height, with no decoration crossing empty paper.
 - The paragraph sits under its heading at every width, so the two read as one group; set apart in the next column, it read as a second, unrelated block. On phones, everything stacks in reading order. Nothing overflows from 320 to 1920 px.
 - In a row, reading order is heading, prose, figure, function. The hero and each page's head read left to right too: the print first, its object after it, beside it from the width it fits, with the print centred on the object's height.
 - A print may carry a legend under its paragraph when the stage's parts need names, as Layers names its three plates. It is drawn with the pens and set in readouts.
+- A paragraph is closed from its action by a perforation, as the band's closes a head: a tear line one step below the section's solid rule, the action under it as the stub. From `xl` the print draws it with the band's chevrons pointing at the band, as the hero's band points at the machine; below `xl` the band stands between the text and the action, so its own perforation does the job. An action under a legend or a heading alone follows on space.
 - Start's command carries what it creates: the template's files hang from its plate by the fine pen and follow the template on the device, so the action and its result read as one unit.
+- From `lg` a row's print and its compact band share one column beside the card, the band between the text and the action as in the hero; from `xl` the band takes its own column on the page's axis.
 
 ## Performance
 

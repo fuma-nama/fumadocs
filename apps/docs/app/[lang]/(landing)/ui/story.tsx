@@ -21,6 +21,9 @@ export const text = {
 /** the rule over a print's parts */
 export const rule = 'border-t-(length:--rule) border-ink-rule';
 
+/** a print's actions */
+export const footer = 'flex flex-wrap gap-x-6 gap-y-3';
+
 /** a sheet of prints, from `xl` two columns either side of the band's, as a row's */
 export const sheet = 'xl:grid-cols-[repeat(2,minmax(0,1fr))_8.5rem_repeat(2,minmax(0,1fr))]';
 
@@ -273,7 +276,6 @@ export function Chevrons({ className }: { className?: string }) {
  *
  * - `end` and `start`: from `xl`, the band on the page's axis between the print and the stage.
  * - `panorama`: the wide stage under the print, the band as a strip under it.
- * - `portrait`: the tall stage on the start side, the band inside the print.
  *
  * Below `xl` the band is the compact one: its sign folds to the frame beside the counts.
  */
@@ -303,7 +305,7 @@ export function Section({
   around?: ReactNode;
   /** a key to the stage, printed under the paragraph */
   legend?: ReactNode;
-  layout?: 'end' | 'start' | 'panorama' | 'portrait';
+  layout?: 'end' | 'start' | 'panorama';
   children: ReactNode;
 }) {
   const sign = { id, marks, emblem };
@@ -341,45 +343,27 @@ export function Section({
       </section>
     );
 
-  const last = <div className={cn(rule, 'flex flex-wrap gap-x-6 gap-y-3 pt-4')}>{closure}</div>;
-
-  if (layout === 'portrait')
-    return (
-      <section id={id} className={cn(frame, 'pt-(--section)')}>
-        {/* half a sign short of the page's axis, so the sign sits on the axis with other rows' */}
-        <div className="grid gap-y-10 xl:grid-cols-[calc(50%-8rem)_minmax(0,1fr)] xl:gap-x-16">
-          <div className="xl:order-last xl:flex xl:flex-col xl:gap-y-14">
-            {copy}
-            <div className="mt-10 grid gap-y-5 xl:mt-0 xl:gap-y-6">
-              <Perforation />
-              <Sign
-                {...sign}
-                point="start"
-                after={<Metrics metrics={metrics} className="xl:justify-center xl:text-center" />}
-                className="grid-cols-[auto_auto_1fr]"
-              />
-            </div>
-            <div className="mt-10 xl:mt-0">{last}</div>
-          </div>
-          <div className="mx-auto w-full sm:max-w-[30rem] xl:max-w-none">{children}</div>
-        </div>
-      </section>
-    );
-
   const start = layout === 'start';
+  // the print's column, where the band stands between the text and the action from `lg`, as in the
+  // hero, its perforation closing the text; from `xl` the band takes its own column on the page's
+  // axis, so a paragraph is closed from its action by the print's own perforation, its chevrons
+  // pointing at the band. Under a legend or a heading alone, the action follows on space.
+  const side = start ? 'lg:col-start-2' : 'lg:col-start-1';
+  const print = cn(
+    '2xl:w-full 2xl:max-w-[37rem]',
+    side,
+    start ? 'xl:col-start-3 xl:ps-10 2xl:justify-self-end' : 'xl:pe-10',
+  );
   return (
     <section id={id} className={cn(frame, 'pt-(--section)')}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-10 xl:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] xl:gap-x-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-10 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:gap-x-6">
+        <div className={cn(print, 'lg:row-start-1')}>{copy}</div>
         <div
           className={cn(
-            'flex flex-col gap-y-10 xl:gap-y-14 2xl:w-full 2xl:max-w-[37rem]',
-            start ? 'xl:order-last xl:ps-10 2xl:justify-self-end' : 'xl:pe-10',
+            'grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-6 gap-y-5 lg:row-start-2 lg:self-start xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:flex xl:flex-col xl:gap-0 xl:self-stretch',
+            side,
           )}
         >
-          {copy}
-          {last}
-        </div>
-        <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-6 gap-y-5 xl:flex xl:flex-col xl:gap-0">
           <Perforation className="col-span-2" />
           <Metrics
             metrics={metrics}
@@ -389,7 +373,23 @@ export function Section({
           <Sign {...sign} point={layout} className="col-start-1 row-start-2 xl:my-auto" />
           <Perforation className="hidden xl:block" />
         </div>
-        <div className={cn(start && 'xl:order-first')}>{children}</div>
+        <div className={cn(print, 'grid content-start gap-y-5 lg:row-start-3 xl:row-start-2')}>
+          {body && !legend && (
+            <div className={cn('hidden items-center gap-x-3 xl:flex', start && 'flex-row-reverse')}>
+              <Perforation className="w-auto flex-1" />
+              <Chevrons className={cn('shrink-0', start && '-scale-x-100')} />
+            </div>
+          )}
+          <div className={footer}>{closure}</div>
+        </div>
+        <div
+          className={cn(
+            'lg:row-span-3 lg:row-start-1 xl:row-span-2',
+            start ? 'lg:col-start-1' : 'lg:col-start-2 xl:col-start-3',
+          )}
+        >
+          {children}
+        </div>
       </div>
     </section>
   );

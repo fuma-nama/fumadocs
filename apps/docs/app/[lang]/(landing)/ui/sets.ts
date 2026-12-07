@@ -35,8 +35,9 @@ export const sets = {
     wide: { pitch: 8, d: 2200, floor: 290, w: 1200, h: 600 },
     tall: { pitch: 8, d: 1300, floor: 256, w: 336, h: 518 },
   },
+  // the reader over the floor, in a frame cropped close round it
   agents: {
-    wide: { pitch: 40, d: 1700, floor: 225, w: 640, h: 800 },
+    wide: { pitch: 40, d: 1700, floor: 268, w: 690, h: 640 },
     tall: { pitch: 40, d: 1200, floor: 170, w: 360, h: 450 },
   },
   features: {

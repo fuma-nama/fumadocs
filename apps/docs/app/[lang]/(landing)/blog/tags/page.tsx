@@ -47,8 +47,8 @@ export default function Page() {
       </Head>
       {tags.map((tag, i) => (
         <section key={tag.slug} id={tag.slug} className={cn(frame, 'pt-16 xl:pt-24')}>
-          {/* from `xl`, a portrait row's columns: the tag where the row's print stands, its latest
-              posts beside it. Narrower, the tag heads its posts, so no column runs empty. */}
+          {/* from `xl`, the tag in a column ending half a band short of the page's axis, its
+              latest posts beside it. Narrower, the tag heads its posts, so no column runs empty. */}
           <div
             className={cn(
               rule,

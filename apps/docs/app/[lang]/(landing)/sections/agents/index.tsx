@@ -55,7 +55,7 @@ export async function Agents() {
   return (
     <Section
       id="agents"
-      layout="portrait"
+      layout="start"
       title={title}
       body={body}
       metrics={[

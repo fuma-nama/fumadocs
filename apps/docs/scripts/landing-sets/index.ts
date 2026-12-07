@@ -95,7 +95,7 @@ async function capture({
     const box = element.parentElement;
     box.dataset.style = box.getAttribute('style') ?? '';
     element.dataset.style = element.getAttribute('style') ?? '';
-    Object.assign(box.style, { position: 'fixed', left: '0', top: '0', zIndex: '99999' });
+    Object.assign(box.style, { position: 'fixed', left: '0', top: '0', margin: '0', zIndex: '99999' });
     ${fit ? `box.style.width = '${fit.w}px';` : ''}
     ${mm ? `element.style.setProperty('--mm', '${mm}px');` : ''}
     for (const shell of element.querySelectorAll('[data-shell]')) shell.hidden = false;
