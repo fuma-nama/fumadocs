@@ -1,3 +1,17 @@
+## @fumadocs/base-ui@16.20.0
+
+### Flux layout without Motion
+
+- Refactored the Flux layout to animate with CSS, so the UI packages no longer depend on `motion`.
+- `NavigationPanel` and `NavigationPanelOverlay` accept the props of a `div`. Wrap them with `motion.create()` for Motion props.
+- Icons and labels in the server HTML no longer wait for hydration to appear.
+- Pages with narrow content take the full width of the Flux layout.
+
+### Bundled icons
+
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.
+
 ## @fumadocs/base-ui@16.19.11
 
 ### Image viewer on ramka

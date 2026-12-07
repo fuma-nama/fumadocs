@@ -1,3 +1,16 @@
+## @fumadocs/ai-chat@0.1.6
+
+### AI chat answers
+
+- The Markdown renderer for answers loads with the first message, instead of with every page.
+- Code blocks in answers are highlighted with `@pierre/highlights` instead of Shiki.
+- Requires `fumadocs-ui` 16.17.8 or later.
+
+### Bundled icons
+
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.
+
 ## @fumadocs/ai-chat@0.1.5
 
 ### Work where storage is blocked

@@ -1,3 +1,45 @@
+## @fumadocs/astro@0.4.0
+
+### Icons and other values in frontmatter code
+
+- `fumadocs-mdx`: frontmatter in code and meta files in code are part of the compiled page, so they can hold any value, like `icon: <RocketIcon />`.
+- `fumadocs-mdx`: meta files in code can be `meta.tsx` or `meta.jsx`.
+- `fumadocs-core`: refactored `icon` of `pageSchema`, `metaSchema`, `PageData` and `MetaData` to accept a React element as well as an icon name.
+- `@fumadocs/satteri`: `collectExports()` of plugins can replace the `frontmatter` export.
+- `@fumadocs/astro`: frontmatter in code imports the components that it uses as JSX tags.
+- Templates set page icons in frontmatter code, without `lucideIconsPlugin()`.
+
+### Removed dynamic mode
+
+- `fumadocs-mdx`: removed the `dynamic` option of collections, the `.source/dynamic.ts` entry and `fumadocs-mdx/runtime/dynamic`. Use [local-md](https://fumadocs.dev/docs/integrations/content/local-md) for content compiled at runtime.
+- `fumadocs-mdx`: removed `fumadocs-mdx/node/loader`.
+- `fumadocs-mdx`: removed the deprecated `frontmatterSchema` and `metaSchema` of `fumadocs-mdx/config`: import `pageSchema` and `metaSchema` from `fumadocs-core/source/schema`.
+- `fumadocs-mdx`: removed the deprecated `components` option of `getText('processed')`: pass components as page props with the `props` option of `getPage()`.
+- `fumadocs-mdx`: `mdxOptions` and `satteriOptions` functions no longer receive the build environment.
+
+### Async collections and processed Markdown by default
+
+- `fumadocs-mdx`: doc collections are async by default. Their content loads when a page renders: read `body` and `toc` from `await page.data.load()`. Set `async: false` to load every page upfront.
+- `fumadocs-mdx`: `page.data.lastModified` is available before the content loads, and `load()` no longer returns it.
+- `fumadocs-mdx`: `includeProcessedMarkdown` is on by default, so `getText('processed')` works without config.
+- `fumadocs-mdx`: removed `includeMDAST` and `getMDAST()`.
+- `@fumadocs/astro`: refactored `includeProcessedMarkdown` to default to `true`.
+- `fumadocs-core`: deprecated `mdxAsPlaceholder` of `remarkLLMs` and `renderPlaceholder()`: use `output: 'function'` with `asMarkdown()`.
+- `@fumadocs/cli`: generated code matches the `async` option of your collection.
+- `@fumadocs/cli`: no longer edits collection configs to enable processed Markdown. AI chat, `llms.txt`, MCP, WebMCP and EPUB refuse to install on a collection with `includeProcessedMarkdown: false`.
+- Templates read page content with `load()`.
+
+### Nearest `staticParams` of path params
+
+- `fumadocs-core`: refactored path params: each `[name]` takes its values from the nearest list, so a page's own `staticParams` replace the list of its folder instead of narrowing it.
+- `fumadocs-core`: the `staticParams` of shared meta files (`meta.$.json`) apply to path params.
+- `fumadocs-core`: a shared `meta.$.json` next to a localized meta file like `meta.cn.json` no longer throws in a dynamic folder, and works like in a normal folder.
+- `fumadocs-core`: refactored file priority with i18n: a file of the locale takes priority over a shared file (`$`), and a shared file over a file of the fallback locale, regardless of their order in the source.
+- `fumadocs-core`: added `getFolderParams()`, which lists the params of dynamic folders for content sources that run meta files ahead of the loader.
+- `fumadocs-mdx`: meta files in code run for each folder generated for the pages of their folder.
+- `@fumadocs/local-content`: meta files in code run for each folder generated for the pages of their folder.
+- `@fumadocs/astro`: meta files in code run for each folder generated for the pages of their folder, and outside dynamic folders like in Fumadocs MDX.
+
 ## @fumadocs/astro@0.3.2
 
 ### Replace the deprecated yuku packages

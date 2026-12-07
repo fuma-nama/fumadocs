@@ -1,3 +1,14 @@
+## @fumadocs/asyncapi@0.6.7
+
+### Smaller API pages
+
+- API pages ship about 4 KB less JavaScript (gzipped).
+
+### Bundled icons
+
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.
+
 ## @fumadocs/asyncapi@0.6.6
 
 ### Merge `meta.json` of multiple schemas

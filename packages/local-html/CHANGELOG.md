@@ -1,3 +1,16 @@
+## @fumadocs/local-html@0.2.3
+
+### Smaller installs
+
+- `fumadocs-preview` no longer bundles three copies of Shiki's languages and themes, about 30 MB less.
+- `fumadocs-preview` no longer depends on `dotenv`.
+- `@fumadocs/language` and the content source packages no longer ship source maps.
+- `create-fumadocs-app` is 28 KB smaller.
+
+### Faster preview
+
+- `fumadocs-preview` highlights code blocks 5 to 8 times faster with `@pierre/highlights`.
+
 ## @fumadocs/local-html@0.2.0
 
 ### Watch the dependencies of local content

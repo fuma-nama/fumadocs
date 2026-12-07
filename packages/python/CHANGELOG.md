@@ -1,3 +1,27 @@
+## fumadocs-python@1.0.6
+
+### Bundled icons
+
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.
+
+### Render Raises and Yields sections
+
+- `Raises`, `Yields`, `Warns` and `Receives` docstring sections are listed under the function instead of being dropped.
+
+### Fix `/` and `*` markers in function signatures
+
+- Keyword-only parameters after `*args` no longer get an extra `*` (or `/`), and positional-only parameters before `*args` or at the end keep their `/`.
+
+### Fewer dependencies
+
+- Removed unused and type-only dependencies.
+- `fumadocs-twoslash` takes `@types/hast` as an optional peer dependency, like `fumadocs-core`.
+
+### Descriptions of variadic parameters
+
+- Parameters documented as `*args` and `**kwargs` keep their descriptions.
+
 ## fumadocs-python@1.0.5
 
 ### Bring your own highlighter
