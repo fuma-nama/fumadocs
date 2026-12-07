@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { BlogPost } from '@/lib/blog';
 import { cn } from '@/lib/cn';
-import { Band, frame, Go, Heading, type Metric, Metrics, rule, text } from '../ui/story';
+import { Band, footer, frame, Go, Heading, type Metric, Metrics, text } from '../ui/story';
 import { Command } from '../ui/command';
 import { signs } from '../ui/signs';
 import { Stage } from '../ui/stage';
@@ -44,7 +44,7 @@ export function Head({
         <Band emblem={signs.blog} className="max-md:order-3">
           <Metrics metrics={metrics} className="self-center" />
         </Band>
-        <div className={cn(rule, 'flex flex-wrap gap-4 pt-4 max-md:order-4')}>
+        <div className={cn(footer, 'max-md:order-4')}>
           <Go href={posts[0].url}>Read the latest post</Go>
           <Command command={feed} tone="ink" />
         </div>

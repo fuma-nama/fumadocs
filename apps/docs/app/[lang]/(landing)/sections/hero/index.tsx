@@ -8,7 +8,7 @@ import { headingBreak } from '@/lib/heading';
 import { createTree } from '@/components/layout-preview/demo';
 import { block, shell, url } from '../../markdown';
 import { command, copy, frameworks } from '../../content';
-import { Band, fine, frame, Go, Heading, heavy, rule, text } from '../../ui/story';
+import { Band, fine, footer, frame, Go, Heading, heavy, text } from '../../ui/story';
 import { Command } from '../../ui/command';
 import * as features from '../features';
 import * as layers from '../layers';
@@ -150,7 +150,7 @@ export async function Hero() {
             ))}
           </ul>
         </Band>
-        <div className={cn(rule, 'flex flex-wrap gap-4 pt-4 md:col-span-2 xl:col-span-1')}>
+        <div className={cn(footer, 'md:col-span-2 xl:col-span-1')}>
           <Go href="/docs">Get started</Go>
           <Command command={command} tone="ink" />
         </div>
