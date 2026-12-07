@@ -202,7 +202,7 @@ export interface LoaderOutput<Config extends LoaderConfig = LoaderConfig> {
   ) => (Record<TSlug, string[]> & Record<TLang, string>)[];
 
   /**
-   * serialize page tree for non-RSC environments
+   * serialize page tree for non-RSC environments, each page tree is serialized once
    */
   serializePageTree: (tree: PageTree.Root) => Promise<SerializedPageTree>;
 }
@@ -306,6 +306,7 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
   };
 }
 
+/* @__NO_SIDE_EFFECTS__ */
 export function createGetUrl(baseUrl: string, i18n?: I18nConfig): ResolvedLoaderConfig['url'] {
   const hideLocale = i18n?.hideLocale ?? 'never';
   let base = '';
@@ -343,6 +344,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
   i18n: I18n;
 }>;
 
+// lets bundlers drop an unused `loader()`, like the one a page imports alongside its collections
+/* @__NO_SIDE_EFFECTS__ */
 export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefined = undefined>(
   ...args:
     | [
@@ -373,6 +376,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
   }
 
   let pageTrees: Record<string, PageTree.Root> | PageTree.Root | undefined;
+  // non-RSC frameworks serialize the page tree in the loader of every page
+  const serializedTrees = new WeakMap<PageTree.Root, SerializedPageTree>();
   function getPageTrees() {
     if (pageTrees) return pageTrees;
     const { plugins, url, pageTree: pageTreeConfig } = loaderConfig;
@@ -514,9 +519,11 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       return params;
     },
     async serializePageTree(tree) {
+      let out = serializedTrees.get(tree);
+      if (out) return out;
       const { renderToString } = await import('react-dom/server.edge');
 
-      return {
+      out = {
         $fumadocs_loader: 'page-tree',
         data: visit(tree, (node) => {
           node = { ...node };
@@ -533,6 +540,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
           return node;
         }),
       };
+      serializedTrees.set(tree, out);
+      return out;
     },
   };
 

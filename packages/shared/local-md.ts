@@ -27,7 +27,6 @@ interface ParsedMarkdown {
 export interface MarkdownPage<Frontmatter, Renderer> extends PageData {
   title: string;
   description?: string;
-  icon?: string;
   content: string;
   frontmatter: Frontmatter;
   /** compile the page, at most once until the file is invalidated */

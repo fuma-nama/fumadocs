@@ -6,9 +6,8 @@ import fs from 'node:fs/promises';
 import type { TransformPluginContext } from 'rolldown';
 import type { Environment, TransformResult } from 'vite';
 import { parse } from 'node:querystring';
-import { ValidationError } from '@/utils/validation';
 import type { LoaderContext } from 'webpack';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 export interface LoaderInput extends Pick<BuildMDXOptions, 'importsOnly'> {
   development: boolean;
@@ -102,42 +101,31 @@ export function toVite(
     async transform(value, id) {
       const [file, query = ''] = id.split('?', 2);
 
-      try {
-        const parsedQuery = parse(query);
-        if ('raw' in parsedQuery) {
-          return null;
-        }
-
-        const result = await loader.load({
-          ...getInput?.(),
-          filePath: file,
-          query: parsedQuery,
-          getSource() {
-            return value;
-          },
-          development: this.environment ? this.environment.mode === 'dev' : false,
-          compiler: {
-            addDependency: (file) => {
-              // Vite resolves watched files like imports, a missing file (e.g. a meta file a dynamic folder may have) fails
-              if (existsSync(file)) this.addWatchFile(file);
-            },
-          },
-        });
-
-        if (result === null) return null;
-        return {
-          code: result.code,
-          // an empty map tells the bundler there is no mapping, instead of warning about a missing one
-          map: (result.map ?? { mappings: '' }) as TransformResult['map'],
-          moduleType: result.moduleType,
-        };
-      } catch (e) {
-        if (e instanceof ValidationError) {
-          throw new Error(await e.toStringFormatted(), { cause: e });
-        }
-
-        throw e;
+      const parsedQuery = parse(query);
+      if ('raw' in parsedQuery) {
+        return null;
       }
+
+      const result = await loader.load({
+        ...getInput?.(),
+        filePath: file,
+        query: parsedQuery,
+        getSource() {
+          return value;
+        },
+        development: this.environment ? this.environment.mode === 'dev' : false,
+        compiler: {
+          addDependency: (file) => this.addWatchFile(file),
+        },
+      });
+
+      if (result === null) return null;
+      return {
+        code: result.code,
+        // an empty map tells the bundler there is no mapping, instead of warning about a missing one
+        map: (result.map ?? { mappings: '' }) as TransformResult['map'],
+        moduleType: result.moduleType,
+      };
     },
   };
 }
@@ -175,10 +163,6 @@ export function toWebpack(loader: Loader): WebpackLoader {
         );
       }
     } catch (error) {
-      if (error instanceof ValidationError) {
-        return callback(new Error(await error.toStringFormatted()));
-      }
-
       if (!(error instanceof Error)) throw error;
       callback(error);
     }

@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-core",
-  "version": "16.19.11",
+  "version": "16.20.0",
   "description": "The React.js library for building a documentation website",
   "keywords": [
     "Docs",
@@ -165,6 +165,7 @@
     "algoliasearch": "5.65.1",
     "flexsearch": "^0.8.212",
     "hast-util-to-jsx-runtime": "^2.3.7",
+    "jsdom": "^31.0.1",
     "lucide-react": "^1.87.0",
     "meilisearch": "0.63.0",
     "next": "16.5.0",

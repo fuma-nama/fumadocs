@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-python",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "The built-in Python docgen for Fumadocs",
   "keywords": [
     "Docs",
@@ -48,8 +48,6 @@
     "@base-ui/react": "^1.9.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.87.0",
-    "mdast-util-mdx": "^3.0.0",
     "remark": "^15.0.1",
     "remark-mdx": "^3.1.1",
     "remark-rehype": "^11.1.2",
@@ -67,6 +65,8 @@
     "@types/react-dom": "^19.3.0",
     "fumadocs-core": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "lucide-react": "^1.87.0",
+    "mdast-util-mdx": "^3.0.0",
     "react": "19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",

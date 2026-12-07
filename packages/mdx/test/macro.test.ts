@@ -8,13 +8,13 @@ import {
   transformMacroModule,
   MacroTransformError,
 } from '@/macro/transform';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { MacroCollector, type DocCollectionItem } from '@/macro/eval';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createMacroMatcher, MacroModuleId, resolveMacroOptions } from '@/macro/options';
 import { macroFilter } from '@/bun';
 import { docs as macroDocs, docsAsync as macroDocsAsync } from '@/runtime/macro';
 import { loader } from 'fumadocs-core/source';
 import { createMdxLoader } from '@/loaders/mdx';
-import { buildCollection, buildConfig } from '@/config/build';
 import { createCore } from '@/core';
 import type * as fixture from './fixtures/macro/source';
 import type { ExtractedReference } from '@/loaders/mdx/remark-postprocess';
@@ -61,6 +61,21 @@ describe('transform', () => {
     await expect(result!.code).toMatchFileSnapshot('./fixtures/macro-import.output.ts');
   });
 
+  test('glob imports keep the extensions of files, Node.js resolves none', async () => {
+    const dir = path.join(outDir, randomUUID());
+    await fs.mkdir(path.join(dir, 'content'), { recursive: true });
+    await fs.writeFile(path.join(dir, 'content/meta.ts'), 'export default {};');
+    const result = await transformMacroModule({
+      code: `import { defineDocs } from 'fumadocs-mdx/macro';
+export const docs = defineDocs({ dir: 'content' });`,
+      file: path.join(dir, 'source.ts'),
+      root: dir,
+      target: 'import',
+    });
+
+    expect(result!.code).toContain('"./content/meta.ts?macro_id=');
+  });
+
   test('`!` patterns of files exclude content', async () => {
     const code = `import { defineCollections } from 'fumadocs-mdx/macro';
 const blog = defineCollections({ type: 'doc', dir: 'content/blog', files: ['**/*.mdx', '!drafts/**'] });`;
@@ -68,14 +83,6 @@ const blog = defineCollections({ type: 'doc', dir: 'content/blog', files: ['**/*
 
     const vite = await transformMacroModule({ code, file, root, target: 'vite' });
     expect(vite!.code).toContain('["./**/*.mdx","!./drafts/**"]');
-
-    const collection = buildCollection(
-      'blog',
-      { type: 'doc', dir: 'content/blog', files: ['**/*.mdx', '!drafts/**'] },
-      root,
-    );
-    expect(collection.hasFile(path.join(root, 'content/blog/post.mdx'))).toBe(true);
-    expect(collection.hasFile(path.join(root, 'content/blog/drafts/post.mdx'))).toBe(false);
   });
 
   test('config target retains only macro dependencies', async () => {
@@ -158,10 +165,31 @@ export const docs = defineDocs({
     expect(result!.code).not.toContain('passthroughs');
   });
 
+  test('schemas are forwarded as written, methods and getters too', async () => {
+    const result = await transformMacroModule({
+      code: `import { defineDocs } from 'fumadocs-mdx/macro';
+const schema = z.object({});
+export const docs = defineDocs({
+  dir: 'test/fixtures/generate-index-docs',
+  docs: { schema({ path }) { return schema; } },
+  meta: { get schema() { return schema; } },
+});`,
+      file: sourceFile,
+      root,
+      target: 'import',
+    });
+
+    expect(result!.code).toContain('schema({ path }) { return schema; }');
+    expect(result!.code).toContain('get schema() { return schema; }');
+    expect(result!.code).not.toContain('fumadocs-core/source/schema');
+  });
+
   test('reject non-static options', async () => {
     for (const code of [
       `const dir = 'content/docs';\nexport const docs = defineDocs({ dir });`,
       `const options = { async: true };\nexport const docs = defineDocs({ docs: { ...options, schema: undefined } });`,
+      `const options = { schema: z.object({}) };\nexport const docs = defineDocs({ docs: options });`,
+      `const options = { dir: 'content/docs' };\nexport const docs = defineDocs(options);`,
     ]) {
       await expect(() =>
         transformMacroModule({
@@ -277,7 +305,7 @@ describe('options', () => {
       '/app/deep/nested/mod.mjs',
       '/packages/content/src/index.ts',
       // the import query used by the bun evaluator must still match
-      '/app/lib/source.ts?fd-macro-eval=token',
+      '/app/lib/source.ts?fd-eval=token',
     ]) {
       expect(macroFilter.test(file), file).toBe(true);
     }
@@ -296,9 +324,8 @@ describe('options', () => {
 describe('config evaluation', () => {
   const collector = new MacroCollector({
     root,
-    outDir,
     isDev: false,
-    evaluator: createNodeEvaluator({ root, outDir }),
+    evaluate: createRolldownEvaluator(outDir),
   });
   const cfg = 'test/fixtures/macro/source.ts';
 
@@ -306,43 +333,34 @@ describe('config evaluation', () => {
     const { collection, inputs } = await collector.resolve(`${cfg}#docs`);
 
     expect(inputs).toContain(sourceFile);
-    expect(collection.type).toBe('docs');
-    if (collection.type !== 'docs') return;
-
     expect(collection.dir).toBe(path.join(root, 'test/fixtures/generate-index-docs'));
-    expect(collection.docs.mdxOptions).toBeDefined();
-    expect(collection.docs.schema).toHaveProperty('~standard');
+    expect(collection.mdxOptions).toBeDefined();
     // the option survives evaluation, the compiler reads it off the collection
-    expect(collection.docs.lastModified).toBe(true);
+    expect(collection.lastModified).toBe(true);
   });
 
   test('defineCollections (doc)', async () => {
     const { collection } = await collector.resolve(`${cfg}#blog`);
 
-    expect(collection.type).toBe('doc');
-    if (collection.type !== 'doc') return;
-
-    expect(collection.async).toBe(true);
-    expect(collection.postprocess?.extractLinkReferences).toBe(true);
+    expect(collection.postprocess.extractLinkReferences).toBe(true);
   });
 
-  test('defineCollections (meta)', async () => {
-    const { collection } = await collector.resolve(`${cfg}#metaOnly`);
-
-    expect(collection.type).toBe('meta');
+  test('meta collections compile without their collection', async () => {
+    await expect(collector.resolve(`${cfg}#metaOnly`)).rejects.toThrowError(
+      /cannot find macro collection `metaOnly`/,
+    );
   });
 
   test('does not evaluate consumers of macro results', async () => {
     const { collection } = await collector.resolve('test/fixtures/macro/consumer.ts#docs');
 
-    expect(collection.type).toBe('docs');
-    if (collection.type !== 'docs' || typeof collection.docs.mdxOptions !== 'function') return;
+    if (typeof collection.mdxOptions !== 'function') throw new Error('expected a function');
 
-    await expect(collection.docs.mdxOptions('bundler')).resolves.toEqual({ rehypePlugins: [] });
+    await expect(collection.mdxOptions()).resolves.toEqual({ rehypePlugins: [] });
   });
 
-  test('isolates parallel Node.js evaluations', async () => {
-    const evaluator = createNodeEvaluator({ root, outDir });
+  test('isolates parallel evaluations', async () => {
+    const evaluate = createRolldownEvaluator(outDir);
 
     const counts = await Promise.all(
       Array.from({ length: 8 }, async () => {
@@ -360,9 +378,8 @@ describe('config evaluation', () => {
         };
 
         try {
-          await evaluator({
-            entry: consumerFile,
-            async transform(code, file) {
+          await evaluate(consumerFile, {
+            transform(code, file) {
               if (!code.includes(MacroModuleId)) return null;
 
               return transformMacroConfigModule({
@@ -388,24 +405,27 @@ describe('config evaluation', () => {
     const name = `.cache-${randomUUID()}.ts`;
     const file = path.join(baseDir, 'fixtures/macro', name);
     const cfg = `test/fixtures/macro/${name}`;
-    const write = (dir: string) =>
-      fs.writeFile(
+    // a distinct mtime for each version regardless of filesystem timestamp granularity, before the runs that read it
+    const write = async (dir: string, ago: number) => {
+      await fs.writeFile(
         file,
         `import { defineDocs } from 'fumadocs-mdx/macro';
 export const docs = defineDocs({ dir: '${dir}' });
 export const other = defineDocs({ dir: '${dir}' });`,
       );
+      const time = new Date(Date.now() - ago);
+      await fs.utimes(file, time, time);
+    };
 
-    await write('test/fixtures/generate-index-docs');
+    await write('test/fixtures/generate-index-docs', 20_000);
     let evaluations = 0;
-    const inner = createNodeEvaluator({ root, outDir });
+    const inner = createRolldownEvaluator(outDir);
     const dev = new MacroCollector({
       root,
-      outDir,
       isDev: true,
-      evaluator: (options) => {
+      evaluate: (entry, options) => {
         evaluations++;
-        return inner(options);
+        return inner(entry, options);
       },
     });
 
@@ -426,10 +446,7 @@ export const other = defineDocs({ dir: '${dir}' });`,
       await resolveAll();
       expect(evaluations).toBe(1);
 
-      await write('test/fixtures/generate-index');
-      // guarantee a distinct mtime regardless of filesystem timestamp granularity
-      const future = new Date(Date.now() + 10_000);
-      await fs.utimes(file, future, future);
+      await write('test/fixtures/generate-index', 10_000);
 
       // stale: re-evaluated exactly once, not once per concurrent resolve
       const second = await resolveAll();
@@ -462,16 +479,14 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
     const app = path.join(outDir, 'workspace/app');
     const appCollector = new MacroCollector({
       root: app,
-      outDir,
       isDev: false,
-      evaluator: createNodeEvaluator({ root: app, outDir }),
+      evaluate: createRolldownEvaluator(outDir),
     });
     const { collection } = await appCollector.resolve('../content/index.ts#docs');
-    if (collection.type !== 'docs') throw new Error('expected docs');
 
     // `dir` is relative to the app that loads the collection
     expect(collection.dir).toBe(path.join(app, 'content/docs'));
-    expect(collection.docs.mdxOptions).toEqual({ format: 'node' });
+    expect(collection.mdxOptions).toEqual({ format: 'node' });
   });
 
   test('reject ids without a collection name', async () => {
@@ -490,7 +505,7 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
       configPath: path.join(root, 'source.config.ts'),
       outDir,
     });
-    await core.init({ config: buildConfig({}, root) });
+    await core.init({ config: {} });
     core.macro = collector;
 
     const loader = createMdxLoader({ getCore: async () => core });
@@ -507,7 +522,6 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
       },
     });
 
-    // schema default from the macro module is applied at compile time
     expect(result?.code).toContain('Hello World');
     expect(dependencies).toContain(sourceFile);
   });
@@ -518,7 +532,7 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
       configPath: path.join(root, 'source.config.ts'),
       outDir,
     });
-    await core.init({ config: buildConfig({}, root) });
+    await core.init({ config: {} });
     core.macro = collector;
 
     const loader = createMdxLoader({ getCore: async () => core });
@@ -532,8 +546,8 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
       compiler: { addDependency: () => undefined },
     });
 
-    const match = result?.code.match(/export let lastModified = new Date\((\d+)\)/);
-    expect(match, 'compiled output should export lastModified').not.toBeNull();
+    const match = result?.code.match(/export const lastModified = new Date\((\d+)\);/);
+    expect(match, 'the page should export lastModified').not.toBeNull();
 
     // the real commit date of the fixture, not a placeholder
     const expected = await gitTimestamp(filePath);
@@ -544,25 +558,25 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
 describe('lastModified collection option', () => {
   const filePath = path.join(root, 'test/fixtures/generate-index-docs/index.mdx');
 
-  async function compile(collection: Record<string, unknown>, plugins?: unknown[]) {
+  async function compile(options: Partial<DocCollectionItem>, query: Record<string, string> = {}) {
     const core = createCore({
       environment: 'vite',
       configPath: path.join(root, 'source.config.ts'),
       outDir,
     });
-    await core.init({
-      config: buildConfig(
-        {
-          docs: { type: 'doc', dir: 'test/fixtures/generate-index-docs', ...collection },
-          default: { plugins },
-        },
-        root,
-      ),
-    });
+    await core.init({ config: {} });
+    const collection: DocCollectionItem = {
+      name: 'docs',
+      cwd: root,
+      dir: path.dirname(filePath),
+      postprocess: {},
+      ...options,
+    };
+    core.macro = { resolve: async () => ({ collection, inputs: [] }) } as unknown as MacroCollector;
 
     const result = await createMdxLoader({ getCore: async () => core }).load({
       filePath,
-      query: { collection: 'docs' },
+      query: { macro_id: 'docs', ...query },
       getSource: () => fs.readFile(filePath, 'utf-8'),
       development: false,
       compiler: { addDependency: () => undefined },
@@ -575,16 +589,14 @@ describe('lastModified collection option', () => {
     expect(await compile({})).not.toContain('lastModified');
   });
 
-  test('exports the date for config collections too', async () => {
-    expect(await compile({ lastModified: true })).toContain('export let lastModified = new Date(');
-  });
-
-  test('does not double-export alongside the lastModified plugin', async () => {
-    const { default: lastModifiedPlugin } = await import('@/plugins/last-modified');
-    const code = await compile({ lastModified: true }, [lastModifiedPlugin()]);
-
-    // two `export let lastModified` would be a syntax error
-    expect(code.match(/export let lastModified\b/g)).toHaveLength(1);
+  test('is an export of the page, the head of lazy pages too', async () => {
+    expect(await compile({ lastModified: true })).toMatch(
+      /export const lastModified = new Date\(\d+\);$/,
+    );
+    const head = await compile({ lastModified: true }, { only: 'frontmatter' });
+    expect(head).toMatch(
+      /^export const frontmatter = \{.+\};\nexport const lastModified = new Date\(\d+\);$/s,
+    );
   });
 });
 
@@ -624,17 +636,17 @@ describe('runtime', () => {
   test('docs collection handle', async () => {
     const collection = await macroDocs({
       base: 'content/docs',
-      entries: {
-        './index.mdx': {
-          default: () => null,
-          toc: () => [],
-          structuredData: () => [],
-          frontmatter: { title: 'Hello' },
+      docs: {
+        entries: {
+          './index.mdx': {
+            default: () => null,
+            toc: () => [],
+            structuredData: () => [],
+            frontmatter: { title: 'Hello' },
+          },
         },
       },
-      meta: {
-        'meta.json': { pages: ['index'] },
-      },
+      meta: { entries: { 'meta.json': { default: { pages: ['index'] } } } },
     });
 
     expect(collection.docs).toHaveLength(1);
@@ -644,11 +656,8 @@ describe('runtime', () => {
 
     // eagerly loaded entries offer `preload()` as a no-op, for compatibility with async collections
     await expect(collection.getPage('index.mdx')!.preload()).resolves.toBeUndefined();
-    // without props, the content is the compiled component
-    expect(collection.getPage('index.mdx', {})!.body).toBe(collection.getPage('index.mdx')!.body);
-    // with props, an element of the compiled component
-    const element = collection.getPage('index.mdx', { version: 'v1' })!.body({}) as ReactElement;
-    expect(element.type).toBe(collection.getPage('index.mdx')!.body);
+    // a file at a static path has no page at params
+    expect(collection.getPage('index.mdx', {})).toBeUndefined();
 
     const source = collection.toFumadocsSource();
     expect(source.files).toHaveLength(2);
@@ -663,8 +672,8 @@ describe('runtime', () => {
     });
     const collection = await macroDocs({
       base: 'content/docs',
-      entries: { './en/index.mdx': entry('Home'), './cn/index.mdx': entry('Home CN') },
-      meta: {},
+      docs: { entries: { './en/index.mdx': entry('Home'), './cn/index.mdx': entry('Home CN') } },
+      meta: { entries: {} },
     });
     const source = loader({
       source: collection.toFumadocsSource({ baseDir: 'docs' }),
@@ -687,16 +696,20 @@ describe('runtime', () => {
 
     const collection = await macroDocsAsync({
       base: 'content/docs',
-      head: {
-        './[version].mdx': { title: 'Hello', staticParams: [{ version: 'v1' }] },
-      },
-      body: {
-        './[version].mdx': async () => {
-          loads++;
-          return compiled;
+      docs: {
+        head: {
+          './[version].mdx': {
+            frontmatter: { title: 'Hello', staticParams: [{ version: 'v1' }, { version: 'v2' }] },
+          },
+        },
+        body: {
+          './[version].mdx': async () => {
+            loads++;
+            return compiled;
+          },
         },
       },
-      meta: {},
+      meta: { entries: {} },
     });
 
     const page = collection.getPage('[version].mdx')!;

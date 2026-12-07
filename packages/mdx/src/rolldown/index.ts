@@ -1,11 +1,12 @@
-import { buildConfig } from '@/config/build';
-import { CoreOptions, createCore } from '@/core';
+import { buildConfig } from '@/config/load-from-file';
+import { _Defaults, type CoreOptions, createCore } from '@/core';
 import { mdxLoaderGlob, metaLoaderGlob } from '@/loaders';
 import { toVite } from '@/loaders/adapter';
 import { createIntegratedConfigLoader } from '@/loaders/config';
 import { createMdxLoader } from '@/loaders/mdx';
 import { createMetaLoader } from '@/loaders/meta';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { MacroCollector } from '@/macro/eval';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import {
   createMacroMatcher,
   MacroModuleId,
@@ -14,6 +15,7 @@ import {
   type MacroPluginOption,
 } from '@/macro/options';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { RolldownPlugin } from 'rolldown';
 
 export interface PluginOptions extends Pick<CoreOptions, 'configPath' | 'outDir' | 'plugins'> {
@@ -34,14 +36,16 @@ export default async function mdx(
 ): Promise<RolldownPlugin[]> {
   const root = process.cwd();
   const macroOptions = resolveMacroOptions(options?.macro);
+  const outDir = path.resolve(root, options?.outDir ?? _Defaults.outDir);
   const core = createCore({
     configPath: options?.configPath,
-    outDir: options?.outDir,
+    outDir,
     plugins: options?.plugins,
     environment: 'rolldown',
+    evaluate: createRolldownEvaluator(outDir),
   });
   await core.init({
-    config: buildConfig(await config, root),
+    config: buildConfig(await config),
   });
 
   const plugins: RolldownPlugin[] = [];
@@ -49,10 +53,8 @@ export default async function mdx(
   if (macroOptions) {
     core.macro = new MacroCollector({
       root,
-      outDir: core.outDir,
       isDev: options?.dev ?? false,
-      // Rolldown plugins run on Node.js, which cannot evaluate TypeScript natively
-      evaluator: createNodeEvaluator({ root, outDir: core.outDir }),
+      evaluate: core.evaluate,
     });
 
     const matcher = createMacroMatcher(root, macroOptions);
@@ -91,7 +93,7 @@ export default async function mdx(
   const configLoader = createIntegratedConfigLoader(core);
   const mdxLoader = toVite(createMdxLoader(configLoader));
   const metaLoader = toVite(
-    createMetaLoader(configLoader, {
+    createMetaLoader({
       // rolldown has built-in plugin for JSON files
       json: 'json',
     }),

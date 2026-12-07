@@ -76,6 +76,23 @@ describe('obsidian source', () => {
     expect(html).toContain('<p>line one\nline two\nline three</p>');
   });
 
+  test('renders a custom callout with a hyphenated type', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '> [!Custom-Question-Type]- Custom title\n> Callout body',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup(
+      (await (await page.data.load()).render(ObsidianComponents)).body,
+    );
+    expect(html).toContain('<p>Custom title</p>');
+  });
+
   test('keeps Obsidian syntax out of search records', async () => {
     const source = await obsidian({ dir: fixturesDir, remarkImageOptions: false }).staticSource();
     const page = source.files.find((file) => file.path === 'Welcome.md');
@@ -93,6 +110,57 @@ describe('obsidian source', () => {
       'Alt',
       'Nothing',
     ]);
+  });
+
+  test('resolves wikilinks in headings', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), '# Note');
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '## Read **[[note|the guide]]**\n\nGo to [[#Read the guide]].',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
+    expect(html).toContain('id="read-the-guide"');
+    expect(html).toContain('href="#read-the-guide"');
+  });
+
+  test('resolves wikilinks inside table cells', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), '# Note');
+    await fs.writeFile(
+      path.join(dir, 'page.md'),
+      '| Link |\n| --- |\n| **[[note\\|the guide]]** |',
+    );
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
+  });
+
+  test.each([
+    ['#R%26D', '#rd'],
+    ['note.md#R%26D', './note.md#rd'],
+  ])('resolves the encoded Markdown heading in %s', async (href, expectedHref) => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), '## R&D');
+    await fs.writeFile(path.join(dir, 'page.md'), `## R&D\n\n[Go to the heading](${href})`);
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('id="rd"');
+    expect(html).toContain(`href="${expectedHref}"`);
   });
 
   test('compiles a page once', async () => {
@@ -262,6 +330,22 @@ describe('obsidian source', () => {
     // shortest path wins, notes win over attachments
     expect(html).toContain('href="./note.md"');
     expect(html).toContain('href="./pic.md"');
+  });
+
+  test('resolves links regardless of case like Obsidian', async () => {
+    const dir = await createTempDir();
+    await fs.mkdir(path.join(dir, 'Folder'), { recursive: true });
+    await fs.writeFile(path.join(dir, 'My Note.md'), '# Note');
+    await fs.writeFile(path.join(dir, 'Folder', 'Other.md'), '# Other');
+    await fs.writeFile(path.join(dir, 'page.md'), '[[my note]] [[folder/other]]');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+    expect(html).toContain('href="./My%20Note.md"');
+    expect(html).toContain('href="./Folder/Other.md"');
   });
 
   test('reads the callout type and fold marker like Obsidian', async () => {

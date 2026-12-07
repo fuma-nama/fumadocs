@@ -4,7 +4,7 @@ export default defineConfig({
   entry: ['./src/index.ts'],
   target: 'es2023',
   format: 'esm',
-  dts: true,
+  dts: { sourcemap: false },
   fixedExtension: false,
   deps: {
     onlyBundle: [],

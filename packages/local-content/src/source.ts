@@ -1,5 +1,7 @@
 import {
+  getFolderParams,
   getStaticParams,
+  isDynamicPath,
   type DynamicSource,
   type MetaData,
   type PageData,
@@ -70,6 +72,17 @@ export function createLocalSource<Page extends PageData, Meta extends MetaData>(
     for (const { file, parsed } of files)
       if (parsed.type === 'meta')
         metaParams.set(file.slice(0, -path.extname(file).length), parsed.data.staticParams);
+    const pageParams = new Map<string, Params[] | undefined>();
+    for (const { file, parsed } of files)
+      if (parsed.type === 'page' && isDynamicPath(file))
+        pageParams.set(
+          file,
+          getStaticParams(file, {
+            staticParams: parsed.data.staticParams,
+            readStaticParams: (meta) => metaParams.get(meta),
+          }),
+        );
+    const folderParams = getFolderParams(pageParams);
 
     return Promise.all(
       files.map(async ({ file, parsed }) => {
@@ -91,10 +104,8 @@ export function createLocalSource<Page extends PageData, Meta extends MetaData>(
         const cache = dataCache.get(parsed) ?? new Map<string, Page | Meta>();
         dataCache.set(parsed, cache);
         const { dataAt } = parsed;
-        const params = getStaticParams(v.path, {
-          staticParams: parsed.data.staticParams,
-          readStaticParams: (meta) => metaParams.get(meta),
-        });
+        const params =
+          parsed.type === 'page' ? pageParams.get(file) : folderParams.get(path.dirname(file));
         await Promise.all(
           (params ?? []).map(async (item) => {
             const key = JSON.stringify(item);

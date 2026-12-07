@@ -2,12 +2,20 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 import type { ProcessorOptions } from '@mdx-js/mdx';
 import type { MetaData, PageData } from 'fumadocs-core/source';
 import type { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
-import type { CollectionSchema } from '@/config/define';
-import type { BuildEnvironment } from '@/config/build';
 import type { ExtractedReference, PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 
-// referenced by entry types, re-exported so declaration emit in consumer projects can name it
+// referenced by the types of collections, re-exported so declaration emit in consumer projects can name them
 export type { ExtractedReference } from '@/loaders/mdx/remark-postprocess';
+export type {
+  MacroAsyncDocCollection,
+  MacroAsyncDocEntry,
+  MacroAsyncDocsCollection,
+  MacroDocCollection,
+  MacroDocEntry,
+  MacroDocsCollection,
+  MacroMetaCollection,
+  MacroMetaEntry,
+} from '@/runtime/macro';
 import type { SatteriOptionsInput } from '@/loaders/mdx/build-satteri';
 import type {
   MacroAsyncDocCollection,
@@ -17,10 +25,16 @@ import type {
   MacroMetaCollection,
 } from '@/runtime/macro';
 
+/** the file that a schema function validates */
 export interface MacroSchemaContext {
+  /** path of the file from the project root, like `content/docs/index.mdx` */
   path: string;
-  source: string;
 }
+
+/** a schema, or a function of the file it validates that returns one, it runs where the collection is imported */
+export type CollectionSchema<Schema extends StandardSchemaV1 = StandardSchemaV1> =
+  | Schema
+  | ((ctx: MacroSchemaContext) => Schema);
 
 type DocMacroFlags = {
   schema: StandardSchemaV1;
@@ -28,9 +42,12 @@ type DocMacroFlags = {
   lastModified: boolean;
 };
 
-type GetExtras<T extends DocMacroFlags> = (T['lastModified'] extends true
+/** lazy entries have it before loading */
+type LastModifiedData<LastModified extends boolean> = LastModified extends true
   ? { lastModified?: Date | undefined }
-  : unknown) & {
+  : unknown;
+
+type Extras = {
   extractedReferences?: ExtractedReference[];
 };
 
@@ -43,9 +60,11 @@ export interface DocMacroOptions<T extends DocMacroFlags = DocMacroFlags> {
   files?: string[];
 
   /**
-   * Load the compiled content lazily.
+   * Load the content of a page when it is rendered, instead of loading every page up front.
    *
    * Must be statically analyzable (boolean literal).
+   *
+   * @defaultValue true
    */
   async?: T['async'];
 
@@ -57,7 +76,7 @@ export interface DocMacroOptions<T extends DocMacroFlags = DocMacroFlags> {
   /**
    * By defining a collection-level MDX options, **the default options & plugins will be removed**.
    */
-  mdxOptions?: ProcessorOptions | ((environment: BuildEnvironment) => Promise<ProcessorOptions>);
+  mdxOptions?: ProcessorOptions | (() => Promise<ProcessorOptions>);
 
   /**
    * Sätteri compile options, used when `compiler` is `satteri`.
@@ -66,7 +85,7 @@ export interface DocMacroOptions<T extends DocMacroFlags = DocMacroFlags> {
 
   postprocess?: Partial<PostprocessOptions>;
 
-  schema?: CollectionSchema<T['schema'], MacroSchemaContext>;
+  schema?: CollectionSchema<T['schema']>;
 
   /** include last modified date in collection entries */
   lastModified?: T['lastModified'];
@@ -80,7 +99,7 @@ export interface MetaMacroOptions<Schema extends StandardSchemaV1 = StandardSche
    */
   files?: string[];
 
-  schema?: CollectionSchema<Schema, MacroSchemaContext>;
+  schema?: CollectionSchema<Schema>;
 }
 
 export interface DefineDocsOptions<
@@ -138,7 +157,7 @@ function macroError(): Error {
 export function defineDocs<
   DocSchema extends StandardSchemaV1 = typeof pageSchema,
   MetaSchema extends StandardSchemaV1 = typeof metaSchema,
-  const Async extends boolean = false,
+  const Async extends boolean = true,
   const LastModified extends boolean = false,
 >(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- compiled away by the bundler plugin
@@ -154,22 +173,14 @@ export function defineDocs<
   ? StandardSchemaV1.InferOutput<MetaSchema> extends MetaData
     ? Async extends true
       ? MacroAsyncDocsCollection<
-          StandardSchemaV1.InferOutput<DocSchema>,
+          StandardSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
           StandardSchemaV1.InferOutput<MetaSchema>,
-          GetExtras<{
-            schema: DocSchema;
-            async: Async;
-            lastModified: LastModified;
-          }>
+          Extras
         >
       : MacroDocsCollection<
-          StandardSchemaV1.InferOutput<DocSchema>,
+          StandardSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
           StandardSchemaV1.InferOutput<MetaSchema>,
-          GetExtras<{
-            schema: DocSchema;
-            async: Async;
-            lastModified: LastModified;
-          }>
+          Extras
         >
     : never
   : never {
@@ -182,7 +193,7 @@ export function defineCollections<MetaSchema extends StandardSchemaV1 = Standard
 
 export function defineCollections<
   DocSchema extends StandardSchemaV1 = StandardSchemaV1,
-  const Async extends boolean = false,
+  const Async extends boolean = true,
   const LastModified extends boolean = false,
 >(
   options: DefineDocCollectionsOptions<{
@@ -192,20 +203,12 @@ export function defineCollections<
   }>,
 ): Async extends true
   ? MacroAsyncDocCollection<
-      StandardJSONSchemaV1.InferOutput<DocSchema>,
-      GetExtras<{
-        schema: DocSchema;
-        async: Async;
-        lastModified: LastModified;
-      }>
+      StandardJSONSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
+      Extras
     >
   : MacroDocCollection<
-      StandardJSONSchemaV1.InferOutput<DocSchema>,
-      GetExtras<{
-        schema: DocSchema;
-        async: Async;
-        lastModified: LastModified;
-      }>
+      StandardJSONSchemaV1.InferOutput<DocSchema> & LastModifiedData<LastModified>,
+      Extras
     >;
 
 /**

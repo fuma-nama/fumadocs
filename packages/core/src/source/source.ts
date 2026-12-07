@@ -2,6 +2,7 @@ import type { Awaitable } from '@/types';
 import type { DynamicLoader } from './dynamic';
 import type { StructuredData } from '@/mdx-plugins';
 import type { LoaderOutput } from './loader';
+import type { ReactNode } from 'react';
 
 export type SourceUnion<Config extends SourceConfig = SourceConfig> =
   | StaticSource<Config>
@@ -73,7 +74,7 @@ export type Params = Record<string, string>;
 export interface MetaData {
   /** the params of the pages in this folder, like Next.js `generateStaticParams()` */
   staticParams?: Params[] | undefined;
-  icon?: string | undefined;
+  icon?: ReactNode;
   title?: string | undefined;
   root?: boolean | string | undefined;
   pages?: string[] | undefined;
@@ -87,7 +88,7 @@ export interface MetaData {
 export interface PageData {
   /** the params of the pages this dynamic file makes, like Next.js `generateStaticParams()` */
   staticParams?: Params[] | undefined;
-  icon?: string | undefined;
+  icon?: ReactNode;
   title?: string | undefined;
   description?: string | undefined;
 

@@ -5,7 +5,13 @@ description: Node.js ランタイムでコンテンツにアクセスします�
 
 ## セットアップ [#setup]
 
-テンプレートの `lib/source.ts` には、Node.js では解決できない拡張子なしのインポートやパスエイリアスが含まれています。そのため、スクリプトは [tsx](https://tsx.is) などの TypeScript ランナーで実行してください。
+ローダーは Rolldown を使用して `source.config.ts` とコレクションのオプションを読み込むため、Rolldown をインストールします。
+
+```npm
+npm i rolldown
+```
+
+テンプレートの `lib/source.ts` には、Node.js では解決できない拡張子なしのインポートやパスエイリアスが含まれているため、スクリプトは [tsx](https://tsx.is) などの TypeScript ランナーで実行してください。
 
 ```ts title="scripts/example.ts"
 import { register } from 'fumadocs-mdx/node';
@@ -13,7 +19,7 @@ import { register } from 'fumadocs-mdx/node';
 // Node.js ローダーを登録
 register();
 
-// コンテンツへのアクセス
+// コンテンツにアクセス
 const { source } = await import('../lib/source');
 console.log(source.getPages());
 ```
@@ -22,7 +28,7 @@ console.log(source.getPages());
 npx tsx scripts/example.ts
 ```
 
-ローダーはESモジュールのみを変換します。`lib/source.ts` がESモジュールとして読み込まれるように、`package.json` で `"type": "module"` を設定してください。この設定はパッケージ内のすべての `.js` ファイルに適用されるため、`next.config.js` のようなCommonJSファイルは先にESMへ変換しておいてください。
+ローダーは ES モジュールのみを変換します。`lib/source.ts` が ES モジュールとして読み込まれるように、`package.json` で `"type": "module"` を設定してください。この設定はパッケージ内のすべての `.js` ファイルに適用されるため、`next.config.js` などの CommonJS ファイルはあらかじめ ESM に変換しておいてください。
 
 `register()` 関数には次のオプションを指定できます。
 

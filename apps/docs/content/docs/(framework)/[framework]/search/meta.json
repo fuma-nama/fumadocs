@@ -1,4 +1,3 @@
 {
-  "$schema": "../../../../../.source/json-schema/docs.meta.json",
   "pages": ["orama", "...", "custom"]
 }

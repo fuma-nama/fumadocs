@@ -40,17 +40,11 @@ export default defineConfig({
 ```ts title="source.config.ts" tab="Sätteri"
 import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
 import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 
 const generator = createGenerator({
   // recommended: choose a directory for cache
   cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
 });
 
 export default defineConfig({

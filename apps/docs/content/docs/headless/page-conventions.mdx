@@ -37,17 +37,17 @@ icon: House
 
 Fumadocs detects from the following properties to construct page trees.
 
-| name          | description                           |
-| ------------- | ------------------------------------- |
-| `title`       | The title of page                     |
-| `description` | The description of page               |
-| `icon`        | The name of icon, see [Icons](#icons) |
+| name          | description                                  |
+| ------------- | -------------------------------------------- |
+| `title`       | The title of page                            |
+| `description` | The description of page                      |
+| `icon`        | An icon name or element, see [Icons](#icons) |
 
 <Callout title='Good to Know'>
 
 Page information is supplied by the content source such as **Fumadocs MDX**.
 
-On Fumadocs MDX, you can specify a [`schema`](/docs/mdx/collections#schema-1) option to customize frontmatter schema.
+On Fumadocs MDX, you can specify a [`schema`](/docs/mdx/collections#schema) option to customize frontmatter schema.
 
 </Callout>
 
@@ -176,12 +176,12 @@ export default {
 };
 ```
 
-When your content source supports it, you can write meta files in code (`meta.ts` or `meta.js`), with the data as default export.
+When your content source supports it, you can write meta files in code (`meta.ts`, `meta.js`, `meta.tsx` or `meta.jsx`), with the data as default export.
 
 | name          | description                                  |
 | ------------- | -------------------------------------------- |
 | `title`       | Display name                                 |
-| `icon`        | The name of icon, see [Icons](#icons)        |
+| `icon`        | An icon name or element, see [Icons](#icons) |
 | `defaultOpen` | Open the folder by default                   |
 | `collapsible` | Collapsible folder content (default: `true`) |
 | `pages`       | Folder items (see below)                     |
@@ -254,9 +254,25 @@ By default, it is the `index` file under each folder. You can specify the index 
 
 ## Icons
 
-Since Fumadocs doesn't include an icon library, you have to convert the icon names to JSX elements in runtime, and render it as a component.
+`icon` takes an icon name or a React element. Fumadocs doesn't include an icon library: to render icon names, add an [`icon` handler](/docs/headless/source-api#icons) or [`lucideIconsPlugin()`](/docs/headless/source-api/plugins) to `loader()`.
 
-You can add an [`icon` handler](/docs/headless/source-api#icons) to `loader()`.
+On Fumadocs MDX, [frontmatter in code](/docs/mdx#customize-frontmatter) and meta files in code can set an element directly:
+
+```mdx tab="page.mdx"
+---
+title: Getting Started
+---
+
+import { RocketIcon } from 'lucide-react';
+
+export const frontmatter = { icon: <RocketIcon /> };
+```
+
+```tsx tab="meta.tsx"
+import { BookIcon } from 'lucide-react';
+
+export default { title: 'Guide', icon: <BookIcon /> };
+```
 
 ## i18n Routing
 
@@ -360,7 +376,7 @@ A `[name]` folder stays a normal folder when nothing lists its values.
 
 ### Page Params
 
-A page can also list `staticParams` in its frontmatter. When its folder lists them too, the page is only generated for the values in both.
+A page can list `staticParams` in its frontmatter, which replace the list of its folder. This page is only generated for `waku`:
 
 ```mdx title="[framework]/fumadocs-mdx.mdx"
 ---
@@ -370,17 +386,51 @@ staticParams:
 ---
 ```
 
+A folder is only generated for the values of its pages. Without `deploy.mdx`, the `astro` folder isn't generated.
+
+Each `[name]` takes its values from the nearest list that has them: the page's frontmatter, then the meta file of its folder, then those of the parent folders. In nested dynamic folders, each param can come from a different file:
+
+<Files>
+  <Folder name="content/docs" defaultOpen>
+    <Folder name="[version]" defaultOpen>
+      <File name="meta.json" />
+      <Folder name="[framework]" defaultOpen>
+        <File name="deploy.mdx" />
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
+
+```json tab="[version]/meta.json"
+{
+  "staticParams": [{ "version": "v1" }, { "version": "v2" }]
+}
+```
+
+```mdx tab="[version]/[framework]/deploy.mdx"
+---
+title: Deploy
+staticParams:
+  - framework: waku
+  - framework: astro
+---
+```
+
+`deploy.mdx` is generated for every combination of the two lists, like `['v2', 'astro', 'deploy']`.
+
 ### Static Paths
 
 Files at a literal path take priority over generated ones. For example, `astro/deploy.mdx` replaces the `astro` page of `[framework]/deploy.mdx`. The same applies to meta files.
 
 ### Localized Pages
 
-With [i18n](#i18n-routing), the files of a locale take priority over those of its fallback locale. For `/cn/docs/astro/deploy`, the first existing file is used:
+With [i18n](#i18n-routing), the files of a locale come first, then the [shared files](/docs/headless/internationalization/config#fallback-language) (`$`), then the files of the fallback locale. For `/cn/docs/astro/deploy`, the first existing file is used:
 
 1. `astro/deploy.cn.mdx`
 2. `[framework]/deploy.cn.mdx`
-3. `astro/deploy.mdx`
-4. `[framework]/deploy.mdx`
+3. `astro/deploy.$.mdx`
+4. `[framework]/deploy.$.mdx`
+5. `astro/deploy.mdx`
+6. `[framework]/deploy.mdx`
 
-Localized pages read `staticParams` from `meta.cn.json` first. With the `dir` parser, each language folder lists its own values.
+Meta files follow the same order. A localized page like `deploy.cn.mdx` reads `staticParams` from `meta.cn.json` first, then `meta.$.json` and `meta.json`. With the `dir` parser, each language folder lists its own values.

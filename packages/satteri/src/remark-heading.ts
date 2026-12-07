@@ -9,7 +9,7 @@ import {
 import type { Heading } from 'mdast';
 import { headingIdCode, headingIdRegex } from '../../shared/heading-id';
 import { showConditions } from '../../shared/show';
-import { esmScope, parse } from './utils';
+import { esmScope, parse, readHeading } from './utils';
 
 export interface RemarkHeadingOptions {
   slug?: (heading: Heading, text: string) => string;
@@ -45,28 +45,33 @@ export function remarkHeading({
           (!slug || slugImportSource !== undefined) && ctx.data.unstable_runtimeOutputs === true;
       },
       heading(node, ctx: MdastVisitorContext) {
-        // visited nodes are frozen, so mutate copies
-        const data = { ...node.data } as { hProperties?: Record<string, unknown> };
-        const hProperties = (data.hProperties = { ...data.hProperties });
-
-        // `setProperty` is applied after the pass, so strip the custom id
-        // marker from the flattened text manually — `ctx.textContent` would
-        // still see the original value.
-        let title = ctx.textContent(node);
+        const read = readHeading(node, ctx);
+        // a copy: visited nodes are frozen
+        const hProperties = read.properties;
         const lastNode = node.children.at(-1);
         if (lastNode?.type === 'text' && customId) {
-          const match = headingIdRegex.exec(lastNode.value);
+          const match = headingIdRegex.exec(read.text(lastNode));
           if (match?.[1]) {
             hProperties.id = match[1];
-            const stripped = lastNode.value.slice(0, match.index!);
-            title = title.slice(0, title.length - lastNode.value.length) + stripped;
-            ctx.setProperty(lastNode, 'value', stripped);
+            read.setText(lastNode, read.text(lastNode).slice(0, match.index));
           }
         }
 
+        // `setProperty` is applied after the pass: the text of a heading with edits is from copies
+        let children = node.children;
+        let title: string;
+        if (children.some((child) => child.type === 'text' && read.text(child) !== child.value)) {
+          children = children.map((child) =>
+            child.type === 'text' ? { ...child, value: read.text(child) } : child,
+          );
+          title = '';
+          for (const child of children)
+            title += child.type === 'text' ? child.value : ctx.textContent(child);
+        } else title = ctx.textContent(node);
+
         if (!hProperties.id) {
           hProperties.id = resolveSlug(node, title);
-          const code = fromCode && ids.next(node.children, showConditions(node, ctx));
+          const code = fromCode && ids.next(children, showConditions(node, ctx));
           if (code) (ctx.data._headingIds ??= {})[hProperties.id as string] = code;
         } else {
           // slug a custom ID too, so that later headings don't reuse it
@@ -75,7 +80,7 @@ export function remarkHeading({
             ids.next([{ type: 'text', value: hProperties.id }], showConditions(node, ctx));
         }
 
-        ctx.setProperty(node, 'data', data);
+        ctx.setProperty(node, 'data', { ...node.data, hProperties });
         ctx.data.toc?.push({
           title,
           url: `#${hProperties.id}`,

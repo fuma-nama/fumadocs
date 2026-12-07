@@ -10,7 +10,7 @@ export const frontmatter = {
   description: `既存の${frameworks.find((item) => item.value === props.framework)?.name}プロジェクトにFumadocsを追加します。`,
 };
 
-[Fumadocs CLI](/docs/cli#init) にセットアップを任せることもできます。
+[Fumadocs CLI](/docs/cli#init) を使って自動でセットアップすることもできます。
 
 ```npm
 npx @fumadocs/cli init
@@ -31,7 +31,7 @@ npx @fumadocs/cli init
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start' || props.framework === 'waku'}>
   * Tailwind CSS 4
-  * Fumadocs MDX：[Vite セットアップガイド](/docs/mdx/vite)に従って、`lib/source.ts` などの必須ファイルを作成してください。
+  * Fumadocs MDX：[Vite セットアップガイド](/docs/mdx/vite)に従って、`lib/source.ts` などの必要なファイルを作成してください。
 </show>
 
 <show when={props.framework !== 'astro'}>
@@ -44,7 +44,7 @@ npx @fumadocs/cli init
   * Node.js 22.23.4 以降 (Astro の要件) 
   * Tailwind CSS 4
 
-  このガイドでは、コンテンツソースとして Astro の content collections を使用します。`@fumadocs/astro` はこれを Fumadocs でコンパイルし、MDX を React アイランドとしてレンダリングします。
+  このガイドでは、コンテンツソースとして Astro の content collections を使用します。`@fumadocs/astro` はこれらを Fumadocs でコンパイルし、その MDX を React アイランドとしてレンダリングします。
 </show>
 
 ## はじめに [#getting-started]
@@ -63,7 +63,7 @@ npx @fumadocs/cli init
   ```
 </show>
 
-テンプレートと同様に、このコマンドでは `fumadocs-ui` を `@fumadocs/base-ui` (Fumadocs UI の [Base UI](/docs/ui/component-library) 版) のエイリアスとしてインストールします。Radix UI を使用する場合は、エイリアスなしで `fumadocs-ui` をインストールしてください。
+テンプレートと同様に、このコマンドでは `fumadocs-ui` が `@fumadocs/base-ui` (Fumadocs UI の [Base UI](/docs/ui/component-library) 版) のエイリアスとしてインストールされます。Radix UI を使用する場合は、エイリアスを付けずに `fumadocs-ui` をインストールしてください。
 
 ### スタイル [#styles]
 
@@ -77,7 +77,7 @@ Tailwind CSS ファイルに以下を追加します。
 ```
 
 <show when={props.framework === 'next'}>
-  > Fumadocs UI にはデフォルトのフォントが設定されていません。`next/font` からお好みのフォントを選んでください。
+  > Fumadocs UI にはデフォルトのフォントが設定されていません。`next/font` からフォントを選んでください。
 </show>
 
 <show when={props.framework !== 'astro'}>
@@ -97,7 +97,7 @@ Tailwind CSS ファイルに以下を追加します。
     return (
       <html lang="en" suppressHydrationWarning>
         <body
-          // 必要なスタイル [!code ++:2]
+          // 必須のスタイル [!code ++:2]
           className="flex flex-col min-h-screen"
         >
           <RootProvider>{children}</RootProvider>
@@ -221,7 +221,7 @@ Tailwind CSS ファイルに以下を追加します。
     ../../examples/astro-min/src/content.config.ts
   </include>
 
-  定義したコレクションから Fumadocs のソースを作成します。
+  コレクションから Fumadocs のソースを作成します。
 
   <include cwd meta="title=&#x22;src/lib/source.ts&#x22;">
     ../../examples/astro-min/src/lib/source.ts
@@ -233,7 +233,7 @@ Tailwind CSS ファイルに以下を追加します。
 ### ルート [#routes]
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  レイアウトで共通して使うオプションを1つのファイルにまとめます。
+  レイアウトの共通オプションを1つのファイルにまとめます。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -261,7 +261,7 @@ Tailwind CSS ファイルに以下を追加します。
 </show>
 
 <show when={props.framework === 'react-router'}>
-  ルート定義を更新します。
+  ルートを更新します。
 
   ```ts title="app/routes.ts"
   import { type RouteConfig, index, route } from '@react-router/dev/routes';
@@ -292,7 +292,7 @@ Tailwind CSS ファイルに以下を追加します。
     ../../examples/react-router-min/app/routes/search.ts
   </include>
 
-  [RSC モード](https://reactrouter.com/how-to/react-server-components)では、docs ルートはローダーとページコンポーネントではなく、`ServerComponent` をエクスポートします。
+  [RSC モード](https://reactrouter.com/how-to/react-server-components)では、docs ルートはローダーとページコンポーネントの代わりに `ServerComponent` をエクスポートします。
 
   <include cwd meta="title=&#x22;app/routes/docs.tsx&#x22;">
     ../../examples/react-router-rsc/app/routes/docs.tsx
@@ -308,6 +308,10 @@ Tailwind CSS ファイルに以下を追加します。
 
   <include cwd meta="tab=&#x22;src/lib/layout.shared.tsx&#x22;">
     ../../examples/tanstack-start-min/src/lib/layout.shared.tsx
+  </include>
+
+  <include cwd meta="tab=&#x22;src/routes/docs/route.tsx&#x22;">
+    ../../examples/tanstack-start-min/src/routes/docs/route.tsx
   </include>
 
   <include cwd meta="tab=&#x22;src/routes/docs/$.tsx&#x22;">
@@ -344,7 +348,7 @@ Tailwind CSS ファイルに以下を追加します。
 </show>
 
 <show when={props.framework === 'astro'}>
-  以下のファイルを作成します。
+  次のファイルを作成してください。
 
   <include cwd meta="tab=&#x22;src/components/mdx.tsx&#x22;">
     ../../examples/astro-min/src/components/mdx.tsx

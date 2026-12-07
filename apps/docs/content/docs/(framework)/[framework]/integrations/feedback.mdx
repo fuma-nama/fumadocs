@@ -199,13 +199,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkBlockId } from '@fumadocs/satteri/remark-block-id';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {

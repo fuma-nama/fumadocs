@@ -1,5 +1,4 @@
 import { llms, loader } from 'fumadocs-core/source';
-import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { docs } from './collections';
 import { docsRoute } from './shared';
 import { openapi } from './openapi';
@@ -14,7 +13,7 @@ export const source = loader(
   },
   {
     baseUrl: docsRoute,
-    plugins: [lucideIconsPlugin(), openapi.loaderPlugin()],
+    plugins: [openapi.loaderPlugin()],
   },
 );
 

@@ -8,9 +8,9 @@ export const frontmatter = {
   description: `讓您的 ${frameworkName(props.framework)} 文件支援多種語言。`,
 };
 
-Fumadocs 能以多種語言呈現您的文件及其 UI，應用程式的其他部分則可搭配任何 i18n 函式庫使用。
+Fumadocs 能以多種語言呈現您的文件及其 UI，應用程式的其他部分則可自由選用任何 i18n 函式庫。
 
-若要在應用程式中設定 Fumadocs 並啟用 i18n，請執行：
+若要在應用程式中設定 Fumadocs 的 i18n，請執行：
 
 ```package-install
 npx @fumadocs/cli init --i18n
@@ -29,7 +29,7 @@ npx @fumadocs/cli init --i18n
   export const i18n = defineI18n({
     defaultLanguage: 'en',
     languages: ['en', 'cn'],
-    // 預設語言的網址不加前綴，例如使用 `/docs` 而非 `/en/docs`
+    // 預設語言不加前綴，例如使用 `/docs` 而非 `/en/docs`
     hideLocale: 'default-locale',
   });
   ```
@@ -45,15 +45,15 @@ npx @fumadocs/cli init --i18n
   });
   ```
 
-  Waku 不支援選用的路由區段，因此每個 URL 都會帶有語系前綴，例如 `/en/docs`。
+  Waku 不支援選擇性路由區段，因此每個 URL 都會帶有語系前綴，例如 `/en/docs`。
 </show>
 
-如需其他選項 (例如備用語言) ，請參閱[設定](/docs/headless/internationalization/config)。
+其他選項 (例如備用語言) 請參閱[設定](/docs/headless/internationalization/config)。
 
 ### 新增語系路由區段 [step] [#add-a-locale-segment]
 
 <show when={props.framework === 'next'}>
-  請將您的頁面與版面配置移至 `app/[lang]`。路由處理常式則保留在外層：
+  請將您的頁面與版面配置移至 `app/[lang]`。路由處理常式則保留在外部：
 
   <Files>
     <Folder name="app" defaultOpen>
@@ -69,11 +69,11 @@ npx @fumadocs/cli init --i18n
     </Folder>
   </Files>
 
-  請更新已移動檔案中的相對匯入路徑，例如 `global.css` 的匯入。
+  請更新已移動檔案中的相對路徑匯入，例如 `global.css` 的匯入。
 
   #### 代理伺服器 &#91;#middleware&#93;
 
-  新增代理伺服器，依照 `hideLocale` 的設定，將未包含語系的請求重新導向或改寫：
+  新增代理伺服器，依照 `hideLocale` 的設定，將不含語系的請求重新導向或改寫：
 
   ```ts title="proxy.ts"
   import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware';
@@ -87,11 +87,11 @@ npx @fumadocs/cli init --i18n
   };
   ```
 
-  只要能以相同方式處理 `hideLocale`，您也可以改用其他代理伺服器，例如 i18n 函式庫所提供的版本。使用 `output: 'export'` 時，代理伺服器不會執行，因此請移除 `hideLocale`，讓每個 URL 都包含語系。
+  只要能以相同方式處理 `hideLocale`，您也可以改用其他代理伺服器，例如 i18n 函式庫提供的代理伺服器。使用 `output: 'export'` 時，代理伺服器不會執行，因此請移除 `hideLocale`，讓每個 URL 都包含語系。
 </show>
 
 <show when={props.framework === 'react-router'}>
-  請為您的頁面新增選用的 `:lang?` 區段：
+  請為您的頁面加上選用的 `:lang?` 區段：
 
   ```ts title="app/routes.ts"
   import { route, type RouteConfig } from '@react-router/dev/routes';
@@ -105,7 +105,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  請將您的頁面移至選用的 `{-$lang}` 區段。路由處理常式則保留在外層：
+  請將您的頁面移至選用的 `{-$lang}` 區段。路由處理常式則保留在外部：
 
   <Files>
     <Folder name="src/routes" defaultOpen>
@@ -141,7 +141,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'astro'}>
-  請將您的頁面移至 `[...lang]` 區段。使用預設語言時，此 rest 參數會是空值：
+  請將您的頁面移至 `[...lang]` 區段。預設語言的其餘 (rest) 參數會是空值：
 
   <Files>
     <Folder name="src/pages" defaultOpen>
@@ -158,7 +158,7 @@ npx @fumadocs/cli init --i18n
 
 ### 翻譯 UI [step] [#translations]
 
-請在版面配置選項旁定義 UI 翻譯，並讓 `baseOptions()` 接收語系參數：
+在版面配置選項旁定義 UI 翻譯，並讓 `baseOptions()` 接收語系參數：
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
   ```tsx title="lib/layout.shared.tsx"
@@ -312,7 +312,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'astro'}>
-  MDX 內容本身是一個獨立的 React island，因此同樣需要 provider。您的 MDX 元件中的 `wrapper` 會接收到 `<Content />` 的 props：
+  MDX 內容本身就是一個獨立的 React island，因此也需要 provider。您 MDX 元件中的 `wrapper` 會接收到 `<Content />` 的 props：
 
   ```tsx tab="src/components/provider.tsx"
   import { navigate } from 'astro:transitions/client';
@@ -389,7 +389,7 @@ export const source = loader({
 ```
 
 <show when={props.framework !== 'waku'}>
-  接著，將路由的語系傳遞給您的版面配置與頁面：
+  接著，將路由的語系傳入您的版面配置與頁面：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -416,7 +416,7 @@ export const source = loader({
   ```tsx tab="文件頁面" title="app/[lang]/docs/[[...slug]]/page.tsx"
   export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
     const params = await props.params;
-    // 在 `generateMetadata()` 中也要這樣做
+    // `generateMetadata()` 中也要這樣做
     const page = source.getPage(params.slug, params.lang);
     if (!page) notFound();
 
@@ -460,7 +460,7 @@ export const source = loader({
   }
   ```
 
-  若要預先算繪文件頁面，請從 `source.getPages()` 取得頁面的 URL，而不要以 glob 比對內容檔案，因為 `index.cn.mdx` 實際的網址是 `/cn/docs`。
+  若要預先算繪文件頁面，請從 `source.getPages()` 取得頁面 URL，而不要以 glob 比對內容檔案，因為 `index.cn.mdx` 實際對應的路徑是 `/cn/docs`。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
@@ -473,6 +473,32 @@ export const source = loader({
     const { lang } = Route.useParams();
 
     return <HomeLayout {...baseOptions(lang)}>{/* ... */}</HomeLayout>;
+  }
+  ```
+
+  ```tsx tab="文件版面配置" title="src/routes/{-$lang}/docs/route.tsx"
+  export const Route = createFileRoute('/{-$lang}/docs')({
+    component: Layout,
+    loader: ({ params }) => serverLoader({ data: params.lang }),
+    // 同一語系的所有頁面都共用相同的頁面樹，只需載入一次
+    staleTime: Infinity,
+  });
+
+  const serverLoader = createServerFn({ method: 'GET' })
+    .validator((lang?: string) => lang)
+    .handler(async ({ data: lang }) => ({
+      pageTree: await source.serializePageTree(source.getPageTree(lang)),
+    }));
+
+  function Layout() {
+    const { lang } = Route.useParams();
+    const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+    return (
+      <DocsLayout {...baseOptions(lang)} tree={pageTree}>
+        <Outlet />
+      </DocsLayout>
+    );
   }
   ```
 
@@ -494,29 +520,23 @@ export const source = loader({
       const page = source.getPage(slugs, lang);
       if (!page) throw notFound();
 
-      return {
-        path: page.path,
-        pageTree: await source.serializePageTree(source.getPageTree(lang)),
-      };
+      return { path: page.path };
     });
 
   function Page() {
-    const { lang } = Route.useParams();
-    const data = useFumadocsLoader(Route.useLoaderData());
+    const { path } = Route.useLoaderData();
 
     return (
-      <DocsLayout {...baseOptions(lang)} tree={data.pageTree}>
-        <Suspense>
-          <Content path={data.path} />
-        </Suspense>
-      </DocsLayout>
+      <Suspense>
+        <Content path={path} />
+      </Suspense>
     );
   }
   ```
 </show>
 
 <show when={props.framework === 'waku'}>
-  接著將語系傳入您的頁面。Waku 的版面配置不會收到語系，因此請改在頁面中算繪 `<HomeLayout />` 與 `<DocsLayout />`：
+  接著將語系傳入您的頁面。由於 Waku 的版面配置無法取得語系，請改在頁面中算繪 `<HomeLayout />` 與 `<DocsLayout />`：
 
   ```tsx tab="首頁" title="src/pages/[lang]/index.tsx"
   export default function Home({ lang }: PageProps<'/[lang]'>) {
@@ -661,7 +681,7 @@ export const source = loader({
 
 ## 翻譯頁面 [#translated-pages]
 
-在頁面或 meta 檔案的檔名中加入語系代碼，即可翻譯該檔案：
+在頁面或 meta 檔案的檔名中加上語系，即可為其建立翻譯：
 
 <Files>
   <Folder name="content/docs" defaultOpen>
@@ -675,14 +695,14 @@ export const source = loader({
   </Folder>
 </Files>
 
-沒有翻譯的頁面會改用預設語言顯示。若想改為依語言將檔案分別放在不同資料夾中，請參閱 [i18n 路由](/docs/page-conventions#i18n-routing)。
+尚未翻譯的頁面會改用預設語言顯示。若您想改為依語言將檔案分別放在不同資料夾中，請參閱 [i18n 路由](/docs/page-conventions#i18n-routing)。
 
 ## 連結 [#links]
 
 Fumadocs 的版面配置會自動在連結中加入語系。
 
 <show when={props.framework !== 'waku'}>
-  在您自己的元件與 MDX 內容中，`DynamicLink` 會以目前路由的語系填入 `[lang]`：
+  在您自己的元件與 MDX 內容中，`DynamicLink` 會將 `[lang]` 替換為目前路由的語系：
 
   ```tsx
   import { DynamicLink } from 'fumadocs-core/dynamic-link';
@@ -736,4 +756,4 @@ Fumadocs 的版面配置會自動在連結中加入語系。
 
 ## 搜尋 [#search]
 
-[內建搜尋](/docs/headless/search/orama#internationalization)無須額外設定即可為所有語言建立索引，預設的搜尋對話方塊則會搜尋目前語系的內容。
+[內建搜尋](/docs/headless/search/orama#internationalization)無需額外設定即可為所有語言建立索引，預設的搜尋對話方塊則會在目前的語系中搜尋。

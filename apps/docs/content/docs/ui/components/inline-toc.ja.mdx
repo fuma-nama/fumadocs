@@ -16,7 +16,7 @@ import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 <InlineTOC items={toc(props)}>Table of Contents</InlineTOC>
 ```
 
-または、すべてのページに追加することもできます。
+または、`<DocsPage />` に渡す `toc` を使って、すべてのページに追加することもできます。
 
 ```tsx title="page.tsx"
 import { DocsPage } from 'fumadocs-ui/layouts/docs/page';
@@ -25,9 +25,9 @@ import { InlineTOC } from 'fumadocs-ui/components/inline-toc';
 export default function Page() {
   // ...
   return (
-    <DocsPage>
+    <DocsPage toc={toc}>
       {/* [!code ++] */}
-      <InlineTOC items={page.data.toc}>Table of Contents</InlineTOC>
+      <InlineTOC items={toc}>Table of Contents</InlineTOC>
     </DocsPage>
   );
 }

@@ -52,7 +52,7 @@ export interface CollectionOptions extends Pick<
    *
    * JSX elements are rendered by the MDX components, which define their Markdown form with `asMarkdown()`.
    *
-   * @defaultValue false
+   * @defaultValue true
    */
   includeProcessedMarkdown?: boolean | Omit<LLMsOptions, 'as'>;
 
@@ -277,7 +277,7 @@ async function resolveCollection(
   {
     dir,
     components,
-    includeProcessedMarkdown,
+    includeProcessedMarkdown = true,
     extractLinkReferences,
     lastModified,
     ...options

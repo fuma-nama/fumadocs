@@ -1,6 +1,6 @@
 ---
 title: FlexSearch
-description: 高速で軽量なドキュメント検索
+description: 高速かつ軽量なドキュメント検索
 ---
 
 ## セットアップ [#setup]
@@ -13,7 +13,7 @@ npm install flexsearch
 npm install @types/flexsearch -D
 ```
 
-### ソースから作成する [#from-source]
+### ソースから作成 [#from-source]
 
 ソースオブジェクトからサーバーを作成します。
 
@@ -72,32 +72,35 @@ const server = flexsearchFromSource(source);
 export const GET: APIRoute = ({ request }) => server.GET(request);
 ```
 
-### 検索インデックスから [#from-search-indexes]
+### 検索インデックスから作成する [#from-search-indexes]
 
 検索インデックスからサーバーを作成します。各インデックスには `structuredData` フィールドが必要です。
 
-通常、これはコンテンツソース(例: Fumadocs MDX)から提供されます。[Remark Structure](/docs/headless/mdx/structure) プラグインを使って、Markdown/MDX ドキュメントから抽出することもできます。
+通常、このフィールドはコンテンツソース(Fumadocs MDX など)から提供されます。[Remark Structure](/docs/headless/mdx/structure) プラグインを使用して、Markdown/MDX ドキュメントから抽出することもできます。
 
-`flexsearchFromSource()` の代わりに、これを検索ルートから配信します:
+`flexsearchFromSource()` の代わりに、検索ルートからこのサーバーを提供します:
 
 ```ts
 import { source } from '@/lib/source';
 import { flexsearch } from 'fumadocs-core/search/flexsearch';
 
 const server = flexsearch({
-  indexes: source.getPages().map((page) => ({
-    title: page.data.title!,
-    description: page.data.description,
-    url: page.url,
-    id: page.url,
-    structuredData: page.data.structuredData,
-  })),
+  indexes: () =>
+    Promise.all(
+      source.getPages().map(async (page) => ({
+        title: page.data.title!,
+        description: page.data.description,
+        url: page.url,
+        id: page.url,
+        structuredData: await page.data.structuredData(),
+      })),
+    ),
 });
 ```
 
 ### ドキュメントの検索 [#searching-documents]
 
-ドキュメントは次の方法で検索できます。
+ドキュメントは以下の方法で検索できます。
 
 * **Fumadocs UI**: 標準でサポートされています。詳しくは[検索 UI](/docs/search/flexsearch)を参照してください。
 * **検索クライアント**:
@@ -114,21 +117,21 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch();
 
 ### タグフィルター [#tag-filter]
 
-タグで検索結果を絞り込めます。このドキュメントのような複数ドキュメント構成を実装する際に便利です。
+タグによる検索結果の絞り込みに対応しています。このドキュメントのようなマルチドキュメント構成を実装する際に便利です。
 
 ```ts
 import { source } from '@/lib/source';
 import { flexsearchFromSource } from 'fumadocs-core/search/flexsearch';
 
 const server = flexsearchFromSource(source, {
-  buildIndex(page) {
+  async buildIndex(page) {
     return {
       title: page.data.title!,
       description: page.data.description,
       url: page.url,
       id: page.url,
-      structuredData: page.data.structuredData,
-      // page.slugs[0] など、任意の値を指定します [!code ++:2]
+      structuredData: await page.data.structuredData(),
+      // page.slugs[0] など、任意の値を使用します [!code ++:2]
       tag: '<value>',
     };
   },
@@ -150,7 +153,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
 
 ### 静的モード [#static-export]
 
-静的サイトに対応するには、検索サーバーの `staticGET` を使用し、ルートを静的ルートにするか、事前レンダリングするようにしてください。
+静的サイトで使用するには、検索サーバーの `staticGET` を使用し、ルートを静的にするか、事前レンダリングするように設定してください。
 
 ```ts tab="Next.js" title="app/api/search/route.ts"
 import { source } from '@/lib/source';
@@ -162,7 +165,7 @@ export const { staticGET: GET } = flexsearchFromSource(source);
 ```
 
 ```ts tab="React Router" title="app/routes/search.ts"
-// このルートが `react-router.config.ts` でプリレンダリングされるよう設定してください。
+// `react-router.config.ts` で、このルートがプリレンダリングされるように設定してください。
 export async function loader() {
   // [!code highlight]
   return server.staticGET();
@@ -192,7 +195,7 @@ export default defineConfig({
       prerender: {
         enabled: true,
       },
-      // [!code ++:2] 検索インデックスをプリレンダリングします
+      // [!code ++:2] インデックスファイルをプリレンダリングする
       pages: [{ path: '/api/search' }],
     }),
   ],
@@ -225,11 +228,11 @@ export const GET: APIRoute = () => server.staticGET();
 
 > `staticGET` は `flexsearch()` でも利用できます。
 
-続いて、検索クライアントを更新します。
+続いて、検索クライアントを更新してください。
 
-* **Fumadocs UI**: 検索 UI で[静的クライアント](/docs/search/flexsearch#static)を使用します。
+* **Fumadocs UI**: 検索 UI で [static クライアント](/docs/search/flexsearch#static)を使用してください。
 
-* **検索クライアント**: クライアントのアダプターを変更します。
+* **検索クライアント**: クライアントのアダプターを変更してください。
 
   ```ts
   import { useFlexsearchStatic } from 'fumadocs-core/search/client/flexsearch-static';
@@ -243,7 +246,7 @@ export const GET: APIRoute = () => server.staticGET();
   <auto-type-table type="import(&#x22;fumadocs-core/search/client/flexsearch-static&#x22;).FlexsearchStaticOptions" />
 
 <Callout type="warn" title="注意">
-  静的検索では、クライアントがエクスポートされた検索インデックスをダウンロードする必要があります。
+  静的検索では、エクスポートされた検索インデックスをクライアント側でダウンロードする必要があります。
   大規模なドキュメントサイトでは、その負荷が大きくなる場合があります。
 
   そのような場合は、Orama Cloud や Algolia などのクラウドソリューションの利用をおすすめします。
@@ -251,7 +254,7 @@ export const GET: APIRoute = () => server.staticGET();
 
 ## 国際化 [#internationalization]
 
-Flexsearch は、英語以外の言語でも特別な設定なしで動作しますが、ロケールごとに Flexsearch のオプションを指定すると、検索結果の精度を高められます。
+Flexsearch は特別な設定をしなくても他の言語で動作しますが、ロケールごとに Flexsearch のオプションを指定すると、検索結果を改善できます。
 
 ```ts tab="From Source"
 import { source } from '@/lib/source';
@@ -278,13 +281,16 @@ const server = flexsearchI18n({
     // [locale]: Flexsearch のオプション [!code ++:2]
     jp: { encoder: Charset.CJK },
   },
-  indexes: source.getPages().map((page) => ({
-    title: page.data.title!,
-    description: page.data.description,
-    structuredData: page.data.structuredData,
-    id: page.url,
-    url: page.url,
-    locale: page.locale!,
-  })),
+  indexes: () =>
+    Promise.all(
+      source.getPages().map(async (page) => ({
+        title: page.data.title!,
+        description: page.data.description,
+        structuredData: await page.data.structuredData(),
+        id: page.url,
+        url: page.url,
+        locale: page.locale!,
+      })),
+    ),
 });
 ```

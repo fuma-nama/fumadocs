@@ -1,114 +1,66 @@
 ---
 title: 遅延読み込み
-description: コレクションの出力に対して遅延読み込みを設定します。
+description: ドキュメントのコンテンツをオンデマンドで読み込みます。
 ---
 
-## はじめに [#introduction]
+doc コレクションは、ページのコンテンツをオンデマンドで読み込みます。フロントマターはあらかじめバンドルされ、コンパイル済みのコンテンツは読み込み時にインポートされます。
 
-デフォルトでは、すべての Markdown ファイルと MDX ファイルを事前にコンパイルする必要があります。この制約は開発サーバーにも同様に当てはまります。
+```ts
+import { source } from '@/lib/source';
 
-そのため、大規模なドキュメントサイトでは開発サーバーの起動に時間がかかる場合があります。これを改善するには、doc コレクションで非同期モードまたは動的モードを有効にできます。
+for (const page of source.getPages()) {
+  // 事前に利用できる
+  console.log(page.data.title, page.data.description);
+}
 
-## 非同期モード [#async-mode]
-
-非同期モードでは、非同期インポートを使ってコレクションの出力を生成します。
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    async: true,
-  },
-});
+const page = source.getPage(['getting-started']);
+// 必要時に読み込まれる
+const { body: MDX, toc } = await page!.data.load();
 ```
 
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  async: true,
-});
-```
-
-使用するバンドラーによっては、開発サーバーでのコンパイル時間を大幅に短縮できる場合があります。
+遅延読み込みを使用すると、Vite のような遅延コンパイルに対応したバンドラーでは、開発時にページがリクエストされた時点で初めてそのページがコンパイルされます。
 
 <Callout title="Next.js の場合">
-  現時点では Turbopack が遅延バンドルに対応していないため、非同期モードで改善されるのはサーバーのパフォーマンスのみです。
+  Turbopack は遅延バンドルに対応していないため、遅延読み込みで改善されるのはサーバーのパフォーマンスのみです。
 </Callout>
 
-## 動的モード [#dynamic-mode]
+## レンダリング [#rendering]
 
-動的モードでは、**オンデマンドでコンパイル**を行い、その出力をランタイムで実行します。
+Next.js と Waku では、サーバーコンポーネント内で次のように `load()` を await します。
 
-`shiki` をインストールし、外部化(externalize)しておくことを推奨します。
-
-```npm
-npm i shiki
-```
-
-次のように、コレクションで動的モードを有効にします。
-
-```ts tab="Docs Collection"
-import { defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    // [!code ++]
-    dynamic: true,
-  },
-});
-```
-
-```ts tab="Doc Collection"
-import { defineCollections } from 'fumadocs-mdx/config';
-
-export const doc = defineCollections({
-  type: 'doc',
-  dir: 'content/docs',
-  // [!code ++]
-  dynamic: true,
-});
-```
-
-次に、[Dynamic Entry](/docs/mdx/entry/dynamic) の手順に従い、動的エントリからコレクションにアクセスするよう変更してください。
-
-<Callout title="制約" type="warn">
-  動的モードでは、MDX の機能にいくつかの制限があります。
-
-  * **MDX ファイル内では import/export を使用できません。** MDX コンポーネントは、代わりに `components` prop で渡してください。
-  * **画像は URL で参照する必要があります(例: `/images/test.png`)。** `./image.png` のような**ファイルパス**は使用しないでください。画像は `public` フォルダーに配置し、URL で参照してください。
-</Callout>
-
-## 使い方 [#usage]
-
-フロントマターのプロパティは引き続き `page` オブジェクトから参照できますが、コンパイル済みのコンテンツ (およびそのエクスポート) を読み込むには、非同期関数 `load()` を呼び出す必要があります。
-
-例:
-
-```tsx title="page.tsx"
+```tsx title="components/page-content.tsx"
+import type { InferPageType } from 'fumadocs-core/source';
 import { source } from '@/lib/source';
 import { getMDXComponents } from '@/components/mdx';
 
-const page = source.getPage(['...']);
+export async function PageContent({ page }: { page: InferPageType<typeof source> }) {
+  const { body: MDX } = await page.data.load();
 
-if (page) {
-  // フロントマターのプロパティはそのまま利用できます
-  console.log(page.data);
-
-  // Markdown コンテンツの取得には await が必要です
-  const { body: MdxContent, toc } = await page.data.load();
-
-  console.log(toc);
-
-  return <MdxContent components={getMDXComponents()} />;
+  return (
+    <article>
+      <h1>{page.data.title}</h1>
+      <MDX components={getMDXComponents()} />
+    </article>
+  );
 }
 ```
 
-非同期モードまたは動的モードを使用する場合は、検索の実装にサードパーティのサービスを利用することを強く推奨します。こうしたサービスは一般に、インデックス対象となる大量のコンテンツをより適切に処理できます。
+React Router と TanStack Start では、クライアントコンポーネントがコンテンツをレンダリングします。ルートローダーでコンテンツをプリロードするには、[Macro API](/docs/mdx/macro#browser) を参照してください。
+
+## 即時読み込み (Eager Loading) [#eager-loading]
+
+`async: false` を設定すると、すべてのページのコンテンツが事前にバンドルされます。これにより、`load()` を呼び出さなくても、`page.data` に `body` や `toc` などのコンテンツが含まれます。
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    // [!code ++]
+    async: false,
+  },
+});
+```
+
+コンテンツを同期的に取得する必要がある場合に使用してください。この場合、開発サーバーは最初のページを配信する前に、すべてのページをコンパイルします。

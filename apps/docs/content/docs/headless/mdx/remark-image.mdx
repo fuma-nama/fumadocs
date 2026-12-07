@@ -17,7 +17,7 @@ Supported:
 
 ### How It Works
 
-With `useImport`, local images become **static imports** for your bundler to handle. Fumadocs MDX enables it except in `dynamic` collections.
+With `useImport`, local images become **static imports** for your bundler to handle. Fumadocs MDX enables it by default.
 On Next.js, the built-in image loader handles them, which supports the `placeholder` option of Next.js Image.
 
 Otherwise, it uses the file system or an HTTP request to download the image and obtain its size.
@@ -70,11 +70,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -127,12 +123,8 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 import path from 'node:path';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
 
 export default defineConfig({
   satteriOptions: {

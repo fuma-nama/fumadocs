@@ -1,5 +1,6 @@
 import { defineConfig } from 'tsdown';
 import { packageTranslationsPlugin } from '../shared/compile-package-translations.ts';
+import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
   format: 'esm',
@@ -19,7 +20,7 @@ export default defineConfig({
     generator: 'tsgo',
   },
   platform: 'browser',
-  plugins: [packageTranslationsPlugin()],
+  plugins: [packageTranslationsPlugin(), vendorPlugin()],
   exports: {
     customExports(v) {
       const { './index.browser': browser, './type-tree/index.browser': typeTree, ...rest } = v;
@@ -38,7 +39,7 @@ export default defineConfig({
     },
   },
   deps: {
-    onlyBundle: ['@ungap/structured-clone', 'react-error-boundary'],
+    onlyBundle: ['@ungap/structured-clone', 'react-error-boundary', 'lucide-react'],
     neverBundle: [/^node:/],
   },
 });

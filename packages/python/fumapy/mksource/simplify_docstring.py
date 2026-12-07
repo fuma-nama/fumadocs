@@ -82,7 +82,8 @@ def simplify_docstring(
 
         # Sort the parameters with the real signature
         if sec.kind == "parameters":
-            map = {i.name: i for i in sec.value}
+            # docstrings keep the stars of `*args` and `**kwargs`, signatures don't
+            map = {i.name.lstrip("*"): i for i in sec.value}
             params_list = []
             for param in signature_parameters(parent):
                 docstring = map.get(param.name)
@@ -103,7 +104,7 @@ def simplify_docstring(
                     documented = docstring.description
                 params_list.append(
                     {
-                        "name": docstring.name,
+                        "name": param.name,
                         "annotation": docstring.annotation,
                         "description": documented,
                         "value": docstring.value,

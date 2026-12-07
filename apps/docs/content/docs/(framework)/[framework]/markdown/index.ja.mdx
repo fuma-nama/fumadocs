@@ -5,7 +5,7 @@ description: Fumadocs のページで使用する Markdown 構文について説
 
 import { Building, HomeIcon, Rocket } from 'lucide-react';
 
-ページは [MDX](https://mdxjs.com/docs/what-is-mdx)(JSX を使える Markdown)で記述します。テーブルや自動リンクなどの [GitHub Flavored Markdown](https://github.github.com/gfm) にも対応しています。
+ページは [MDX](https://mdxjs.com/docs/what-is-mdx)(JSX を使える Markdown)で記述でき、表や自動リンクなどの [GitHub Flavored Markdown](https://github.github.com/gfm) にも対応しています。
 
 ```mdx
 import { Chart } from '@/components/chart';
@@ -15,11 +15,11 @@ Read the [guide](/docs/guide), or visit https://github.com.
 <Chart data={[1, 2, 3]} />
 ```
 
-外部リンクは新しいタブで開き、内部リンクにはフレームワークの `Link` コンポーネントが使用されます。
+外部リンクは新しいタブで開き、内部リンクにはフレームワークの `Link` コンポーネントが使われます。
 
 ## フロントマター [#frontmatter]
 
-ドキュメントページでは `title` と `description` がヘッダーとしてレンダリングされるため、コンテンツを `# Heading` から始める必要はありません。
+ドキュメントページでは `title` と `description` がヘッダーとしてレンダリングされるため、本文は `# Heading` を書かずに始めます。
 
 ```mdx
 ---
@@ -30,7 +30,7 @@ description: Deploy your site.
 ## Requirements
 ```
 
-MDX ページでは、フロントマターをコードからエクスポートすることもできます。エクスポートした値は YAML フロントマターを上書きする形でマージされ、[props](#props) を参照することもできます。
+MDX ページでは、フロントマターをコードでエクスポートすることもできます。エクスポートした値は YAML フロントマターに上書きする形でマージされ、[props](#props) を参照することもできます。
 
 ```mdx
 ---
@@ -43,16 +43,18 @@ export const frontmatter = {
 ```
 
 <show when={props.framework !== 'astro'}>
-  フロントマターのプロパティを追加するには、コレクションの [`schema`](/docs/mdx/collections#schema-1) を定義します。
+  コード内のフロントマターでは、`icon: <RocketIcon />` のように、ページの[アイコン](/docs/headless/page-conventions#icons)を React 要素として設定することもできます。
+
+  フロントマターにプロパティを追加するには、コレクションの [`schema`](/docs/mdx/collections#schema) を定義してください。
 </show>
 
 <show when={props.framework === 'astro'}>
-  フロントマターのプロパティを追加するには、`fumadocs-core/source/schema` の `pageSchema` を拡張した `schema` をコンテンツコレクションに設定します。
+  フロントマターにプロパティを追加するには、`fumadocs-core/source/schema` の `pageSchema` を拡張した `schema` をコンテンツコレクションに指定してください。
 </show>
 
 ## 見出し [#headings]
 
-各見出しには、そのテキストから生成されたIDが付与されるため、`/docs/page#hello-world` のようなリンクで参照できます。
+各見出しにはテキストを元にIDが付与されるため、`/docs/page#hello-world` のようなリンクで参照できます。
 
 ```md
 ## Hello World
@@ -65,7 +67,7 @@ export const frontmatter = {
 
 ## Changelog [!toc]
 
-<!-- 目次にのみ表示されます（コンポーネントでレンダリングする見出し用） -->
+<!-- 目次にのみ表示されます（コンポーネントでレンダリングされる見出し用） -->
 
 ## API Reference [toc]
 ```
@@ -84,11 +86,11 @@ console.log('Hello World');
 console.log('Hello World');
 ```
 
-`lineNumbers=4` を指定すると行番号が 4 から始まり、`noCopy` を指定するとコピーボタンが非表示になります。
+`lineNumbers=4` を指定すると行番号が4から始まり、`noCopy` を指定するとコピーボタンが非表示になります。
 
 ### 行のハイライト [#highlighting-lines]
 
-コメントを使って行をマークします。このコメントは出力時に削除されます。
+コメントを使って行をマークします。これらのコメントは出力時に削除されます。
 
 ````md tab="Input"
 ```tsx
@@ -140,7 +142,7 @@ console.log('A');
 console.log('B');
 ```
 
-最初のコードブロックに同じ `tab-group` を指定したタブグループは連動して切り替わり、選択したタブは再訪問時にも保持されます：
+最初のコードブロックに同じ `tab-group` を指定したタブグループは連動して切り替わり、選択したタブは次回以降の訪問時にも保持されます。
 
 ````mdx
 ```bash tab="npm" tab-group="package-manager"
@@ -160,7 +162,7 @@ npm i fumadocs-core
 pnpm add fumadocs-core
 ```
 
-タブ名に MDX を記述するには、`parseMdx` を有効にします。
+タブ名にMDXを記述するには、`parseMdx` を有効にします。
 
 <show when={props.framework !== 'astro'}>
   ```ts tab="unified" title="source.config.ts"
@@ -176,11 +178,7 @@ pnpm add fumadocs-core
   ```
 
   ```ts tab="Sätteri" title="source.config.ts"
-  import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-  export const docs = defineDocs({
-    docs: { compiler: 'satteri' },
-  });
+  import { defineConfig } from 'fumadocs-mdx/config';
 
   export default defineConfig({
     satteriOptions: {
@@ -248,7 +246,7 @@ npm i next -D
 ### コールアウト [#callouts]
 
 ```mdx
-{/* type: info（デフォルト）、warn、error、success、idea のいずれか */}
+{/* type: info(デフォルト)、warn、error、success、idea のいずれか */}
 
 <Callout>Hello World</Callout>
 
@@ -281,7 +279,7 @@ import { HomeIcon } from 'lucide-react';
 
 <Cards>
   <Card href="/docs" title="ドキュメント">
-    ドキュメント全体を見る。
+    ドキュメント全体を閲覧できます。
   </Card>
 
   <Card icon={<HomeIcon />} href="/" title="ホーム">
@@ -291,9 +289,9 @@ import { HomeIcon } from 'lucide-react';
   <Card title="シンプルなカード">`href` を指定しない場合、カードはリンクになりません。</Card>
 </Cards>
 
-### ステップ [#steps]
+### Steps [#steps]
 
-[Remark Steps](/docs/headless/mdx/remark-steps) を有効にすると、`[step]` を付けた見出しが番号付きのステップになります。
+[Remark Steps](/docs/headless/mdx/remark-steps) を有効にすると、`[step]` を付けた見出しが番号付きのステップになります：
 
 ```md
 ### Install [step]
@@ -311,17 +309,17 @@ import { HomeIcon } from 'lucide-react';
 
 ## インクルード [#include]
 
-`<include>` を使うと、別のファイルを埋め込めます。パスは現在のファイルからの相対パスで指定します。
+`<include>` を使うと、別のファイルを埋め込めます。パスは現在のファイルからの相対パスで指定します:
 
 ```mdx title="page.mdx"
 <include>./shared/requirements.mdx</include>
 ```
 
-コードファイルやドキュメントの一部のセクションを埋め込むこともできます。詳しくは[インクルード](/docs/mdx/include)を参照してください。
+コードファイルやドキュメントの一部を埋め込むこともできます。詳しくは[インクルード](/docs/mdx/include)を参照してください。
 
 ## Props [#props]
 
-ページは[パスパラメーター](/docs/page-conventions#path-params)を `props` として受け取ります。たとえば、`[framework]` フォルダー内のページは `framework` を受け取ります。
+ページは、[パスパラメーター](/docs/page-conventions#path-params)を `props` として受け取ります。たとえば、`[framework]` フォルダー内のページは `framework` を受け取ります。
 
 ```mdx title="[framework]/deploy.mdx"
 {/* Astro のページでは ID は `deploy-on-astro` になります */}
@@ -331,11 +329,11 @@ import { HomeIcon } from 'lucide-react';
 Deploy your {props.framework} site.
 ```
 
-目次、検索インデックス、LLM 向けの Markdown にも、レンダリング後のテキストが使われます。また、ページに[カスタム props](/docs/headless/source-api#custom-props)を渡すこともできます。
+目次、検索インデックス、LLM 向けの Markdown にも、レンダリング後のテキストが反映されます。また、ページに[カスタム props](/docs/headless/source-api#custom-props)を渡すこともできます。
 
 ### Show [#show]
 
-`<show>` は、`when` の式が true のときに中身をレンダリングします。
+`<show>` は、`when` の式が true のときに内容をレンダリングします。
 
 ```mdx title="[framework]/deploy.mdx"
 ### Build [step]
@@ -348,7 +346,7 @@ Add an adapter to your Astro config.
 
 </show>
 
-{/* Astro のページではステップ 3、その他のページではステップ 2 */}
+{/* Astro のページではステップ 3、それ以外のページではステップ 2 */}
 
 ### Deploy [step]
 ```

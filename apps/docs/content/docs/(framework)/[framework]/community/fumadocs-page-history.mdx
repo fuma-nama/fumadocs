@@ -31,8 +31,9 @@ Add the following import after your Fumadocs styles:
 
 Add `remarkGitChangelog` to your docs collection and set `repoURL` to your repository URL. Keep any existing schema and compiler options.
 
-```ts title="source.config.ts"
-import { applyMdxPreset, defineDocs } from 'fumadocs-mdx/config';
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { remarkGitChangelog } from 'fumadocs-page-history/remark';
 
 export const docs = defineDocs({

@@ -1,3 +1,83 @@
+## fumadocs-mdx@16.0.0
+
+### Faster builds and page loads
+
+- `fumadocs-mdx` compiles a content file once for all environments of a Vite build, like the client and the server of React Router.
+- `serializePageTree()` serializes each page tree once, instead of on every page load.
+- The built-in search index uses less than a third of its previous memory on the server, and its static export is about 30% smaller.
+
+### Icons and other values in frontmatter code
+
+- `fumadocs-mdx`: frontmatter in code and meta files in code are part of the compiled page, so they can hold any value, like `icon: <RocketIcon />`.
+- `fumadocs-mdx`: meta files in code can be `meta.tsx` or `meta.jsx`.
+- `fumadocs-core`: refactored `icon` of `pageSchema`, `metaSchema`, `PageData` and `MetaData` to accept a React element as well as an icon name.
+- `@fumadocs/satteri`: `collectExports()` of plugins can replace the `frontmatter` export.
+- `@fumadocs/astro`: frontmatter in code imports the components that it uses as JSX tags.
+- Templates set page icons in frontmatter code, without `lucideIconsPlugin()`.
+
+### Removed dynamic mode
+
+- `fumadocs-mdx`: removed the `dynamic` option of collections, the `.source/dynamic.ts` entry and `fumadocs-mdx/runtime/dynamic`. Use [local-md](https://fumadocs.dev/docs/integrations/content/local-md) for content compiled at runtime.
+- `fumadocs-mdx`: removed `fumadocs-mdx/node/loader`.
+- `fumadocs-mdx`: removed the deprecated `frontmatterSchema` and `metaSchema` of `fumadocs-mdx/config`: import `pageSchema` and `metaSchema` from `fumadocs-core/source/schema`.
+- `fumadocs-mdx`: removed the deprecated `components` option of `getText('processed')`: pass components as page props with the `props` option of `getPage()`.
+- `fumadocs-mdx`: `mdxOptions` and `satteriOptions` functions no longer receive the build environment.
+
+### Async collections and processed Markdown by default
+
+- `fumadocs-mdx`: doc collections are async by default. Their content loads when a page renders: read `body` and `toc` from `await page.data.load()`. Set `async: false` to load every page upfront.
+- `fumadocs-mdx`: `page.data.lastModified` is available before the content loads, and `load()` no longer returns it.
+- `fumadocs-mdx`: `includeProcessedMarkdown` is on by default, so `getText('processed')` works without config.
+- `fumadocs-mdx`: removed `includeMDAST` and `getMDAST()`.
+- `@fumadocs/astro`: refactored `includeProcessedMarkdown` to default to `true`.
+- `fumadocs-core`: deprecated `mdxAsPlaceholder` of `remarkLLMs` and `renderPlaceholder()`: use `output: 'function'` with `asMarkdown()`.
+- `@fumadocs/cli`: generated code matches the `async` option of your collection.
+- `@fumadocs/cli`: no longer edits collection configs to enable processed Markdown. AI chat, `llms.txt`, MCP, WebMCP and EPUB refuse to install on a collection with `includeProcessedMarkdown: false`.
+- Templates read page content with `load()`.
+
+### Code runs on your bundler, without esbuild
+
+- Removed the `esbuild` dependency, about 10 MB of install size.
+- `source.config.ts` and macro modules run on your app's toolchain (Vite's module runner, Next.js's SWC, Bun, or Rolldown) with TypeScript, JSX and your tsconfig paths.
+- Requires Node.js 22.15+ or 23.5+.
+- The Node.js loader needs `rolldown` installed.
+- On Bun, meta files in code load in macro collections.
+- Removed the `getCompiledConfigPath()` method of `this.core` in plugins.
+
+### Collections in the Macro API with runtime validation
+
+- `fumadocs-mdx`: collections are defined only with the Macro API (`fumadocs-mdx/macro`). `source.config.ts` is optional and holds only global options.
+- `fumadocs-mdx`: removed `defineDocs`, `defineCollections` and their types from `fumadocs-mdx/config`.
+- `fumadocs-mdx`: removed workspaces, the generated `collections/server` and `collections/browser` entries, and the `index` option of the Next.js and Vite plugins.
+- `fumadocs-mdx`: removed `fumadocs-mdx/runtime/server`, `fumadocs-mdx/runtime/browser` and `fumadocs-mdx/runtime/types`.
+- `fumadocs-mdx`: removed the `last-modified`, `json-schema` and `index-file` plugins, and the `doc.frontmatter` and `meta.transform` plugin hooks.
+- `fumadocs-mdx`: removed the `fumadocs-mdx` command, `postInstall()`, and the `emit` and `configureServer` plugin hooks.
+- `fumadocs-mdx`: added the `lastModified` option of doc collections, which reads the last Git commit date of each file.
+- `fumadocs-mdx`: schemas validate where the collection is imported, and their defaults and transforms apply to frontmatter in code and meta files in code.
+- `fumadocs-mdx`: the context of a schema function no longer has `source`.
+- `fumadocs-mdx`: `getPage(path, params)` returns `undefined` at params that the file doesn't list.
+- `fumadocs-mdx`: frontmatter in code and meta files in code run as modules of your app, not at build time.
+
+### Fewer dependencies
+
+- Removed unused and type-only dependencies.
+- `fumadocs-twoslash` takes `@types/hast` as an optional peer dependency, like `fumadocs-core`.
+
+### Collection types in `fumadocs-mdx/macro`
+
+- `fumadocs-mdx/macro` exports the types of collections and entries, so projects with `declaration: true` can name them.
+
+### Nearest `staticParams` of path params
+
+- `fumadocs-core`: refactored path params: each `[name]` takes its values from the nearest list, so a page's own `staticParams` replace the list of its folder instead of narrowing it.
+- `fumadocs-core`: the `staticParams` of shared meta files (`meta.$.json`) apply to path params.
+- `fumadocs-core`: a shared `meta.$.json` next to a localized meta file like `meta.cn.json` no longer throws in a dynamic folder, and works like in a normal folder.
+- `fumadocs-core`: refactored file priority with i18n: a file of the locale takes priority over a shared file (`$`), and a shared file over a file of the fallback locale, regardless of their order in the source.
+- `fumadocs-core`: added `getFolderParams()`, which lists the params of dynamic folders for content sources that run meta files ahead of the loader.
+- `fumadocs-mdx`: meta files in code run for each folder generated for the pages of their folder.
+- `@fumadocs/local-content`: meta files in code run for each folder generated for the pages of their folder.
+- `@fumadocs/astro`: meta files in code run for each folder generated for the pages of their folder, and outside dynamic folders like in Fumadocs MDX.
+
 ## fumadocs-mdx@15.6.6
 
 ### Deterministic `.source` files

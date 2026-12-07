@@ -1,17 +1,29 @@
 'use client';
 import { CodeBlock, Pre as CodePre } from 'fumadocs-ui/components/codeblock';
-import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
+import { createDynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock.core';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+import githubLight from '@pierre/highlights/themes/github-light';
+import githubDark from '@pierre/highlights/themes/github-dark';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { Element, ElementContent, Root } from 'hast';
 import { type Components, toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { type ComponentProps, memo, useState } from 'react';
-import { remark } from 'remark';
+import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import remend from 'remend';
+import { unified } from 'unified';
 
-const processor = remark().use(remarkGfm).use(remarkRehype);
-const streamProcessor = remark().use(remarkGfm).use(remarkRehype).use(rehypeWords);
+// the themes are imported here, so CLI installs add `@pierre/highlights`, an optional peer of `fumadocs-core`
+const DynamicCodeBlock = createDynamicCodeBlock({
+  highlighter: createHighlights({ themes: { light: githubLight, dark: githubDark } }),
+});
+const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype);
+const streamProcessor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkRehype)
+  .use(rehypeWords);
 
 const components: Partial<Components> = {
   ...defaultMdxComponents,
@@ -95,7 +107,7 @@ function Pre({ children }: ComponentProps<'pre'>) {
   if (!code) return null;
   const lang = /language-(\S+)/.exec(code.className ?? '')?.[1] ?? 'text';
 
-  return <DynamicCodeBlock lang={lang === 'mdx' ? 'md' : lang} code={code.children.trimEnd()} />;
+  return <DynamicCodeBlock lang={lang} code={code.children.trimEnd()} />;
 }
 
 function LivePre({ children }: ComponentProps<'pre'>) {

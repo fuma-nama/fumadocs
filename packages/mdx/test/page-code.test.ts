@@ -1,20 +1,70 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { expect, expectTypeOf, test } from 'vitest';
-import { createElement, type FC } from 'react';
-import type { MDXProps } from 'mdx/types';
+import { expect, test } from 'vitest';
+import { createElement, isValidElement, type FC } from 'react';
+import { z } from 'zod';
 import { loader } from 'fumadocs-core/source';
-import type { TOCItemType } from 'fumadocs-core/toc';
-import { applyMdxPreset, defineDocs, type DocCollection } from '@/config';
-import { buildConfig } from '@/config/build';
-import { createCore } from '@/core';
+import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
+import { applyMdxPreset } from '@/config';
+import { createCore, type Core, type Evaluator } from '@/core';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createMdxLoader } from '@/loaders/mdx';
-import type { CompiledMDXProperties } from '@/loaders/mdx/build';
+import { buildMDX } from '@/loaders/mdx/build';
 import { createMetaLoader } from '@/loaders/meta';
-import { browser } from '@/runtime/browser';
-import { toFumadocsSource } from '@/runtime/server';
+import type { DocCollectionItem, MacroCollector } from '@/macro/eval';
+import { doc, docAsync, docsAsync } from '@/runtime/macro';
 import remarkMath from 'remark-math';
+
+/** a core whose content files compile with `collection` */
+async function coreOf(dir: string, collection: Omit<DocCollectionItem, 'name' | 'cwd'>) {
+  let runs = 0;
+  const evaluate = createRolldownEvaluator(dir);
+  const core = createCore({
+    environment: 'vite',
+    outDir: dir,
+    evaluate: (...args) => (runs++, evaluate(...args)),
+  });
+  await core.init({ config: {} });
+  const item: DocCollectionItem = { name: 'docs', cwd: dir, ...collection };
+  core.macro = {
+    resolve: async () => ({ collection: item, inputs: [] }),
+  } as never as MacroCollector;
+  return { core, runs: () => runs };
+}
+
+async function load(core: Core, filePath: string, query: Record<string, string> = {}) {
+  const out = await createMdxLoader({ getCore: async () => core }).load({
+    filePath,
+    query: { macro_id: 'docs', ...query },
+    getSource: () => fs.readFile(filePath, 'utf-8'),
+    development: false,
+    compiler: { addDependency() {} },
+  });
+  return out!.code;
+}
+
+async function loadMeta(filePath: string) {
+  const out = await createMetaLoader().load({
+    filePath,
+    query: { macro_id: 'docs' },
+    getSource: () => fs.readFile(filePath, 'utf-8'),
+    development: false,
+    compiler: { addDependency() {} },
+  });
+  return out!.code;
+}
+
+/** run the output of a file where the file is, like the bundler */
+async function run(evaluate: Evaluator, filePath: string, code: string) {
+  const out = `${filePath}.out.mjs`;
+  await fs.writeFile(out, code);
+  try {
+    return (await evaluate(out)).exports as Record<string, any>;
+  } finally {
+    await fs.rm(out);
+  }
+}
 
 test('the frontmatter and meta files in code', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
@@ -68,116 +118,82 @@ export const frontmatter = {
     `export const frontmatter = { title: names[props.framework] }, label = 'x';\nimport { names } from '../names';\n\n{label}\n`,
   );
 
-  const core = createCore({
-    environment: 'vite',
-    configPath: path.join(dir, 'source.config.ts'),
-    outDir: dir,
-  });
   // the compiler of a collection parses its pages with the syntax of its plugins
   const mdxOptions = applyMdxPreset({ remarkPlugins: [remarkMath] });
-  await core.init({
-    config: buildConfig({ docs: defineDocs({ dir, docs: { mdxOptions } }) }, dir),
-  });
-  const mdx = createMdxLoader({ getCore: async () => core });
-  const dependencies: string[] = [];
-  const load = async (filePath: string, query: Record<string, string>, loader = mdx) =>
-    (await loader.load({
-      filePath,
-      query: { collection: 'docs', ...query },
-      getSource: () => fs.readFile(filePath, 'utf-8'),
-      development: false,
-      compiler: { addDependency: (file) => dependencies.push(file) },
-    }))!.code;
+  const { core, runs } = await coreOf(dir, { dir, mdxOptions, postprocess: {} });
+  const evaluate = createRolldownEvaluator(dir);
+  // the output as compact as JSON
+  const compact = (code: string) => code.replace(/\n\s*/g, '').replaceAll('": ', '":');
+  const head = async (filePath: string) =>
+    (await run(evaluate, filePath, await load(core, filePath, { only: 'frontmatter' })))
+      .frontmatter;
 
-  // the frontmatter runs at build time with the imports it reads, for each params
-  const head = await load(files.deploy, { only: 'frontmatter' });
-  expect(head).toContain(
-    '"{\\"framework\\":\\"waku\\"}":{"title":"Deploy","description":"Deploy on Waku"}',
-  );
-  expect(dependencies).toContain(path.join(await fs.realpath(dir), 'names.ts'));
-  // the result is cached until a file it reads changes
-  const names = path.join(dir, 'names.ts');
-  await fs.writeFile(names, 'export const names = { next: "Next.js", waku: "Waku 2" };');
-  await fs.utimes(names, new Date(), new Date(Date.now() + 10_000));
-  expect(await load(files.deploy, { only: 'frontmatter' })).toContain(
-    '"description":"Deploy on Waku 2"',
-  );
-  await fs.writeFile(names, 'export const names = { next: "Next.js", waku: "Waku" };');
-  await fs.utimes(names, new Date(), new Date(Date.now() + 20_000));
-  // the page compiles once with the frontmatter of each params, its content doesn't run the code
-  const page = await load(files.deploy, {});
-  expect(page).toContain('"description": "Deploy on Waku"');
-  expect(page).not.toContain('names[props.framework]');
-  // fields of the schema can be in code only, and the schema validates them
-  expect(await load(files.home, { only: 'frontmatter' })).toContain('"title":"Home"');
+  // a dynamic file reads the params of its pages at runtime
+  const deploy = await head(files.deploy);
+  expect(deploy.title).toBe('Deploy');
+  expect(deploy._frontmatterCode({ framework: 'waku' })).toEqual({ description: 'Deploy on Waku' });
+  // the page has the same frontmatter
+  expect(compact(await load(core, files.deploy))).toContain('_frontmatterCode');
+  expect(await head(files.home)).toEqual({ title: 'Home' });
   // the other statements of its block stay in the page
-  expect(await load(files.home, {})).toMatch(/name = ['"]Home/);
-  await expect(load(files.invalid, { only: 'frontmatter' })).rejects.toThrow(/title/);
-  expect(await load(files.math, { only: 'frontmatter' })).toContain('"title":"Math"');
-  expect(await load(files.named, { only: 'frontmatter' })).toContain(
-    '"{\\"framework\\":\\"next\\"}":{"title":"Next.js"}',
-  );
+  expect(await load(core, files.home)).toMatch(/name = ['"]Home/);
+  expect(await load(core, files.math, { only: 'frontmatter' })).toContain('props.title ?? "Math"');
+  expect((await head(files.named))._frontmatterCode({ framework: 'next' })).toEqual({
+    title: 'Next.js',
+  });
 
   // Sätteri parses them with the features of the collection
-  const satteriCore = createCore({ environment: 'vite', outDir: dir });
-  const satteriOptions = { features: { math: true } };
-  await satteriCore.init({
-    config: buildConfig(
-      { docs: defineDocs({ dir, docs: { compiler: 'satteri', satteriOptions } }) },
-      dir,
-    ),
+  const satteri = await coreOf(dir, {
+    dir,
+    compiler: 'satteri',
+    satteriOptions: { features: { math: true } },
+    postprocess: {},
   });
-  const satteri = createMdxLoader({ getCore: async () => satteriCore });
-  expect(await load(files.math, { only: 'frontmatter' }, satteri)).toContain('"title":"Math"');
-  const satteriPage = await load(files.deploy, {}, satteri);
-  expect(satteriPage).toContain('Deploy on Waku');
-  expect(satteriPage).not.toContain('names[props.framework]');
+  expect(await load(satteri.core, files.math, { only: 'frontmatter' })).toContain(
+    'props.title ?? "Math"',
+  );
+  expect(compact(await load(satteri.core, files.deploy))).toContain('_frontmatterCode');
 
-  // the meta loader runs a meta file in code for each folder of its params, validated by the schema
-  const meta = createMetaLoader({ getCore: async () => core });
-  const loadMeta = async (filePath: string) => {
-    const out = await meta.load({
-      filePath,
-      query: { collection: 'docs' },
-      getSource: () => fs.readFile(filePath, 'utf-8'),
-      development: false,
-      compiler: { addDependency: (file) => dependencies.push(file) },
+  // the build runs no content code, a meta file in code is a module of the app
+  const metaModule = await run(evaluate, metaFile, await loadMeta(metaFile));
+  expect(metaModule.staticParams).toEqual([{ framework: 'next' }, { framework: 'waku' }]);
+  expect(runs() + satteri.runs()).toBe(0);
+
+  // the runtime validates the data of each page and folder
+  const collection = (
+    heads: Record<string, unknown>,
+    metas: Record<string, unknown> = { '[framework]/meta.ts': metaModule },
+  ) =>
+    docsAsync({
+      base: 'content',
+      docs: {
+        head: heads,
+        body: Object.fromEntries(Object.keys(heads).map((k) => [k, async () => ({})])),
+        schema: pageSchema,
+      },
+      meta: { entries: metas, schema: metaSchema },
     });
-    return JSON.parse(out!.code.slice('export default '.length));
-  };
-  dependencies.length = 0;
-  const metaData = await loadMeta(metaFile);
-  expect(metaData._dataAt).toEqual({
-    '{"framework":"next"}': { staticParams: expect.any(Array), title: 'Next.js' },
-    '{"framework":"waku"}': { staticParams: expect.any(Array), title: 'Waku' },
-  });
-  expect(dependencies).toContain(path.join(await fs.realpath(dir), 'names.ts'));
-  const badFile = path.join(dir, 'bad/meta.ts');
-  await fs.mkdir(path.dirname(badFile));
-  await fs.writeFile(badFile, 'export default { pages: 1 };');
-  await expect(loadMeta(badFile)).rejects.toThrow(/pages/);
-
   const source = loader({
     baseUrl: '/',
-    source: toFumadocsSource(
-      [
-        {
-          info: { path: '[framework]/deploy.mdx', fullPath: files.deploy },
-          title: 'Deploy',
-          _content: async () => ({}),
-          _frontmatterAt: {
-            '{"framework":"next"}': { title: 'Deploy', description: 'Deploy on Next.js' },
-            '{"framework":"waku"}': { title: 'Deploy', description: 'Deploy on Waku' },
-          },
-        } as never,
-      ],
-      [{ info: { path: '[framework]/meta.ts', fullPath: metaFile }, ...metaData }],
-    ),
+    source: (
+      await collection({ '[framework]/deploy.mdx': { frontmatter: deploy } })
+    ).toFumadocsSource(),
   });
   expect(source.getPageTree().children.map((node) => node.name)).toEqual(['Next.js', 'Waku']);
   expect(source.getPage(['waku', 'deploy'])?.data).toMatchObject({
+    title: 'Deploy',
     description: 'Deploy on Waku',
   });
+
+  await expect(
+    collection({ 'invalid.mdx': { frontmatter: await head(files.invalid) } }),
+  ).rejects.toThrow(/invalid frontmatter in content\/invalid\.mdx:\n- title/);
+  const badFile = path.join(dir, 'bad/meta.ts');
+  await fs.mkdir(path.dirname(badFile));
+  await fs.writeFile(badFile, 'export default { pages: 1 };');
+  await expect(
+    collection({}, { 'bad/meta.ts': await run(evaluate, badFile, await loadMeta(badFile)) }),
+  ).rejects.toThrow(/invalid data in content\/bad\/meta\.ts:\n- pages/);
 
   await fs.rm(dir, { recursive: true });
 });
@@ -186,25 +202,11 @@ test('the outputs of a collection with its own options read the props', async ()
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
   const file = path.join(dir, 'index.mdx');
   await fs.writeFile(file, '---\ntitle: Home\n---\n\n## Hello {props.name}\n\n[Link](/a)\n');
-  const docs = (compiler?: 'satteri') =>
-    defineDocs({
-      dir,
-      docs: {
-        postprocess: { extractLinkReferences: true, includeProcessedMarkdown: true },
-        ...(compiler ? { compiler } : { mdxOptions: applyMdxPreset() }),
-      },
-    });
+  const postprocess = { extractLinkReferences: true, includeProcessedMarkdown: true };
 
-  for (const compiler of [undefined, 'satteri'] as const) {
-    const core = createCore({ environment: 'vite', outDir: dir });
-    await core.init({ config: buildConfig({ docs: docs(compiler) }, dir) });
-    const { code } = (await createMdxLoader({ getCore: async () => core }).load({
-      filePath: file,
-      query: { collection: 'docs' },
-      getSource: () => fs.readFile(file, 'utf-8'),
-      development: false,
-      compiler: { addDependency() {} },
-    }))!;
+  for (const options of [{ mdxOptions: applyMdxPreset() }, { compiler: 'satteri' as const }]) {
+    const { core } = await coreOf(dir, { dir, postprocess, ...options });
+    const code = await load(core, file);
     for (const name of ['toc', 'structuredData', 'extractedReferences'])
       expect(code).toMatch(new RegExp(`(const|let) ${name} = \\(?props\\)? =>`));
     expect(code).toContain('function _markdown(props)');
@@ -212,11 +214,66 @@ test('the outputs of a collection with its own options read the props', async ()
   }
 });
 
+test('a compile of the previous config is not cached after the config changes', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
+  const file = path.join(dir, 'index.mdx');
+  await fs.writeFile(file, '---\ntitle: Home\n---\n\nHello\n');
+  // older than the compile, so its output is cached
+  await fs.utimes(file, new Date(0), new Date(0));
+  let release!: () => void;
+  let started!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const running = new Promise<void>((resolve) => (started = resolve));
+  const plugin =
+    (marker: string, wait?: Promise<void>) => () => async (tree: { children: unknown[] }) => {
+      if (wait) {
+        started();
+        await wait;
+      }
+      tree.children.push({ type: 'text', value: marker });
+    };
+  const core = createCore({ environment: 'vite', outDir: dir });
+  await core.init({ config: { mdxOptions: { remarkPlugins: [plugin('previous', gate)] } } });
+  const mdx = createMdxLoader({ getCore: async () => core });
+  const load = async () =>
+    (await mdx.load({
+      filePath: file,
+      query: {},
+      getSource: () => fs.readFile(file, 'utf-8'),
+      development: false,
+      compiler: { addDependency() {} },
+    }))!.code;
+
+  // the config changes while a page compiles
+  const pending = load();
+  await running;
+  await core.init({ config: { mdxOptions: { remarkPlugins: [plugin('next')] } } });
+  release();
+  expect(await pending).toContain('previous');
+  expect(await load()).toContain('next');
+
+  // a collection is a new object when its module runs again, with the same name
+  const compile = async (marker: string) =>
+    (
+      await buildMDX(
+        core,
+        {
+          name: 'docs',
+          cwd: dir,
+          dir,
+          postprocess: {},
+          mdxOptions: applyMdxPreset({ remarkPlugins: [plugin(marker)] }),
+        },
+        { filePath: file, source: 'Hello', isDevelopment: true },
+      )
+    ).code;
+  expect(await compile('before')).toContain('before');
+  expect(await compile('after')).toContain('after');
+});
+
 test('page props render the content and outputs of a page', async () => {
-  const { server, toFumadocsSource: toSource } = await import('@/runtime/server');
   const { asMarkdown, jsxComponents } = await import('fumadocs-core/server');
   type Props = { framework: string; name?: string; components?: Record<string, FC> };
-  const create = server<{ docs: DocCollection }, { DocData: { docs: unknown } }>();
   const frontmatter = { title: 'Home', staticParams: [{ framework: 'next' }] };
   const file = '[framework]/index.mdx';
   const compiled = {
@@ -240,18 +297,17 @@ test('page props render the content and outputs of a page', async () => {
           ]
         : null,
   };
-  const docs = await create.doc('docs', '', { [file]: compiled });
-  const lazy = await create.docLazy(
-    'docs',
-    '',
-    { [file]: frontmatter },
-    { [file]: async () => compiled },
-  );
+  const docs = await doc({ base: '', entries: { [file]: compiled } });
+  const lazy = await docAsync({
+    base: '',
+    head: { [file]: { frontmatter } },
+    body: { [file]: async () => compiled },
+  });
   function ProductName() {
     asMarkdown();
     return 'Fumadocs';
   }
-  const source = loader({ baseUrl: '/', source: toSource(docs, []) });
+  const source = loader({ baseUrl: '/', source: docs.toFumadocsSource() });
 
   // the outputs are values for the path params
   const next = source.getPage(['next'])!;
@@ -268,7 +324,7 @@ test('page props render the content and outputs of a page', async () => {
   await expect(page.data.getText('processed')).resolves.toBe('next Fuma Fumadocs');
 
   // loaded asynchronously, components render, the unbound page isn't rendered for it
-  const lazyPage = loader({ baseUrl: '/', source: toSource(lazy, []) }).getPage(['next'], {
+  const lazyPage = loader({ baseUrl: '/', source: lazy.toFumadocsSource() }).getPage(['next'], {
     props,
   })!;
   await expect(lazyPage.data.structuredData()).resolves.toEqual({
@@ -279,37 +335,121 @@ test('page props render the content and outputs of a page', async () => {
   const lazyData = await lazyPage.data.load();
   expect(lazyData.toc[0].title).toBe('next Fuma');
   expect(lazyData.structuredData).toEqual(page.data.structuredData);
-
-  // on the client, a page is its file at the params that the server sends, the same page for the same params
-  const { createClientLoader } = await import('@/runtime/browser');
-  const client = createClientLoader<CompiledMDXProperties>(
-    { [file]: async () => compiled as never },
-    {
-      id: 'page-props',
-      component: () => null,
-    },
-  );
-  const loaded = await client.preload(file, { framework: 'next' });
-  expect(loaded.toc[0].title).toBe('next undefined');
-  expect(client.getComponent(file, { framework: 'next' })).toBe(
-    client.getComponent(file, { framework: 'next' }),
-  );
-  expect(client.getComponent(file, { framework: 'waku' })).not.toBe(
-    client.getComponent(file, { framework: 'next' }),
-  );
 });
 
-test('the client loader types the exports of a page', () => {
-  const config = { docs: defineDocs({}) };
-  const create = browser<typeof config, { DocData: { docs: { lastModified?: Date } } }>();
+test('values in code that are not data', async () => {
+  // in the package, so the output resolves React
+  const dir = await fs.mkdtemp(path.join(import.meta.dirname, '.code-values-'));
+  await fs.mkdir(path.join(dir, '[framework]'));
+  await fs.mkdir(path.join(dir, 'folder'));
+  await fs.writeFile(
+    path.join(dir, 'icon.tsx'),
+    'export function Icon({ name }: { name?: string }) { return name ?? null; }',
+  );
+  const files = {
+    home: path.join(dir, 'index.mdx'),
+    data: path.join(dir, 'data.mdx'),
+    page: path.join(dir, '[framework]/page.mdx'),
+    meta: path.join(dir, '[framework]/meta.tsx'),
+    folder: path.join(dir, 'folder/meta.tsx'),
+  };
+  await fs.writeFile(
+    files.home,
+    `---\ntitle: Home\n---\n\nimport { Icon } from './icon';\nexport const frontmatter = { icon: <Icon />, description: 'Hi' };\n\n# Hello\n`,
+  );
+  await fs.writeFile(files.data, '---\ntitle: Data\ndate: 1970-01-01T00:00:00Z\n---\n');
+  await fs.writeFile(
+    files.page,
+    // an element for one params, the YAML for the other
+    `---\ntitle: Page\nicon: Book\n---\n\nimport { Icon } from '../icon';\nexport const frontmatter = props.framework === 'next' ? { icon: <Icon name="next" /> } : {};\n`,
+  );
+  await fs.writeFile(
+    files.meta,
+    `import { Icon } from '../icon';
+export const staticParams = [{ framework: 'next' }, { framework: 'waku' }];
+export default ({ framework }: { framework: string }) => ({ title: framework, icon: framework === 'next' ? 'Rocket' : <Icon name={framework} /> });`,
+  );
+  await fs.writeFile(
+    files.folder,
+    `import { Icon } from '../icon';\nexport default ({ title: 'Folder', icon: <Icon name="folder" /> });`,
+  );
 
-  create.doc('docs', {}).createClientLoader({
-    component({ frontmatter, default: MDX, toc, lastModified }) {
-      expectTypeOf(frontmatter.title).toBeString();
-      expectTypeOf(MDX).toEqualTypeOf<FC<MDXProps>>();
-      expectTypeOf(toc).toEqualTypeOf<TOCItemType[]>();
-      expectTypeOf(lastModified).toEqualTypeOf<Date | undefined>();
-      return null;
-    },
-  });
+  const evaluate = createRolldownEvaluator(dir);
+  const mdx = await coreOf(dir, { dir, postprocess: {} });
+  const satteri = await coreOf(dir, { dir, compiler: 'satteri', postprocess: {} });
+  const page = async (filePath: string, core = mdx.core, only?: 'frontmatter') =>
+    run(evaluate, filePath, await load(core, filePath, only ? { only } : {}));
+  const name = (icon: unknown) => (icon as { props: { name?: string } }).props.name;
+
+  try {
+    // the output reads the values from the YAML and the code
+    for (const { frontmatter } of [
+      await page(files.home, mdx.core, 'frontmatter'),
+      await page(files.home),
+      await page(files.home, satteri.core),
+    ]) {
+      expect(frontmatter).toMatchObject({ title: 'Home', description: 'Hi' });
+      expect(isValidElement(frontmatter.icon)).toBe(true);
+    }
+
+    // the schema transforms them, values in code included
+    const data = await doc({
+      base: '',
+      entries: {
+        'data.mdx': await page(files.data),
+        'index.mdx': await page(files.home),
+      },
+      schema: pageSchema.extend({
+        date: z.coerce.date().optional(),
+        icon: z
+          .custom()
+          .transform((icon) => [icon])
+          .optional(),
+      }),
+    });
+    const entry = (path: string) => data.get(path) as Record<string, any>;
+    expect(entry('data.mdx').date).toEqual(new Date(0));
+    expect(isValidElement(entry('index.mdx').icon[0])).toBe(true);
+
+    const collection = await docsAsync({
+      base: '',
+      docs: {
+        head: { '[framework]/page.mdx': await page(files.page, mdx.core, 'frontmatter') },
+        body: { '[framework]/page.mdx': async () => ({}) as never },
+        schema: pageSchema,
+      },
+      meta: {
+        entries: {
+          '[framework]/meta.tsx': await run(evaluate, files.meta, await loadMeta(files.meta)),
+          'folder/meta.tsx': await run(evaluate, files.folder, await loadMeta(files.folder)),
+        },
+        schema: metaSchema,
+      },
+    });
+    const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+    const nodes = source.getPageTree().children as { name: string; icon: unknown }[];
+    expect(nodes.map((node) => node.name)).toEqual(['Folder', 'next', 'waku']);
+    expect(name(nodes[0].icon)).toBe('folder');
+    // the values in code of one params don't replace the data of the others
+    expect(nodes[1].icon).toBe('Rocket');
+    expect(name(nodes[2].icon)).toBe('waku');
+    const next = source.getPage(['next', 'page'])!.data;
+    expect(next.title).toBe('Page');
+    expect(name(next.icon)).toBe('next');
+    expect(source.getPage(['waku', 'page'])!.data.icon).toBe('Book');
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
+});
+
+test('a run reads the modules whose values Rolldown inlines', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
+  const entry = path.join(dir, 'entry.ts');
+  await fs.writeFile(path.join(dir, 'value.ts'), 'export const value = 1;');
+  await fs.writeFile(entry, "import { value } from './value';\nexport const data = { value };");
+
+  const { exports, inputs } = await createRolldownEvaluator(dir)(entry);
+  expect(exports.data).toEqual({ value: 1 });
+  expect(inputs).toContain(path.join(await fs.realpath(dir), 'value.ts'));
+  await fs.rm(dir, { recursive: true });
 });

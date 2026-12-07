@@ -1,19 +1,12 @@
 import path from 'node:path';
 import { x } from 'tinyexec';
-import type { DocCollectionItem } from '@/config/build';
-
-/**
- * Obtain the last modified time of a file.
- *
- * @returns `null`/`undefined` when unknown (e.g. the file isn't committed).
- */
-export type LastModifiedFn = (filePath: string) => Promise<Date | null | undefined>;
+import type { DocCollectionItem } from '@/macro/eval';
 
 // content dir -> file -> time
 const cache = new Map<string, Promise<Map<string, Date>>>();
 
 /**
- * Resolve the `lastModified` collection option for a document.
+ * The last modified time of a document from Git, for collections with the `lastModified` option.
  *
  * @returns `undefined` when the collection didn't opt in, or the date is unknown.
  */
@@ -21,10 +14,8 @@ export async function resolveLastModified(
   collection: DocCollectionItem | undefined,
   filePath: string,
 ): Promise<Date | undefined> {
-  const option = collection?.lastModified;
-  if (!option) return;
+  if (!collection?.lastModified) return;
 
-  if (typeof option === 'function') return (await option(filePath)) ?? undefined;
   const timestamps = await getGitTimestamps(collection.cwd, collection.dir);
   return timestamps.get(path.resolve(collection.cwd, filePath));
 }

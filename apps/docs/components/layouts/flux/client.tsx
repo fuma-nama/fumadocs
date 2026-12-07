@@ -15,6 +15,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
 import { useEffect, useState } from 'react';
 
+const MotionNavigationPanel = motion.create(NavigationPanel);
+
 export function LayoutClient(props: DocsLayoutProps) {
   return (
     <AIChat>
@@ -87,7 +89,7 @@ function CustomNavigationPanel({ tool, ...props }: NavigationPanelProps) {
           )}
         </AnimatePresence>
       </NavigationPanelOverlay>
-      <NavigationPanel
+      <MotionNavigationPanel
         layout="size"
         tool={
           <>
@@ -138,7 +140,7 @@ function CustomNavigationPanel({ tool, ...props }: NavigationPanelProps) {
             )}
           </AnimatePresence>
         )}
-      </NavigationPanel>
+      </MotionNavigationPanel>
     </>
   );
 }

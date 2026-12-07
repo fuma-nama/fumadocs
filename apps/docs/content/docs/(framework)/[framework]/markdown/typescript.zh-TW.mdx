@@ -11,11 +11,11 @@ fumadocs-typescript
 
 ### UI 整合 [#ui-integration]
 
-此功能內建 `AutoTypeTable` 元件。若想了解更多，請參閱 [Auto Type Table](/docs/ui/components/auto-type-table)。
+此套件內建 `AutoTypeTable` 元件。進一步了解 [Auto Type Table](/docs/ui/components/auto-type-table)。
 
 ### MDX 整合 [#mdx-integration]
 
-`remarkAutoTypeTable` 是一個 remark 外掛，請將它加入您的設定檔：
+`remarkAutoTypeTable` 是一個 remark 外掛，請將它加入您的設定：
 
 ```ts title="source.config.ts" tab="unified"
 import {
@@ -26,7 +26,7 @@ import {
 import { defineConfig } from 'fumadocs-mdx/config';
 
 const generator = createGenerator({
-  // 建議：指定一個快取目錄
+  // 建議：指定快取目錄
   cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
 });
 
@@ -40,17 +40,11 @@ export default defineConfig({
 ```ts title="source.config.ts" tab="Sätteri"
 import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
 import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import { defineConfig } from 'fumadocs-mdx/config';
 
 const generator = createGenerator({
-  // 建議：指定一個快取目錄
+  // 建議：指定快取目錄
   cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
 });
 
 export default defineConfig({
@@ -79,14 +73,14 @@ export interface MyInterface {
 ```
 
 <Callout type="warn">
-  請勿將不受信任的值傳給 `path`，因為它能讀取您電腦上的任何 TypeScript 檔案。
+  請勿將不受信任的值傳入 `path`，因為它能讀取您電腦上的任何 TypeScript 檔案。
 </Callout>
 
-## 註解標記 [#annotations]
+## 註解 [#annotations]
 
 ### 隱藏 [#hide]
 
-為欄位加上 `@internal` TSDoc 標籤，即可將其隱藏。
+在欄位加上 `@internal` TSDoc 標籤即可將其隱藏。
 
 ```ts
 interface MyInterface {
@@ -99,7 +93,7 @@ interface MyInterface {
 
 ### 簡化型別 [#simplified-type]
 
-您可以使用 TSDoc 的 `@remarks` 標記來指定型別的簡化名稱。
+您可以使用 TSDoc 的 `@remarks` 標籤來指定型別的簡化名稱。
 
 ```ts
 interface MyInterface {
@@ -114,7 +108,7 @@ interface MyInterface {
 
 ### 完整型別 [#full-type]
 
-您可以使用 TSDoc 標籤 `@fumadocsType` 來指定型別的完整名稱。
+您可以使用 TSDoc 標籤 `@fumadocsType` 指定型別的完整名稱。
 
 ```ts
 interface MyInterface {
@@ -127,7 +121,7 @@ interface MyInterface {
 
 ### 型別 Href [#type-href]
 
-搭配型別表格使用時，可將屬性連結至其他位置。
+搭配型別表格使用時，可將屬性連結到其他位置。
 
 型別表格會自動產生錨點 ID，您可以利用它連結到其他型別表格。
 

@@ -500,6 +500,32 @@ function Home() {
 }
 ```
 
+```tsx tab="Docs Layout" title="src/routes/{-$lang}/docs/route.tsx"
+export const Route = createFileRoute('/{-$lang}/docs')({
+  component: Layout,
+  loader: ({ params }) => serverLoader({ data: params.lang }),
+  // the page tree is the same for every page of a locale, load it once
+  staleTime: Infinity,
+});
+
+const serverLoader = createServerFn({ method: 'GET' })
+  .validator((lang?: string) => lang)
+  .handler(async ({ data: lang }) => ({
+    pageTree: await source.serializePageTree(source.getPageTree(lang)),
+  }));
+
+function Layout() {
+  const { lang } = Route.useParams();
+  const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+  return (
+    <DocsLayout {...baseOptions(lang)} tree={pageTree}>
+      <Outlet />
+    </DocsLayout>
+  );
+}
+```
+
 ```tsx tab="Docs Page" title="src/routes/{-$lang}/docs/$.tsx"
 export const Route = createFileRoute('/{-$lang}/docs/$')({
   component: Page,
@@ -518,22 +544,16 @@ const serverLoader = createServerFn({ method: 'GET' })
     const page = source.getPage(slugs, lang);
     if (!page) throw notFound();
 
-    return {
-      path: page.path,
-      pageTree: await source.serializePageTree(source.getPageTree(lang)),
-    };
+    return { path: page.path };
   });
 
 function Page() {
-  const { lang } = Route.useParams();
-  const data = useFumadocsLoader(Route.useLoaderData());
+  const { path } = Route.useLoaderData();
 
   return (
-    <DocsLayout {...baseOptions(lang)} tree={data.pageTree}>
-      <Suspense>
-        <Content path={data.path} />
-      </Suspense>
-    </DocsLayout>
+    <Suspense>
+      <Content path={path} />
+    </Suspense>
   );
 }
 ```

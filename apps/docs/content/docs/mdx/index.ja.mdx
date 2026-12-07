@@ -11,31 +11,15 @@ export const frontmatter = { icon: SquareBookmark };
 
 Fumadocs MDX は、Content Collections と同様に、コンテンツを型安全なデータに変換するツールです。
 
-完全な CMS ではなく、React フレームワーク向けのコンテンツ処理レイヤーです。ブログ記事などのコンテンツの管理にも使用できます。
+本格的な CMS ではなく、React フレームワーク向けのコンテンツ処理レイヤーです。ブログ記事などのコンテンツの管理にも使用できます。
 
-### Collection とは? [#what-is-a-collection]
+### Collection とは？ [#what-is-a-collection]
 
-**Collection** とは、特定の種類のファイルをまとめたものです。アプリ内で [Macro API](/docs/mdx/macro) を使って定義できます。
-
-```ts title="lib/source.ts"
-import { defineDocs } from 'fumadocs-mdx/macro';
-import { loader } from 'fumadocs-core/source';
-
-const docs = defineDocs({
-  dir: 'content/docs',
-});
-
-export const source = loader({
-  baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
-});
-```
-
-利用可能なコレクション:
+**Collection** とは、特定の種類のファイルをまとめたものです。アプリ内で [Macro API](/docs/mdx/macro) を使ってコレクションを定義します。
 
 <Tabs items={["doc", "meta", 'docs']}>
   <Tab value="doc">
-    Markdown &amp; MDX ファイルを React コンポーネントにコンパイルします。**目次**などの便利なプロパティも利用できます。
+    Markdown および MDX ファイルを React コンポーネントにコンパイルします。**目次**などの便利なプロパティも利用できます。
 
     ```ts
     import { defineCollections } from 'fumadocs-mdx/macro';
@@ -61,7 +45,7 @@ export const source = loader({
   </Tab>
 
   <Tab value="docs">
-    `meta` コレクションと `doc` コレクションを組み合わせたもので、Fumadocs で必要になります。
+    `meta` コレクションと `doc` コレクションを組み合わせたもので、Fumadocs で使用するには必須です。
 
     ```ts
     import { defineDocs } from 'fumadocs-mdx/macro';
@@ -93,8 +77,6 @@ export const source = loader({
   <File name="meta.json" className="opacity-50 cursor-not-allowed" aria-disabled />
 </Files>
 
-[Config API](/docs/mdx/collections) を使って `source.config.ts` でコレクションを定義することもできます。この場合、エントリーファイルは `.source` 配下に生成されます。
-
 ## インストール [#installation]
 
 Fumadocs MDX は以下の環境で設定できます。
@@ -123,14 +105,14 @@ Fumadocs MDX は以下の環境で設定できます。
 | --------------------- | -------------------- |
 | `frontmatter`         | フロントマター              |
 | `toc`                 | 目次                   |
-| `structuredData`      | 構造化データ (検索の実装に便利です)  |
+| `structuredData`      | 構造化データ。検索機能の実装に役立ちます |
 | `extractedReferences` | `hrefs` の参照の解析に使用します |
 
 ### フロントマターのカスタマイズ [#customize-frontmatter]
 
-[`schema`](/docs/mdx/collections#schema-1) オプションでバリデーションスキーマを渡すと、フロントマターを検証し、その出力プロパティを定義できます。
+[`schema`](/docs/mdx/collections#schema) オプションを使用すると、フロントマターを検証し、その出力プロパティを定義できます。
 
-MDX ページでは、[フロントマターをコード内で](/docs/markdown#frontmatter)エクスポートすることもできます。エクスポートした値は YAML フロントマターを上書きする形でマージされ、その結果がコレクションのスキーマで検証されます。
+MDX ページでは[フロントマターをコードからエクスポート](/docs/markdown#frontmatter)することもできます。エクスポートした値は、検証の前に YAML フロントマターへ上書きマージされます。
 
 ```mdx title="content/docs/index.mdx"
 ---
@@ -144,12 +126,12 @@ export const frontmatter = {
 };
 ```
 
-このエクスポートはビルド時に実行されます。ページのインポートや、同じブロック内でそれより前に記述されたエクスポートは使用できますが、ページのコンテンツやコンポーネントは使用できません。`staticParams` は YAML フロントマターに記述したままにしてください。ローダーはエクスポートが実行される前にこの値を読み取るためです。
+このエクスポートはページと一緒にコンパイルされるため、ページでインポートしたものを利用でき、[アイコン要素](/docs/headless/page-conventions#icons)のような任意の値を保持できます。ただし、ローダーはエクスポートが実行される前に `staticParams` を読み取るため、`staticParams` は引き続き YAML フロントマターに記述してください。
 
 ### コンパイラのカスタマイズ [#customize-compiler]
 
 Fumadocs MDX は、[MDX Compiler](https://mdxjs.com/packages/mdx) を介し、unified を使って MDX ファイルを JavaScript ファイルにコンパイルします。
 
-コレクションごとに、代わりに [Sätteri](/docs/mdx/mdx#satteri) でコンパイルすることもできます。どちらにも、プラグインと設定をまとめたデフォルトのプリセットが用意されています。
+コレクションごとに、代わりに [Sätteri](/docs/mdx/mdx#satteri) でコンパイルすることもできます。どちらにも、プラグインと設定のデフォルトのプリセットが用意されています。
 
 コンパイラは [Global Config](/docs/mdx/global#mdx-options) または [Collection Config](/docs/mdx/collections#mdxoptions) でカスタマイズできます。

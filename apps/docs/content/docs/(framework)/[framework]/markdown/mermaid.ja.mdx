@@ -1,13 +1,13 @@
 ---
 title: Mermaid
-description: ドキュメント内でダイアグラムをレンダリングする
+description: ドキュメント内でのダイアグラムのレンダリング
 ---
 
 ## セットアップ [#setup]
 
-Fumadocs には Mermaid 用の組み込みラッパーが用意されていないため、`mermaid` を直接使用することをおすすめします。
+Fumadocs には Mermaid 用のラッパーが組み込まれていないため、`mermaid` を直接使用することをおすすめします。
 
-設定する Mermaid のレンダラーは、次のいずれかから選択できます。
+設定する Mermaid レンダラーは、次のいずれかから選択できます。
 
 ### 公式レンダラー [#official-renderer]
 
@@ -95,7 +95,7 @@ npm install pele
   ./components/mdx/mermaid.tsx
 </include>
 
-フォントとカラーを Fumadocs のものに対応付けて、図がライト/ダークモードに追従するようにします。
+ダイアグラムがライト/ダークモードに追従するように、フォントと色を Fumadocs のものに対応付けます。
 
 <include cwd meta="title=&#x22;global.css&#x22;">
   ./app/global.css#pele
@@ -151,7 +151,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-次に、MDX ファイル内で使用します。
+次に、MDX ファイルで使用します。
 
 ```mdx
 <Mermaid
@@ -177,18 +177,18 @@ Z --> G;"
 />
 ```
 
-<Tabs items={['ダイアグラム', 'ユーザージャーニー']}>
+<Tabs items={['図', 'ユーザージャーニー']}>
   <Tab>
     <Mermaid
       chart="
 
 graph TD;
-subgraph AA [コンシューマー]
-A[モバイルアプリ];
-B[Web アプリ];
-C[Node.js クライアント];
+subgraph AA [Consumers]
+A[Mobile app];
+B[Web app];
+C[Node.js client];
 end
-subgraph BB [サービス]
+subgraph BB [Services]
 E[REST API];
 F[GraphQL API];
 G[SOAP API];
@@ -208,14 +208,14 @@ Z --> G;"
       chart="
 
 journey
-title 私の仕事の一日
-section 出勤
-お茶を淹れる: 5: 私
-2階へ上がる: 3: 私
-仕事をする: 1: 私, 猫
-section 帰宅
-1階へ下りる: 5: 私
-座ってくつろぐ: 5: 私
+title My working day
+section Go to work
+Make tea: 5: Me
+Go upstairs: 3: Me
+Do work: 1: Me, Cat
+section Go home
+Go downstairs: 5: Me
+Sit down: 5: Me
 "
     />
   </Tab>
@@ -223,7 +223,7 @@ section 帰宅
 
 ### CodeBlock として使用する [#as-codeblock]
 
-remark プラグインの `remarkMdxMermaid` を使うと、`mermaid` コードブロックを MDX で使用する形式に変換できます。
+remark プラグインの `remarkMdxMermaid` を使うと、`mermaid` コードブロックを MDX での記法に変換できます。
 
 ```ts tab="unified" title="source.config.ts"
 import { remarkMdxMermaid } from 'fumadocs-core/mdx-plugins';
@@ -238,13 +238,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkMdxMermaid } from '@fumadocs/satteri/remark-mdx-mermaid';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {

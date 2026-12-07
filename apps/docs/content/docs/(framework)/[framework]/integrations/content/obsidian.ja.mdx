@@ -1,18 +1,18 @@
 ---
 title: Obsidian
-description: Obsidian の Vault を Fumadocs で直接レンダリングします。
+description: Obsidian の vault を Fumadocs で直接レンダリングします。
 ---
 
-`fumadocs-obsidian` はランタイムで動作するコンテンツソースを提供します。Vault を直接読み込んでコンパイルするため、中間 MDX ファイルを生成せず、Fumadocs MDX の remark プラグインも不要です。
+`fumadocs-obsidian` はランタイムで動作するコンテンツソースを提供します。vault を直接読み込んでコンパイルするため、中間 MDX ファイルを生成する必要も、Fumadocs MDX の remark プラグインを使う必要もありません。
 
 サポートしている Obsidian の構文は次のとおりです。
 
-* ウィキリンクと埋め込み
+* Wikilink と埋め込み
 * コールアウト
 * ブロック ID
 * コメント
 
-名前が曖昧なウィキリンクは、Obsidian と同じ規則で解決されます。ノートが添付ファイルより優先され、次にパスが最も短いものが優先されます。未知の言語のコードフェンス (例: `dataview`) はプレーンテキストとしてレンダリングされます。
+名前が曖昧な wikilink は、Obsidian と同じ規則で解決されます。まずノートが添付ファイルより優先され、次に最も短いパスが優先されます。未知の言語のコードフェンス (例：`dataview`) は、プレーンテキストとしてレンダリングされます。
 
 ## セットアップ [#setup]
 
@@ -36,7 +36,7 @@ fumadocs-obsidian shiki
 
 ### ソースの設定 [#configure-source]
 
-Obsidian のソースを作成し、`dynamicLoader()` に渡します。
+Obsidian ソースを作成し、`dynamicLoader()` に渡します。
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -44,7 +44,7 @@ import { obsidian } from 'fumadocs-obsidian';
 
 const vault = obsidian({
   dir: 'public/vault',
-  // Vault の添付ファイルを公開 URL にマッピングします
+  // vault の添付ファイルを公開 URL に対応付ける
   url: (path) => `/vault/${path}`,
 });
 
@@ -57,7 +57,7 @@ export function getSource() {
 }
 ```
 
-この例ではVaultを `public/vault` に配置しているため、`url` が返すURLでフレームワークが添付ファイルを配信できます。アプリ側で添付ファイルを別途配信またはアップロードする場合は、Vaultを別の場所に配置してもかまいません。
+この例では vault を `public/vault` に配置しているため、`url` が返す URL でフレームワークが添付ファイルを配信できます。アプリ側で添付ファイルを個別に配信またはアップロードする場合は、vault を別の場所に置いてもかまいません。
 
 次に、ページを読み込んでレンダリングします。`page.data.load()` は、コンパイル済みページのレンダラーを返します。
 
@@ -66,7 +66,7 @@ export function getSource() {
 </show>
 
 <show when={props.framework === 'astro'}>
-  ページでシリアライズし、Reactアイランドでレンダリングします。
+  ページ内でシリアライズし、React アイランドでレンダリングします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -144,16 +144,14 @@ export function getSource() {
   import { createFileRoute, notFound } from '@tanstack/react-router';
   import { createServerFn } from '@tanstack/react-start';
   import { useMemo } from 'react';
-  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
   import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
   import defaultMdxComponents from 'fumadocs-ui/mdx';
-  import { useFumadocsLoader } from 'fumadocs-core/source/client';
   import * as ObsidianComponents from 'fumadocs-obsidian/ui';
   import { rendererFromSerialized, type ObsidianRendererOptions } from 'fumadocs-obsidian/client';
   import { getSource } from '@/lib/source';
 
-  // サーバー関数の戻り値に対する型レベルのチェックでは構文木を検証できないため、
-  // シリアライズ可能な型として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
+  // サーバー関数の結果に対する型レベルのチェックでは構文木を検証できないため、
+  // シリアライズ可能として登録します（`@tanstack/router-core` が解決できない場合はインストールしてください）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       fumadocsObsidianRenderer: ObsidianRendererOptions;
@@ -177,24 +175,23 @@ export function getSource() {
       return {
         // 構文木（クライアント側でレンダリングされます）
         render: (await page.data.load()).serialize(),
-        pageTree: await source.serializePageTree(source.getPageTree()),
       };
     });
 
   function Page() {
-    const { render, pageTree } = useFumadocsLoader(Route.useLoaderData());
+    const { render } = Route.useLoaderData();
     const renderer = useMemo(() => rendererFromSerialized(render), [render]);
     const { body, toc } = renderer.renderSync({ ...defaultMdxComponents, ...ObsidianComponents });
 
     return (
-      <DocsLayout tree={pageTree}>
-        <DocsPage toc={toc}>
-          <DocsBody>{body}</DocsBody>
-        </DocsPage>
-      </DocsLayout>
+      <DocsPage toc={toc}>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
     );
   }
   ```
+
+  ページは、[手動インストール](/docs/manual-installation#routes)で作成した `src/routes/docs/route.tsx` レイアウト内に、`await getSource()` から取得したページツリーを使ってレンダリングされます。
 </show>
 
 <show when={props.framework === 'waku'}>
@@ -301,12 +298,12 @@ export function getSource() {
   ```
 </show>
 
-`page.data.load()` は、Vault のスナップショットごとに各ページを最大1回だけコンパイルします。Vault のコンテンツはプレーンな Markdown としてコンパイルされ、レンダリング時には JSX へのマッピングとコンポーネント名の解決しか行わないため、コンテンツ内の JavaScript が実行されることはありません。メディアファイルは URL で参照されるため、メモリに読み込まれることはありません。
+`page.data.load()` は、Vault のスナップショットごとに各ページを最大1回だけコンパイルします。Vault のコンテンツはプレーンな Markdown としてコンパイルされます。レンダリング時に行われるのは JSX へのマッピングとコンポーネント名の解決だけなので、コンテンツ内の JavaScript が実行されることはありません。メディアファイルは URL で参照され、メモリに読み込まれることはありません。
 
 ## ホットリロード [#hot-reload]
 
 <show when={props.framework === 'next'}>
-  開発中は、付属のコンテンツウォッチャーをアプリと並行して実行します。
+  開発中は、付属のコンテンツウォッチャーをアプリと一緒に実行します。
 
   ```json title="package.json"
   {
@@ -326,7 +323,7 @@ export function getSource() {
 </show>
 
 <show when={props.framework !== 'next'}>
-  開発中は、Vite プラグインが Vite のファイルウォッチャーを使って Vault を監視します。設定にプラグインを追加し、Vault を接続してください。
+  開発中は、Vite プラグインが Vite のファイルウォッチャーを利用して Vault を監視します。設定にプラグインを追加し、Vault を接続してください。
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -372,11 +369,11 @@ export function getSource() {
   ```
 </show>
 
-Wikilink やエイリアスによってファイル間に依存関係が生じることがあるため、いずれかのファイルが変更されると、ソースのスナップショット全体が無効化されます。
+Wikilink やエイリアスによってファイル間に依存関係が生じることがあるため、いずれかのファイルが変更されるとソースのスナップショット全体が無効化されます。
 
 ## 静的ソース [#static-source]
 
-vault を一度だけ読み込めばよい場合は、`staticSource()` を使用します。
+vault を一度だけ読み込めばよい場合は、`staticSource()` を使用します：
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -394,7 +391,7 @@ export const source = loader(await vault.staticSource(), {
 
 ## スキーマ [#schema]
 
-Standard Schema 互換のバリデーターを使って、ページのフロントマターと `meta.json` ファイルをカスタマイズできます。
+Standard Schema 互換のバリデーターを使うと、ページのフロントマターと `meta.json` ファイルをカスタマイズできます。
 
 ```ts title="lib/source.ts"
 import { frontmatterSchema, obsidian } from 'fumadocs-obsidian';
@@ -410,11 +407,11 @@ const vault = obsidian({
 });
 ```
 
-デフォルトの `frontmatterSchema` は、構造が緩い Vault にも柔軟に対応します。`title: 2024` のようなスカラー値のタイトルは文字列に変換され、`aliases` には単一の名前とリストのどちらも指定できます。検証に失敗したノートは報告されたうえでスキップされ、Vault 内の他のノートには影響しません。
+デフォルトの `frontmatterSchema` は、構造が統一されていない Vault にも柔軟に対応します。`title: 2024` のようなスカラー値のタイトルは文字列に変換され、`aliases` には単一の名前とリストのどちらも指定できます。バリデーションに失敗したノートはエラーとして報告されたうえでスキップされ、Vault 内の他のノートには影響しません。
 
 ### 追加機能 [#additions]
 
-remark/rehype プラグインを渡すと、構文機能を個別に有効にできます。
+remark/rehype プラグインを渡すと、以下の構文機能を個別に有効化できます。
 
 * [Mermaid](/docs/markdown/mermaid)
 * [数式](/docs/markdown/math)

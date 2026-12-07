@@ -4,7 +4,7 @@ import type { TOCItemType } from 'fumadocs-core/toc';
 import type { FC } from 'react';
 import type { MDXProps } from 'mdx/types';
 import type { Core } from '@/core';
-import type { DocCollectionItem } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import type { StructuredRecords } from '../../../../shared/structured-data';
 import type { Root } from 'mdast';
 
@@ -15,8 +15,9 @@ export interface BuildMDXOptions {
   filePath: string;
   source: string;
   frontmatter?: Record<string, unknown>;
+  /** the members that the frontmatter in code adds to `frontmatter` */
+  frontmatterCode?: string;
 
-  environment: 'bundler' | 'runtime';
   isDevelopment: boolean;
   /**
    * Only the imports of the output are read, like in the scan build of Vite RSC.
@@ -25,7 +26,7 @@ export interface BuildMDXOptions {
   _compiler?: CompilerOptions;
 }
 
-export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'environment' | 'isDevelopment'>;
+export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'isDevelopment'>;
 
 export interface CompilerOptions {
   addDependency: (file: string) => void;
@@ -42,15 +43,14 @@ export interface CompiledMDXProperties<Frontmatter = Record<string, unknown>> {
     | ((props: Record<string, unknown>) => ExtractedReference[]);
 
   /**
-   * Enable from `postprocess` option.
+   * Unless disabled with the `postprocess` option.
    *
    * A string, or for runtime output a component, render it with `renderToMarkdown` from `fumadocs-core/server`.
    */
   _markdown?: string | FC<MDXProps>;
-  /**
-   * Enable from `postprocess` option.
-   */
-  _mdast?: string;
+
+  /** with the `lastModified` option of its collection */
+  lastModified?: Date;
 }
 
 export async function buildMDX(
@@ -84,5 +84,5 @@ export async function parseMDX(
 
 // files compiled without a collection (e.g. `page.mdx` routes) follow the global compiler
 function compilerOf(core: Core, collection: DocCollectionItem | undefined) {
-  return collection ? collection.compiler : core.getConfig().global.compiler;
+  return collection ? collection.compiler : core.getConfig().compiler;
 }

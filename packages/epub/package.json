@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-epub",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "EPUB export for Fumadocs documentation",
   "keywords": [
     "documentation",
@@ -40,8 +40,7 @@
     "rehype-stringify": "^10.0.1",
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
-    "remark-rehype": "^11.1.2",
-    "unified": "^11.0.5"
+    "remark-rehype": "^11.1.2"
   },
   "devDependencies": {
     "@types/mdast": "^4.0.4",
@@ -51,6 +50,7 @@
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
     "typescript": "^7.0.2",
+    "unified": "^11.0.5",
     "vfile": "^6.0.3"
   },
   "peerDependencies": {

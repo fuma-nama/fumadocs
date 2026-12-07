@@ -1,10 +1,10 @@
-import { type Core, createCore } from '@/core';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { createCore } from '@/core';
+import { type ConfigLoader, createStandaloneConfigLoader } from '@/loaders/config';
+import { MacroCollector } from '@/macro/eval';
+import { createNextEvaluator, type NextEvaluatorOptions } from '@/next/evaluate';
 
-export interface WebpackLoaderOptions {
+export interface WebpackLoaderOptions extends NextEvaluatorOptions {
   type: 'webpack' | 'turbopack';
-  /** absolute path */
-  compiledConfigPath: string;
   /** absolute path */
   configPath: string;
   /** absolute path */
@@ -17,29 +17,31 @@ export interface WebpackLoaderOptions {
   macro?: boolean;
 }
 
-let core: Core;
+let configLoader: ConfigLoader | undefined;
 
 /**
- * the mdx & meta loaders are separate modules, they share this instance (and hence one macro
- * collector) so that macro modules aren't evaluated twice.
+ * the mdx & meta loaders are separate modules, they share this instance (and hence one evaluation of the config and
+ * each macro module).
  */
-export function getCore(options: WebpackLoaderOptions) {
-  if (core) return core;
-  core = createCore({
+export function getConfigLoader(options: WebpackLoaderOptions): ConfigLoader {
+  if (configLoader) return configLoader;
+  const core = createCore({
     environment: 'webpack',
     outDir: options.outDir,
     configPath: options.configPath,
+    evaluate: createNextEvaluator(process.cwd(), options),
   });
 
   if (options.macro) {
     core.macro = new MacroCollector({
       root: core.root,
-      outDir: core.outDir,
       isDev: options.isDev,
-      // webpack/turbopack loaders run on Node.js, which cannot evaluate TypeScript natively
-      evaluator: createNodeEvaluator({ outDir: core.outDir, root: core.root }),
+      evaluate: core.evaluate,
     });
   }
 
-  return core;
+  return (configLoader = createStandaloneConfigLoader({
+    core,
+    mode: options.isDev ? 'dev' : 'production',
+  }));
 }

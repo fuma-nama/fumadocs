@@ -8,7 +8,7 @@ preview: 'files'
 
 ## 使用方式 [#usage]
 
-請用 `Files` 包裹檔案元件。您可以在 MDX 內容中使用它，也可以把它當成一般的 React.js 元件使用。
+請將檔案元件包在 `Files` 內。您可以在 MDX 內容中使用它，也可以將它當作一般的 React.js 元件使用。
 
 ```mdx title="content.mdx"
 import { File, Folder, Files } from 'fumadocs-ui/components/files';
@@ -28,7 +28,7 @@ import { File, Folder, Files } from 'fumadocs-ui/components/files';
 </Files>
 ```
 
-### File [#file]
+### 檔案 [#file]
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="FileProps" />
 
@@ -38,7 +38,7 @@ import { File, Folder, Files } from 'fumadocs-ui/components/files';
 
 ## Remark 外掛 [#remark-plugin]
 
-[`remark-mdx-files`](/docs/headless/mdx/remark-mdx-files) 是一個 remark 外掛，可提供額外的功能與語法。
+[`remark-mdx-files`](/docs/headless/mdx/remark-mdx-files) 是一個 remark 外掛，提供額外的功能與語法。
 
 ```ts tab="unified" title="source.config.ts"
 import { remarkMdxFiles } from 'fumadocs-core/mdx-plugins/remark-mdx-files';
@@ -54,13 +54,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkMdxFiles } from '@fumadocs/satteri/remark-mdx-files';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: {
-    compiler: 'satteri',
-  },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -70,9 +64,9 @@ export default defineConfig({
 });
 ```
 
-### 程式碼區塊語法 [#codeblock-syntax]
+### CodeBlock 語法 [#codeblock-syntax]
 
-它會將 `files` 程式碼區塊轉換為 `<Files />` 元件，例如：
+此外掛會將 `files` 程式碼區塊轉換為 `<Files />` 元件，例如：
 
 ````md title="content.md"
 ```files
@@ -96,5 +90,5 @@ project
 ```
 
 <Callout type="warn">
-  請勿將不受信任的值傳入 `dir`，因為它能列出您電腦上任何目錄中的檔案。
+  請勿將不受信任的值傳給 `dir`，因為它能列出您電腦上任何目錄中的檔案。
 </Callout>

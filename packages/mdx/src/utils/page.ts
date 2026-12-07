@@ -15,12 +15,6 @@ export interface PageOutputs {
   extractedReferences?: ExtractedReference[];
 }
 
-/** the exports of a compiled page for its props, with its outputs for them */
-export type PageAt<Page extends CompiledMDXProperties<unknown>> = {
-  // mapped, as `Omit` only keeps the index signature of a page that has one
-  [K in keyof Page as Exclude<K, keyof PageOutputs>]: Page[K];
-} & PageOutputs;
-
 /** merge objects like a spread, without reading the outputs of {@link defineOutputs} */
 export function merge<T>(...sources: (object | undefined)[]): T {
   const out = {};
@@ -69,27 +63,6 @@ function lazy(target: object, key: keyof PageOutputs, get: () => unknown) {
       return value;
     },
   });
-}
-
-/** the exports of a compiled page for its props: path params and custom props, the content and its outputs read them */
-export function pageAt<Page extends CompiledMDXProperties<unknown>>(
-  page: Page,
-  props?: Props,
-): PageAt<Page> {
-  const { _markdown: markdown } = page;
-  return defineOutputs(
-    {
-      ...page,
-      default: bind(page.default, props),
-      // called in place, so `asMarkdown()` of the component opts in when rendering into Markdown
-      _markdown:
-        typeof markdown === 'function' && props && Object.keys(props).length > 0
-          ? (own: MDXProps) => markdown({ ...props, ...own })
-          : markdown,
-    },
-    page,
-    props,
-  );
 }
 
 /** a promise that React `use()` reads without suspending once it settles */

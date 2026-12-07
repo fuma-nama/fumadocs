@@ -1,6 +1,6 @@
 {
   "name": "docs",
-  "version": "0.1.84",
+  "version": "0.1.85",
   "private": true,
   "scripts": {
     "build": "pnpm build:pre && next build",
@@ -81,7 +81,6 @@
     "meilisearch": "0.63.0",
     "next-validate-link": "^1.6.7",
     "postcss": "^8.5.34",
-    "shadcn": "4.24.0",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "tsconfig": "workspace:*",

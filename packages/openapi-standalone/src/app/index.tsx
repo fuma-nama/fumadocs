@@ -1,6 +1,7 @@
 import { type ComponentProps, createContext, lazy, use } from 'react';
 import { preload } from 'react-dom';
-import { remark } from 'remark';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { type Components, toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { FrameworkProvider, type Router } from 'fumadocs-core/framework';
@@ -18,7 +19,7 @@ import type { OverviewPageData, PageData, SiteData } from './types';
 
 const OpenAPIPage = createOpenAPIPageBase({ highlighter: createHighlights() });
 const SearchDialog = lazy(() => import('./search'));
-const markdown = remark().use(remarkGfm).use(remarkRehype);
+const markdown = unified().use(remarkParse).use(remarkGfm).use(remarkRehype);
 const mdxComponents: Partial<Components> = { ...defaultMdxComponents, img: 'img' };
 
 export interface AppProps {

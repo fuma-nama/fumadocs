@@ -9,7 +9,7 @@ description: 處理文件中的標題
 
 ### 自訂 ID [#custom-heading-id]
 
-您可以使用 `[#slug]` 自訂標題 ID。
+您可以使用 `[#slug]` 自訂標題的 ID。
 
 ```md
 # heading [#slug]
@@ -30,11 +30,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -47,8 +43,8 @@ export default defineConfig({
 
 ### 擷取目錄 [#extract-toc]
 
-預設情況下，它也會將文件的標題 (目錄) 擷取至檔案資料中的 `toc`，這是一個由 `TOCItemType` 組成的陣列。
-Fumadocs MDX 會以 `generateToc: false` 關閉此功能，改用 [Rehype 目錄](#rehype-toc) 匯出目錄。
+預設情況下，它也會將文件的標題 (目錄) 擷取至檔案資料中的 `toc`，格式為 `TOCItemType` 陣列。
+Fumadocs MDX 會透過 `generateToc: false` 關閉此功能，改用 [Rehype 目錄](#rehype-toc) 匯出目錄。
 
 <auto-type-table path="../props.ts" name="TOCItemType" />
 
@@ -60,23 +56,23 @@ Fumadocs MDX 會以 `generateToc: false` 關閉此功能，改用 [Rehype 目錄
 ## Deploy on {props.framework}
 ```
 
-設定 `framework: 'astro'` 時，ID 為 `deploy-on-astro`。重複的 ID 會加上 `-1` 之類的後綴，而未算繪的標題不會計入重複。
+當設定 `framework: 'astro'` 時，ID 為 `deploy-on-astro`。重複的 ID 會加上 `-1` 之類的後綴，而未經算繪的標題不會被視為重複。
 
-這需要 `rehypeHeading` 外掛，Fumadocs MDX 會將它加在您的 rehype 外掛之後。若沒有此外掛，Remark Heading 會根據原始碼文字產生 ID，例如 `deploy-on-propsframework`。
+這需要 `rehypeHeading` 外掛，Fumadocs MDX 會將它加在您的 rehype 外掛之後。若沒有這個外掛，Remark Heading 會根據原始文字產生 ID，例如 `deploy-on-propsframework`。
 
 ### 自訂 Slug [#custom-slugs]
 
-自訂的 `slug` 函式會根據原始文字產生 ID，即使是帶有表達式的標題也一樣。若要讓您自己的 slugger 使用已渲染的文字，請從模組匯出 `createHeadingIds()`：
+自訂的 `slug` 函式會根據原始文字產生 ID，即使標題中含有表達式也是如此。若要讓您自己的 slugger 使用已渲染的文字，請從模組匯出 `createHeadingIds()`：
 
 ```ts title="lib/heading.ts"
 import { createHeadingIds as create } from 'fumadocs-core/mdx-plugins/remark-heading.runtime';
 
 export const createHeadingIds: typeof create = (ids) =>
-  // 每個頁面都會各呼叫一次，讓 slugger 能計算重複的標題
+  // 每個頁面都會呼叫一次，讓 slugger 能計算重複的標題
   create(ids, () => (text) => text.toLowerCase().replaceAll(' ', '_'));
 ```
 
-接著將 `slugImportSource` 設為該模組。編譯後的頁面會匯入此模組，就像 MDX 會匯入 `jsxImportSource` 指定的 JSX 執行階段一樣，因此請使用套件名稱或匯入別名：
+接著將 `slugImportSource` 設定為該模組。編譯後的頁面會匯入此模組，就如同 MDX 中 `jsxImportSource` 所指定的 JSX 執行階段，因此請使用套件名稱或匯入別名：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -92,11 +88,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -108,7 +100,61 @@ export default defineConfig({
 });
 ```
 
-第一個含有表達式的標題之前的標題，仍會使用 `slug` 函式產生，因此請讓兩者保持一致。
+在第一個含有表達式的標題之前，其餘標題仍會使用 `slug` 函式，因此請讓兩者保持一致。
+
+### 標題 Hook [#heading-hooks]
+
+若外掛在標題中有自己的語法，例如 [Rehype 目錄](#rehype-toc) 的 `[!toc]`，就會透過標題 hook 讀取該語法。Remark Heading 會先執行這些 hook，再產生 ID，因此 `## Changelog [!toc]` 會得到 ID `changelog`。
+
+請在外掛掛載時註冊 hook，這樣無論外掛的順序為何，hook 都會執行：
+
+```ts tab="unified" title="lib/remark-new-badge.ts"
+import type { HeadingHook } from 'fumadocs-core/mdx-plugins/remark-heading';
+import type { Nodes } from 'mdast';
+import type { Processor } from 'unified';
+
+/** `## Title [new]` 會為標題加上 `data-new` 屬性 */
+const newHook: HeadingHook<Nodes> = (heading, ctx) => {
+  const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  // 標題在移除其語法後，可能會被再次讀取
+  if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
+
+  const text = ctx.text(last);
+  if (!text.endsWith(' [new]')) return;
+  ctx.setText(last, text.slice(0, -' [new]'.length));
+  ctx.properties['data-new'] = true;
+};
+
+export function remarkNewBadge(this: Processor) {
+  (this.data().headingHooks ??= []).push(newHook);
+}
+```
+
+```ts tab="Sätteri" title="lib/remark-new-badge.ts"
+import type { HeadingHook } from '@fumadocs/satteri';
+import type { MdastNode, MdastPluginInput, PluginFactoryContext } from 'satteri';
+
+/** `## Title [new]` 會為標題加上 `data-new` 屬性 */
+const newHook: HeadingHook<MdastNode> = (heading, ctx) => {
+  const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  // 標題的語法移除後，仍可能再次被讀取
+  if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
+
+  const text = ctx.text(last);
+  if (!text.endsWith(' [new]')) return;
+  ctx.setText(last, text.slice(0, -' [new]'.length));
+  ctx.properties['data-new'] = true;
+};
+
+export function remarkNewBadge(): MdastPluginInput {
+  return (factory: PluginFactoryContext) => {
+    (factory.data.headingHooks ??= []).push(newHook);
+  };
+}
+```
+
+* `ctx.setText()` 會編輯標題的文字節點。ID 與搜尋紀錄會採用編輯後的文字，而提供給 LLM 的 Markdown 則保留原本撰寫的文字。
+* `ctx.properties` 會成為標題元素的屬性。
 
 ## Rehype 目錄 [#rehype-toc]
 
@@ -140,4 +186,4 @@ export const toc = [
 ];
 ```
 
-在 Fumadocs MDX 中，`page.data.toc` 只會列出隨頁面 props 一併算繪的標題。自訂內容來源也可以透過[執行階段輸出](/docs/headless/source-api/source#runtime-outputs)達到相同效果。
+在 Fumadocs MDX 中，頁面的 `toc` 只會列出透過頁面 props 算繪的標題。自訂內容來源也能透過[執行階段輸出](/docs/headless/source-api/source#runtime-outputs)做到這點。

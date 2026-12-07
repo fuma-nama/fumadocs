@@ -6,6 +6,7 @@ import type { LoaderContext } from 'astro/loaders';
 import type { Plugin } from 'vite';
 import type { SatteriResolvedOptions } from '@astrojs/markdown-satteri';
 import { type Data, mdxToJs } from 'satteri';
+import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { loader } from 'fumadocs-core/source';
 import { pageSchema } from 'fumadocs-core/source/schema';
 import { afterAll, expect, it, vi } from 'vitest';
@@ -71,9 +72,9 @@ async function setup() {
   } as unknown as SatteriResolvedOptions;
   let plugins: Plugin[] = [];
   await (
-    fumadocs({ includeProcessedMarkdown: true, rehypeCodeOptions: false }).hooks[
-      'astro:config:setup'
-    ] as (options: object) => Promise<void>
+    fumadocs({ rehypeCodeOptions: false }).hooks['astro:config:setup'] as (
+      options: object,
+    ) => Promise<void>
   )({
     config: {
       root: pathToFileURL(`${root}/`),
@@ -221,7 +222,10 @@ $$`,
     store: { set: (entry: MetaEntry) => meta.push(entry) },
     generateDigest: String,
     parseData: async ({ data }: { data: unknown }) => data,
-    entryTypes: new Map(),
+    // the MDX integration parses the pages under the meta file
+    entryTypes: new Map([
+      ['.mdx', { getEntryInfo: ({ contents }: { contents: string }) => frontmatter(contents) }],
+    ]),
   } as unknown as LoaderContext);
 
   const source = loader({ source: toFumadocsSource(entries, meta), baseUrl: '/docs' });

@@ -51,6 +51,7 @@ export function toDocuments<C extends LoaderConfig>(
     _id: index.id,
     title: index.title,
     description: index.description,
+    breadcrumbs: index.breadcrumbs,
     url: index.url,
     structured: index.structuredData,
     tag: options.tag?.(page),

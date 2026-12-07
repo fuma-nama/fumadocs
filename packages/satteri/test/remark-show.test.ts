@@ -438,14 +438,14 @@ test('Remark Heading: headings with IDs from code stay headings for other plugin
   };
 
   expect(renderToStaticMarkup(createElement(page.default, { name: 'X', components }))).toBe(
-    '<div class="fd-steps"><div class="fd-step"><h4 id="install-step" data-fd-step="1">Install</h4><p>A</p></div><div class="fd-step"><h4 id="use-x-new-step" data-fd-step="2">Use X <b>new</b></h4><p>B</p></div><div class="fd-step"><h4 id="deploy-step" data-fd-step="3">Deploy</h4></div></div>',
+    '<div class="fd-steps"><div class="fd-step"><h4 data-fd-step="1" id="install">Install</h4><p>A</p></div><div class="fd-step"><h4 data-fd-step="2" id="use-x-new">Use X <b>new</b></h4><p>B</p></div><div class="fd-step"><h4 data-fd-step="3" id="deploy">Deploy</h4></div></div>',
   );
   const titles = (props: object) =>
     page.toc(props).map((item) => [item.url, item._step, renderToStaticMarkup(item.title)]);
   expect(titles({ name: 'X', components })).toEqual([
-    ['#install-step', 1, 'Install'],
-    ['#use-x-new-step', 2, 'Use X <b>new</b>'],
-    ['#deploy-step', 3, 'Deploy'],
+    ['#install', 1, 'Install'],
+    ['#use-x-new', 2, 'Use X <b>new</b>'],
+    ['#deploy', 3, 'Deploy'],
   ]);
   // without the MDX components, a component of a title is its content
   expect(titles({ name: 'X' })[1][2]).toBe('Use X new');

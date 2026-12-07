@@ -15,7 +15,7 @@ npm i fumadocs-openapi shiki
 
 ### スタイルの生成 [#generate-styles]
 
-次の行を追加してください。
+次の行を追加します:
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -32,9 +32,9 @@ OpenAPI サーバーインスタンスと `<OpenAPIPage />` コンポーネン�
 ```ts tab="lib/openapi.ts"
 import { createOpenAPI } from 'fumadocs-openapi/server';
 
-// 注: これはサーバーサイド API です
+// 注意: これはサーバーサイドの API です
 export const openapi = createOpenAPI({
-  // OpenAPI スキーマ。外部 URL を指定することもできます。
+  // OpenAPI スキーマです。外部 URL を指定することもできます。
   input: ['./openapi.json'],
 });
 ```
@@ -50,10 +50,10 @@ export const OpenAPIPage = createOpenAPIPage();
 
 ### ページを生成する [#generate-pages]
 
-[`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。ファイルを書き出さずにページを生成できます。
+`staticSource()` を [`loader()`](/docs/headless/source-api/source) に渡します。これにより、ファイルを書き出すことなくページが生成されます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるよう、`docs` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるように、`docs` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -91,15 +91,12 @@ export const OpenAPIPage = createOpenAPIPage();
   import { docs } from '@/lib/collections';
   import { openapi } from '@/lib/openapi';
 
-  // [!code --:6]
+  // [!code --:3]
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
 
-  // `staticSource()` がファイルを読み込むため、サーバー専用になります [!code ++]
+  // `staticSource()` がファイルを読み込むため、サーバー専用になりました [!code ++]
   export const source = loader(
     // [!code ++:6]
     {
@@ -121,9 +118,6 @@ export const OpenAPIPage = createOpenAPIPage();
 
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
   ```
 </show>
@@ -136,15 +130,12 @@ export const OpenAPIPage = createOpenAPIPage();
   import { docs } from '@/lib/collections';
   import { openapi } from '@/lib/openapi';
 
-  // [!code --:6]
+  // [!code --:3]
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
 
-  // `staticSource()` がファイルを読み込むため、サーバー専用になります [!code ++]
+  // `staticSource()` がファイルを読み込むため、サーバー専用になりました [!code ++]
   export const source = loader(
     // [!code ++:6]
     {
@@ -166,9 +157,6 @@ export const OpenAPIPage = createOpenAPIPage();
 
   export const docs = defineDocs({
     dir: 'content/docs',
-    docs: {
-      async: true,
-    },
   });
   ```
 </show>
@@ -217,7 +205,7 @@ export const OpenAPIPage = createOpenAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目にバッジを追加します
+      // [!code ++:2] 任意: ページツリー内の各ページ項目にバッジを追加します
       plugins: [openapi.loaderPlugin()],
     },
   );
@@ -226,7 +214,7 @@ export const OpenAPIPage = createOpenAPIPage();
 
 `staticSource()` は、デフォルトでオペレーションごとに1ページを生成します。生成されるページをカスタマイズするには、[ページの生成](/docs/integrations/openapi/generate-files)を参照してください。
 
-**`source` のページは、`docs` と `openapi` の2種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
+**これで `source` のページは `docs` と `openapi` の2種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -250,7 +238,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  `<OpenAPIPage />` を Docs レイアウトでラップした専用のアイランドで、OpenAPI ページをレンダリングします。
+  OpenAPI ページは専用のアイランド内でレンダリングします。このアイランドでは、`<OpenAPIPage />` を Docs レイアウトでラップします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -354,39 +342,37 @@ export const docsLlms = llms(source, {
       const page = source.getPage(slugs);
       if (!page) throw notFound();
 
-      // [!code ++:9]
-      const pageTree = await source.serializePageTree(source.getPageTree());
+      // [!code ++:7]
       if (page.type === 'openapi') {
         return {
           type: 'openapi',
           title: page.data.title,
           props: page.data.getOpenAPIPageProps(),
-          pageTree,
         };
       }
 
-      return { type: 'docs', path: page.path, pageTree }; // [!code highlight]
+      return { type: 'docs', path: page.path }; // [!code highlight]
     });
 
   function Page() {
-    const data = useFumadocsLoader(Route.useLoaderData());
+    const data = Route.useLoaderData();
+
+    // [!code ++:10]
+    if (data.type === 'openapi') {
+      return (
+        <DocsPage full>
+          <DocsTitle>{data.title}</DocsTitle>
+          <DocsBody>
+            <OpenAPIPage {...data.props} />
+          </DocsBody>
+        </DocsPage>
+      );
+    }
 
     return (
-      <DocsLayout {...baseOptions()} tree={data.pageTree}>
-        {/* [!code ++:8] */}
-        {data.type === 'openapi' && (
-          <DocsPage full>
-            <DocsTitle>{data.title}</DocsTitle>
-            <DocsBody>
-              <OpenAPIPage {...data.props} />
-            </DocsBody>
-          </DocsPage>
-        )}
-        <Suspense>
-          {/* [!code highlight] */}
-          {data.type === 'docs' && <Content path={data.path} />}
-        </Suspense>
-      </DocsLayout>
+      <Suspense>
+        <Content path={data.path} />
+      </Suspense>
     );
   }
   ```
@@ -489,7 +475,7 @@ export const docsLlms = llms(source, {
   ```
 </show>
 
-<Callout type="warn" title="移行が完了していることを確認してください">
+<Callout type="warn" title="移行が完了していることを確認してください！">
   先に進む前に、型チェックを実行してください。
 
   ```npm
@@ -497,4 +483,4 @@ export const docsLlms = llms(source, {
   ```
 </Callout>
 
-ページを生成する代わりに MDX ファイルをコンテンツディレクトリに書き出す場合は、[MDX ファイル](/docs/integrations/openapi/generate-files#mdx-files)を参照してください。
+MDX ファイルをコンテンツディレクトリに書き出す場合は、[MDX ファイル](/docs/integrations/openapi/generate-files#mdx-files)を参照してください。

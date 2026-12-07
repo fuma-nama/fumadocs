@@ -5,28 +5,35 @@ description: コンテンツへのアクセスを制限します。
 
 import { frameworkName } from '@/lib/framework';
 
-## 概要 [#overview]
+## ソースのフィルタリング [#filtering-the-source]
 
-Fumadocs は柔軟に設計されているため、アクセス制御も簡単に実装できます。
-
-## ローダー API [#loader-api]
-
-[`loader()`](/docs/headless/source-api) API を使用している場合は、ローダーを必要に応じて作成し、コンテンツソースのファイルをフィルタリングすることで、アクセスできるコンテンツを制限できます。
+コンテンツソースのファイルは、[`loader()`](/docs/headless/source-api) に渡す前にフィルタリングします。除外されたページはローダーに渡らないため、ページツリーにも `getPage()` の結果にも含まれません。
 
 <show when={props.framework !== 'astro'}>
-  たとえば、Fumadocs MDX を使った次の設定では、フロントマターに `permission: public` が指定された MDX ファイルのみを表示します。
+  たとえば、次のソースはフロントマターに `permission: public` を持つページだけを残します。
 
   ```ts title="lib/source.ts"
-  import { docs } from 'collections/server';
+  import { defineDocs } from 'fumadocs-mdx/macro';
   import { loader, update } from 'fumadocs-core/source';
+  import { pageSchema } from 'fumadocs-core/source/schema';
+  import { z } from 'zod';
+
+  const docs = defineDocs({
+    dir: 'content/docs',
+    docs: {
+      schema: pageSchema.extend({
+        permission: z.enum(['public', 'admin']).optional(),
+      }),
+    },
+  });
 
   const filteredSource = update(docs.toFumadocsSource())
     .files((files) =>
       files.filter((file) => {
-        // meta ファイル（例: `meta.json`）は残す
+        // メタファイル(例: `meta.json`)は残す
         if (file.type === 'meta') return true;
 
-        // ファイルデータにアクセス（型安全）
+        // ファイルデータにアクセス(型安全)
         return file.data.permission === 'public';
       }),
     )
@@ -37,13 +44,10 @@ Fumadocs は柔軟に設計されているため、アクセス制御も簡単�
   });
   ```
 
-  より複雑な構成の場合は、`source` をファクトリー関数にすることもできます。
+  ユーザーごとにフィルタリングするには、同じファイル内で `source` を関数に置き換えます。
 
   ```ts title="lib/source.ts"
-  import { docs } from 'collections/server';
-  import { loader, update } from 'fumadocs-core/source';
-
-  // キャッシュなし。実際のユースケースではインメモリでキャッシュすることをおすすめします。
+  // キャッシュなし。実際のアプリでは権限ごとにローダーをキャッシュしてください
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(docs.toFumadocsSource())
       .files((files) =>
@@ -63,7 +67,7 @@ Fumadocs は柔軟に設計されているため、アクセス制御も簡単�
 </show>
 
 <show when={props.framework === 'astro'}>
-  たとえば、次の設定では、フロントマターに `permission: public` が指定されたページのみを表示します。
+  たとえば、次のソースはフロントマターに `permission: public` を持つページだけを残します。
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -75,7 +79,7 @@ Fumadocs は柔軟に設計されているため、アクセス制御も簡単�
   )
     .files((files) =>
       files.filter((file) => {
-        // meta ファイル（例: `meta.json`）は残す
+        // メタファイル(例: `meta.json`)は残す
         if (file.type === 'meta') return true;
 
         return file.data.permission === 'public';
@@ -88,7 +92,7 @@ Fumadocs は柔軟に設計されているため、アクセス制御も簡単�
   });
   ```
 
-  より複雑な構成の場合は、`source` をファクトリー関数にすることもできます。
+  ユーザーごとにフィルタリングするには、関数内でソースを作成します。
 
   ```ts title="src/lib/source.ts"
   import { getCollection } from 'astro:content';
@@ -98,7 +102,7 @@ Fumadocs は柔軟に設計されているため、アクセス制御も簡単�
   const pages = await getCollection('docs');
   const metas = await getCollection('meta');
 
-  // キャッシュなし。実際のユースケースではインメモリでキャッシュすることをおすすめします。
+  // キャッシュなし。実際のアプリでは権限ごとにローダーをキャッシュしてください
   export function createSource(permission: 'public' | 'admin') {
     const filteredSource = update(toFumadocsSource(pages, metas))
       .files((files) =>
@@ -131,17 +135,9 @@ const source = createSource(user.permission);
 const page = source.getPage(params.slugs);
 ```
 
-### 利点 [#advantages]
+## ルートでのチェック [#checking-in-routes]
 
-このアプローチの特長は、レンダリング段階やビルド時ではなく、**入力の段階でアクセスを制限する**点です。
-
-これにより、柔軟性を損なうことなく、保護されたコンテンツを完全に除外できます。
-
-## カスタム実装 [#custom-implementation]
-
-ローダー API を使わない場合は、ルートやミドルウェアなど、{frameworkName(props.framework)} 側でアクセス制御を実装します。
-
-たとえば、特定のページへのアクセスを制限するには次のようにします。
+{frameworkName(props.framework)} のルートやミドルウェアで、ページへのアクセス権をチェックすることもできます。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/docs/[[...slug]]/page.tsx"
@@ -240,6 +236,4 @@ const page = source.getPage(params.slugs);
   ```
 </show>
 
-なお、ページツリー (サイドバーの項目) 、検索、Markdown ルートなどの細かな部分は、ご自身で管理する必要があります。
-
-この方法は最も柔軟性が高い反面、Fumadocs はアクセス制御に関与しません。セットアップにも手間がかかるため、実装する際は {frameworkName(props.framework)} のドキュメントを参照してください。
+ページツリー、検索、Markdown ルートにはそのページが引き続き含まれるため、これらは別途ご自身でフィルタリングしてください。

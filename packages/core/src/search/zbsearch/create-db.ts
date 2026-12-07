@@ -1,5 +1,7 @@
 import {
+  type AnyZBSearch,
   create,
+  freeze,
   insertMultipleAsync,
   type PartialSchemaDeep,
   type TypedDocument,
@@ -56,6 +58,7 @@ export async function createDB({
 
   const mapTo: PartialSchemaDeep<AdvancedDocument>[] = buildDocuments(items);
   await insertMultipleAsync(db, mapTo);
+  freezeIndex(db);
   return db;
 }
 
@@ -92,6 +95,17 @@ export async function createDBSimple({
       locale: page.locale,
     })),
   );
+  freezeIndex(db);
 
   return db;
+}
+
+/** the index is complete, compact segments take less memory and a smaller export */
+function freezeIndex(db: AnyZBSearch) {
+  try {
+    freeze(db);
+  } catch (e) {
+    // custom index components, from options or plugins, can't be frozen
+    if (!(e instanceof Error && 'code' in e && e.code === 'FREEZE_NOT_SUPPORTED')) throw e;
+  }
 }

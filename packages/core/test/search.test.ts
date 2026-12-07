@@ -795,6 +795,26 @@ test('Orama Cloud: sync without autoDeploy hands back the open transaction', asy
   expect(calls).toEqual(['open docs', 'insert 1', 'commit docs']);
 });
 
+test('Algolia and Orama Cloud: documents include breadcrumbs', async () => {
+  const source = loader({
+    baseUrl: '/docs',
+    source: {
+      files: [
+        {
+          type: 'page',
+          path: 'guide/install.mdx',
+          data: { title: 'Installation', structuredData: structure('Run `npm install`.') },
+        },
+      ],
+    },
+  });
+
+  const [algolia] = await toAlgoliaDocuments(source);
+  const [orama] = await toOramaDocuments(source);
+  expect(algolia.breadcrumbs).toEqual(['Docs', 'Guide']);
+  expect(orama.breadcrumbs).toEqual(['Docs', 'Guide']);
+});
+
 test('Algolia: sync and search by locale', async () => {
   const source = loader({
     baseUrl: '/docs',

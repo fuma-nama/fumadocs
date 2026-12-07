@@ -2,8 +2,7 @@ import { expect, test } from 'vitest';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import remarkDirective from 'remark-directive';
-import { defineCollections } from '@/config';
-import { buildConfig } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
 import { createCore } from '@/core';
 import { buildMDX } from '@/loaders/mdx/build';
 
@@ -15,17 +14,16 @@ async function setup() {
     environment: 'test',
     outDir: '.source',
   });
-  const config = buildConfig(
-    {
-      docs: defineCollections({ type: 'doc', dir }),
-      default: { mdxOptions: { rehypeCodeOptions: false, remarkPlugins: [remarkDirective] } },
-    },
-    process.cwd(),
-  );
-  await core.init({ config });
+  await core.init({
+    config: { mdxOptions: { rehypeCodeOptions: false, remarkPlugins: [remarkDirective] } },
+  });
 
-  const collection = config.collections.get('docs');
-  if (collection?.type !== 'doc') throw new Error('missing collection');
+  const collection: DocCollectionItem = {
+    name: 'docs',
+    cwd: process.cwd(),
+    dir,
+    postprocess: { includeProcessedMarkdown: true },
+  };
   return { core, collection };
 }
 
@@ -39,7 +37,6 @@ test('buildMDX resolves includes', async () => {
       '<include>./braces.md</include>',
       '<include>./code.ts#a</include>',
     ].join('\n\n'),
-    environment: 'bundler',
     isDevelopment: false,
     _compiler: { addDependency: (file) => dependencies.push(file) },
   });
@@ -63,7 +60,6 @@ test('buildMDX with importsOnly keeps the imports of includes and plugins', asyn
       '> <include>./esm.mdx</include>',
       '![image](./image.png)',
     ].join('\n\n'),
-    environment: 'bundler',
     isDevelopment: false,
     importsOnly: true,
   });

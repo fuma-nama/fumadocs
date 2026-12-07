@@ -2,8 +2,10 @@ import { Scanner } from '@tailwindcss/oxide';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defineConfig } from 'tsdown';
+import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
+  plugins: [vendorPlugin()],
   entry: [
     'src/index.ts',
     'src/source.ts',
@@ -19,7 +21,7 @@ export default defineConfig({
     sourcemap: false,
   },
   deps: {
-    onlyBundle: [],
+    onlyBundle: ['lucide-react'],
   },
   async onSuccess() {
     await compileInline();

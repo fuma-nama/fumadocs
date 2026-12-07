@@ -1,8 +1,7 @@
-import type { Transformer } from 'unified';
-import type { Nodes, Root } from 'mdast';
-import { walk } from './utils';
-import { groupSteps } from '../../../shared/steps';
-import { replaceSource } from './stringifier';
+import type { Processor, Transformer } from 'unified';
+import type { Heading, Nodes, Root } from 'mdast';
+import { readHeading, walk } from './utils';
+import { groupSteps, stepHook } from '../../../shared/steps';
 
 export interface RemarkStepsOptions {
   /**
@@ -23,10 +22,11 @@ export interface RemarkStepsOptions {
 /**
  * Convert headings in the format of `1. Hello World` into steps.
  */
-export function remarkSteps({
-  steps = 'fd-steps',
-  step = 'fd-step',
-}: RemarkStepsOptions = {}): Transformer<Root, Root> {
+export function remarkSteps(
+  this: Processor,
+  { steps = 'fd-steps', step = 'fd-step' }: RemarkStepsOptions = {},
+): Transformer<Root, Root> {
+  (this.data().headingHooks ??= []).push(stepHook);
   return (tree, file) => {
     walk<Nodes>(tree, (parent) => {
       if (!('children' in parent) || parent.type === 'heading') return 'skip';
@@ -37,8 +37,7 @@ export function remarkSteps({
         set(node, key, value) {
           (node as unknown as Record<string, unknown>)[key] = value;
         },
-        searchSource: (node, text) =>
-          replaceSource(file, node, (s) => text(s.stringify(node)), 'search'),
+        read: (heading) => readHeading(heading as Heading, this, file).properties,
       });
       if (children) parent.children = children as typeof parent.children;
     });

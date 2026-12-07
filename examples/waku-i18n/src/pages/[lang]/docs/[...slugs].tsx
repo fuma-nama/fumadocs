@@ -5,7 +5,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { baseOptions } from '@/lib/layout.shared';
 
-export default function DocPage({ slugs, lang }: PageProps<'/[lang]/docs/[...slugs]'>) {
+export default async function DocPage({ slugs, lang }: PageProps<'/[lang]/docs/[...slugs]'>) {
   const page = source.getPage(slugs, lang);
 
   if (!page) {
@@ -19,10 +19,10 @@ export default function DocPage({ slugs, lang }: PageProps<'/[lang]/docs/[...slu
     );
   }
 
-  const MDX = page.data.body;
+  const { body: MDX, toc } = await page.data.load();
   return (
     <DocsLayout {...baseOptions(lang)} tree={source.getPageTree(lang)}>
-      <DocsPage toc={page.data.toc}>
+      <DocsPage toc={toc}>
         <DocsTitle>{page.data.title}</DocsTitle>
         <DocsDescription>{page.data.description}</DocsDescription>
         <DocsBody>

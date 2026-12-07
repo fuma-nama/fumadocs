@@ -1,3 +1,9 @@
+## @fumadocs/openapi-standalone@0.1.3
+
+### Smaller API pages
+
+- API pages ship about 4 KB less JavaScript (gzipped).
+
 ## @fumadocs/openapi-standalone@0.1.2
 
 ### Bring your own highlighter

@@ -1,154 +1,59 @@
 import path from 'node:path';
-import fs from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
 import { parseMacroId, transformMacroConfigModule } from './transform';
-import { buildCollection, type CollectionItem } from '@/config/build';
-import { defineDocs, type AnyCollection } from '@/config/define';
 import { slash } from '@/utils/codegen';
-import { NodeModulesRegex } from './options';
+import type { Evaluator } from '@/core';
+import { mtime, stamp } from '@/loaders/mdx/code';
+import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
+import type {
+  DefineDocCollectionsOptions,
+  DefineDocsOptions,
+  DefineMetaCollectionsOptions,
+  DocMacroOptions,
+} from './index';
 
-export interface MacroEvaluatorOptions {
-  /**
-   * absolute path of the entry module
-   */
-  entry: string;
-
-  /**
-   * Apply the config-mode transform on a module of the graph.
-   *
-   * @returns `null` when it's not a macro module.
-   */
-  transform: (code: string, file: string) => Promise<string | null>;
+/** the doc collection of a macro, with the options that its files compile with */
+export interface DocCollectionItem extends Omit<DocMacroOptions, 'postprocess'> {
+  /** the macro id */
+  name: string;
+  cwd: string;
+  /** content directory (absolute) */
+  dir: string;
+  postprocess: Partial<PostprocessOptions>;
 }
-
-export type MacroEvaluator = (options: MacroEvaluatorOptions) => Promise<{
-  /**
-   * absolute paths of evaluated modules, for cache invalidation
-   */
-  inputs: string[];
-}>;
 
 export interface MacroCollectorOptions {
   root: string;
-  outDir: string;
   isDev: boolean;
-
-  evaluator: MacroEvaluator;
+  evaluate: Evaluator;
 }
 
-interface MacroRegistration {
-  fn: 'defineDocs' | 'defineCollections';
-  options: Record<string, unknown> | undefined;
-}
+type MacroRegistration =
+  | { fn: 'defineDocs'; options: DefineDocsOptions | undefined }
+  | {
+      fn: 'defineCollections';
+      options: DefineDocCollectionsOptions | DefineMetaCollectionsOptions;
+    };
 
 interface MacroModule {
   /**
-   * collections declared by the module, keyed by macro id
+   * the doc collections declared by the module, keyed by macro id
    */
-  collections: Map<string, CollectionItem>;
+  collections: Map<string, DocCollectionItem>;
 
   /**
-   * absolute paths of modules involved in the evaluation
+   * absolute paths of modules involved in the evaluation, with their modification times
    */
-  inputs: string[];
-
-  stamp: string;
+  inputs: [string, number][];
 }
 
 export interface ResolvedMacroCollection {
-  collection: CollectionItem;
+  collection: DocCollectionItem;
 
   /**
    * absolute paths of modules involved, add them as dependencies for invalidation
    */
   inputs: string[];
-}
-
-const Resolving = {};
-
-function esbuildLoader(file: string) {
-  if (file.endsWith('.tsx')) return 'tsx' as const;
-  if (file.endsWith('.jsx')) return 'jsx' as const;
-  if (/\.[cm]?ts$/.test(file)) return 'ts' as const;
-  return 'js' as const;
-}
-
-/**
- * Node.js evaluator: bundle the module graph with esbuild, then import the output.
- *
- * Bundlers/runtimes that can evaluate TypeScript natively should provide their own
- * `evaluator` instead.
- */
-export function createNodeEvaluator(env: { root: string; outDir: string }): MacroEvaluator {
-  return async ({ entry, transform }) => {
-    const { build } = await import('esbuild');
-    const outfile = path.join(
-      env.outDir,
-      'macro',
-      `${slash(path.relative(env.root, entry)).replace(/[^a-zA-Z0-9_-]/g, '_')}-${randomUUID()}.mjs`,
-    );
-
-    const result = await build({
-      entryPoints: [entry],
-      bundle: true,
-      platform: 'node',
-      format: 'esm',
-      target: 'node22',
-      // resolve like Node.js, which runs the output
-      conditions: [],
-      jsx: 'automatic',
-      outfile,
-      write: true,
-      allowOverwrite: true,
-      metafile: true,
-      logLevel: 'silent',
-      plugins: [
-        {
-          name: 'fumadocs-mdx:macro-config',
-          setup(b) {
-            // The output runs from `outDir`, where a workspace package can't resolve its own
-            // dependencies: import them by resolved paths, and bundle other modules so the macro
-            // transform runs on them.
-            b.onResolve({ filter: /^[^./]/ }, async (args) => {
-              if (args.pluginData === Resolving) return;
-              const { path: file } = await b.resolve(args.path, {
-                kind: args.kind,
-                importer: args.importer,
-                resolveDir: args.resolveDir,
-                pluginData: Resolving,
-              });
-
-              if (!NodeModulesRegex.test(file)) return;
-
-              return { path: pathToFileURL(file).href, external: true };
-            });
-
-            b.onLoad({ filter: /\.(?:[cm]?[jt]s|[jt]sx)$/ }, async (args) => {
-              const contents = await transform(await fs.readFile(args.path, 'utf-8'), args.path);
-              if (contents === null) return;
-
-              return {
-                contents,
-                loader: esbuildLoader(args.path),
-                resolveDir: path.dirname(args.path),
-              };
-            });
-          },
-        },
-      ],
-    });
-
-    try {
-      await import(/* turbopackIgnore: true */ pathToFileURL(outfile).href);
-    } finally {
-      await fs.rm(outfile, { force: true });
-    }
-
-    return {
-      inputs: Object.keys(result.metafile.inputs).map((file) => path.resolve(file)),
-    };
-  };
 }
 
 /**
@@ -161,22 +66,19 @@ export function createNodeEvaluator(env: { root: string; outDir: string }): Macr
  */
 export class MacroCollector {
   readonly root: string;
-  readonly outDir: string;
   readonly isDev: boolean;
 
-  private readonly evaluator: MacroEvaluator;
+  private readonly evaluate: Evaluator;
 
   /**
    * evaluated modules keyed by absolute path
    */
   private readonly modules = new Map<string, Promise<MacroModule>>();
-  private readonly stampChecks = new Map<string, Promise<string>>();
 
-  constructor({ root, outDir, isDev, evaluator }: MacroCollectorOptions) {
+  constructor({ root, isDev, evaluate }: MacroCollectorOptions) {
     this.root = root;
-    this.outDir = outDir;
     this.isDev = isDev;
-    this.evaluator = evaluator;
+    this.evaluate = evaluate;
   }
 
   /**
@@ -197,7 +99,7 @@ export class MacroCollector {
       );
     }
 
-    return { collection, inputs: mod.inputs };
+    return { collection, inputs: Array.from(mod.inputs, ([file]) => file) };
   }
 
   private async load(abs: string): Promise<MacroModule> {
@@ -207,12 +109,12 @@ export class MacroCollector {
       if (!this.isDev) return await cached;
 
       const prev = await cached.catch(() => undefined);
-      if (prev && (await this.stamp(abs, prev.inputs)) === prev.stamp) return prev;
+      if (prev && prev.inputs.every(([file, time]) => mtime(file) === time)) return prev;
 
       if (this.modules.get(abs) !== cached) return await this.load(abs);
     }
 
-    const result = this.evaluate(abs);
+    const result = this.collect(abs);
     this.modules.set(abs, result);
     result.catch(() => {
       if (this.modules.get(abs) === result) this.modules.delete(abs);
@@ -221,36 +123,7 @@ export class MacroCollector {
     return await result;
   }
 
-  private async computeStamp(inputs: string[]): Promise<string> {
-    if (!this.isDev) return 'static';
-
-    const stats = await Promise.all(
-      inputs.map((file) =>
-        fs.stat(file).then(
-          (stat) => stat.mtimeMs,
-          () => -1,
-        ),
-      ),
-    );
-    return stats.join(',');
-  }
-
-  /**
-   * Concurrent resolves of the same module share one `stat` pass: a rebuild loads many content
-   * files at once, and each would otherwise re-stat the module's entire graph.
-   */
-  private stamp(abs: string, inputs: string[]): Promise<string> {
-    const inFlight = this.stampChecks.get(abs);
-    if (inFlight) return inFlight;
-
-    const check = this.computeStamp(inputs).finally(() => {
-      if (this.stampChecks.get(abs) === check) this.stampChecks.delete(abs);
-    });
-    this.stampChecks.set(abs, check);
-    return check;
-  }
-
-  private async evaluate(abs: string): Promise<MacroModule> {
+  private async collect(abs: string): Promise<MacroModule> {
     const registerKey = `fumadocs-mdx:macro:${randomUUID()}`;
     const key = Symbol.for(registerKey);
     const registrations = new Map<string, MacroRegistration>();
@@ -260,43 +133,55 @@ export class MacroCollector {
       fn: MacroRegistration['fn'],
       options: MacroRegistration['options'],
     ) => {
-      registrations.set(id, { fn, options });
+      registrations.set(id, { fn, options } as MacroRegistration);
       return {};
     };
 
+    const started = Date.now();
     let inputs: string[];
     try {
       inputs = (
-        await this.evaluator({
-          entry: abs,
-          transform: async (code, file) => {
-            return transformMacroConfigModule({
+        await this.evaluate(abs, {
+          transform: (code, file) =>
+            transformMacroConfigModule({
               code,
               file,
               cfg: slash(path.relative(this.root, file)),
               registerKey,
-            });
-          },
+            }),
         })
       ).inputs;
     } finally {
       delete (globalThis as Record<symbol, unknown>)[key];
     }
 
-    const collections = new Map<string, CollectionItem>();
-    for (const [id, def] of registrations) {
-      const collection =
-        def.fn === 'defineDocs'
-          ? defineDocs((def.options ?? {}) as never)
-          : (def.options as unknown as AnyCollection);
+    const collections = new Map<string, DocCollectionItem>();
+    for (const [id, { fn, options }] of registrations) {
+      let dir: string;
+      let docs: DocMacroOptions;
+      if (fn === 'defineDocs') {
+        dir = options?.dir ?? 'content/docs';
+        docs = options?.docs ?? {};
+      } else if (options.type === 'doc') {
+        dir = options.dir;
+        docs = options;
+      } else {
+        // meta files compile without their collection
+        continue;
+      }
 
-      collections.set(id, buildCollection(id, collection as AnyCollection, this.root));
+      collections.set(id, {
+        ...docs,
+        name: id,
+        cwd: this.root,
+        dir: path.resolve(this.root, dir),
+        postprocess: { includeProcessedMarkdown: true, ...docs.postprocess },
+      });
     }
 
     return {
       collections,
-      inputs,
-      stamp: await this.computeStamp(inputs),
+      inputs: stamp(inputs, started),
     };
   }
 }

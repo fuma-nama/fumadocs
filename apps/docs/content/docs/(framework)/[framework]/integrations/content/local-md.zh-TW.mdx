@@ -3,14 +3,14 @@ title: 本機 Markdown
 description: 在執行階段從資料夾載入 Markdown 與 MDX 檔案。
 ---
 
-`@fumadocs/local-md` 會從資料夾讀取 Markdown 與 MDX 檔案並在執行階段編譯，與其他內容來源一樣支援 frontmatter、meta 檔案及搜尋資料。
+`@fumadocs/local-md` 會從資料夾讀取 Markdown 與 MDX 檔案，並在執行階段編譯，與其他內容來源一樣支援 frontmatter、meta 檔案與搜尋資料。
 
 <show when={props.framework !== 'astro'}>
-  與 [Fumadocs MDX](/docs/mdx) 不同，它不會經過打包工具，因此：
+  與 [Fumadocs MDX](/docs/mdx) 不同，它不經過打包工具，因此：
 </show>
 
 <show when={props.framework === 'astro'}>
-  與 Astro 內容集合不同，它不會經過打包工具，因此：
+  與 Astro 內容集合不同，它不經過打包工具，因此：
 </show>
 
 * 圖片不會在建置時最佳化。
@@ -43,10 +43,10 @@ export async function getSource() {
 
 ### 算繪頁面 [#rendering-pages]
 
-`page.data.load()` 會編譯頁面並回傳對應的算繪器。
+`page.data.load()` 會編譯頁面，並回傳對應的算繪器。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  在您的頁面中算繪：
+  在您的頁面中進行算繪：
 </show>
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
@@ -137,13 +137,43 @@ export async function getSource() {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  ```tsx title="src/routes/docs/$.tsx"
+  ```tsx tab="src/routes/docs/route.tsx"
+  import { createFileRoute, Outlet } from '@tanstack/react-router';
+  import { createServerFn } from '@tanstack/react-start';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+  import { useFumadocsLoader } from 'fumadocs-core/source/client';
+  import { getSource } from '@/lib/source';
+
+  export const Route = createFileRoute('/docs')({
+    component: Layout,
+    loader: () => serverLoader(),
+    // 所有頁面的頁面樹都相同，只需載入一次
+    staleTime: Infinity,
+  });
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  }).handler(async () => {
+    const source = await getSource();
+    return { pageTree: await source.serializePageTree(source.getPageTree()) };
+  });
+
+  function Layout() {
+    const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+    return (
+      <DocsLayout tree={pageTree}>
+        <Outlet />
+      </DocsLayout>
+    );
+  }
+  ```
+
+  ```tsx tab="src/routes/docs/$.tsx"
   import { createFileRoute, notFound } from '@tanstack/react-router';
   import { createServerFn } from '@tanstack/react-start';
   import { useMemo } from 'react';
-  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
   import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-  import { useFumadocsLoader } from 'fumadocs-core/source/client';
   import { rendererFromSerialized } from '@fumadocs/local-md/client';
   import type { MarkdownRendererSerializedOptions } from '@fumadocs/local-md';
   import { getSource } from '@/lib/source';
@@ -174,24 +204,21 @@ export async function getSource() {
       const { serialize } = await page.data.load();
       return {
         title: page.data.title,
-        // 語法樹，會在用戶端算繪
+        // 語法樹，在用戶端算繪
         render: serialize(),
-        pageTree: await source.serializePageTree(source.getPageTree()),
       };
     });
 
   function Page() {
-    const { title, render, pageTree } = useFumadocsLoader(Route.useLoaderData());
+    const { title, render } = Route.useLoaderData();
     const renderer = useMemo(() => rendererFromSerialized(render), [render]);
     const { body, toc } = renderer.renderSync(useMDXComponents());
 
     return (
-      <DocsLayout tree={pageTree}>
-        <DocsPage toc={toc}>
-          <DocsTitle>{title}</DocsTitle>
-          <DocsBody>{body}</DocsBody>
-        </DocsPage>
-      </DocsLayout>
+      <DocsPage toc={toc}>
+        <DocsTitle>{title}</DocsTitle>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
     );
   }
   ```
@@ -322,7 +349,7 @@ export async function getSource() {
 開發期間，監看器會在內容檔案變更時通知來源。
 
 <show when={props.framework === 'next'}>
-  請將 `local-md` 開發伺服器與 Next.js 一起執行，並將您的來源連接到該伺服器：
+  請將 `local-md` 開發伺服器與 Next.js 一同執行，並將您的來源連接至該伺服器：
 
   ```json title="package.json"
   {
@@ -340,7 +367,7 @@ export async function getSource() {
   }
   ```
 
-  請在根版面配置中算繪 `<DevClient />`，讓瀏覽器也會重新整理頁面：
+  請在根版面配置中算繪 `<DevClient />`，讓瀏覽器也一併重新整理頁面：
 
   ```tsx title="app/layout.tsx"
   import { RootProvider } from 'fumadocs-ui/provider/next';
@@ -363,7 +390,7 @@ export async function getSource() {
 </show>
 
 <show when={props.framework !== 'next'}>
-  請加入 Vite 外掛，並將您的來源連接到該外掛：
+  請新增 Vite 外掛，並將您的來源連接至該外掛：
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -371,7 +398,7 @@ export async function getSource() {
     import { localContentPlugin } from '@fumadocs/local-md/dev/vite';
 
     export default defineConfig({
-      // 內容變更後會重新載入瀏覽器，可使用 `{ reload: false }` 停用
+      // 內容變更後會重新載入瀏覽器，若要停用請傳入 `{ reload: false }`
       plugins: [localContentPlugin()],
     });
     ```
@@ -384,7 +411,7 @@ export async function getSource() {
 
     export default defineConfig({
       vite: {
-        // 內容變更後會重新載入瀏覽器，可使用 `{ reload: false }` 停用
+        // 內容變更後會重新載入瀏覽器，若要停用請傳入 `{ reload: false }`
         plugins: [localContentPlugin()],
       },
     });
@@ -398,7 +425,7 @@ export async function getSource() {
 
     export default defineConfig({
       vite: {
-        // 內容變更後會重新載入瀏覽器，可使用 `{ reload: false }` 停用
+        // 內容變更後會重新載入瀏覽器，若要停用請傳入 `{ reload: false }`
         plugins: [localContentPlugin()],
       },
     });
@@ -417,7 +444,7 @@ export async function getSource() {
 <show when={props.framework === 'tanstack-start'}>
   ### 使用 Nitro 部署 [#deploying-with-nitro]
 
-  若要讓 Nitro 順利打包您的應用程式，需要進行兩項調整：
+  Nitro 需要進行兩項調整，才能打包您的應用程式：
 
   ```ts title="vite.config.ts"
   import { defineConfig } from 'vite';
@@ -425,7 +452,7 @@ export async function getSource() {
 
   export default defineConfig({
     plugins: [
-      // Nitro 無法打包 Shiki 的 Wasm 匯入，而 Shiki 的預設進入點會將二進位檔內嵌
+      // Nitro 無法打包 Shiki 的 Wasm 匯入，而 Shiki 的預設進入點會內嵌二進位檔
       nitro({ wasm: false }),
     ],
     resolve: {
@@ -440,7 +467,7 @@ export async function getSource() {
 
 ## 設定 [#configuration]
 
-Markdown 與 MDX 檔案分別由不同的外掛編譯，因此兩種格式各有其選項：
+Markdown 與 MDX 檔案會使用不同的外掛進行編譯，因此兩種格式各有其選項：
 
 ```ts title="lib/source.ts"
 import { localMd } from '@fumadocs/local-md';
@@ -458,7 +485,7 @@ const docs = localMd({
   }),
   // `.md` 檔案
   mdOptions: {
-    // `<include>` 僅適用於 MDX，Markdown 請改用 `::include[./file.md]`
+    // `<include>` 僅適用於 MDX，Markdown 則使用 `::include[./file.md]`
     remarkPlugins: [remarkDirective],
   },
   // `.mdx` 檔案
@@ -472,19 +499,19 @@ const docs = localMd({
 
 ### 程式碼執行 [#code-execution]
 
-MDX 檔案會透過 `new Function` 以 JavaScript 形式執行。請勿將不受信任的 MDX 檔案放在 `dir` 中。若執行環境不支援 `eval()` (例如 Cloudflare Workers) ，請改用 Markdown 檔案。
+MDX 檔案會透過 `new Function` 以 JavaScript 執行，因此請勿將不受信任的 MDX 檔案放在 `dir` 中。在不支援 `eval()` 的執行階段 (例如 Cloudflare Workers) 上，請改用 Markdown 檔案。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  Markdown 檔案會直接從語法樹算繪，外掛產生的 JSX 則交由虛擬 JavaScript 引擎求值。您可以透過 `rendererOptions.executor` 替換此引擎。
+  Markdown 檔案會根據語法樹算繪，外掛所產生的 JSX 則由虛擬 JavaScript 引擎進行求值。您可以透過 `rendererOptions.executor` 替換此引擎。
 </show>
 
 <show when={props.framework !== 'next' && props.framework !== 'waku'}>
-  Markdown 檔案會直接從語法樹算繪，外掛產生的 JSX 則交由虛擬 JavaScript 引擎求值。
+  Markdown 檔案會根據語法樹算繪，外掛所產生的 JSX 則由虛擬 JavaScript 引擎進行求值。
 </show>
 
 ### 靜態來源 [#static-source]
 
-`staticSource()` 只會讀取檔案一次，不支援熱重載，因此直接使用一般的 `loader()` 即可：
+`staticSource()` 只會讀取檔案一次，不支援熱重載，因此使用一般的 `loader()` 即可：
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -497,7 +524,7 @@ export const source = loader(await docs.staticSource(), {
 <show when={props.framework !== 'astro'}>
   ## 從 Fumadocs MDX 遷移 [#migrating-from-fumadocs-mdx]
 
-  請將您的 `lib/source.ts` 替換為[設定](#setup)中的版本，接著：
+  請將您的 `lib/source.ts` 替換為[設定](#setup)中的版本，然後：
 
   <show when={props.framework === 'next'}>
     * 刪除 `source.config.ts`，並從 `next.config.mjs` 中移除 `createMDX()`。
@@ -524,12 +551,9 @@ export const source = loader(await docs.staticSource(), {
   await page.data.getText('raw'); // [!code --]
   page.data.content; // [!code ++]
 
-  // 供搜尋使用的結構化資料
-  page.data.structuredData; // [!code --]
-  await page.data.structuredData(); // [!code ++]
-
   // 已算繪的內容
-  <page.data.body components={getMDXComponents()} />; // [!code --]
-  const { body, toc } = await (await page.data.load()).render(getMDXComponents()); // [!code ++]
+  const { body: MDX, toc } = await page.data.load(); // [!code --]
+  const { render } = await page.data.load(); // [!code ++]
+  const { body, toc } = await render(getMDXComponents()); // [!code ++]
   ```
 </show>

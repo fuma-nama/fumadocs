@@ -1,5 +1,8 @@
 import type { Awaitable } from '@/types';
 
+/**
+ * @deprecated Use `output: 'function'` of `remarkLLMs`, and define the Markdown form of components with `asMarkdown()` from `fumadocs-core/server`.
+ */
 export interface PlaceholderData {
   name: string | null;
   attributes: Record<string, unknown>;
@@ -9,6 +12,9 @@ export interface PlaceholderData {
 // oxlint-disable-next-line no-control-regex -- by design
 const regex = /\0(.+?)\0/gs;
 
+/**
+ * @deprecated Use `output: 'function'` of `remarkLLMs`, and define the Markdown form of components with `asMarkdown()` from `fumadocs-core/server`.
+ */
 export async function renderPlaceholder(
   text: string,
   renderers: Record<string, (data: PlaceholderData) => Awaitable<string>>,

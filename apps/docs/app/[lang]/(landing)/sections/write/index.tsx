@@ -23,9 +23,9 @@ function squiggle(n: number) {
 }
 
 export async function Write() {
-  const Page = page.body;
-  const source = page._exports.manuscript as string;
-  const raised = page._exports.raised as string;
+  const { body: Page, _exports } = await page.load();
+  const source = _exports.manuscript as string;
+  const raised = _exports.raised as string;
   const lines = source.trimEnd().split('\n');
   const error = diagnose(lines, raised);
 

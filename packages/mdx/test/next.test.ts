@@ -1,13 +1,5 @@
-import { afterAll, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createMDX } from '@/next';
-
-const previousFlag = process.env._FUMADOCS_MDX;
-process.env._FUMADOCS_MDX = '1';
-
-afterAll(() => {
-  if (previousFlag === undefined) delete process.env._FUMADOCS_MDX;
-  else process.env._FUMADOCS_MDX = previousFlag;
-});
 
 describe('Next.js config', () => {
   test('emits queried JSON meta files as JavaScript in Turbopack', () => {

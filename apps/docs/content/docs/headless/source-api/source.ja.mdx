@@ -5,21 +5,23 @@ description: ローダー API で使用するソースを設定します
 
 ## 概要 [#overview]
 
-コンテンツローダーは、`source` インターフェースを介してさまざまなコンテンツソースを受け付けます。
+コンテンツローダーは、`source` インターフェースを通じて、さまざまなコンテンツソースを受け付けます。
 
 ### 複数のソース [#multiple-sources]
 
-単一のソースではなく、ソースオブジェクトを `Record` 形式でまとめて渡してください。
+代わりに、ソースオブジェクトをまとめたRecordを渡します。
 
-```ts
+```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
-import { blog, docs } from 'collections/server';
-import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+const docs = defineDocs({ dir: 'content/docs' });
+const blog = defineDocs({ dir: 'content/blog' });
 
 export const source = loader(
   {
     docs: docs.toFumadocsSource(),
-    openapi: blog.toFumadocsSource(),
+    blog: blog.toFumadocsSource(),
   },
   {
     baseUrl: '/docs',
@@ -49,8 +51,8 @@ if (page.type === 'docs') {
 import type { StaticSource } from 'fumadocs-core/source';
 
 export function createMySource(): StaticSource<{
-  metaData: { title: string; pages: string[] }; // カスタム型
-  pageData: { title: string; description?: string }; // カスタム型
+  metaData: { title: string; pages: string[] }; // 独自の型
+  pageData: { title: string; description?: string }; // 独自の型
 }> {
   return {
     files: [
@@ -76,7 +78,7 @@ export function createMySource(): StaticSource<{
 }
 ```
 
-[i18n](/docs/headless/internationalization/config) を使用する場合、ファイル側で `locale` を指定しない限り、ファイルの言語はパスから判別されます。
+[i18n](/docs/headless/internationalization/config) を使用する場合、ファイルで `locale` が指定されていない限り、ファイルの言語はそのパスから解析されます。
 
 ### 動的ソース [#dynamic-source]
 
@@ -110,7 +112,7 @@ export function createMySource(): DynamicSource<{
       ];
     },
     configure(loader) {
-      // ソース側からローダーを再検証できます。例:
+      // ソース側からローダーを再検証できます。例えば次のように記述します:
       onMyEvent(() => {
         void loader.revalidate();
       });
@@ -119,11 +121,11 @@ export function createMySource(): DynamicSource<{
 }
 ```
 
-動的ソースは [`dynamicLoader()`](/docs/headless/source-api#dynamic-loader) でしか利用できません。
+動的ソースは [`dynamicLoader()`](/docs/headless/source-api#dynamic-loader) でのみ利用できます。
 
-## パスパラメーター [#path-params]
+## パスパラメータ [#path-params]
 
-ソースで[パスパラメーター](/docs/headless/page-conventions#path-params)をサポートするには、`[framework]/deploy.mdx` のようなファイルを1つの仮想ファイルとして渡します。ローダーは値ごとにページを生成し、各ページのデータには `dataAt()` の戻り値を使用します。`dataAt()` がない場合は `data` を使用します。メタファイルも同様に扱われます。
+ソースで[パスパラメータ](/docs/headless/page-conventions#path-params)をサポートするには、`[framework]/deploy.mdx` のようなファイルを1つの仮想ファイルとして渡します。ローダーは値ごとにページを生成し、`dataAt()` があればそのデータを、なければ `data` を使用します。メタファイルも同様に扱われます:
 
 ```ts twoslash
 import type { StaticSource } from 'fumadocs-core/source';
@@ -144,27 +146,41 @@ const files: StaticSource['files'] = [
 ];
 ```
 
-### params の一覧取得 [#listing-params]
+### パラメーターの列挙 [#listing-params]
 
-コード内のフロントマターのように、各値のデータをローダーより先に解決できるよう、`getStaticParams()` は同じルールに従って params を一覧取得します。ストレージ内にあるメタファイルの `staticParams` を、拡張子を除いたパスをもとに読み込みます。
+コード内のフロントマターのように、各値のデータをローダーより先に解決するには、ローダーのルールに従ってパラメーターを列挙します。
+
+* `getStaticParams()` はページのパラメーターを列挙します。ストレージ内のメタファイルの `staticParams` を、拡張子を除いたパスごとに読み込みます。
+* `getFolderParams()` は、各動的フォルダーのパラメーターを、そのフォルダー内のページのパラメーターから列挙します。フォルダー内のコードで記述されたメタファイルを、各パラメーターに対して実行してください。
 
 ```ts twoslash
-import { getStaticParams, type Params } from 'fumadocs-core/source';
+import { getFolderParams, getStaticParams, type Params } from 'fumadocs-core/source';
 
-declare const frontmatter: { staticParams?: Params[] };
+// ページパスをキーとしたフロントマター(例: `[framework]/deploy.mdx`)
+declare const pages: Map<string, { staticParams?: Params[] }>;
+// 拡張子を除いたパスをキーとした meta ファイル(例: `[framework]/meta`)
 declare const metaFiles: Map<string, { staticParams?: Params[] }>;
-// ---cut---
-const params = getStaticParams('[framework]/deploy.mdx', {
-  staticParams: frontmatter.staticParams,
-  readStaticParams: (path) => metaFiles.get(path)?.staticParams,
-});
+
+const pageParams = new Map<string, Params[] | undefined>();
+for (const [path, frontmatter] of pages) {
+  pageParams.set(
+    path,
+    getStaticParams(path, {
+      staticParams: frontmatter.staticParams,
+      readStaticParams: (meta) => metaFiles.get(meta)?.staticParams,
+    }),
+  );
+}
+
+// 例: `[framework]` -> `[{ framework: 'waku' }]`
+const folderParams = getFolderParams(pageParams);
 ```
 
-値を列挙するものがない場合は `undefined` を返します。その場合、ファイルはリテラルなパスに対応する1つのページになります。
+値を列挙するものがない場合、`getStaticParams()` は `undefined` を返します。その場合、ファイルは記述どおりのパスに置かれた単一のページになります。
 
-### カスタム props [#custom-props]
+### カスタム Props [#custom-props]
 
-[カスタム props](/docs/headless/source-api#custom-props) をサポートするため、`dataAt()` は第2引数でカスタム props を受け取ります。このとき渡されるページデータは、ローダープラグイン適用後のものです。params とカスタム props に応じてレンダリングしたデータを返してください。
+[カスタム props](/docs/headless/source-api#custom-props) をサポートするため、`dataAt()` はローダープラグイン適用後のページデータに加えて、第 2 引数としてカスタム props を受け取ります。params とカスタム props に応じてレンダリングしたデータを返してください:
 
 ```tsx twoslash
 import type { StaticSource } from 'fumadocs-core/source';
@@ -186,10 +202,10 @@ const files: StaticSource['files'] = [
 
 ### ランタイム出力 [#runtime-outputs]
 
-ソースが MDX をコンパイルする場合は、各ファイルのコンパイルを一度だけにし、ページの props をそのコンテンツに渡してください。同じ props で目次、検索レコード、Markdown を生成するには、次の設定を行います。
+ソースが MDX をコンパイルする場合は、各ファイルを一度だけコンパイルし、ページの props をそのコンテンツに渡してください。同じ props を使って目次、検索レコード、Markdown を生成するには、次の設定を行います。
 
-* コンパイルするファイルの data に `unstable_runtimeOutputs: true` を設定します。Sätteri の場合は、コンパイルオプションの `data` に設定します。
-* 最後の rehype プラグインとして `rehypeHeading` を追加し、レンダリングされたテキストから[見出し ID](/docs/headless/mdx/headings#headings-with-expressions) を生成します。
+* コンパイルするファイルのデータに `unstable_runtimeOutputs: true` を設定します。Sätteri では、コンパイルオプションの `data` に設定します。
+* レンダリングされたテキストから[見出し ID](/docs/headless/mdx/headings#headings-with-expressions) を生成するため、rehype プラグインの最後に `rehypeHeading` を追加します。
 
 ```ts
 import { VFile } from 'vfile';
@@ -201,7 +217,7 @@ const file = new VFile({
 });
 ```
 
-この場合、プラグインは値ではなく関数をエクスポートします。たとえば、[Rehype TOC](/docs/headless/mdx/headings#rehype-toc) の `toc` や [Remark LLMs](/docs/headless/mdx/remark-llms) の `_markdown` コンポーネントがこれに該当します。これらは各ページの props を渡して呼び出します。
+この場合、プラグインは値ではなく関数をエクスポートします。たとえば、[Rehype TOC](/docs/headless/mdx/headings#rehype-toc) の `toc` や [Remark LLMs](/docs/headless/mdx/remark-llms) の `_markdown` コンポーネントがこれにあたります。各ページの props を渡して呼び出してください。
 
 ```tsx twoslash
 import type { StaticSource } from 'fumadocs-core/source';
@@ -239,6 +255,6 @@ const files: StaticSource['files'] = [
 ];
 ```
 
-検索に使う場合は、[Remark Structure](/docs/headless/mdx/structure) のレコードをエクスポートからではなく `file.data.structuredData` から読み取ってください。これらのレコードにはすべての `<show>` 分岐が含まれ、式も元のソーステキストのまま保持されます。
+検索には、エクスポートではなく `file.data.structuredData` から [Remark Structure](/docs/headless/mdx/structure) のレコードを読み取ってください。このレコードにはすべての `<show>` の分岐が含まれ、式はソース上のテキストのまま保持されます。
 
-`unstable_` プレフィックスは、その API が今後変更される可能性があることを示しています。このフラグを指定しない場合、Rehype TOC、Remark Structure、Remark LLMs のいずれかが実行されると、[`<show>`](/docs/markdown#show) を含むドキュメントはコンパイルに失敗します。
+`unstable_` プレフィックスは、この API が今後変更される可能性があることを示しています。このフラグを指定しない場合、Rehype TOC、Remark Structure、Remark LLMs のいずれかを実行すると、[`<show>`](/docs/markdown#show) を含むドキュメントのコンパイルが失敗します。

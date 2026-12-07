@@ -1,5 +1,4 @@
 import { loadConfig } from '@/config/load-from-file';
-import { buildConfig as buildEmptyConfig } from '@/config/build';
 import type { Core } from '@/core';
 import fs from 'node:fs/promises';
 
@@ -7,18 +6,16 @@ export interface ConfigLoader {
   getCore(): Promise<Core>;
 }
 
-type Hash = 'static' | 'missing' | number;
+type Hash = 'static' | number;
 
 export function createStandaloneConfigLoader({
   core,
-  buildConfig,
   mode,
 }: {
   /**
    * core (not initialized)
    */
   core: Core;
-  buildConfig: boolean;
   /**
    * In dev mode, the config file is dynamically re-loaded when it's updated.
    */
@@ -35,14 +32,7 @@ export function createStandaloneConfigLoader({
     if (mode === 'production') return 'static';
 
     const stats = await fs.stat(core.configPath).catch(() => undefined);
-    return stats ? stats.mtime.getTime() : 'missing';
-  }
-
-  async function load(hash: Hash) {
-    // the config file is optional
-    if (hash === 'missing') return buildEmptyConfig({}, process.cwd());
-
-    return (await loadConfig(core, buildConfig)).config;
+    return stats ? stats.mtime.getTime() : -1;
   }
 
   return {
@@ -51,9 +41,7 @@ export function createStandaloneConfigLoader({
       if (!prev || hash !== prev.hash) {
         prev = {
           hash,
-          init: core.init({
-            config: load(hash),
-          }),
+          init: core.init({ config: loadConfig(core) }),
         };
       }
 

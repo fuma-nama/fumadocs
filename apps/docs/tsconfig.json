@@ -2,8 +2,7 @@
   "extends": "tsconfig/nextjs.json",
   "compilerOptions": {
     "paths": {
-      "@/*": ["./*"],
-      "collections/*": ["./.source/*"]
+      "@/*": ["./*"]
     },
     "allowImportingTsExtensions": true
   },

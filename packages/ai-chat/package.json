@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/ai-chat",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "AI chat UI for Fumadocs, built on AI SDK",
   "keywords": [
     "AI",
@@ -38,12 +38,13 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fuma-translate/react": "^1.0.2",
+    "@pierre/highlights": "^0.6.0",
     "cn": "^0.5.2",
-    "lucide-react": "^1.87.0",
-    "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "remend": "^1.5.1"
+    "remend": "^1.5.1",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@ai-sdk/react": "^4.0.195",
@@ -54,6 +55,7 @@
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
@@ -64,7 +66,7 @@
     "@types/react": "*",
     "ai": "^7.0.0",
     "fumadocs-core": "^16.17.8",
-    "fumadocs-ui": "^16.10.0",
+    "fumadocs-ui": "^16.17.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -72,5 +74,8 @@
     "@types/react": {
       "optional": true
     }
+  },
+  "inlinedDependencies": {
+    "lucide-react": "1.87.0"
   }
 }

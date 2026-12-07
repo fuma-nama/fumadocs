@@ -31,9 +31,10 @@ export function buildResolver(storage: VaultStorage): VaultResolver {
   // a file should create two item in this map, one with extension, and one without.
   const nameToFile = new Map<string, ParsedFile>();
 
-  // like Obsidian, ambiguous names prefer notes over attachments, then the
-  // shortest path
+  // like Obsidian, links match regardless of case, and ambiguous names prefer
+  // notes over attachments, then the shortest path
   function setPreferred(map: Map<string, ParsedFile>, key: string, file: ParsedFile) {
+    key = key.toLowerCase();
     const existing = map.get(key);
     map.set(key, existing ? preferred(existing, file) : file);
   }
@@ -45,7 +46,7 @@ export function buildResolver(storage: VaultStorage): VaultResolver {
     setPreferred(pathToFile, slash(path.join(parsed.dir, parsed.name)), file);
 
     setPreferred(nameToFile, parsed.base, file);
-    pathToFile.set(file.path, file);
+    setPreferred(pathToFile, file.path, file);
 
     // support aliases specified in frontmatter
     if (file.format === 'content') {
@@ -57,10 +58,10 @@ export function buildResolver(storage: VaultStorage): VaultResolver {
 
   return {
     resolveName(vaultName: string) {
-      return nameToFile.get(vaultName);
+      return nameToFile.get(vaultName.toLowerCase());
     },
     resolvePath(vaultPath: string) {
-      return pathToFile.get(vaultPath);
+      return pathToFile.get(vaultPath.toLowerCase());
     },
     resolveAny(name, fromPath) {
       const dir = path.dirname(fromPath);

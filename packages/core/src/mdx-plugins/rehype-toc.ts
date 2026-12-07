@@ -2,7 +2,8 @@ import type { Processor, Transformer } from 'unified';
 import type { Root, Element, Nodes } from 'hast';
 import { toEstree } from 'hast-util-to-estree';
 import type { Expression, JSXElement } from 'estree-jsx';
-import { esmScope, handleTag, toEsm } from './utils';
+import { esmScope, toEsm } from './utils';
+import { tocHook } from '../../../shared/toc';
 import {
   componentsCode,
   jsxComponents,
@@ -55,8 +56,6 @@ export interface RehypeTOCItemType {
   _step?: number;
 }
 
-const TocOnlyTag = '[toc]';
-const NoTocTag = '[!toc]';
 const HeadingTags = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
 /**
@@ -78,6 +77,7 @@ export function rehypeToc(
   if (exportToc === true) {
     exportToc = { as: 'esm', name: 'toc' };
   }
+  (this.data().headingHooks ??= []).push(tocHook);
 
   return (tree, file) => {
     /** `hidden` is a step that isn't in the TOC, which counts among the steps */
@@ -86,10 +86,10 @@ export function rehypeToc(
     walkBranches<Nodes>(tree, (node, when, parent) => {
       if (node.type !== 'element' || !HeadingTags.has(node.tagName)) return;
       const { id } = node.properties;
-      const last = node.children.at(-1);
-      if (typeof id !== 'string' || !last) return 'skip';
+      if (typeof id !== 'string' || node.children.length === 0) return 'skip';
 
-      const text = last.type === 'text' ? last : undefined;
+      // `rehype-raw` turns the property into `dataFdToc`
+      const toc = node.properties['data-fd-toc'] ?? node.properties.dataFdToc;
       const item = {
         title: node,
         depth: Number(node.tagName[1]),
@@ -97,15 +97,11 @@ export function rehypeToc(
         _step: getStep(node.properties),
         when,
       };
-      const noToc = text && handleTag(text.value, NoTocTag);
-      if (typeof noToc === 'string') {
-        text!.value = noToc;
+      if (toc === 'hidden') {
         if (item._step !== undefined) items.push({ ...item, hidden: true });
         return 'skip';
       }
-      const tocOnly = text && handleTag(text.value, TocOnlyTag);
-      if (typeof tocOnly === 'string') {
-        text!.value = tocOnly;
+      if (toc === 'only') {
         const siblings = (parent as Root | Element).children;
         siblings.splice(siblings.indexOf(node), 1);
       }

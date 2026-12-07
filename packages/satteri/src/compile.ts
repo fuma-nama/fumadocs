@@ -7,6 +7,8 @@ import {
   type MdxToJsResult,
 } from 'satteri';
 import { pathToFileURL } from 'node:url';
+import { toJs } from 'estree-util-to-js';
+import { valueToEstree } from 'estree-util-value-to-estree';
 
 export type DocumentFormat = 'md' | 'mdx';
 
@@ -108,17 +110,19 @@ function exportsPlugin(hooks: ExtraPluginHooks[]): HastPluginDefinition {
         statements.set(name, `export const ${name} = ${valueCode};`);
       };
 
-      for (const hook of hooks) {
-        hook.collectExports?.({ data: ctx.data, addExport });
-      }
-
       const { frontmatter, _valueToExport } = ctx.data;
-      if (frontmatter) addExport('frontmatter', JSON.stringify(frontmatter));
+      // the frontmatter passed in can hold values that JSON can't, like a `Date` from a schema
+      if (frontmatter) addExport('frontmatter', toJs(valueToEstree(frontmatter) as never).value);
       if (Array.isArray(_valueToExport)) {
         for (const name of _valueToExport) {
           if (!(name in ctx.data)) continue;
           addExport(name, JSON.stringify(ctx.data[name as keyof Data]));
         }
+      }
+
+      // after the data, so plugins can replace its exports
+      for (const hook of hooks) {
+        hook.collectExports?.({ data: ctx.data, addExport });
       }
 
       if (statements.size > 0) {

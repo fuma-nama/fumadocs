@@ -9,7 +9,7 @@ import { replace } from '@/utils/mdast-replace';
 import { getFileHref, getHeadingHash } from '@/utils/get-refs';
 import { walk } from '@/utils/mdast-walk';
 
-const RegexCalloutHead = /^\[!(?<type>\w+)](?<collapsible>[+-])?/;
+const RegexCalloutHead = /^\[!(?<type>[\w-]+)](?<collapsible>[+-])?/;
 
 export interface RemarkConvertOptions {
   resolver: VaultResolver;
@@ -72,7 +72,8 @@ export function remarkConvert({ resolver }: RemarkConvertOptions): Transformer<R
 
         let url = node.url;
         try {
-          url = decodeURI(url);
+          // a fragment can encode reserved characters, like `R%26D`
+          url = decodeURIComponent(url);
         } catch {
           // not percent-encoded, resolve the href as written
         }

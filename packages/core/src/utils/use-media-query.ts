@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useDeferredValue, useSyncExternalStore } from 'react';
 
 const getServerSnapshot = () => null;
 
@@ -17,9 +17,12 @@ export function useMediaQuery(query: string, disabled = false): boolean | null {
     [query, disabled],
   );
 
-  return useSyncExternalStore(
-    subscribe,
-    () => (disabled ? null : window.matchMedia(query).matches),
-    getServerSnapshot,
+  // a blocking update after hydration replaces Suspense boundaries that are still hydrating with their fallbacks
+  return useDeferredValue(
+    useSyncExternalStore(
+      subscribe,
+      () => (disabled ? null : window.matchMedia(query).matches),
+      getServerSnapshot,
+    ),
   );
 }

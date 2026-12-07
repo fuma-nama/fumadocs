@@ -3,18 +3,18 @@ title: Remark Admonition
 description: 在 Fumadocs 中使用 Admonition
 ---
 
-Docusaurus 提供了 [Admonition 語法](https://docusaurus.io/docs/markdown-features/admonitions)。
-如果您是從 Docusaurus 遷移過來，可以啟用這個 remark 外掛來支援 Admonition 語法。
+Docusaurus 提供一種 [Admonition 語法](https://docusaurus.io/docs/markdown-features/admonitions)。
+若您是從 Docusaurus 遷移過來，可以啟用這個 remark 外掛來支援 Admonition 語法。
 
 ## 使用方式 [#usage]
 
-此功能需要使用 directive 語法。若您使用 unified，請安裝 `remark-directive`：
+此功能需要搭配 directive 語法。若使用 unified，請安裝 `remark-directive`：
 
 ```package-install
 remark-directive
 ```
 
-Sätteri 透過其 `directive` 功能解析指令，而 Fumadocs MDX 預設即會啟用此功能。
+Sätteri 透過 `directive` 功能解析指令，Fumadocs MDX 預設已啟用此功能。
 
 ```ts tab="unified" title="source.config.ts"
 import remarkDirective from 'remark-directive';
@@ -30,11 +30,7 @@ export default defineConfig({
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { remarkDirectiveAdmonition } from '@fumadocs/satteri/remark-directive-admonition';
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -81,7 +77,7 @@ Hello World
 ### 使用時機 [#when-to-use]
 
 我們強烈建議您改用 MDX 的 JSX 語法。
-它更有彈性，而且部分編輯器在 MDX 檔案中支援 IntelliSense。
+這種寫法更有彈性，而且部分編輯器在 MDX 檔案中也支援 IntelliSense。
 
 ```mdx
 <Callout type='warn'>

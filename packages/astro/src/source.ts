@@ -49,7 +49,7 @@ export type AstroPageData<Entry extends PageEntry = PageEntry> = Entry['data'] &
   /**
    * Get the content of page:
    * - `raw`: the source file, without frontmatter.
-   * - `processed`: the Markdown processed by Fumadocs, requires `includeProcessedMarkdown`.
+   * - `processed`: the Markdown processed by Fumadocs, unless `includeProcessedMarkdown` is disabled.
    */
   getText: (type: 'raw' | 'processed', options?: GetTextOptions) => Promise<string>;
   /** the links of content, with `extractLinkReferences` */
@@ -74,11 +74,11 @@ interface AstroSourceConfig<Page extends PageEntry, Meta extends MetaEntry> {
   metaData: Meta['data'];
 }
 
-/** `getText('processed')` without `includeProcessedMarkdown` */
+/** `getText('processed')` with `includeProcessedMarkdown` disabled */
 export class NoProcessedMarkdownError extends Error {
   constructor() {
     super(
-      "getText('processed') requires `includeProcessedMarkdown` in the options of the Fumadocs integration.",
+      "getText('processed') requires `includeProcessedMarkdown`, which is disabled in the options of the Fumadocs integration.",
     );
   }
 }

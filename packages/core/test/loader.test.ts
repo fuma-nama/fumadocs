@@ -2,10 +2,12 @@ import { expect, test } from 'vitest';
 import {
   createGetUrl,
   getSlugs,
+  getFolderParams,
   getStaticParams,
   loader,
   LoaderOptions,
   StaticSource,
+  type VirtualFile,
 } from '@/source';
 import type { ReactElement } from 'react';
 import { removeUndefined } from '@/utils/remove-undefined';
@@ -951,11 +953,172 @@ test('Loader: a page for each params of a dynamic file', () => {
     '/en/docs/waku/deploy',
   );
 
-  // the meta files of a dynamic folder go to each folder that pages fill
+  // the meta files of a dynamic folder are made at the params of its pages
   const roots = (locale: string) =>
     result.getPageTree(locale).children.map((node) => node.type === 'folder' && node.name);
   expect(roots('en')).toEqual(['[literal]', 'Framework astro', 'Framework waku']);
   expect(roots('cn')).toContain('Framework CN');
+});
+
+test('Loader: a meta file of a dynamic folder is made at the params of its pages', () => {
+  const result = loader({
+    baseUrl: '/docs',
+    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
+    source: {
+      files: [
+        {
+          type: 'meta',
+          path: '[framework]/meta.json',
+          data: { title: 'EN', staticParams: [{ framework: 'waku' }, { framework: 'astro' }] },
+        },
+        {
+          type: 'meta',
+          path: '[framework]/meta.cn.json',
+          data: { title: 'CN', staticParams: [{ framework: 'waku' }, { framework: 'vue' }] },
+        },
+        // its own list replaces its folder's, no page for `astro`
+        {
+          type: 'page',
+          path: '[framework]/deploy.mdx',
+          data: { title: 'Deploy', staticParams: [{ framework: 'waku' }] },
+        },
+        { type: 'page', path: '[framework]/deploy.cn.mdx', data: { title: 'Deploy CN' } },
+        // its folder lists nothing
+        { type: 'meta', path: '[pm]/meta.json', data: { title: 'PM' } },
+        {
+          type: 'page',
+          path: '[pm]/install.mdx',
+          data: { title: 'Install', staticParams: [{ pm: 'npm' }] },
+        },
+      ],
+    },
+  });
+  const tree = (locale: string) =>
+    result.getPageTree(locale).children.map((node) => node.type === 'folder' && node.name);
+
+  // no page for `astro`, `vue` has only Chinese pages: like a static folder, its meta file applies in English too
+  expect(tree('en')).toEqual(['PM', 'EN', 'EN']);
+  expect(tree('cn')).toEqual(['PM', 'CN', 'CN']);
+});
+
+test('Loader: a dynamic folder takes its meta files like a static folder', () => {
+  const cases: [
+    files: VirtualFile[],
+    fallbackLanguage: null | undefined,
+    en: string,
+    cn: string,
+  ][] = [
+    // `meta.json` doesn't apply to Chinese without a fallback
+    [
+      [
+        { type: 'meta', path: 'meta.json', data: { title: 'EN' } },
+        { type: 'page', path: 'a.mdx', data: { title: 'A' } },
+        { type: 'page', path: 'a.cn.mdx', data: { title: 'A' } },
+      ],
+      null,
+      'EN',
+      'Guide',
+    ],
+    // shared pages take the meta file of each language
+    [
+      [
+        { type: 'meta', path: 'meta.$.json', data: { title: 'Shared' } },
+        { type: 'meta', path: 'meta.cn.json', data: { title: 'CN' } },
+        { type: 'page', path: 'a.$.mdx', data: { title: 'A' } },
+      ],
+      undefined,
+      'Shared',
+      'CN',
+    ],
+    // a folder of fallback pages
+    [
+      [
+        { type: 'meta', path: 'meta.json', data: { title: 'EN' } },
+        { type: 'meta', path: 'meta.cn.json', data: { title: 'CN' } },
+        { type: 'page', path: 'a.mdx', data: { title: 'A' } },
+      ],
+      undefined,
+      'EN',
+      'CN',
+    ],
+  ];
+
+  for (const [files, fallbackLanguage, en, cn] of cases)
+    for (const folder of ['guide', '[folder]']) {
+      const result = loader({
+        baseUrl: '/',
+        i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', fallbackLanguage },
+        source: {
+          files: [
+            { type: 'meta', path: 'meta.json', data: { staticParams: [{ folder: 'guide' }] } },
+            ...files.map((file) => ({ ...file, path: `${folder}/${file.path}` })),
+          ],
+        },
+      });
+      const name = (locale: string) => result.getPageTree(locale).children[0]?.name;
+      expect([name('en'), name('cn')]).toEqual([en, cn]);
+    }
+});
+
+test('Loader: a file of the language comes first, then a shared file, then a static file', () => {
+  const astro = [{ framework: 'astro' }];
+  const cases: { files: VirtualFile[]; en?: string; cn?: string }[] = [
+    {
+      files: [
+        { type: 'page', path: 'astro/deploy.$.mdx', data: { title: 'Shared' } },
+        { type: 'page', path: 'astro/deploy.cn.mdx', data: { title: 'CN' } },
+      ],
+      en: 'Shared',
+      cn: 'CN',
+    },
+    {
+      files: [
+        { type: 'page', path: 'astro/deploy.$.mdx', data: { title: 'Shared' } },
+        {
+          type: 'page',
+          path: '[framework]/deploy.cn.mdx',
+          data: { title: 'CN', staticParams: astro },
+        },
+      ],
+      en: 'Shared',
+      cn: 'CN',
+    },
+    {
+      files: [
+        { type: 'page', path: 'astro/deploy.mdx', data: { title: 'EN' } },
+        {
+          type: 'page',
+          path: '[framework]/deploy.$.mdx',
+          data: { title: 'Shared', staticParams: astro },
+        },
+      ],
+      en: 'EN',
+      cn: 'Shared',
+    },
+    {
+      files: [
+        { type: 'page', path: 'astro/deploy.cn.mdx', data: { title: 'Static' } },
+        {
+          type: 'page',
+          path: '[framework]/deploy.cn.mdx',
+          data: { title: 'Dynamic', staticParams: astro },
+        },
+      ],
+      cn: 'Static',
+    },
+  ];
+
+  for (const { files, en, cn } of cases)
+    // in any order
+    for (const list of [files, files.toReversed()]) {
+      const result = loader({
+        baseUrl: '/',
+        i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
+        source: { files: list },
+      });
+      const title = (locale: string) => result.getPage(['astro', 'deploy'], locale)?.data.title;
+      expect([title('en'), title('cn')]).toEqual([en, cn]);
+    }
 });
 
 test('Static params of a dynamic file', () => {
@@ -969,25 +1132,72 @@ test('Static params of a dynamic file', () => {
   expect(getStaticParams('[framework]/deploy.cn.mdx', { readStaticParams })).toEqual([
     { framework: 'waku' },
   ]);
-  // lists are joined by the names they share
+  // then those shared by every language
+  expect(
+    getStaticParams('[pm]/install.cn.mdx', {
+      readStaticParams: (path) => (path === '[pm]/meta.$' ? [{ pm: 'npm' }] : undefined),
+    }),
+  ).toEqual([{ pm: 'npm' }]);
+  // each name takes the nearest list that has it
   expect(
     getStaticParams('[framework]/[pm].mdx', {
       readStaticParams,
-      staticParams: [
-        { framework: 'astro', pm: 'npm' },
-        { framework: 'next', pm: 'npm' },
-        { pm: 'pnpm' },
-      ],
+      staticParams: [{ pm: 'npm' }, { pm: 'pnpm' }],
     }),
   ).toEqual([
+    { framework: 'waku', pm: 'npm' },
     { framework: 'waku', pm: 'pnpm' },
     { framework: 'astro', pm: 'npm' },
     { framework: 'astro', pm: 'pnpm' },
   ]);
+  expect(
+    getStaticParams('[framework]/deploy.mdx', {
+      readStaticParams,
+      staticParams: [{ framework: 'next' }],
+    }),
+  ).toEqual([{ framework: 'next' }]);
   expect(getStaticParams('[a]/page.mdx', { readStaticParams })).toBeUndefined();
   expect(() =>
     getStaticParams('[a]/[b].mdx', { readStaticParams, staticParams: [{ a: 'x' }] }),
   ).toThrowError('No value of "[b]" is listed for "[a]/[b].mdx"');
+
+  // a folder is at the params that its pages fill, `{}` for a page at its literal path
+  expect(
+    getFolderParams([
+      ['[framework]/deploy.mdx', [{ framework: 'waku' }]],
+      ['[framework]/guides/[pm].cn.mdx', [{ framework: 'vue', pm: 'npm' }]],
+      ['[framework]/page.mdx', undefined],
+    ]),
+  ).toEqual(
+    new Map([
+      ['[framework]', [{ framework: 'waku' }, { framework: 'vue' }, {}]],
+      ['[framework]/guides', [{ framework: 'vue' }]],
+    ]),
+  );
+  // in nested dynamic folders
+  expect(
+    getFolderParams([
+      [
+        '[v]/[framework]/deploy.mdx',
+        [
+          { v: 'v1', framework: 'waku' },
+          { v: 'v1', framework: 'vue' },
+        ],
+      ],
+      ['[v]/index.mdx', [{ v: 'v2' }]],
+    ]),
+  ).toEqual(
+    new Map([
+      [
+        '[v]/[framework]',
+        [
+          { v: 'v1', framework: 'waku' },
+          { v: 'v1', framework: 'vue' },
+        ],
+      ],
+      ['[v]', [{ v: 'v1' }, { v: 'v2' }]],
+    ]),
+  );
 });
 
 test('Loader: custom props of a page', () => {

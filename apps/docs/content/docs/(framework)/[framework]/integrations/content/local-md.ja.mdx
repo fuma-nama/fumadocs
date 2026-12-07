@@ -1,20 +1,20 @@
 ---
 title: ローカル Markdown
-description: フォルダー内の Markdown ファイルや MDX ファイルを実行時に読み込みます。
+description: フォルダー内の Markdown ファイルと MDX ファイルをランタイムで読み込みます。
 ---
 
-`@fumadocs/local-md` は、フォルダー内の Markdown ファイルや MDX ファイルを読み込み、実行時にコンパイルします。他のコンテンツソースと同様に、フロントマター、meta ファイル、検索データにも対応しています。
+`@fumadocs/local-md` はフォルダー内の Markdown ファイルと MDX ファイルを読み込み、ランタイムでコンパイルします。他のコンテンツソースと同様に、フロントマター、meta ファイル、検索データにも対応しています。
 
 <show when={props.framework !== 'astro'}>
-  [Fumadocs MDX](/docs/mdx) とは異なりバンドラーを経由しないため、次の制約があります。
+  [Fumadocs MDX](/docs/mdx) とは異なりバンドラーを経由しないため、次のような制約があります。
 </show>
 
 <show when={props.framework === 'astro'}>
-  Astro の Content Collections とは異なりバンドラーを経由しないため、次の制約があります。
+  Astro の Content Collections とは異なりバンドラーを経由しないため、次のような制約があります。
 </show>
 
 * 画像はビルド時に最適化されません。
-* MDX ファイル内でモジュールをインポートすることはできません。代わりに、レンダリング時にコンポーネントを渡してください。
+* MDX ファイル内でモジュールを import することはできません。代わりに、レンダリング時にコンポーネントを渡してください。
 
 ## セットアップ [#setup]
 
@@ -54,7 +54,7 @@ export async function getSource() {
 </show>
 
 <show when={props.framework === 'astro'}>
-  ページでシリアライズし、React アイランドでレンダリングします。
+  ページ内でシリアライズし、React アイランドでレンダリングします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -113,7 +113,7 @@ export async function getSource() {
     const { serialize } = await page.data.load();
     return {
       title: page.data.title,
-      // 構文木(クライアントでレンダリングされます)
+      // 構文木（クライアントでレンダリングされます）
       render: serialize(),
       pageTree: await source.serializePageTree(source.getPageTree()),
     };
@@ -137,20 +137,50 @@ export async function getSource() {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  ```tsx title="src/routes/docs/$.tsx"
+  ```tsx tab="src/routes/docs/route.tsx"
+  import { createFileRoute, Outlet } from '@tanstack/react-router';
+  import { createServerFn } from '@tanstack/react-start';
+  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+  import { useFumadocsLoader } from 'fumadocs-core/source/client';
+  import { getSource } from '@/lib/source';
+
+  export const Route = createFileRoute('/docs')({
+    component: Layout,
+    loader: () => serverLoader(),
+    // ページツリーはすべてのページで共通なので、一度だけ読み込みます
+    staleTime: Infinity,
+  });
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  }).handler(async () => {
+    const source = await getSource();
+    return { pageTree: await source.serializePageTree(source.getPageTree()) };
+  });
+
+  function Layout() {
+    const { pageTree } = useFumadocsLoader(Route.useLoaderData());
+
+    return (
+      <DocsLayout tree={pageTree}>
+        <Outlet />
+      </DocsLayout>
+    );
+  }
+  ```
+
+  ```tsx tab="src/routes/docs/$.tsx"
   import { createFileRoute, notFound } from '@tanstack/react-router';
   import { createServerFn } from '@tanstack/react-start';
   import { useMemo } from 'react';
-  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
   import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-  import { useFumadocsLoader } from 'fumadocs-core/source/client';
   import { rendererFromSerialized } from '@fumadocs/local-md/client';
   import type { MarkdownRendererSerializedOptions } from '@fumadocs/local-md';
   import { getSource } from '@/lib/source';
   import { useMDXComponents } from '@/components/mdx';
 
   // サーバー関数の戻り値に対する型レベルのチェックでは構文木を検証できないため、
-  // シリアライズ可能な型として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
+  // シリアライズ可能な型として登録します（解決できない場合は `@tanstack/router-core` をインストールしてください）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       fumadocsMarkdownRenderer: MarkdownRendererSerializedOptions;
@@ -176,22 +206,19 @@ export async function getSource() {
         title: page.data.title,
         // 構文木（クライアント側でレンダリングされます）
         render: serialize(),
-        pageTree: await source.serializePageTree(source.getPageTree()),
       };
     });
 
   function Page() {
-    const { title, render, pageTree } = useFumadocsLoader(Route.useLoaderData());
+    const { title, render } = Route.useLoaderData();
     const renderer = useMemo(() => rendererFromSerialized(render), [render]);
     const { body, toc } = renderer.renderSync(useMDXComponents());
 
     return (
-      <DocsLayout tree={pageTree}>
-        <DocsPage toc={toc}>
-          <DocsTitle>{title}</DocsTitle>
-          <DocsBody>{body}</DocsBody>
-        </DocsPage>
-      </DocsLayout>
+      <DocsPage toc={toc}>
+        <DocsTitle>{title}</DocsTitle>
+        <DocsBody>{body}</DocsBody>
+      </DocsPage>
     );
   }
   ```
@@ -294,7 +321,7 @@ export async function getSource() {
   export interface DocsProps extends ProviderProps {
     tree: SerializedPageTree;
     title: string;
-    // 構文木(アイランド内でレンダリングされます)
+    // アイランド内でレンダリングされる構文木
     render: MarkdownRendererSerializedOptions;
   }
 
@@ -322,7 +349,7 @@ export async function getSource() {
 開発中は、コンテンツファイルが変更されるとウォッチャーがソースに通知します。
 
 <show when={props.framework === 'next'}>
-  Next.js と並行して `local-md` 開発サーバーを実行し、ソースをそのサーバーに接続します。
+  Next.js と並行して `local-md` 開発サーバーを起動し、ソースを接続します。
 
   ```json title="package.json"
   {
@@ -363,7 +390,7 @@ export async function getSource() {
 </show>
 
 <show when={props.framework !== 'next'}>
-  Vite プラグインを追加し、ソースをそのプラグインに接続します。
+  Vite プラグインを追加し、ソースを接続します。
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -425,12 +452,12 @@ export async function getSource() {
 
   export default defineConfig({
     plugins: [
-      // Nitro は Shiki の Wasm インポートをバンドルできません。Shiki のデフォルトのエントリーはバイナリをインライン化します
+      // Nitro は Shiki の Wasm インポートをバンドルできません。Shiki のデフォルトのエントリはバイナリをインライン化しています
       nitro({ wasm: false }),
     ],
     resolve: {
       alias: [
-        // Nitro はこの shim の `require('react')` をそのまま残すため、ランタイムに 2 つ目の React が読み込まれてしまいます
+        // Nitro はこの shim の `require('react')` をそのまま残すため、ランタイムで 2 つ目の React が読み込まれてしまいます
         { find: /^use-sync-external-store\/shim$/, replacement: 'react' },
       ],
     },
@@ -440,7 +467,7 @@ export async function getSource() {
 
 ## 設定 [#configuration]
 
-Markdown ファイルと MDX ファイルはそれぞれ別のプラグインでコンパイルされるため、フォーマットごとに個別のオプションが用意されています。
+Markdown ファイルと MDX ファイルはそれぞれ別のプラグインでコンパイルされるため、オプションも形式ごとに個別に用意されています。
 
 ```ts title="lib/source.ts"
 import { localMd } from '@fumadocs/local-md';
@@ -449,19 +476,19 @@ import remarkDirective from 'remark-directive';
 
 const docs = localMd({
   dir: 'content/docs',
-  // フロントマターと meta ファイルを検証します
+  // フロントマターと meta ファイルを検証
   frontmatterSchema: pageSchema.extend({
     // ...
   }),
   metaSchema: metaSchema.extend({
     // ...
   }),
-  // `.md` ファイル用
+  // `.md` ファイル
   mdOptions: {
-    // `<include>` は MDX でのみ動作します。Markdown では `::include[./file.md]` を使用してください
+    // `<include>` は MDX でのみ使用できます。Markdown では `::include[./file.md]` を使用します
     remarkPlugins: [remarkDirective],
   },
-  // `.mdx` ファイル用
+  // `.mdx` ファイル
   mdxOptions: {
     rehypeCodeOptions: {
       themes: { light: 'github-light', dark: 'github-dark' },
@@ -472,14 +499,14 @@ const docs = localMd({
 
 ### コードの実行 [#code-execution]
 
-MDX ファイルは `new Function` によって JavaScript として実行されます。信頼できない MDX ファイルを `dir` に置かないでください。Cloudflare Workers のように `eval()` が使えないランタイムでは、代わりに Markdown ファイルを使用してください。
+MDX ファイルは `new Function` によって JavaScript として実行されます。信頼できない MDX ファイルを `dir` に置かないでください。Cloudflare Workers のように `eval()` を使用できないランタイムでは、代わりに Markdown ファイルを使用してください。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  Markdown ファイルは構文木からレンダリングされ、プラグインが生成した JSX は仮想 JavaScript エンジンによって評価されます。このエンジンは `rendererOptions.executor` で置き換えることができます。
+  Markdown ファイルは構文木からレンダリングされ、プラグインが生成した JSX は仮想 JavaScript エンジンで評価されます。このエンジンは `rendererOptions.executor` で置き換えられます。
 </show>
 
 <show when={props.framework !== 'next' && props.framework !== 'waku'}>
-  Markdown ファイルは構文木からレンダリングされ、プラグインが生成した JSX は仮想 JavaScript エンジンによって評価されます。
+  Markdown ファイルは構文木からレンダリングされ、プラグインが生成した JSX は仮想 JavaScript エンジンで評価されます。
 </show>
 
 ### 静的ソース [#static-source]
@@ -497,14 +524,14 @@ export const source = loader(await docs.staticSource(), {
 <show when={props.framework !== 'astro'}>
   ## Fumadocs MDX からの移行 [#migrating-from-fumadocs-mdx]
 
-  `lib/source.ts` を [セットアップ](#setup) のものに置き換えたうえで、次の作業を行います。
+  `lib/source.ts` を [セットアップ](#setup) のものに置き換えたうえで、次の作業を行ってください。
 
   <show when={props.framework === 'next'}>
-    * `source.config.ts` を削除し、`next.config.mjs` から `createMDX()` を削除します。
+    * `source.config.ts` を削除し、`next.config.mjs` から `createMDX()` を取り除きます。
   </show>
 
   <show when={props.framework !== 'next'}>
-    * Vite の設定から `fumadocsMdx()` を削除します。
+    * Vite の設定から `fumadocsMdx()` を取り除きます。
   </show>
 
   * `source` オブジェクトを `await getSource()` に置き換えます。
@@ -516,20 +543,17 @@ export const source = loader(await docs.staticSource(), {
   const source = await getSource();
   const page = source.getPage(slugs);
 
-  // カスタムのフロントマタープロパティ
+  // フロントマターのカスタムプロパティ
   page.data.full; // [!code --]
   page.data.frontmatter.full; // [!code ++]
 
-  // Markdown ソース
+  // Markdown のソース
   await page.data.getText('raw'); // [!code --]
   page.data.content; // [!code ++]
 
-  // 検索用の構造化データ
-  page.data.structuredData; // [!code --]
-  await page.data.structuredData(); // [!code ++]
-
   // レンダリングされたコンテンツ
-  <page.data.body components={getMDXComponents()} />; // [!code --]
-  const { body, toc } = await (await page.data.load()).render(getMDXComponents()); // [!code ++]
+  const { body: MDX, toc } = await page.data.load(); // [!code --]
+  const { render } = await page.data.load(); // [!code ++]
+  const { body, toc } = await render(getMDXComponents()); // [!code ++]
   ```
 </show>

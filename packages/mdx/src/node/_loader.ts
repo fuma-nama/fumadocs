@@ -1,4 +1,5 @@
-import { createCore } from '@/core';
+import { _Defaults, createCore } from '@/core';
+import path from 'node:path';
 import type { NodeLoaderOptions } from '.';
 import type { InitializeHook, LoadFnOutput, LoadHook, LoadHookContext } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,8 @@ import { toNode } from '@/loaders/adapter';
 import { createMdxLoader } from '@/loaders/mdx';
 import { createMetaLoader } from '@/loaders/meta';
 import { mdxLoaderGlob, metaLoaderGlob } from '@/loaders';
-import { createNodeEvaluator, MacroCollector } from '@/macro/eval';
+import { MacroCollector } from '@/macro/eval';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import {
   createMacroMatcher,
   MacroModuleId,
@@ -53,11 +55,12 @@ export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
   const core = createCore({
     environment: 'node-loader',
     ...options,
+    // Node.js cannot run TypeScript with JSX and the aliases of tsconfig, Rolldown can
+    evaluate: createRolldownEvaluator(path.resolve(options.outDir ?? _Defaults.outDir)),
   });
 
   const configLoader = createStandaloneConfigLoader({
     core,
-    buildConfig: true,
     mode: 'production',
   });
 
@@ -68,10 +71,8 @@ export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
     const root = process.cwd();
     core.macro = new MacroCollector({
       root,
-      outDir: core.outDir,
       isDev: false,
-      // the Node.js runtime cannot evaluate TypeScript natively
-      evaluator: createNodeEvaluator({ root, outDir: core.outDir }),
+      evaluate: core.evaluate,
     });
 
     cachedLoaders.push(toNodeMacro(macroOptions, root));
@@ -79,7 +80,7 @@ export const initialize: InitializeHook<NodeLoaderOptions> = (options) => {
 
   cachedLoaders.push(toNode(mdxLoaderGlob, createMdxLoader(configLoader)));
   if (!options.disableMetaFile) {
-    cachedLoaders.push(toNode(metaLoaderGlob, createMetaLoader(configLoader, {})));
+    cachedLoaders.push(toNode(metaLoaderGlob, createMetaLoader()));
   }
 };
 

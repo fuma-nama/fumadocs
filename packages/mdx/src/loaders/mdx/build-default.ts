@@ -1,5 +1,6 @@
 import { applyMdxPreset } from '@/config/preset';
-import type { BuildEnvironment, DocCollectionItem, LoadedConfig } from '@/config/build';
+import type { DocCollectionItem } from '@/macro/eval';
+import type { GlobalConfig } from '@/config/define';
 import type { Core } from '@/core';
 import { createProcessor, type ProcessorOptions } from '@mdx-js/mdx';
 import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
@@ -8,7 +9,6 @@ import type { Transformer } from 'unified';
 import type { Nodes, Root, RootContent } from 'mdast';
 import { type PostprocessOptions, remarkPostprocess } from './remark-postprocess';
 import { walk } from './mdast-utils';
-import { resolveLastModified } from './last-modified';
 import type { BuildMDXOptions, ParseMDXOptions } from './build';
 
 type Processor = ReturnType<typeof createProcessor>;
@@ -23,6 +23,9 @@ export interface FumadocsDataMap {
    * [Fumadocs MDX] additional ESM exports to write
    */
   'mdx-export'?: { name: string; value: unknown }[];
+
+  /** @internal the members that the frontmatter in code adds to `frontmatter` */
+  _frontmatterCode?: string;
 }
 
 declare module 'vfile' {
@@ -36,34 +39,31 @@ export async function buildJSMDX(
   {
     filePath,
     frontmatter,
+    frontmatterCode,
     source,
     _compiler,
-    environment,
     isDevelopment,
     importsOnly = false,
   }: BuildMDXOptions,
 ) {
-  const getProcessor = await processorOf(core, collection, environment, isDevelopment, importsOnly);
+  const getProcessor = await processorOf(core, collection, isDevelopment, importsOnly);
 
   let vfile = new VFile({
     value: source,
     path: filePath,
     cwd: collection?.cwd,
     // the outputs of a page in a collection render for its props
-    data: { frontmatter, _compiler, unstable_runtimeOutputs: collection !== undefined },
+    data: {
+      frontmatter,
+      _frontmatterCode: frontmatterCode,
+      _compiler,
+      unstable_runtimeOutputs: collection !== undefined,
+    },
   });
 
   if (collection) {
     vfile = await core.transformVFile({ collection, filePath, source }, vfile);
   }
-  // the processor is cached per collection, so this per-file value rides the vfile instead.
-  // set after `transformVFile`, which may return a different vfile.
-  const lastModified = await resolveLastModified(collection, filePath);
-  if (lastModified) {
-    vfile.data['mdx-export'] ??= [];
-    vfile.data['mdx-export'].push({ name: 'lastModified', value: lastModified });
-  }
-
   const out = await getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md').process(vfile);
   return { code: String(out.value), map: out.map };
 }
@@ -72,9 +72,9 @@ export async function buildJSMDX(
 export async function parseJSMDX(
   core: Core,
   collection: DocCollectionItem | undefined,
-  { source, environment, isDevelopment }: ParseMDXOptions,
+  { source, isDevelopment }: ParseMDXOptions,
 ): Promise<Root> {
-  const getProcessor = await processorOf(core, collection, environment, isDevelopment, false);
+  const getProcessor = await processorOf(core, collection, isDevelopment, false);
   return getProcessor('mdx').parse(source);
 }
 
@@ -82,15 +82,21 @@ export async function parseJSMDX(
 async function processorOf(
   core: Core,
   collection: DocCollectionItem | undefined,
-  environment: BuildMDXOptions['environment'],
   isDevelopment: boolean,
   importsOnly: boolean,
 ) {
-  const mdxOptions = await getMDXOptions(core.getConfig(), collection, environment);
+  const mdxOptions = await getMDXOptions(core.getConfig(), collection);
+  // in the store of the config they are from, for the object of the collection: it is new when its module runs again
+  const storeKey = `build-mdx:${collection?.name ?? 'global'}`;
+  let store = core.cache.get(storeKey) as
+    | { collection?: DocCollectionItem; processors: Map<string, Processor> }
+    | undefined;
+  if (!store || store.collection !== collection)
+    core.cache.set(storeKey, (store = { collection, processors: new Map() }));
+  const cache = store.processors;
 
   return function getProcessor(format: 'md' | 'mdx') {
-    const cache = core.cache as Map<string, Processor>;
-    const key = `build-mdx:${collection?.name ?? 'global'}:${format}:${importsOnly}`;
+    const key = `${format}:${importsOnly}`;
     let processor = cache.get(key);
 
     if (!processor) {
@@ -134,38 +140,29 @@ function remarkImportsOnly(): Transformer<Root, Root> {
   };
 }
 
+/** by the collection or the config they are from */
 const mdxOptionsCache = new WeakMap<
-  LoadedConfig,
-  Map<string, ProcessorOptions | Promise<ProcessorOptions>>
+  GlobalConfig | DocCollectionItem,
+  ProcessorOptions | Promise<ProcessorOptions>
 >();
 
-function getMDXOptions(
-  config: LoadedConfig,
-  collection?: DocCollectionItem,
-  environment: BuildEnvironment = 'bundler',
-) {
-  let cacheMap = mdxOptionsCache.get(config);
-  if (!cacheMap) {
-    cacheMap = new Map();
-    mdxOptionsCache.set(config, cacheMap);
-  }
-  const key = collection ? `${environment}:${collection.name}` : environment;
-  const cached = cacheMap.get(key);
-  if (cached) return cached;
-  let result: ProcessorOptions | Promise<ProcessorOptions>;
+function getMDXOptions(config: GlobalConfig, collection?: DocCollectionItem) {
+  const owner = collection?.mdxOptions ? collection : config;
+  let result = mdxOptionsCache.get(owner);
+  if (result) return result;
 
   if (collection?.mdxOptions) {
     const optionsFn = collection.mdxOptions;
-    result = typeof optionsFn === 'function' ? optionsFn(environment) : optionsFn;
+    result = typeof optionsFn === 'function' ? optionsFn() : optionsFn;
   } else {
     result = (async () => {
-      const optionsFn = config.global.mdxOptions;
+      const optionsFn = config.mdxOptions;
       const options = typeof optionsFn === 'function' ? await optionsFn() : optionsFn;
 
-      return applyMdxPreset(options)(environment);
+      return applyMdxPreset(options)();
     })();
   }
 
-  cacheMap.set(key, result);
+  mdxOptionsCache.set(owner, result);
   return result;
 }

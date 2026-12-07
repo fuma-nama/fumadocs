@@ -5,14 +5,21 @@ import type {
   CallExpression,
   Expression,
   ImportDeclaration,
+  ObjectMethodProperty,
+  ObjectProperty,
   ObjectPropertyKind,
   Program,
 } from '@oxc-project/types';
 import { createCodegen, slash } from '@/utils/codegen';
 import { MacroModuleId } from './options';
-import { SupportedPatterns } from '@/config/build';
 
 type MacroFn = 'defineDocs' | 'defineCollections';
+
+/** the default `files` of collections, meta files in code are named like `meta.ts` */
+const SupportedPatterns = {
+  doc: '**/*.{mdx,md}',
+  meta: '**/{*.{json,yaml},meta{,.*}.{js,ts,jsx,tsx}}',
+};
 type TopLevelStatement = Program['body'][number];
 
 interface MacroCall {
@@ -158,7 +165,7 @@ function staticValue(node: Expression): { ok: true; value: unknown } | { ok: fal
 }
 
 function propertyKey(property: ObjectPropertyKind): string | undefined {
-  if (property.type !== 'Property' || property.kind !== 'init' || property.computed) return;
+  if (property.type !== 'Property' || property.computed) return;
   const { key } = property;
   if (key.type === 'Identifier') return key.name;
   if (key.type === 'Literal' && typeof key.value === 'string') return key.value;
@@ -381,8 +388,19 @@ export async function transformMacroModule({
   if (!parsed || parsed.calls.length === 0) return null;
 
   const ctx = { file, code };
-  function getProperty(object: Expression | undefined, name: string): Expression | undefined {
-    if (object?.type !== 'ObjectExpression') return;
+  function getProperty(
+    object: Expression | undefined,
+    name: string,
+  ): ObjectProperty | ObjectMethodProperty | undefined {
+    if (!object) return;
+    if (object.type !== 'ObjectExpression') {
+      throw new MacroTransformError(
+        file,
+        code,
+        object.start,
+        `the options of a macro must be written inline, since its \`${name}\` option affects how content files are bundled.`,
+      );
+    }
     const { properties } = object;
 
     for (let i = properties.length - 1; i >= 0; i--) {
@@ -395,7 +413,7 @@ export async function transformMacroModule({
           `the options of a macro cannot be spread, since its \`${name}\` option affects how content files are bundled.`,
         );
       }
-      if (propertyKey(property) === name) return property.value;
+      if (propertyKey(property) === name) return property;
     }
   }
 
@@ -403,13 +421,16 @@ export async function transformMacroModule({
   const moduleDir = path.dirname(file);
   const codegen = createCodegen({
     target: target === 'vite' ? 'vite' : 'default',
-    outDir: moduleDir,
+    dir: moduleDir,
   });
   const s = new MagicString(code);
   const dirs: string[] = [];
 
   let runtimeName = '__fdm';
   while (code.includes(runtimeName)) runtimeName += '_';
+  // the schemas of `defineDocs` when it sets none
+  const defaultSchemas = `${runtimeName}_schema`;
+  let usesDefaultSchemas = false;
 
   for (const node of parsed.imports) {
     s.remove(node.start, node.end);
@@ -419,17 +440,8 @@ export async function transformMacroModule({
     const query = { macro_id: macroId(cfg, call.name) };
     const options = call.options;
 
-    if (getProperty(options, 'dynamic') ?? getProperty(getProperty(options, 'docs'), 'dynamic')) {
-      throw new MacroTransformError(
-        ctx.file,
-        ctx.code,
-        options!.start,
-        '`dynamic` collections are not supported by the macro API yet.',
-      );
-    }
-
     const dir =
-      requireStatic(ctx, getProperty(options, 'dir'), 'dir', isString, 'a string literal') ??
+      requireStatic(ctx, getProperty(options, 'dir')?.value, 'dir', isString, 'a string literal') ??
       'content/docs';
     const base = path.resolve(root, dir);
     dirs.push(base);
@@ -437,7 +449,7 @@ export async function transformMacroModule({
     function docGlobs(docOptions: Expression | undefined) {
       const files = requireStatic(
         ctx,
-        getProperty(docOptions, 'files'),
+        getProperty(docOptions, 'files')?.value,
         'files',
         isStringArray,
         'an array of string literals',
@@ -445,12 +457,22 @@ export async function transformMacroModule({
       const isAsync =
         requireStatic(
           ctx,
-          getProperty(docOptions, 'async'),
+          getProperty(docOptions, 'async')?.value,
           'async',
           isBoolean,
           'a boolean literal',
-        ) ?? false;
+        ) ?? true;
       return { files, isAsync };
+    }
+
+    /** the schema of a collection as written, it runs in the runtime call */
+    function schemaArg(collectionOptions: Expression | undefined, fallback?: string): string[] {
+      const schema = getProperty(collectionOptions, 'schema');
+      // the whole property, it can be a method or a getter
+      if (schema) return [code.slice(schema.start, schema.end)];
+      if (!fallback) return [];
+      usesDefaultSchemas = true;
+      return [`schema: ${defaultSchemas}.${fallback}`];
     }
 
     async function generateDocArgs(docOptions: Expression | undefined): Promise<string[]> {
@@ -462,7 +484,6 @@ export async function transformMacroModule({
           codegen.generateGlobImport(files, {
             base,
             eager: true,
-            import: 'frontmatter',
             query: { ...query, only: 'frontmatter' },
           }),
           codegen.generateGlobImport(files, {
@@ -484,38 +505,44 @@ export async function transformMacroModule({
       return args;
     }
 
-    async function generateMetaArg(metaOptions: Expression | undefined): Promise<string> {
+    async function generateMetaArgs(metaOptions: Expression | undefined): Promise<string[]> {
       const files = requireStatic(
         ctx,
-        getProperty(metaOptions, 'files'),
+        getProperty(metaOptions, 'files')?.value,
         'files',
         isStringArray,
         'an array of string literals',
       ) ?? [SupportedPatterns.meta];
 
-      return `meta: ${await codegen.generateGlobImport(files, {
-        base,
-        eager: true,
-        import: 'default',
-        query,
-      })}`;
+      return [
+        `entries: ${await codegen.generateGlobImport(files, {
+          base,
+          eager: true,
+          query,
+        })}`,
+      ];
     }
 
+    const baseArg = `base: ${JSON.stringify(slash(dir))}`;
     let replacement: string;
     if (call.fn === 'defineDocs') {
-      const docOptions = getProperty(options, 'docs');
+      const docOptions = getProperty(options, 'docs')?.value;
+      const metaOptions = getProperty(options, 'meta')?.value;
       const { isAsync } = docGlobs(docOptions);
-      const args = [
-        `base: ${JSON.stringify(slash(dir))}`,
+      const docArgs = [
         ...(await generateDocArgs(docOptions)),
-        await generateMetaArg(getProperty(options, 'meta')),
+        ...schemaArg(docOptions, 'pageSchema'),
+      ];
+      const metaArgs = [
+        ...(await generateMetaArgs(metaOptions)),
+        ...schemaArg(metaOptions, 'metaSchema'),
       ];
 
-      replacement = `await ${runtimeName}.${isAsync ? 'docsAsync' : 'docs'}({ ${args.join(', ')} })`;
+      replacement = `await ${runtimeName}.${isAsync ? 'docsAsync' : 'docs'}({ ${baseArg}, docs: { ${docArgs.join(', ')} }, meta: { ${metaArgs.join(', ')} } })`;
     } else {
       const type = requireStatic(
         ctx,
-        getProperty(options, 'type'),
+        getProperty(options, 'type')?.value,
         'type',
         (value): value is 'doc' | 'meta' => value === 'doc' || value === 'meta',
         '"doc" or "meta"',
@@ -530,11 +557,11 @@ export async function transformMacroModule({
       }
 
       if (type === 'meta') {
-        const args = [`base: ${JSON.stringify(slash(dir))}`, await generateMetaArg(options)];
+        const args = [baseArg, ...(await generateMetaArgs(options)), ...schemaArg(options)];
         replacement = `await ${runtimeName}.meta({ ${args.join(', ')} })`;
       } else {
         const { isAsync } = docGlobs(options);
-        const args = [`base: ${JSON.stringify(slash(dir))}`, ...(await generateDocArgs(options))];
+        const args = [baseArg, ...(await generateDocArgs(options)), ...schemaArg(options)];
 
         replacement = `await ${runtimeName}.${isAsync ? 'docAsync' : 'doc'}({ ${args.join(', ')} })`;
       }
@@ -545,6 +572,9 @@ export async function transformMacroModule({
 
   const banner = [
     `import * as ${runtimeName} from "fumadocs-mdx/runtime/macro";`,
+    ...(usesDefaultSchemas
+      ? [`import * as ${defaultSchemas} from "fumadocs-core/source/schema";`]
+      : []),
     // hoisted glob imports (target: 'import')
     ...codegen.imports.flat(),
     '',
@@ -579,12 +609,12 @@ export interface MacroConfigTransformOptions {
  *
  * @returns `null` when the module doesn't use the macro API.
  */
-export async function transformMacroConfigModule({
+export function transformMacroConfigModule({
   code,
   file,
   cfg,
   registerKey,
-}: MacroConfigTransformOptions): Promise<string | null> {
+}: MacroConfigTransformOptions): string | null {
   const parsed = parseMacroModule(code, file);
   if (!parsed) return null;
 

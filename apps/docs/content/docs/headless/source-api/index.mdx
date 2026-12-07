@@ -22,9 +22,13 @@ description: Turn content sources into a unified interface
 
 You can use it with content sources like Fumadocs MDX, see [`source`](/docs/headless/source-api/source) for details.
 
-```ts
+```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
-import { docs } from 'collections/server';
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+const docs = defineDocs({
+  dir: 'content/docs',
+});
 
 export const source = loader({
   source: docs.toFumadocsSource(),
@@ -69,7 +73,7 @@ loader({
 
 ### Icons
 
-Load the [icon](/docs/headless/page-conventions#icons) property specified by page and meta files.
+Resolve the [icon](/docs/headless/page-conventions#icons) names of pages and meta files to React elements. Icons that are already elements, like those from frontmatter in code, skip the `icon` handler.
 
 ```ts
 import { loader } from 'fumadocs-core/source';
@@ -136,7 +140,9 @@ const page = source.getPage(['slug', 'of', 'page'], {
 });
 ```
 
-The page data is generated with these props, including the content and the table of contents. MDX components are props too. Pass them when processed Markdown should render your components:
+The content and its outputs, like the table of contents, render with these props. Frontmatter in code only receives the path params.
+
+MDX components are props too. Pass them when processed Markdown should render your components:
 
 ```ts
 import { getMDXComponents } from '@/components/mdx';

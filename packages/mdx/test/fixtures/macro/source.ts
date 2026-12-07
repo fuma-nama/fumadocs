@@ -7,13 +7,13 @@ export const docs = defineDocs({
     schema: z.object({ title: z.string().default('Hello World') }),
     mdxOptions: { rehypePlugins: [] },
     lastModified: true,
+    async: false,
   },
 });
 
 export const blog = defineCollections({
   type: 'doc',
   dir: 'test/fixtures/generate-index',
-  async: true,
   postprocess: { extractLinkReferences: true },
   lastModified: true,
 });

@@ -8,7 +8,7 @@ export function Container(props: ComponentProps<'article'>) {
   const { full } = useDocsPage();
 
   return (
-    <main className="grid [grid-area:main] justify-items-center" data-layout-main="">
+    <main className="grid w-full [grid-area:main] justify-items-center" data-layout-main="">
       <article
         data-layout-content=""
         data-full={full}

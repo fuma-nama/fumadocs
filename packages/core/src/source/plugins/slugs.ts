@@ -25,6 +25,7 @@ export interface SlugsPluginOptions<S extends ContentStorage = ContentStorage> {
 /**
  * Generate slugs for pages if missing.
  */
+/* @__NO_SIDE_EFFECTS__ */
 export function slugsPlugin(optsOrFn: SlugsPluginOptions | SlugFn = {}): LoaderPlugin {
   const prepended = new WeakSet<ContentStorage['$inferPage']>();
   const { baseSlugs = [], slugs: slugFn }: SlugsPluginOptions =

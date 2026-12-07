@@ -1,13 +1,15 @@
 import Slugger from 'github-slugger';
 import type { Heading, Nodes, Root } from 'mdast';
 import type * as Hast from 'hast';
-import type { Transformer } from 'unified';
+import type { Processor, Transformer } from 'unified';
 import type { ExpressionStatement, JSXElement } from 'estree-jsx';
 import { toEstree } from 'hast-util-to-estree';
 import type { TOCItemType } from '@/toc';
-import { esmScope, flattenNode, parse, toEsm, walk } from '@/mdx-plugins/utils';
+import { esmScope, flattenNode, parse, readHeading, toEsm, walk } from '@/mdx-plugins/utils';
 import { walkBranches } from '../../../shared/show';
-import { headingIdCode, headingIdRegex } from '../../../shared/heading-id';
+import { headingIdCode, headingIdRegex, type HeadingHook } from '../../../shared/heading-id';
+
+export type { HeadingHook, HeadingHookContext } from '../../../shared/heading-id';
 
 export interface RemarkHeadingOptions {
   /**
@@ -49,18 +51,23 @@ declare module 'vfile' {
   }
 }
 
+declare module 'unified' {
+  interface Data {
+    /** read the syntax of plugins in headings before they get IDs, plugins register them when attached */
+    headingHooks?: HeadingHook<Nodes>[];
+  }
+}
+
 /**
  * Add heading ids and extract TOC.
  *
  * For a content source that renders pages for props, the IDs of headings with authored expressions or in branches of
  * `<show>` are slugged when rendering: {@link rehypeHeading} gives them to the headings.
  */
-export function remarkHeading({
-  slug,
-  slugImportSource,
-  customId = true,
-  generateToc = true,
-}: RemarkHeadingOptions = {}): Transformer<Root, Root> {
+export function remarkHeading(
+  this: Processor,
+  { slug, slugImportSource, customId = true, generateToc = true }: RemarkHeadingOptions = {},
+): Transformer<Root, Root> {
   let slugger: Slugger | undefined;
   // a custom slug needs its own runtime to slug when rendering
   const hasRuntime = !slug || slugImportSource !== undefined;
@@ -78,7 +85,8 @@ export function remarkHeading({
 
     walkBranches<Nodes>(root, (heading, when) => {
       if (heading.type !== 'heading') return;
-      const props = ((heading.data ||= {}).hProperties ||= {});
+      const ctx = readHeading(heading, this, file);
+      const props = heading.data!.hProperties!;
 
       const lastNode = heading.children.at(-1);
       if (lastNode?.type === 'text' && customId) {
@@ -86,7 +94,7 @@ export function remarkHeading({
 
         if (match?.[1]) {
           props.id = match[1];
-          lastNode.value = lastNode.value.slice(0, match.index);
+          ctx.setText(lastNode, lastNode.value.slice(0, match.index));
         }
       }
 

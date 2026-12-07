@@ -5,21 +5,28 @@ description: Limit the access of content.
 
 import { frameworkName } from '@/lib/framework';
 
-## Overview
+## Filtering the Source
 
-Thanks to the flexible design, it is simple to implement access control with Fumadocs.
-
-## Loader API
-
-If you are using [`loader()`](/docs/headless/source-api) API, you can create the loaders on-demand, and filter files from content source to restrict accessible content.
+Filter the files of your content source before passing it to [`loader()`](/docs/headless/source-api). The loader never sees a filtered page, so it's missing from the page tree and `getPage()`.
 
 <show when={props.framework !== 'astro'}>
 
-For example, this setup with Fumadocs MDX only shows the MDX files with frontmatter `permission: public`.
+For example, this source keeps the pages with `permission: public` in their frontmatter:
 
 ```ts title="lib/source.ts"
-import { docs } from 'collections/server';
+import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader, update } from 'fumadocs-core/source';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { z } from 'zod';
+
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema.extend({
+      permission: z.enum(['public', 'admin']).optional(),
+    }),
+  },
+});
 
 const filteredSource = update(docs.toFumadocsSource())
   .files((files) =>
@@ -38,13 +45,10 @@ export const source = loader(filteredSource, {
 });
 ```
 
-For more complicated setups, you can turn `source` into a factory function.
+To filter per user, replace `source` with a function in the same file:
 
 ```ts title="lib/source.ts"
-import { docs } from 'collections/server';
-import { loader, update } from 'fumadocs-core/source';
-
-// uncached, it's better to cache it in-memory for real use case.
+// uncached, cache the loader of each permission in a real app
 export function createSource(permission: 'public' | 'admin') {
   const filteredSource = update(docs.toFumadocsSource())
     .files((files) =>
@@ -66,7 +70,7 @@ export function createSource(permission: 'public' | 'admin') {
 
 <show when={props.framework === 'astro'}>
 
-For example, this setup only shows the pages with frontmatter `permission: public`.
+For example, this source keeps the pages with `permission: public` in their frontmatter:
 
 ```ts title="src/lib/source.ts"
 import { getCollection } from 'astro:content';
@@ -91,7 +95,7 @@ export const source = loader(filteredSource, {
 });
 ```
 
-For more complicated setups, you can turn `source` into a factory function.
+To filter per user, create the source in a function:
 
 ```ts title="src/lib/source.ts"
 import { getCollection } from 'astro:content';
@@ -101,7 +105,7 @@ import { toFumadocsSource } from '@fumadocs/astro/source';
 const pages = await getCollection('docs');
 const metas = await getCollection('meta');
 
-// uncached, it's better to cache it in-memory for real use case.
+// uncached, cache the loader of each permission in a real app
 export function createSource(permission: 'public' | 'admin') {
   const filteredSource = update(toFumadocsSource(pages, metas))
     .files((files) =>
@@ -135,17 +139,9 @@ const source = createSource(user.permission);
 const page = source.getPage(params.slugs);
 ```
 
-### Advantages
+## Checking in Routes
 
-What is special with this approach is that **the access is limited at input level**, rather than at rendering phase or build-time.
-
-This guarantees the protected content is filtered entirely, and without compromise on flexibility.
-
-## Custom Implementation
-
-Without the Loader API, implement access control in {frameworkName(props.framework)}, such as in routes or middleware.
-
-For example, to limit access to certain pages:
+You can also check the access of a page in {frameworkName(props.framework)} routes or middleware:
 
 <show when={props.framework === 'next'}>
 
@@ -254,6 +250,4 @@ if (!page || page.data.permission !== user.permission) {
 
 </show>
 
-Note that it is up to you to manage the page tree (sidebar items), search, Markdown routes and other details.
-
-This approach gives the most flexibility, but Fumadocs does not handle the access control. The setup takes more work, so consult the {frameworkName(props.framework)} docs when implementing it.
+The page tree, search and Markdown routes still include the page, so filter them yourself.

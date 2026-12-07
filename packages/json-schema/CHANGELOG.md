@@ -1,3 +1,9 @@
+## @fumadocs/json-schema@0.3.9
+
+### Print `const` values in type names
+
+- Schemas with `const`, like `oneOf: [{ const: 'asc' }, { const: 'desc' }]`, print `"asc" | "desc"` instead of an empty type.
+
 ## @fumadocs/json-schema@0.3.8
 
 ### Sample a primitive `$ref` in `allOf`

@@ -4,6 +4,7 @@ import * as fs from 'node:fs/promises';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { loadConfig } from '@/config/load-from-file';
 import { createCore } from '@/core';
+import { createRolldownEvaluator } from '@/rolldown/evaluate';
 
 const baseDir = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(baseDir, 'fixtures/load-config');
@@ -27,12 +28,11 @@ test('load existing config file', async () => {
     environment: 'test',
     configPath: path.join(dir, 'source.config.ts'),
     outDir: path.join(dir, '.out'),
+    evaluate: createRolldownEvaluator(dir),
   });
 
-  const { config, fromFile } = await loadConfig(core, true);
-  expect(config).toBeDefined();
-  expect(fromFile).toBe(true);
-  expect(config?.global.compiler).toBe('mdx');
+  const config = await loadConfig(core);
+  expect(config.compiler).toBe('mdx');
 });
 
 test('fallback to empty config when file is missing', async () => {
@@ -42,8 +42,5 @@ test('fallback to empty config when file is missing', async () => {
     outDir: path.join(dir, '.out-missing'),
   });
 
-  const { config, fromFile } = await loadConfig(core, true);
-  expect(fromFile).toBe(false);
-  expect(config.collections.size).toBe(0);
-  expect(config.global.compiler).toBeUndefined();
+  expect(await loadConfig(core)).toEqual({});
 });

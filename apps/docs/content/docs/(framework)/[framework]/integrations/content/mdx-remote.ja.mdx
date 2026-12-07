@@ -1,6 +1,6 @@
 ---
 title: MDX Remote
-description: Markdown/MDX コンテンツをオンデマンドでコンパイルします。
+description: Markdown/MDX コンテンツをリクエスト時にコンパイルします。
 ---
 
 ## はじめに [#introduction]
@@ -16,7 +16,7 @@ Fumadocs 向けのプラグインを組み込んだ `next-mdx-remote` のよう�
 
   const compiler = createCompiler({
     format: 'md',
-    // 画像サイズを取得するためのファイル読み込みと URL フェッチを行わない
+    // 画像サイズを取得するためのファイル読み込みや URL のフェッチを行わない
     remarkImageOptions: false,
   });
   ```
@@ -29,10 +29,10 @@ Fumadocs 向けのプラグインを組み込んだ `next-mdx-remote` のよう�
 ```
 
 主な機能は MDX コンパイラで、MDX コンテンツを JSX ノードにコンパイルします。
-バンドラーを使用しないため、次のような制限があります。
+バンドラーを使用しないため、いくつかの制限があります。
 
 * 画像はランタイムで最適化する必要があります。
-* MDX ファイル内ではインポートとエクスポートを使用できません。
+* MDX ファイルではインポートやエクスポートを使用できません。
 
 ### 使い方 [#usage]
 
@@ -49,15 +49,15 @@ export const compiler = createCompiler({
 ページのコンテンツをコンパイルします。`@/lib/source` はコンテンツソースを指します。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  `compile()` はコンパイル済みのコンテンツを React コンポーネントとして返します。これをページ内でレンダリングします。
+  `compile()` はコンパイル済みのコンテンツを React コンポーネントとして返します。これをページ内でレンダリングします:
 </show>
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `compileFile()` がローダー内でコンテンツを JavaScript にコンパイルし、`executeMdxSync()` がそれをクライアント側で実行します。
+  ローダー内で `compileFile()` が JavaScript にコンパイルし、クライアント側で `executeMdxSync()` がそれを実行します:
 </show>
 
 <show when={props.framework === 'astro'}>
-  `compileFile()` がページ内でコンテンツを JavaScript にコンパイルし、`executeMdxSync()` がそれを React アイランド内で実行します。
+  ページ内で `compileFile()` が JavaScript にコンパイルし、React アイランド内で `executeMdxSync()` がそれを実行します:
 </show>
 
 <show when={props.framework === 'next'}>
@@ -101,7 +101,7 @@ export const compiler = createCompiler({
     const page = getPage(params['*'].split('/').filter((v) => v.length > 0));
 
     return {
-      // JavaScript にコンパイルし、クライアント側で実行します
+      // JavaScript にコンパイルし、クライアントで実行する
       compiled: String(await compiler.compileFile(page.content)),
       pageTree: await source.serializePageTree(source.getPageTree()),
     };
@@ -130,11 +130,9 @@ export const compiler = createCompiler({
   import { createServerFn } from '@tanstack/react-start';
   import { useMemo } from 'react';
   import { executeMdxSync } from '@fumadocs/mdx-remote/client';
-  import { useFumadocsLoader } from 'fumadocs-core/source/client';
-  import { DocsLayout } from 'fumadocs-ui/layouts/docs';
   import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
   import { compiler } from '@/lib/compiler';
-  import { getPage, source } from '@/lib/source';
+  import { getPage } from '@/lib/source';
   import { getMDXComponents } from '@/components/mdx';
 
   export const Route = createFileRoute('/docs/$')({
@@ -150,27 +148,26 @@ export const compiler = createCompiler({
       const page = getPage(slugs);
 
       return {
-        // JavaScript にコンパイルし、クライアントで実行されます
+        // JavaScript にコンパイルし、クライアントで実行します
         compiled: String(await compiler.compileFile(page.content)),
-        pageTree: await source.serializePageTree(source.getPageTree()),
       };
     });
 
   function Page() {
-    const { compiled, pageTree } = useFumadocsLoader(Route.useLoaderData());
+    const { compiled } = Route.useLoaderData();
     const { default: MdxContent, toc } = useMemo(() => executeMdxSync(compiled), [compiled]);
 
     return (
-      <DocsLayout tree={pageTree}>
-        <DocsPage toc={toc}>
-          <DocsBody>
-            <MdxContent components={getMDXComponents()} />
-          </DocsBody>
-        </DocsPage>
-      </DocsLayout>
+      <DocsPage toc={toc}>
+        <DocsBody>
+          <MdxContent components={getMDXComponents()} />
+        </DocsBody>
+      </DocsPage>
     );
   }
   ```
+
+  このページは、[手動インストール](/docs/manual-installation#routes)で作成した `src/routes/docs/route.tsx` レイアウト内でレンダリングされます。
 </show>
 
 <show when={props.framework === 'waku'}>
@@ -228,7 +225,7 @@ export const compiler = createCompiler({
 
   const { page } = Astro.props;
   const pageTree = await source.serializePageTree(source.getPageTree());
-  // JavaScript にコンパイルします（アイランド内で実行されます）
+  // JavaScript にコンパイルし、アイランド内で実行します
   const compiled = String(await compiler.compileFile(getPage(page.slugs).content));
   ---
 
@@ -280,7 +277,7 @@ export const compiler = createCompiler({
 
 ### 画像 [#images]
 
-Vercel などのサーバーレスプラットフォームでは、元の `public` フォルダー (画像などの静的アセットを含む) は本番ビルド後に削除されます。
+Vercel などのサーバーレスプラットフォームでは、本番ビルド後に元の `public` フォルダー(画像などの静的アセットを含む)が削除されます。
 そのため、MDX コンパイラが `public` 内のローカル画像にアクセスできなくなる場合があります。
 
-画像を参照する際は、必ず URL を使用してください。
+画像を参照する場合は、必ず URL を使用してください。

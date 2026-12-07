@@ -7,9 +7,9 @@ import { CircleArrowUp } from 'lucide-static';
 
 export const frontmatter = { icon: CircleArrowUp };
 
-Fumadocs のパッケージはすべてまとめてアップグレードしてください。Fumadocs UI は、同時にリリースされた `fumadocs-core` の特定のバージョンをピア依存関係として指定しています。
+Fumadocs のパッケージは、すべてまとめてアップグレードしてください。Fumadocs UI は、自身と同時にリリースされた `fumadocs-core` の特定のバージョンをピア依存関係として指定しています。
 
-以下のコマンドは、すべての `fumadocs-*` および `@fumadocs/*` パッケージをアップグレードし、テンプレートで使用している `fumadocs-ui` から `@fumadocs/base-ui` へのエイリアスはそのまま維持します。
+以下のコマンドは、すべての `fumadocs-*` および `@fumadocs/*` パッケージをアップグレードします。その際、テンプレートで使用されている `fumadocs-ui` から `@fumadocs/base-ui` へのエイリアスはそのまま維持されます。
 
 ```bash tab="npm"
 npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && npm install
@@ -27,16 +27,17 @@ npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && yarn install
 bun update --latest "fumadocs-*" "@fumadocs/*"
 ```
 
-`yarn up` ではエイリアスが Radix UI 版の `fumadocs-ui` に置き換えられてしまうため、Yarn のコマンドでは npm-check-updates を使用しています。
+`yarn up` を使うとエイリアスが `fumadocs-ui` の Radix UI 版に置き換えられてしまうため、Yarn のコマンドでは npm-check-updates を使用しています。
 
 ## メジャーバージョン [#major-versions]
 
-メジャーバージョンをまたいでアップグレードする場合は、該当バージョンのリリースノートを確認してください。
+メジャーバージョンをまたいでアップグレードする場合は、そのバージョンのリリースノートをお読みください。
 
-* [Fumadocs 16](/blog/v16): 15.2 から非推奨となっていた API を削除し、`fumadocs-core/server` のエクスポートを個別のモジュールに移動しました。また、React 19.2 が必要になりました。
+* [Fumadocs 16](/blog/v16): 15.2 以降で非推奨となっていた API を削除し、`fumadocs-core/server` のエクスポートを個別のモジュールへ移動しました。また、React 19.2 が必要です。
 * [Fumadocs 15](/blog/v15): スタイルを Tailwind CSS v4 に移行しました。
 
 <show when={props.framework !== 'astro'}>
+  - [Fumadocs MDX 16](/blog/mdx-v16): コレクションは Macro API でのみ定義するようになり、ページのコンテンツはデフォルトでオンデマンドに読み込まれます。また、Node.js 22.15 以降または 23.5 以降が必要です。
   - [Fumadocs MDX 15](/blog/mdx-v15): `fumadocs-core` 16.7.0 以降{props.framework === 'next' && <>、および ESM 形式の `next.config`</>}が必要です。
-  - [Fumadocs MDX 14](/blog/mdx-v14): 生成される `.source` フォルダーを、サーバー用、ブラウザー用、動的の各エントリーに分割しました。
+  - [Fumadocs MDX 14](/blog/mdx-v14): 生成される `.source` フォルダーを、サーバー用、ブラウザー用、動的読み込み用のエントリーに分割しました。
 </show>

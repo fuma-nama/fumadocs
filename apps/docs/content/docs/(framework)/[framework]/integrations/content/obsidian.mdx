@@ -153,10 +153,8 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useMemo } from 'react';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
-import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import * as ObsidianComponents from 'fumadocs-obsidian/ui';
 import { rendererFromSerialized, type ObsidianRendererOptions } from 'fumadocs-obsidian/client';
 import { getSource } from '@/lib/source';
@@ -186,24 +184,23 @@ const serverLoader = createServerFn({
     return {
       // the syntax tree, rendered on the client
       render: (await page.data.load()).serialize(),
-      pageTree: await source.serializePageTree(source.getPageTree()),
     };
   });
 
 function Page() {
-  const { render, pageTree } = useFumadocsLoader(Route.useLoaderData());
+  const { render } = Route.useLoaderData();
   const renderer = useMemo(() => rendererFromSerialized(render), [render]);
   const { body, toc } = renderer.renderSync({ ...defaultMdxComponents, ...ObsidianComponents });
 
   return (
-    <DocsLayout tree={pageTree}>
-      <DocsPage toc={toc}>
-        <DocsBody>{body}</DocsBody>
-      </DocsPage>
-    </DocsLayout>
+    <DocsPage toc={toc}>
+      <DocsBody>{body}</DocsBody>
+    </DocsPage>
   );
 }
 ```
+
+The page renders in the `src/routes/docs/route.tsx` layout of [Manual Installation](/docs/manual-installation#routes), with the page tree from `await getSource()`.
 
 </show>
 

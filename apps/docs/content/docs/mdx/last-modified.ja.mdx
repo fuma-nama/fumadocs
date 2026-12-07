@@ -5,35 +5,45 @@ description: ドキュメントの最終更新日時を出力します
 
 ## 使い方 [#usage]
 
-設定ファイルからプラグインを追加できます。
+doc コレクションで `lastModified` を有効にします。これにより、各ファイルの最終 Git コミットの日付が読み取られます。
 
-<Callout type="warning" title="デフォルトでは Git が使用されます">
+<Callout type="warning" title="Git が必要です">
   ローカルの Git 履歴を利用するため、マシンに Git がインストールされていること、また**リポジトリがシャロークローンされていないこと**を確認してください。
 </Callout>
 
-```ts title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import lastModified from 'fumadocs-mdx/plugins/last-modified';
+```ts tab="Docs" title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
 
-export default defineConfig({
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    // [!code ++]
+    lastModified: true,
+  },
+});
+```
+
+```ts tab="Doc" title="lib/source.ts"
+import { defineCollections } from 'fumadocs-mdx/macro';
+
+export const blog = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
   // [!code ++]
-  plugins: [lastModified()],
+  lastModified: true,
 });
 ```
 
 ### プロパティへのアクセス [#access-the-property]
 
-これにより、各ドキュメントで `lastModified` プロパティ (`Date` 型) がエクスポートされるようになります。
+`page.data.lastModified` は `Date` 型の値で、コミットが存在しないファイルでは `undefined` になります。このプロパティはバリデーションの後に追加されるため、スキーマで宣言する必要はありません。
 
 ```ts
 import { source } from '@/lib/source';
 
 const page = source.getPage(['...']);
 
-console.log(page.data.lastModified);
-// または遅延読み込みを使う場合
-const { lastModified } = await page.data.load();
-console.log(lastModified);
+console.log(page?.data.lastModified);
 ```
 
 [`<DocsPage />`](/docs/ui/layouts/page#last-updated-time) などの UI で表示できます。

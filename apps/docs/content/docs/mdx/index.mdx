@@ -15,23 +15,7 @@ It is not a full CMS but rather a content processing layer for React frameworks,
 
 ### What is a Collection?
 
-**Collection** refers to a collection containing a certain type of files. You can define them with the [Macro API](/docs/mdx/macro) in your app:
-
-```ts title="lib/source.ts"
-import { defineDocs } from 'fumadocs-mdx/macro';
-import { loader } from 'fumadocs-core/source';
-
-const docs = defineDocs({
-  dir: 'content/docs',
-});
-
-export const source = loader({
-  baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
-});
-```
-
-Available collections:
+**Collection** refers to a collection containing a certain type of files. Define collections with the [Macro API](/docs/mdx/macro) in your app:
 
 <Tabs items={["doc", "meta", 'docs']}>
 
@@ -98,8 +82,6 @@ For example, a `doc` collection will transform the `.md` and `.mdx` files:
   <File name="meta.json" className="opacity-50 cursor-not-allowed" aria-disabled />
 </Files>
 
-You can also define collections in `source.config.ts` with the [Config API](/docs/mdx/collections), which generates entry files under `.source`.
-
 ## Installation
 
 Configure Fumadocs MDX on:
@@ -131,9 +113,9 @@ These properties are exported from MDX files by default.
 
 ### Customize Frontmatter
 
-Use the [`schema`](/docs/mdx/collections#schema-1) option to pass a validation schema to validate frontmatter and define its output properties.
+Use the [`schema`](/docs/mdx/collections#schema) option to validate frontmatter and define its output properties.
 
-An MDX page can also export [frontmatter in code](/docs/markdown#frontmatter). The export is merged over the YAML frontmatter, and the collection schema validates the result:
+An MDX page can also export [frontmatter in code](/docs/markdown#frontmatter), which is merged over the YAML frontmatter before validation:
 
 ```mdx title="content/docs/index.mdx"
 ---
@@ -147,7 +129,7 @@ export const frontmatter = {
 };
 ```
 
-The export runs at build time. It can use the page's imports and the exports written before it in the same block, but not the content or components of the page. `staticParams` stays in the YAML frontmatter, because the loader reads it before the export runs.
+The export is compiled with the page, so it can use the imports of the page and hold any value, like an [icon element](/docs/headless/page-conventions#icons). Keep `staticParams` in the YAML frontmatter, as the loader reads it before the export runs.
 
 ### Customize Compiler
 

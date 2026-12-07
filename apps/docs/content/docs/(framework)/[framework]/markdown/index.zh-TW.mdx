@@ -5,7 +5,7 @@ description: Fumadocs 頁面的 Markdown 語法。
 
 import { Building, HomeIcon, Rocket } from 'lucide-react';
 
-頁面以 [MDX](https://mdxjs.com/docs/what-is-mdx) (結合 JSX 的 Markdown) 撰寫，並支援表格、自動連結等 [GitHub Flavored Markdown](https://github.github.com/gfm) 功能。
+頁面使用 [MDX](https://mdxjs.com/docs/what-is-mdx) (即支援 JSX 的 Markdown) 撰寫，並支援 [GitHub Flavored Markdown](https://github.github.com/gfm) 的語法，例如表格與自動連結。
 
 ```mdx
 import { Chart } from '@/components/chart';
@@ -15,11 +15,11 @@ Read the [guide](/docs/guide), or visit https://github.com.
 <Chart data={[1, 2, 3]} />
 ```
 
-外部連結會在新分頁中開啟，內部連結則使用您所用框架的 `Link` 元件。
+外部連結會在新分頁中開啟，內部連結則會使用您所用框架的 `Link` 元件。
 
 ## Frontmatter [#frontmatter]
 
-文件頁面會將 `title` 與 `description` 算繪為頁面頂端的標題區，因此內容不必以 `# Heading` 開頭。
+文件頁面會將 `title` 和 `description` 算繪為頁面的標題區，因此內容開頭不需要再加上 `# Heading`。
 
 ```mdx
 ---
@@ -30,7 +30,7 @@ description: Deploy your site.
 ## Requirements
 ```
 
-MDX 頁面也可以在程式碼中匯出 frontmatter。匯出的內容會合併至 YAML frontmatter 並覆寫其中的值，且可以讀取 [props](#props)：
+MDX 頁面也可以透過程式碼匯出 frontmatter。匯出的內容會合併並覆寫 YAML frontmatter，也可以讀取 [props](#props)：
 
 ```mdx
 ---
@@ -43,7 +43,9 @@ export const frontmatter = {
 ```
 
 <show when={props.framework !== 'astro'}>
-  若要新增 frontmatter 屬性，請定義該集合的 [`schema`](/docs/mdx/collections#schema-1)。
+  在程式碼中定義的 frontmatter 還可以將頁面的[圖示](/docs/headless/page-conventions#icons)設為 React 元素，例如 `icon: <RocketIcon />`。
+
+  若要新增 frontmatter 屬性，請定義集合的 [`schema`](/docs/mdx/collections#schema)。
 </show>
 
 <show when={props.framework === 'astro'}>
@@ -52,7 +54,7 @@ export const frontmatter = {
 
 ## 標題 [#headings]
 
-每個標題都會根據其文字產生 ID，方便建立如 `/docs/page#hello-world` 的連結。
+每個標題都會依據其文字產生 ID，供 `/docs/page#hello-world` 這類連結使用。
 
 ```md
 ## Hello World
@@ -72,7 +74,7 @@ export const frontmatter = {
 
 ## 程式碼區塊 [#code-blocks]
 
-程式碼區塊會使用 Shiki 進行語法突顯。
+程式碼區塊使用 Shiki 進行語法突顯。
 
 ````mdx
 ```js title="config.js" lineNumbers
@@ -86,9 +88,9 @@ console.log('Hello World');
 
 `lineNumbers=4` 會讓行號從 4 開始，`noCopy` 則會隱藏複製按鈕。
 
-### 突顯程式碼行 [#highlighting-lines]
+### 醒目標示程式碼行 [#highlighting-lines]
 
-以註解標記要突顯的程式碼行，這些註解不會出現在輸出結果中：
+使用註解標記程式碼行，這些註解不會出現在輸出結果中：
 
 ````md tab="Input"
 ```tsx
@@ -116,7 +118,7 @@ console.log('hello'); // [!code ++]
 return new ResizeObserver(() => {}) // [!code focus]
 ```
 
-這些是 [Shiki transformer 的標記法](https://shiki.style/packages/transformers)。
+這些是 [Shiki Transformers 提供的標記法](https://shiki.style/packages/transformers)。
 
 ### 頁籤群組 [#tab-groups]
 
@@ -176,11 +178,7 @@ pnpm add fumadocs-core
   ```
 
   ```ts tab="Sätteri" title="source.config.ts"
-  import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-  export const docs = defineDocs({
-    docs: { compiler: 'satteri' },
-  });
+  import { defineConfig } from 'fumadocs-mdx/config';
 
   export default defineConfig({
     satteriOptions: {
@@ -229,7 +227,7 @@ console.log('B');
 
 ### 安裝指令 [#install-commands]
 
-`npm` 程式碼區塊會轉換成各套件管理工具的頁籤群組：
+`npm` 程式碼區塊會轉換為包含各個套件管理器的頁籤群組：
 
 ````md
 ```npm
@@ -243,7 +241,7 @@ npm i next -D
 
 ## 元件 [#components]
 
-這些元件預設即可在 MDX 中使用。如需頁籤、手風琴等更多元件，請參閱[元件](/docs/ui/components)。
+以下元件預設可直接在 MDX 中使用。如需頁籤、手風琴等更多元件，請參閱[元件](/docs/ui/components)。
 
 ### 提示框 [#callouts]
 
@@ -288,12 +286,12 @@ import { HomeIcon } from 'lucide-react';
     卡片可以加上圖示。
   </Card>
 
-  <Card title="一般卡片">未提供 `href` 時，卡片不會成為連結。</Card>
+  <Card title="一般卡片">若未設定 `href`，卡片就不會是連結。</Card>
 </Cards>
 
 ### 步驟 [#steps]
 
-啟用 [Remark 步驟](/docs/headless/mdx/remark-steps)後，含有 `[step]` 的標題會轉換為帶編號的步驟：
+啟用 [Remark 步驟](/docs/headless/mdx/remark-steps)後，加上 `[step]` 的標題會轉換為帶編號的步驟：
 
 ```md
 ### 安裝 [step]
@@ -311,17 +309,17 @@ import { HomeIcon } from 'lucide-react';
 
 ## 引入 [#include]
 
-`<include>` 可嵌入另一個檔案，路徑以目前檔案為基準的相對路徑表示：
+`<include>` 可嵌入另一個檔案，路徑以目前檔案為基準：
 
 ```mdx title="page.mdx"
 <include>./shared/requirements.mdx</include>
 ```
 
-它也能嵌入程式碼檔案及文件的部分段落，詳見[引入](/docs/mdx/include)。
+它也能嵌入程式碼檔案及文件中的特定段落，詳見[引入](/docs/mdx/include)。
 
 ## Props [#props]
 
-頁面會透過 `props` 接收其[路徑參數](/docs/page-conventions#path-params)，例如位於 `[framework]` 資料夾中的頁面會接收到 `framework`：
+頁面會以 `props` 的形式接收其[路徑參數](/docs/page-conventions#path-params)，例如位於 `[framework]` 資料夾中的頁面會收到 `framework`：
 
 ```mdx title="[framework]/deploy.mdx"
 {/* 在 Astro 頁面上，ID 為 `deploy-on-astro` */}
@@ -331,7 +329,7 @@ import { HomeIcon } from 'lucide-react';
 Deploy your {props.framework} site.
 ```
 
-目錄、搜尋索引，以及供 LLM 使用的 Markdown 也都會取得已渲染的文字。此外，您還可以將[自訂 props](/docs/headless/source-api#custom-props) 傳給頁面。
+目錄、搜尋索引以及提供給 LLM 的 Markdown 也會取得已渲染的文字。您也可以傳入[自訂 props](/docs/headless/source-api#custom-props) 給頁面。
 
 ### Show [#show]
 
@@ -348,9 +346,9 @@ Add an adapter to your Astro config.
 
 </show>
 
-{/* 在 Astro 頁面中是步驟 3，在其他頁面中是步驟 2 */}
+{/* 在 Astro 頁面是步驟 3，在其他頁面則是步驟 2 */}
 
 ### Deploy [step]
 ```
 
-未經算繪的內容也不會出現在目錄、搜尋索引以及提供給 LLM 的 Markdown 中。[頁籤群組](#tab-groups)中的程式碼區塊也是如此：只有在該程式碼區塊經過算繪時，對應的頁籤才會顯示。
+未算繪的內容也不會出現在目錄、搜尋索引以及提供給 LLM 的 Markdown 中。[頁籤群組](#tab-groups)中的程式碼區塊同理：只有在該程式碼區塊有算繪時，對應的頁籤才會顯示。

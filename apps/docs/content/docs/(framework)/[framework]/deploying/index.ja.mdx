@@ -29,7 +29,7 @@ Fumadocs アプリは、他の {frameworkName(props.framework)} アプリと同�
   [Astro のデプロイガイド](https://docs.astro.build/en/guides/deploy/)を参照してください。
 </show>
 
-CDN でホスティングできる静的サイトとして出力する方法については、[静的ビルド](/docs/deploying/static)を参照してください。
+CDN でホスティングできる静的サイトとして出力する場合は、[静的ビルド](/docs/deploying/static)を参照してください。
 
 <show when={props.framework === 'next'}>
   ## Cloudflare [#cloudflare]
@@ -38,7 +38,7 @@ CDN でホスティングできる静的サイトとして出力する方法に�
 
   ## Docker [#docker]
 
-  この Dockerfile は公式の [Next.js Dockerfile Example](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile) をもとにしたもので、Next.js の設定で `output: 'standalone'` を指定する必要があります。
+  この Dockerfile は公式の [Next.js Dockerfile Example](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile) をベースにしたもので、Next.js の設定で `output: 'standalone'` を指定する必要があります。
 
   ```zsh title="Dockerfile"
   # syntax=docker.io/docker/dockerfile:1
@@ -47,7 +47,7 @@ CDN でホスティングできる静的サイトとして出力する方法に�
 
   # 必要な場合にのみ依存関係をインストール
   FROM base AS deps
-  # libc6-compat が必要になる理由は https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine を確認してください。
+  # libc6-compat が必要になる理由については https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine を参照してください。
   RUN apk add --no-cache libc6-compat
   WORKDIR /app
 
@@ -69,7 +69,7 @@ CDN でホスティングできる静的サイトとして出力する方法に�
 
   # Next.js は一般的な使用状況に関する完全に匿名のテレメトリデータを収集します。
   # 詳細はこちら: https://nextjs.org/telemetry
-  # ビルド時のテレメトリを無効にする場合は、次の行のコメントを外してください。
+  # ビルド時にテレメトリを無効にする場合は、次の行のコメントを解除してください。
   # ENV NEXT_TELEMETRY_DISABLED=1
 
   RUN \
@@ -84,7 +84,7 @@ CDN でホスティングできる静的サイトとして出力する方法に�
   WORKDIR /app
 
   ENV NODE_ENV=production
-  # 実行時のテレメトリを無効にする場合は、次の行のコメントを外してください。
+  # 実行時にテレメトリを無効にする場合は、次の行のコメントを解除してください。
   # ENV NEXT_TELEMETRY_DISABLED=1
 
   RUN addgroup --system --gid 1001 nodejs
@@ -108,6 +108,4 @@ CDN でホスティングできる静的サイトとして出力する方法に�
   ENV HOSTNAME="0.0.0.0"
   CMD ["node", "server.js"]
   ```
-
-  `package.json` の `postinstall` で `fumadocs-mdx` を実行している場合、このスクリプトは設定をバンドルするため、`deps` ステージで `next.config.*`、`source.config.ts`、およびそこからインポートしているローカルファイルもコピーしてください。
 </show>

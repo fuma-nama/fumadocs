@@ -1,6 +1,6 @@
 ---
 title: 見出し
-description: ドキュメント内の見出しを処理します
+description: ドキュメントから見出しを処理します
 ---
 
 ## Remark Heading [#remark-heading]
@@ -9,13 +9,13 @@ description: ドキュメント内の見出しを処理します
 
 ### カスタム ID [#custom-heading-id]
 
-`[#slug]` で見出しの ID をカスタマイズできます。
+`[#slug]` を使うと、見出しの ID をカスタマイズできます。
 
 ```md
 # heading [#slug]
 ```
 
-無効にするには、次のようにします。
+無効にするには、次のように設定します。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -30,11 +30,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -47,26 +43,26 @@ export default defineConfig({
 
 ### 目次の抽出 [#extract-toc]
 
-デフォルトでは、ドキュメントの見出し(目次)も抽出し、`TOCItemType` の配列 `toc` としてファイルデータに格納します。
-Fumadocs MDX では `generateToc: false` でこの機能を無効化し、代わりに [Rehype TOC](#rehype-toc) を使って目次をエクスポートしています。
+デフォルトでは、ドキュメントの見出し (目次) も抽出し、`TOCItemType` の配列 `toc` としてファイルデータに格納します。
+Fumadocs MDX では `generateToc: false` でこの機能を無効にし、代わりに [Rehype TOC](#rehype-toc) で目次をエクスポートしています。
 
 <auto-type-table path="../props.ts" name="TOCItemType" />
 
 ### 式を含む見出し [#headings-with-expressions]
 
-Fumadocs MDX では、見出しに式が含まれている場合や、見出しが [`<show>`](/docs/markdown#show) の中にある場合、その ID はレンダリング後のテキストから生成されます:
+Fumadocs MDX では、見出しに式が含まれている場合、または見出しが [`<show>`](/docs/markdown#show) の内側にある場合、見出しの ID はレンダリング後のテキストから生成されます：
 
 ```mdx
 ## Deploy on {props.framework}
 ```
 
-`framework: 'astro'` の場合、ID は `deploy-on-astro` になります。ID が重複すると `-1` のようなサフィックスが付きますが、レンダリングされない見出しは重複としてカウントされません。
+`framework: 'astro'` の場合、ID は `deploy-on-astro` になります。ID が重複すると `-1` のようなサフィックスが付きますが、レンダリングされない見出しは重複とみなされません。
 
-これには `rehypeHeading` プラグインが必要です。このプラグインは、Fumadocs MDX によって独自の rehype プラグインの後に追加されます。このプラグインがない場合、Remark Heading はソーステキストから ID を生成するため、`deploy-on-propsframework` のようになります。
+これには `rehypeHeading` プラグインが必要です。このプラグインは、Fumadocs MDX によってユーザー定義の rehype プラグインの後に追加されます。このプラグインがない場合、Remark Heading はソーステキストから ID を生成するため、`deploy-on-propsframework` のような ID になります。
 
 ### カスタムスラッグ [#custom-slugs]
 
-カスタムの `slug` 関数は、式を含む見出しであっても、ソーステキストから ID を生成します。独自のスラッガーでレンダリング後のテキストを使用するには、モジュールから `createHeadingIds()` をエクスポートします。
+カスタムの `slug` 関数は、式を含む見出しであっても、元のテキストから ID を生成します。レンダリング後のテキストを独自のスラッガーで使用するには、モジュールから `createHeadingIds()` をエクスポートしてください：
 
 ```ts title="lib/heading.ts"
 import { createHeadingIds as create } from 'fumadocs-core/mdx-plugins/remark-heading.runtime';
@@ -76,7 +72,7 @@ export const createHeadingIds: typeof create = (ids) =>
   create(ids, () => (text) => text.toLowerCase().replaceAll(' ', '_'));
 ```
 
-次に、`slugImportSource` にそのモジュールを指定します。MDX の `jsxImportSource` で指定する JSX ランタイムと同じく、このモジュールはコンパイル後のページからインポートされるため、パッケージ名またはインポートエイリアスを使用してください。
+次に、`slugImportSource` にそのモジュールを指定します。MDX の `jsxImportSource` で指定する JSX ランタイムと同様に、コンパイル後のページはこのモジュールをインポートします。そのため、パッケージ名またはインポートエイリアスを使用してください。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -92,11 +88,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {
@@ -108,17 +100,71 @@ export default defineConfig({
 });
 ```
 
-expression を含む最初の見出しより前にある見出しには引き続き `slug` 関数が使用されるため、両者の結果が一致するようにしてください。
+式を含む最初の見出しより前にある見出しには、引き続き `slug` 関数が使用されます。そのため、両者の結果が一致するようにしてください。
+
+### 見出しフック [#heading-hooks]
+
+[Rehype TOC](#rehype-toc) の `[!toc]` のように、見出し内で独自の構文を使うプラグインは、見出しフックでその構文を読み取ります。Remark Heading は ID を生成する前にフックを実行するため、`## Changelog [!toc]` には `changelog` という ID が付与されます。
+
+プラグインの順序に関係なくフックが実行されるよう、次のようにプラグインのアタッチ時にフックを登録してください。
+
+```ts tab="unified" title="lib/remark-new-badge.ts"
+import type { HeadingHook } from 'fumadocs-core/mdx-plugins/remark-heading';
+import type { Nodes } from 'mdast';
+import type { Processor } from 'unified';
+
+/** `## Title [new]` で見出しに `data-new` 属性を付与します */
+const newHook: HeadingHook<Nodes> = (heading, ctx) => {
+  const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  // 独自構文を削除した後に、見出しが再度読み取られる場合があります
+  if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
+
+  const text = ctx.text(last);
+  if (!text.endsWith(' [new]')) return;
+  ctx.setText(last, text.slice(0, -' [new]'.length));
+  ctx.properties['data-new'] = true;
+};
+
+export function remarkNewBadge(this: Processor) {
+  (this.data().headingHooks ??= []).push(newHook);
+}
+```
+
+```ts tab="Sätteri" title="lib/remark-new-badge.ts"
+import type { HeadingHook } from '@fumadocs/satteri';
+import type { MdastNode, MdastPluginInput, PluginFactoryContext } from 'satteri';
+
+/** `## Title [new]` で見出しに `data-new` 属性を付与します */
+const newHook: HeadingHook<MdastNode> = (heading, ctx) => {
+  const last = 'children' in heading ? heading.children.at(-1) : undefined;
+  // 構文を取り除いた後に、同じ見出しが再び読み取られる場合があります
+  if (last?.type !== 'text' || 'data-new' in ctx.properties) return;
+
+  const text = ctx.text(last);
+  if (!text.endsWith(' [new]')) return;
+  ctx.setText(last, text.slice(0, -' [new]'.length));
+  ctx.properties['data-new'] = true;
+};
+
+export function remarkNewBadge(): MdastPluginInput {
+  return (factory: PluginFactoryContext) => {
+    (factory.data.headingHooks ??= []).push(newHook);
+  };
+}
+```
+
+* `ctx.setText()` は見出しのテキストノードを編集します。ID と検索レコードには編集後のテキストが使われますが、LLM 向けの Markdown には元のテキストがそのまま残ります。
+* `ctx.properties` は見出し要素の属性になります。
 
 ## Rehype TOC [#rehype-toc]
 
 目次をエクスポートする rehype プラグインです。Remark Heading とは異なり、見出しタイトル内の JSX ノードを保持します。
 
-Fumadocs MDX ではデフォルトで有効になっています。Sätteri を使用する場合は、`rehypeTocOptions` でオプションを渡してください。
+Fumadocs MDX ではデフォルトで有効になっています。Sätteri では、`rehypeTocOptions` でオプションを渡してください。
 
 ### 出力 [#output]
 
-Markdown ドキュメントの場合：
+次のような Markdown ドキュメントの場合:
 
 ```md
 ## Hello `code`
@@ -140,4 +186,4 @@ export const toc = [
 ];
 ```
 
-Fumadocs MDX では、`page.data.toc` にはページの props によってレンダリングされる見出しのみが含まれます。カスタムのコンテンツソースでも、[ランタイム出力](/docs/headless/source-api/source#runtime-outputs)を使えば同じことができます。
+Fumadocs MDX では、ページの `toc` には、ページの props でレンダリングされる見出しのみが含まれます。カスタムのコンテンツソースでも、[ランタイム出力](/docs/headless/source-api/source#runtime-outputs)を使えば同じことができます。

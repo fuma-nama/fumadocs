@@ -44,7 +44,9 @@ export const frontmatter = {
 
 <show when={props.framework !== 'astro'}>
 
-To add frontmatter properties, define the [`schema`](/docs/mdx/collections#schema-1) of the collection.
+Frontmatter in code can also set the [icon](/docs/headless/page-conventions#icons) of a page to a React element, like `icon: <RocketIcon />`.
+
+To add frontmatter properties, define the [`schema`](/docs/mdx/collections#schema) of the collection.
 
 </show>
 
@@ -181,11 +183,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {

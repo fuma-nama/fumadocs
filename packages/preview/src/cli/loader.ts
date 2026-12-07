@@ -1,7 +1,12 @@
-import * as dotenv from 'dotenv';
-
 export function loadEnv() {
-  dotenv.config({ path: ['.env.local', '.env'], quiet: true });
+  // existing variables are kept, so `.env.local` takes precedence over `.env`
+  for (const file of ['.env.local', '.env']) {
+    try {
+      process.loadEnvFile(file);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+    }
+  }
 }
 
 export function overrideNodeEnv(nodeEnv: 'development' | 'production') {
