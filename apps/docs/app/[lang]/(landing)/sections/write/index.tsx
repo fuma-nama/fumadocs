@@ -4,7 +4,8 @@ import { asMarkdown, md } from 'fumadocs-core/server';
 import { bundledLanguagesInfo } from 'shiki';
 import { cn } from '@/lib/cn';
 import { row } from '../../markdown';
-import { fine, heavy, Pen, Section, text } from '../../ui/story';
+import { Pen, Section, text } from '../../ui/story';
+import { signs } from '../../ui/signs';
 import { framed, Stage } from '../../ui/stage';
 import { copy } from '../../content';
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -57,19 +58,7 @@ export async function Write() {
           href: '/docs/headless/mdx/rehype-code',
         },
       ]}
-      emblem={
-        <>
-          <circle cx={62} cy={50} r={34} fill="currentColor" />
-          <path d="M6 44V56" {...fine} />
-          <path d="M6 50H28" {...heavy} />
-          <path
-            d="M31 50Q34.5 43 38 50T45 50T52 50T59 50T66 50T73 50T80 50T87 50"
-            {...heavy}
-            stroke="var(--paper)"
-          />
-          <path d="M6 94H62" {...fine} />
-        </>
-      }
+      emblem={signs.mdx}
       marks={{ under: page.info.path, sides: ['<Callout>', 'twoslash'] }}
       closure={
         <p className={cn(text.readout, '[text-box:trim-start_cap_alphabetic]')}>
@@ -91,7 +80,8 @@ export async function Write() {
           // the build's log, flat over the picture on the floor clear of the card: the page's code
           // block, and the check that failed on it. The wide frame sets it at the readout's size on
           // screen, up to the 14 px type the floor holds; on a phone that size would wrap the example.
-          <pre className="absolute top-[440px] left-[28px] w-[584px] font-mono text-[min(14px,11px/var(--camera-zoom))] leading-[min(20px,16px/var(--camera-zoom))] whitespace-pre-wrap text-ink [font-variant-ligatures:none] @max-[480px]:top-[354px] @max-[480px]:left-[14px] @max-[480px]:w-[332px] @max-[480px]:text-[10.5px] @max-[480px]:leading-[17.5px]">
+          // The phone's card runs edge to edge, so the log's 18 px inset is the page's 5vw gutter.
+          <pre className="absolute top-[440px] left-[28px] w-[584px] font-mono text-[min(14px,11px/var(--camera-zoom))] leading-[min(20px,16px/var(--camera-zoom))] whitespace-pre-wrap text-ink [font-variant-ligatures:none] @max-[480px]:top-[354px] @max-[480px]:left-[18px] @max-[480px]:w-[324px] @max-[480px]:text-[10.5px] @max-[480px]:leading-[17.5px]">
             {/* the page and the code block in it, as a build names them */}
             <span
               className={cn(s.line, 'block text-ink-muted')}

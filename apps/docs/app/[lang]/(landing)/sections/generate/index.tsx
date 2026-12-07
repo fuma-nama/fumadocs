@@ -8,7 +8,7 @@ import { copy } from '../../content';
 import { field, file, path } from './demo';
 import { Monitor } from './monitor';
 
-const { title, body } = copy.generate;
+const { title } = copy.generate;
 
 export async function Generate() {
   if (asMarkdown()) return row(copy.generate);
@@ -22,7 +22,6 @@ export async function Generate() {
       id="generate"
       layout="panorama"
       title={title}
-      body={body}
       metrics={[
         { value: formats.length, label: 'schema formats', href: formats[0] },
         {

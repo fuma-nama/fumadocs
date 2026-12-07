@@ -56,6 +56,11 @@ export const sets = {
     wide: { pitch: 36, d: 1500, floor: 150, w: 640, h: 560 },
     tall: { pitch: 36, d: 1100, floor: 110, w: 360, h: 400 },
   },
+  // square on to the timeline, a little above it, as Generate's monitor is shot
+  blog: {
+    wide: { pitch: 8, d: 1600, floor: 180, w: 800, h: 700 },
+    tall: { pitch: 8, d: 1200, floor: 120, w: 400, h: 330 },
+  },
   // the tall frame shot wider
   start: {
     wide: { pitch: 12, d: 1400, floor: 270, w: 640, h: 480 },

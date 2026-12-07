@@ -549,6 +549,38 @@ elif job['set'] == 'showcase':
     sun, world = (2.4, 0.76) if not dark else (0.42, 0.016)
     light('SUN', at + 10 * L, at, sun, angle=1.4)
 
+elif job['set'] == 'blog':
+    # a sun from the upper left through a window, its blind drawn over the top: the clear pane lights
+    # the timeline standing square to the lens, its shadow falls on the wall close behind, down and to
+    # the right, and the blind's slats stripe the wall over it
+    sweep((0.88, 0.006, 95) if not dark else (0.3, 0.004, 95), wall=1.2, radius=0.6, height=14)
+    for b in job['bodies']:
+        # a few px inside the page's shell, so the floor it covers stays under the shell
+        corners = [(-1, 0.02), (1, 0.02), (1, 0.98), (-1, 0.98)]
+        front = [face_point({**b, 'push': -4}, u * (b['w'] / 2 - 6), v * b['h']) for u, v in corners]
+        back = [face_point({**b, 'push': -56}, u * (b['w'] / 2 - 6), v * b['h']) for u, v in corners]
+        bm = bmesh.new()
+        bmesh.ops.convex_hull(bm, input=[bm.verts.new(c) for c in front + back])
+        caster = mesh('timeline', bm, stock(oklch(0.9, 0.006, 95), 0.6))
+        caster.visible_camera = caster.visible_glossy = False
+    L = toward(228, 34)
+    # sized by the timeline's width, so both frames show the same slats
+    k = job['bodies'][0]['w'] / 546
+    tilt = math.radians(-18)
+    w, h = 12 * k, 11 * k
+
+    def turned(pts):
+        return [(x * math.cos(tilt) - y * math.sin(tilt), x * math.sin(tilt) + y * math.cos(tilt)) for x, y in pts]
+
+    holes = [turned([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)])]
+    for i in range(5):
+        y = h / 2 + (0.12 + i * 0.3) * k
+        holes.append(turned([(-w / 2, y), (w / 2, y), (w / 2, y + 0.17 * k), (-w / 2, y + 0.17 * k)]))
+    at = centre + Vector((-2.5 * k, 0, -3 * k)) + 4.0 * L
+    across(flag(holes, 60), L, at)
+    sun, world = (2.6, 0.4) if not dark else (1.1, 0.016)
+    light('SUN', at + 10 * L, at, sun, angle=1.2)
+
 elif job['set'] == 'start':
     wall = 4.2
     sweep((0.9, 0.006, 95), wall=wall, radius=0.9, height=14)
