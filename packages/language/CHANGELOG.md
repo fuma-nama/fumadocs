@@ -1,3 +1,25 @@
+## @fumadocs/language@0.2.22
+
+### Add Arabic language pack
+
+- Add the `ar` preset for UI translations, importable from `@fumadocs/language/ar`.
+
+### Add 73 language packs
+
+- Add presets for 73 more languages, like `@fumadocs/language/de` and `@fumadocs/language/ko`.
+- Fill in the missing UI strings of the `ar`, `ja`, `zh-cn` and `zh-tw` presets.
+
+### Smaller installs
+
+- `fumadocs-preview` no longer bundles three copies of Shiki's languages and themes, about 30 MB less.
+- `fumadocs-preview` no longer depends on `dotenv`.
+- `@fumadocs/language` and the content source packages no longer ship source maps.
+- `create-fumadocs-app` is 28 KB smaller.
+
+### Faster preview
+
+- `fumadocs-preview` highlights code blocks 5 to 8 times faster with `@pierre/highlights`.
+
 ## @fumadocs/language@0.2.21
 
 ### Chinese translations of AI chat

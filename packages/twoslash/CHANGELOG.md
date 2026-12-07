@@ -1,3 +1,10 @@
+## fumadocs-twoslash@4.0.6
+
+### Fewer dependencies
+
+- Removed unused and type-only dependencies.
+- `fumadocs-twoslash` takes `@types/hast` as an optional peer dependency, like `fumadocs-core`.
+
 ## fumadocs-twoslash@4.0.5
 
 ### Stop TypeScript processes when idle

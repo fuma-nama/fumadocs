@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/notion",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "The official Notion integration for Fumadocs",
   "keywords": [
     "Docs",

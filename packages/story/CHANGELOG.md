@@ -1,3 +1,10 @@
+## @fumadocs/story@1.5.6
+
+### Bundled icons
+
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.
+
 ## @fumadocs/story@1.5.5
 
 ### Focus indicators in forced colors mode

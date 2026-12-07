@@ -1,3 +1,36 @@
+## fumadocs-obsidian@1.2.5
+
+### Resolve percent-encoded heading links
+
+- Markdown links to headings with encoded characters, like `#R%26D`, point to the heading.
+
+### Preserve custom Obsidian callouts
+
+- Render callouts with hyphenated type names as callouts.
+
+### Resolve Obsidian wikilinks in headings
+
+- Wikilinks in headings render as links, and heading IDs use their displayed text.
+
+### Resolve Obsidian wikilinks in tables
+
+- Wikilinks in table cells render as links, including aliases written as `[[note\|alias]]`.
+
+### Resolve links regardless of case
+
+- Like Obsidian, `[[my note]]` links to `My Note.md`.
+
+### Smaller installs
+
+- `fumadocs-preview` no longer bundles three copies of Shiki's languages and themes, about 30 MB less.
+- `fumadocs-preview` no longer depends on `dotenv`.
+- `@fumadocs/language` and the content source packages no longer ship source maps.
+- `create-fumadocs-app` is 28 KB smaller.
+
+### Faster preview
+
+- `fumadocs-preview` highlights code blocks 5 to 8 times faster with `@pierre/highlights`.
+
 ## fumadocs-obsidian@1.2.4
 
 ### Support block IDs with hyphens

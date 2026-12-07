@@ -1,3 +1,14 @@
+## fumadocs-openapi@12.6.12
+
+### Smaller API pages
+
+- API pages ship about 4 KB less JavaScript (gzipped).
+
+### Bundled icons
+
+- The UI packages and integrations ship the Lucide icons they use, so `lucide-react` is no longer a dependency. Add it to your app if you import it.
+- A `<LucideProvider>` in the app no longer changes the icons of Fumadocs.
+
 ## fumadocs-openapi@12.6.11
 
 ### Join `spaceDelimited` and `pipeDelimited` query parameters by default

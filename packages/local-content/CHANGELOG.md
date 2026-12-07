@@ -1,3 +1,27 @@
+## @fumadocs/local-content@0.3.3
+
+### Smaller installs
+
+- `fumadocs-preview` no longer bundles three copies of Shiki's languages and themes, about 30 MB less.
+- `fumadocs-preview` no longer depends on `dotenv`.
+- `@fumadocs/language` and the content source packages no longer ship source maps.
+- `create-fumadocs-app` is 28 KB smaller.
+
+### Faster preview
+
+- `fumadocs-preview` highlights code blocks 5 to 8 times faster with `@pierre/highlights`.
+
+### Nearest `staticParams` of path params
+
+- `fumadocs-core`: refactored path params: each `[name]` takes its values from the nearest list, so a page's own `staticParams` replace the list of its folder instead of narrowing it.
+- `fumadocs-core`: the `staticParams` of shared meta files (`meta.$.json`) apply to path params.
+- `fumadocs-core`: a shared `meta.$.json` next to a localized meta file like `meta.cn.json` no longer throws in a dynamic folder, and works like in a normal folder.
+- `fumadocs-core`: refactored file priority with i18n: a file of the locale takes priority over a shared file (`$`), and a shared file over a file of the fallback locale, regardless of their order in the source.
+- `fumadocs-core`: added `getFolderParams()`, which lists the params of dynamic folders for content sources that run meta files ahead of the loader.
+- `fumadocs-mdx`: meta files in code run for each folder generated for the pages of their folder.
+- `@fumadocs/local-content`: meta files in code run for each folder generated for the pages of their folder.
+- `@fumadocs/astro`: meta files in code run for each folder generated for the pages of their folder, and outside dynamic folders like in Fumadocs MDX.
+
 ## @fumadocs/local-content@0.3.2
 
 ### Fix `baseDir` with the `dir` parser
