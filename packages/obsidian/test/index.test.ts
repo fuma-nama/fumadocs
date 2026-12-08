@@ -130,6 +130,19 @@ describe('obsidian source', () => {
     expect(html).toContain('href="#read-the-guide"');
   });
 
+  test('encodes a literal percent in wikilinks to a vault note', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'C%23.md'), '## Details');
+    await fs.writeFile(path.join(dir, 'page.md'), '[[C%23#Details|the note]]');
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<a href="./C%2523.md#details">the note</a>');
+  });
+
   test('resolves wikilinks inside table cells', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'note.md'), '# Note');

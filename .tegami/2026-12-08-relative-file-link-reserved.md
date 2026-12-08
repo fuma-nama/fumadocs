@@ -1,6 +1,7 @@
 ---
 packages:
   fumadocs-core: patch
+  fumadocs-obsidian: patch
 ---
 
 ### Resolve relative links to pages with hashes or question marks in their file names
