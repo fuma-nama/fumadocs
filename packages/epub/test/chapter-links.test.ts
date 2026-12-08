@@ -55,10 +55,16 @@ test('links to other exported chapters inside the book', async () => {
   expect(start?.html).toContain('href="#details">Local</a>');
 });
 
-test.each([false, true])('links localized chapters (absolute: %s)', async (absolute) => {
+test.each(['relative', 'absolute', 'mixed'])('links localized chapters (%s URLs)', async (urls) => {
   const source = loader({
     baseUrl: '/docs',
-    url: absolute ? (slugs) => `https://example.com/docs/${slugs.join('/')}` : undefined,
+    url(slugs) {
+      const pathname = `/docs/${slugs.join('/')}`;
+      if (urls === 'absolute' || (urls === 'mixed' && slugs.at(-1) === 'start')) {
+        return `https://example.com${pathname}`;
+      }
+      return pathname;
+    },
     i18n: { languages: ['en'], defaultLanguage: 'en', parser: 'dir', hideLocale: 'always' },
     source: {
       files: [
