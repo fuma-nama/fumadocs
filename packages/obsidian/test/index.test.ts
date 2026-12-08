@@ -157,7 +157,9 @@ describe('obsidian source', () => {
       { path: 'page.md', absolutePath: '/vault/page.md', content: value },
       { path: 'why?.md', absolutePath: '/vault/why?.md', content: '## Details' },
     ]);
-    const file = new VFile({ value, data: { source: storage.files.get('page.md') } });
+    const source = storage.files.get('page.md');
+    if (source?.format !== 'content') throw new Error('expected page.md');
+    const file = new VFile({ value, data: { source } });
     const processor = unified()
       .use(remarkParse)
       .use(() =>
