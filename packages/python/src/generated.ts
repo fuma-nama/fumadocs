@@ -74,6 +74,8 @@ interface ReturnInterface {
   name: string;
   annotation: string | null;
   description: string | null;
+  /** each documented value, when the docstring documents several */
+  items?: ReturnInterface[];
 }
 
 export type {

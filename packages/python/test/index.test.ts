@@ -33,6 +33,19 @@ for (const name of [
 }
 
 describe('convert', () => {
+  test('renders every documented return value', async () => {
+    const data: ModuleInterface = JSON.parse(await fs.readFile(file, 'utf-8'));
+    data.functions.sys_path.returns.items = [
+      { name: 'path', annotation: 'str', description: 'The resolved path.' },
+      { name: 'size', annotation: 'int', description: 'The number of bytes.' },
+    ];
+
+    const content = convert(data).find((page) => page.path === 'demo/index.mdx')?.content;
+    expect(content).toMatch(
+      /<PyFunctionReturn type="str">\s+The resolved path\.\s+<\/PyFunctionReturn>\s+<PyFunctionReturn type="int">\s+The number of bytes\.\s+<\/PyFunctionReturn>/,
+    );
+  });
+
   test('generates one MDX file per module and class', async () => {
     const files = convert(JSON.parse(await fs.readFile(file, 'utf-8')), { baseUrl: '/docs' });
 
