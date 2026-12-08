@@ -12,7 +12,7 @@ export async function buildGraph(): Promise<Graph> {
       graph.nodes.push({
         id: page.url,
         url: page.url,
-        text: page.data.title,
+        text: page.data.title ?? page.url,
         description: page.data.description,
       });
 

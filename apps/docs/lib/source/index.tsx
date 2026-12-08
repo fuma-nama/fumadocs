@@ -69,7 +69,6 @@ const docs = defineDocs({
   docs: {
     compiler: 'satteri',
     schema: pageSchema.extend({
-      title: z.string(),
       preview: z.string().optional(),
       /**
        * API routes only
