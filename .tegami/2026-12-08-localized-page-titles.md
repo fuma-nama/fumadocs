@@ -3,6 +3,6 @@ packages:
   fumadocs-core: patch
 ---
 
-### Consistent titles for localized pages
+### Titles of localized pages
 
-- Untitled localized pages show the same generated title in the page data and navigation.
+- Fix untitled localized pages taking their locale into the title named after their file, like `Getting started.fr`.
