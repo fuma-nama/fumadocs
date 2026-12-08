@@ -615,6 +615,8 @@ export function transformMacroConfigModule({
   cfg,
   registerKey,
 }: MacroConfigTransformOptions): string | null {
+  // the evaluator passes every module of the graph, like JSON files
+  if (!code.includes(MacroModuleId)) return null;
   const parsed = parseMacroModule(code, file);
   if (!parsed) return null;
 

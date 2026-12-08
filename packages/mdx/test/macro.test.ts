@@ -85,6 +85,17 @@ const blog = defineCollections({ type: 'doc', dir: 'content/blog', files: ['**/*
     expect(vite!.code).toContain('["./**/*.mdx","!./drafts/**"]');
   });
 
+  test('config target keeps modules without the macro API, like JSON', () => {
+    const result = transformMacroConfigModule({
+      code: '{ "name": "demo" }',
+      file: path.join(root, 'data.json'),
+      cfg: 'data.json',
+      registerKey: 'fumadocs-mdx:test',
+    });
+
+    expect(result).toBeNull();
+  });
+
   test('config target retains only macro dependencies', async () => {
     const result = await transformMacroConfigModule({
       code: await fs.readFile(consumerFile, 'utf-8'),
