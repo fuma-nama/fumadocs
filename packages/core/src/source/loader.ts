@@ -313,7 +313,8 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
       const key = slugsKey(slugs);
       const page = index.pages.get(key) ?? index.slugAliases.get(key);
       if (page || !slugs.some((slug) => slug.includes('/'))) return page;
-      return index.pages.get(slugsKey(slugs.flatMap((slug) => slug.split('/'))));
+      const splitKey = slugsKey(slugs.flatMap((slug) => slug.split('/')));
+      return index.pages.get(splitKey) ?? index.slugAliases.get(splitKey);
     },
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {

@@ -388,6 +388,12 @@ test('Loader: resolve explicit slugs containing a raw slash', () => {
           slugs: ['api/reference'],
           data: { title: 'Reference' },
         },
+        {
+          type: 'page',
+          path: 'versioned-reference.md',
+          slugs: ['api/reference', 'v1'],
+          data: { title: 'Versioned reference' },
+        },
       ],
     },
   });
@@ -396,7 +402,8 @@ test('Loader: resolve explicit slugs containing a raw slash', () => {
   expect(result.getPage(['guides%2Fsetup'])?.url).toBe('/docs/guides%2Fsetup');
   expect(result.getPage(['api/reference'])?.url).toBe('/docs/api/reference');
   expect(result.getPage(['api%2Freference'])?.url).toBe('/docs/api/reference');
-  expect(result.getPages()).toHaveLength(3);
+  expect(result.getPage(['api%2Freference/v1'])?.url).toBe('/docs/api/reference/v1');
+  expect(result.getPages()).toHaveLength(4);
 });
 
 test('Nested Directories', async () => {
