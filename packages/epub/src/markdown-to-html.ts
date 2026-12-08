@@ -9,6 +9,7 @@ import { resolveImageSrc } from './image-resolver';
 const processor = remark()
   .use(remarkGfm)
   .use(remarkResolveImg)
+  .use(remarkStaticTasks)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeStringify, { allowDangerousHtml: true });
 
@@ -17,6 +18,24 @@ declare module 'vfile' {
     pageDir: string;
     publicDir: string;
   }
+}
+
+function remarkStaticTasks(): Transformer<Root> {
+  return (tree) => {
+    const visit = (node: Root | RootContent) => {
+      if ('children' in node) node.children.forEach(visit);
+      if (node.type !== 'listItem' || typeof node.checked !== 'boolean') return;
+
+      // The EPUB generator strips the checked state from HTML form controls.
+      const marker = { type: 'text' as const, value: node.checked ? '[x] ' : '[ ] ' };
+      const first = node.children[0];
+      if (first?.type === 'paragraph') first.children.unshift(marker);
+      else node.children.unshift({ type: 'paragraph', children: [marker] });
+      node.checked = null;
+    };
+
+    visit(tree);
+  };
 }
 
 function remarkResolveImg(): Transformer<Root, Root> {
