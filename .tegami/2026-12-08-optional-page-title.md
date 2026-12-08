@@ -1,8 +1,9 @@
 ---
 packages:
-  'fumadocs-core': minor
+  'fumadocs-core': patch
+  'fumadocs-mdx': patch
 ---
 
 ### Optional page titles
 
-- `pageSchema` makes `title` optional, a page without one is named after its file like in the page tree.
+- `title` is optional in `pageSchema`, a page without one is named after its file instead of its first `#` heading.
