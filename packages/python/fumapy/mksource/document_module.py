@@ -13,11 +13,16 @@ def parse_module(m: griffe.Object) -> Module:
     if not isinstance(m, griffe.Module):
         raise ValueError("Module must be a module")
 
+    try:
+        filepath = m.filepath
+    except griffe.BuiltinModuleError:
+        filepath = None
+
     out = simplify_docstring(m.docstring, m)
     res: Module = {
         "name": m.name,
         "path": m.path,
-        "filepath": m.filepath,
+        "filepath": filepath,
         "description": out.description,
         "docstring": out.remainder,
         "attributes": out.attributes,
@@ -37,7 +42,7 @@ def parse_module(m: griffe.Object) -> Module:
             if not value.is_alias
         },
     }
-    if m.is_package:
+    if filepath is not None and m.is_package:
         try:
             res["version"] = version(m.name)
         except PackageNotFoundError:

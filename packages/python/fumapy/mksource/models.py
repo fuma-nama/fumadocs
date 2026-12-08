@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import typing as t
+from pathlib import Path
 
 
 class Module(t.TypedDict):
     name: str
     path: str
-    filepath: str
+    filepath: Path | list[Path] | None
     description: str | None
     docstring: Docstring
     attributes: list[Attribute]
