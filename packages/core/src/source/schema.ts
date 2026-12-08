@@ -36,7 +36,7 @@ export type _JSONType =
  */
 export const pageSchema = z.object({
   staticParams,
-  title: z.string(),
+  title: z.string().optional(),
   description: z.string().optional(),
   icon,
   full: z.boolean().optional(),
