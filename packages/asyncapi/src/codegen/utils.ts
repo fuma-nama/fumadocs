@@ -63,9 +63,13 @@ export function getAmqp({ server, address, bindings }: CodeUsageData) {
   const { is, exchange, queue } = (bindings.channel ?? {}) as AmqpChannelBinding;
   const vhost = exchange?.vhost ?? queue?.vhost;
   const name = is !== 'queue' && exchange?.type !== 'default' ? exchange?.name : undefined;
+  const url =
+    vhost === undefined
+      ? server
+      : server.replace(/^(amqps?:\/\/[^/?#]*)(?:\/[^?#]*)?/, `$1/${encodeURIComponent(vhost)}`);
 
   return {
-    url: vhost && vhost !== '/' ? `${server}/${encodeURIComponent(vhost)}` : server,
+    url,
     exchange: name,
     /** the routing key with an exchange, otherwise the queue */
     key: name ? address : (queue?.name ?? address),

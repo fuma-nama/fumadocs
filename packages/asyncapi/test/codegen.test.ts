@@ -95,6 +95,24 @@ describe.each(cases)('%s', (_, data, url) => {
 });
 
 test.each([
+  [undefined, 'amqps://broker.example.com:5671/city'],
+  ['city', 'amqps://broker.example.com:5671/city'],
+  ['events/eu', 'amqps://broker.example.com:5671/events%2Feu'],
+  ['/', 'amqps://broker.example.com:5671/%2F'],
+])('AMQP examples use a single virtual host when the binding specifies %s', (vhost, url) => {
+  const data: CodeUsageData = {
+    protocol: 'amqps',
+    server: 'amqps://broker.example.com:5671/city',
+    address: 'measurements',
+    received: true,
+    bindings: { channel: { is: 'queue', queue: { name: 'measurements', vhost } } },
+  };
+
+  expect(registry.get('js')!.generate(data, {})).toContain(`connect("${url}")`);
+  expect(registry.get('python')!.generate(data, {})).toContain(`pika.URLParameters("${url}")`);
+});
+
+test.each([
   ['[2001:db8::1]:1884', 'client.connect("2001:db8::1", 1884)'],
   ['[::1]', 'client.connect("::1", 1883)'],
 ])('Python MQTT connects to IPv6 host %s', (host, connect) => {
