@@ -73,6 +73,24 @@ test('default generators', () => {
     `);
 });
 
+test.each(['Content-Type', 'content-type'])('C# sets %s on the request content', (name) => {
+  const contentType = 'application/json; charset=utf-8';
+  const sample = registry.get('csharp')!.generate(
+    {
+      url,
+      query: '{ orders { id } }',
+      headers: { [name]: contentType, 'X-Tenant': 'example' },
+    },
+    undefined,
+  );
+
+  expect(sample).toContain(
+    'content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json; charset=utf-8");',
+  );
+  expect(sample).not.toContain(`client.DefaultRequestHeaders.Add("${name}"`);
+  expect(sample).toContain('client.DefaultRequestHeaders.Add("X-Tenant", "example");');
+});
+
 describe.each(Object.entries(cases))('%s', (name, data) => {
   test.each(Array.from(registry.map()))('%s', async (id, generator) => {
     await expect(generator.generate(data, undefined)).toMatchFileSnapshot(

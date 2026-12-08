@@ -21,13 +21,23 @@ var query = ${csharpRawString(query)};
 
 var client = new HttpClient();
 `;
+    let contentType: string | undefined;
     for (const name in headers) {
+      if (name.toLowerCase() === 'content-type') {
+        contentType = headers[name];
+        continue;
+      }
       out += `client.DefaultRequestHeaders.Add(${JSON.stringify(name)}, ${JSON.stringify(headers[name])});\n`;
     }
 
-    return `${out}
+    out += `
 var content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-var response = await client.PostAsync(${JSON.stringify(url)}, content);
+`;
+    if (contentType !== undefined) {
+      out += `content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(${JSON.stringify(contentType)});\n`;
+    }
+
+    return `${out}var response = await client.PostAsync(${JSON.stringify(url)}, content);
 Console.WriteLine(await response.Content.ReadAsStringAsync());`;
   },
 };
