@@ -46,6 +46,16 @@ describe('convert', () => {
     await expect(files[4].content).toMatchFileSnapshot('__snapshots__/demo-index.mdx');
     await expect(files[0].content).toMatchFileSnapshot('__snapshots__/demo-GitInfo.mdx');
   });
+
+  test('renders the parameters of an inherited constructor', async () => {
+    const data: ModuleInterface = JSON.parse(await fs.readFile(file, 'utf-8'));
+    delete data.classes.GitInfo.functions.__init__;
+
+    const content = convert(data).find((page) => page.path === 'demo/GitInfo.mdx')?.content;
+    expect(content).toContain(
+      '## Parameters\n\n<div>\n  <PyParameter name="repository" type="Path"',
+    );
+  });
 });
 
 describe('createPython', () => {
