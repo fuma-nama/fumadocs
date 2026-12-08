@@ -53,11 +53,21 @@ export function createEpubExportAPI<C extends LoaderConfig>(
       return new Response(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/epub+zip',
-          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Disposition': attachmentHeader(filename),
         },
       });
     },
   };
+}
+
+function attachmentHeader(filename: string): string {
+  if (!/[^\x20-\x7E]|["\\]/.test(filename)) return 'attachment; filename="' + filename + '"';
+
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase(),
+  );
+  return 'attachment; filename="docs.epub"; filename*=UTF-8\'\'' + encoded;
 }
 
 /**
