@@ -150,7 +150,8 @@ function subscribeSse(request: PlaygroundRequest, handlers: Required<Subscriptio
       signal: controller.signal,
     });
     // a single result, like validation errors with `400` in GraphQL over HTTP
-    if (res.headers.get('Content-Type')?.includes('json')) {
+    const [mediaType = ''] = res.headers.get('Content-Type')?.split(';', 1) ?? [];
+    if (/[+/]json$/i.test(mediaType.trim())) {
       handlers.onNext(await res.json());
       return handlers.onComplete();
     }

@@ -312,18 +312,32 @@ describe('GraphQL over SSE', () => {
     ]);
   });
 
-  test('JSON responses are a single result', async () => {
+  test.each([
+    'application/json',
+    'application/graphql-response+json; charset=utf-8',
+    'Application/GraphQL-Response+JSON; Charset=UTF-8',
+  ])('JSON response %s is a single result', async (contentType) => {
     const result = { errors: [{ message: 'Unknown field.' }] };
-    mockFetch(Response.json(result));
-    expect(await subscribe('/api/graphql').ended).toEqual([['next', result], ['complete']]);
-
     mockFetch(
       new Response(JSON.stringify(result), {
         status: 400,
-        headers: { 'Content-Type': 'application/graphql-response+json; charset=utf-8' },
+        headers: { 'Content-Type': contentType },
       }),
     );
     expect(await subscribe('/api/graphql').ended).toEqual([['next', result], ['complete']]);
+  });
+
+  test('event-stream media parameters do not turn the response into JSON', async () => {
+    mockFetch(
+      new Response('event: next\ndata: {"data":1}\n\nevent: complete\ndata:\n\n', {
+        headers: { 'Content-Type': 'text/event-stream; profile=json' },
+      }),
+    );
+    expect(await subscribe('/api/graphql').ended).toEqual([
+      ['open'],
+      ['next', { data: 1 }],
+      ['complete'],
+    ]);
   });
 
   test('HTTP error', async () => {
