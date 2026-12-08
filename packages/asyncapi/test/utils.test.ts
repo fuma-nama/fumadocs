@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getUrlParts } from '@/utils/server-url';
+import { getUrlParts, resolveServerUrl } from '@/utils/server-url';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
 import { resolveMultiFormatSchema } from '@/utils/schema';
 import { getExampleMessages } from '@/utils/get-example-messages';
@@ -36,6 +36,19 @@ describe('getUrlParts', () => {
     expect(getUrlParts({ host: 'example.com', protocol: 'ws' }, {}, '/')).toEqual([
       'ws://example.com',
       '/',
+    ]);
+  });
+
+  test('preserves the WebSocket endpoint trailing slash without a channel path', () => {
+    const socket = { ...server, pathname: '/{mount}/' };
+    const variables = { host: 'example.com', mount: 'events' };
+
+    expect(getUrlParts(socket, variables, '')).toEqual(['wss://example.com/events/', '']);
+    expect(getUrlParts(socket, variables, '/')).toEqual(['wss://example.com/events/', '']);
+    expect(resolveServerUrl(socket, variables)).toBe('wss://example.com/events/');
+    expect(getUrlParts(socket, variables, '/messages')).toEqual([
+      'wss://example.com/events',
+      '/messages',
     ]);
   });
 });
