@@ -122,6 +122,20 @@ describe('page generation', () => {
     expect(paths(entries)).toEqual(['chat/onMessage.mdx', 'chat/sendMessage.mdx', 'chat/ping.mdx']);
   });
 
+  test('keeps forward slashes in grouped v1 file paths', () => {
+    const entries = fromSchema(
+      'test',
+      doc,
+      createAutoPreset({ groupBy: 'channel', name: { algorithm: 'v1' } }),
+    );
+
+    expect(paths(entries)).toEqual([
+      'chat/onmessage/send.mdx',
+      'chat/sendmessage/receive.mdx',
+      'chat/ping/receive.mdx',
+    ]);
+  });
+
   test('pages of tags match tags by name, untagged operations are under `unknown`', () => {
     const entries = fromSchema('test', doc, createAutoPreset({ per: 'tag' }));
 
