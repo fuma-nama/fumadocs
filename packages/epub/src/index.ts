@@ -1,4 +1,4 @@
-import { EPub, type Options } from 'epub-gen-memory';
+import { EPub, type Chapter, type Options } from 'epub-gen-memory';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LoaderConfig, Page } from 'fumadocs-core/source';
@@ -159,15 +159,31 @@ export async function exportEpub<C extends LoaderConfig>(
     return true;
   });
 
-  const chapters: { title: string; content: string }[] = [];
-
+  const chapters: { page: Page; markdown: string; filename: string }[] = [];
+  const chapterFilenames = new Map<string, string>();
   for (const page of filteredPages) {
     const markdown = await getMarkdown(page);
     if (!markdown) continue;
 
-    const pageDir = getPageDir(page, cwd);
-    const html = await markdownToHtml(markdown, pageDir, publicDir);
-    chapters.push({ title: page.data.title, content: html });
+    const filename = `chapter-${chapters.length + 1}.xhtml`;
+    chapters.push({ page, markdown, filename });
+    chapterFilenames.set(page.url, filename);
+  }
+
+  const content: Chapter[] = [];
+  for (const { page, markdown, filename } of chapters) {
+    const dir = path.posix.dirname(page.path);
+    const html = await markdownToHtml(markdown, getPageDir(page, cwd), publicDir, (href) => {
+      if (!href || /^(?:[#?]|\/\/|[a-z][a-z\d+.-]*:)/i.test(href)) return;
+
+      const target = source.getPageByHref(href.startsWith('/') ? href : `./${href}`, {
+        dir,
+        language: page.locale,
+      });
+      const targetFilename = target && chapterFilenames.get(target.page.url);
+      if (targetFilename) return href.replace(/^[^?#]*/, targetFilename);
+    });
+    content.push({ title: page.data.title, filename, content: html });
   }
 
   const epubOptions: Options = {
@@ -182,11 +198,6 @@ export async function exportEpub<C extends LoaderConfig>(
     numberChaptersInTOC: true,
     tocTitle: 'Table of Contents',
   };
-
-  const content = chapters.map((ch) => ({
-    title: ch.title,
-    content: ch.content,
-  }));
 
   // the named export, Node.js gives `module.exports` as the default export of CommonJS
   const buffer = await new EPub(epubOptions, content).genEpub();
