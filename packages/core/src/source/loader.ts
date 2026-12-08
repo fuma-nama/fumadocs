@@ -442,7 +442,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       if (value.startsWith('./') || value.startsWith('../')) {
         let decoded = value;
         try {
-          decoded = decodeURI(value);
+          // The query and fragment are already separate from the file path.
+          decoded = decodeURI(value.replace(/%(?:23|3f)/gi, decodeURIComponent));
         } catch {
           // keep malformed hrefs untouched so custom resolvers can still handle them
         }
