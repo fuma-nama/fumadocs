@@ -172,14 +172,13 @@ export async function exportEpub<C extends LoaderConfig>(
 
   const content: Chapter[] = [];
   for (const { page, markdown, filename } of chapters) {
-    const dir = path.posix.dirname(page.path);
     const html = await markdownToHtml(markdown, getPageDir(page, cwd), publicDir, (href) => {
       if (!href || /^(?:[#?]|\/\/|[a-z][a-z\d+.-]*:)/i.test(href)) return;
 
-      const target = source.getPageByHref(href.startsWith('/') ? href : `./${href}`, {
-        dir,
-        language: page.locale,
-      });
+      const lookupHref = href.startsWith('/') ? href : source.resolveHref(`./${href}`, page);
+      if (!lookupHref.startsWith('/')) return;
+
+      const target = source.getPageByHref(lookupHref, { language: page.locale });
       const targetFilename = target && chapterFilenames.get(target.page.url);
       if (targetFilename) return href.replace(/^[^?#]*/, targetFilename);
     });

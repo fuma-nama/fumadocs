@@ -54,3 +54,42 @@ test('links to other exported chapters inside the book', async () => {
   expect(start?.html).toContain('href="https://example.com/docs/guides/setup">Outside</a>');
   expect(start?.html).toContain('href="#details">Local</a>');
 });
+
+test('links between chapters using directory-based locales', async () => {
+  const source = loader({
+    baseUrl: '/docs',
+    i18n: { languages: ['en'], defaultLanguage: 'en', parser: 'dir' },
+    source: {
+      files: [
+        { type: 'page', path: 'en/guide/start.md', data: { title: 'Start' } },
+        { type: 'page', path: 'en/guide/setup.md', data: { title: 'Setup' } },
+        { type: 'page', path: 'en/missing.md', data: { title: 'Other page' } },
+      ],
+    },
+  });
+  const book = await exportEpub({
+    source,
+    title: 'Documentation',
+    getMarkdown(page) {
+      if (page.path === 'en/guide/start.md') {
+        return '[Setup](setup.md?mode=quick#details)\n\n[Missing](./missing.md)';
+      }
+      if (page.path === 'en/guide/setup.md') return 'Setup chapter text';
+      return 'Other chapter text';
+    },
+  });
+
+  const zip = await JSZip.loadAsync(book);
+  const chapters = await Promise.all(
+    zip.file(/^OEBPS\/(?!toc\.xhtml$)[^/]+\.xhtml$/).map(async (file) => ({
+      filename: file.name.slice('OEBPS/'.length),
+      html: await file.async('string'),
+    })),
+  );
+  const start = chapters.find((chapter) => chapter.html.includes('>Setup</a>'));
+  const setup = chapters.find((chapter) => chapter.html.includes('Setup chapter text'));
+
+  expect(chapters).toHaveLength(3);
+  expect(start?.html).toContain(`href="${setup?.filename}?mode=quick#details">Setup</a>`);
+  expect(start?.html).toContain('href="./missing.md">Missing</a>');
+});
