@@ -7,6 +7,7 @@ import {
   type OperationDefinitionNode,
   parse,
   print,
+  visit,
 } from 'graphql';
 import { argumentFor, variableDefinitionFor } from '@/utils/example';
 
@@ -34,6 +35,18 @@ export function syncOperationVariables(
     document = parse(query);
   } catch {
     return query;
+  }
+
+  // other references of a variable need its declaration, and without a value the argument is
+  // left out anyway, so only the last reference is pruned
+  const references = new Map<string, number>();
+  if (prune) {
+    visit(document, {
+      VariableDefinition: () => false,
+      Variable(node) {
+        references.set(node.name.value, (references.get(node.name.value) ?? 0) + 1);
+      },
+    });
   }
 
   let changed = false;
@@ -73,7 +86,7 @@ export function syncOperationVariables(
         continue;
       }
 
-      if (!prune || !argNode || !isOurs) continue;
+      if (!prune || !argNode || !isOurs || references.get(arg.name)! > 1) continue;
       args.splice(argIndex, 1);
       if (variableIndex !== -1) variables.splice(variableIndex, 1);
       updated = true;
