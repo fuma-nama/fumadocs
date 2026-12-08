@@ -161,25 +161,29 @@ export async function exportEpub<C extends LoaderConfig>(
 
   const chapters: { page: Page; markdown: string; filename: string }[] = [];
   const chapterFilenames = new Map<string, string>();
+  const chapterKey = (page: Page) => `${page.locale ?? ''}\0${page.url}`;
   for (const page of filteredPages) {
     const markdown = await getMarkdown(page);
     if (!markdown) continue;
 
     const filename = `chapter-${chapters.length + 1}.xhtml`;
     chapters.push({ page, markdown, filename });
-    chapterFilenames.set(page.url, filename);
+    chapterFilenames.set(chapterKey(page), filename);
   }
 
   const content: Chapter[] = [];
   for (const { page, markdown, filename } of chapters) {
+    const origin = /^https?:\/\/[^/?#]+/i.exec(page.url)?.[0] ?? '';
     const html = await markdownToHtml(markdown, getPageDir(page, cwd), publicDir, (href) => {
       if (!href || /^(?:[#?]|\/\/|[a-z][a-z\d+.-]*:)/i.test(href)) return;
 
-      const lookupHref = href.startsWith('/') ? href : source.resolveHref(`./${href}`, page);
+      const lookupHref = href.startsWith('/')
+        ? `${origin}${href}`
+        : source.resolveHref(`./${href}`, page);
       if (lookupHref.startsWith('./') || lookupHref.startsWith('../')) return;
 
       const target = source.getPageByHref(lookupHref, { language: page.locale });
-      const targetFilename = target && chapterFilenames.get(target.page.url);
+      const targetFilename = target && chapterFilenames.get(chapterKey(target.page));
       if (targetFilename) return href.replace(/^[^?#]*/, targetFilename);
     });
     content.push({ title: page.data.title, filename, content: html });

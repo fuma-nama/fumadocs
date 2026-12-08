@@ -59,7 +59,7 @@ test.each([false, true])('links localized chapters (absolute: %s)', async (absol
   const source = loader({
     baseUrl: '/docs',
     url: absolute ? (slugs) => `https://example.com/docs/${slugs.join('/')}` : undefined,
-    i18n: { languages: ['en'], defaultLanguage: 'en', parser: 'dir' },
+    i18n: { languages: ['en'], defaultLanguage: 'en', parser: 'dir', hideLocale: 'always' },
     source: {
       files: [
         { type: 'page', path: 'en/guide/start.md', data: { title: 'Start' } },
@@ -73,7 +73,11 @@ test.each([false, true])('links localized chapters (absolute: %s)', async (absol
     title: 'Documentation',
     getMarkdown(page) {
       if (page.path === 'en/guide/start.md') {
-        return '[Setup](setup.md?mode=quick#details)\n\n[Missing](./missing.md)';
+        return [
+          '[Setup](setup.md?mode=quick#details)',
+          '[Root relative](/docs/guide/setup#details)',
+          '[Missing](./missing.md)',
+        ].join('\n\n');
       }
       if (page.path === 'en/guide/setup.md') return 'Setup chapter text';
       return 'Other chapter text';
@@ -92,5 +96,47 @@ test.each([false, true])('links localized chapters (absolute: %s)', async (absol
 
   expect(chapters).toHaveLength(3);
   expect(start?.html).toContain(`href="${setup?.filename}?mode=quick#details">Setup</a>`);
+  expect(start?.html).toContain(`href="${setup?.filename}#details">Root relative</a>`);
   expect(start?.html).toContain('href="./missing.md">Missing</a>');
+});
+
+test('keeps chapter links in the source locale when chapter URLs match', async () => {
+  const source = loader({
+    baseUrl: '/docs',
+    i18n: {
+      languages: ['en', 'fr'],
+      defaultLanguage: 'en',
+      hideLocale: 'always',
+      fallbackLanguage: null,
+    },
+    pageTree: { transformers: [{ root: (node) => ({ ...node, children: [] }) }] },
+    source: {
+      files: [
+        { type: 'page', path: 'start.en.md', data: { title: 'Start' } },
+        { type: 'page', path: 'setup.en.md', data: { title: 'English setup' } },
+        { type: 'page', path: 'setup.fr.md', data: { title: 'French setup' } },
+      ],
+    },
+  });
+  const book = await exportEpub({
+    source,
+    title: 'Documentation',
+    getMarkdown(page) {
+      if (page.path === 'start.en.md') return '[Setup](/docs/setup)';
+      return page.data.title;
+    },
+  });
+
+  const zip = await JSZip.loadAsync(book);
+  const chapters = await Promise.all(
+    zip.file(/^OEBPS\/(?!toc\.xhtml$)[^/]+\.xhtml$/).map(async (file) => ({
+      filename: file.name.slice('OEBPS/'.length),
+      html: await file.async('string'),
+    })),
+  );
+  const start = chapters.find((chapter) => chapter.html.includes('>Setup</a>'));
+  const setup = chapters.find((chapter) => chapter.html.includes('<p>English setup</p>'));
+
+  expect(chapters).toHaveLength(3);
+  expect(start?.html).toContain(`href="${setup?.filename}">Setup</a>`);
 });
