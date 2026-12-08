@@ -108,8 +108,12 @@ def simplify_docstring(
             continue
 
         if sec.kind == "returns":
-            returns: griffe.DocstringReturn = sec.value[0]
-            returns.annotation = stringify_expr(returns.annotation)
+            for item in sec.value:
+                item.annotation = stringify_expr(item.annotation)
+            if len(sec.value) == 1:
+                returns = sec.value[0]
+            elif returns is not None:
+                returns["items"] = sec.value
             continue
 
         if sec.kind == "attributes":

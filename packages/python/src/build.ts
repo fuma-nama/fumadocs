@@ -136,13 +136,15 @@ function fn(func: FunctionInterface): MdxJsxFlowElement {
   if (func.parameters.length > 0) {
     content.push(jsx('div', {}, func.parameters.map(parameter)));
   }
-  content.push(
-    jsx(
-      'PyFunctionReturn',
-      { type: func.returns.annotation },
-      func.returns.description ? markdown(func.returns.description) : [],
-    ),
-  );
+  for (const item of func.returns.items ?? [func.returns]) {
+    content.push(
+      jsx(
+        'PyFunctionReturn',
+        { type: item.annotation },
+        item.description ? markdown(item.description) : [],
+      ),
+    );
+  }
 
   return jsx(
     'PyFunction',
