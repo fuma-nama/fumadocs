@@ -233,6 +233,24 @@ describe('generateTypeScriptDefinitions', () => {
 });
 
 describe('toMarkdown', () => {
+  test('a string example payload keeps its code fences', () => {
+    const payload = 'A code example\n````js\nconsole.log(42);\n````';
+    const doc = {
+      asyncapi: '3.0.0',
+      info: { title: 'Docs', version: '1.0.0' },
+      channels: {
+        docs: { address: '/docs', messages: { published: { examples: [{ payload }] } } },
+      },
+      operations: { publish: { action: 'send', channel: { $ref: '#/channels/docs' } } },
+    } as unknown as AsyncAPIObject;
+
+    const text = toMarkdown(
+      { document: 'docs', operations: [{ id: 'publish', action: 'send' }] },
+      doc,
+    );
+    expect(text).toContain(`\`\`\`\`\`\n${payload}\n\`\`\`\`\``);
+  });
+
   test('operations with their messages and types', () => {
     const doc = {
       asyncapi: '3.0.0',

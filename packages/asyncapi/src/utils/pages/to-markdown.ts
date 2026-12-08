@@ -186,7 +186,13 @@ function schemeList(schemes: (SecuritySchemeObject | ReferenceObject)[]): string
 }
 
 function codeBlock(value: unknown): string {
-  if (typeof value === 'string') return `\`\`\`\n${value}\n\`\`\``;
+  if (typeof value === 'string') {
+    // the fence outlasts backtick runs of the content, like fences in a Markdown payload
+    let fence = '```';
+    for (const [run] of value.matchAll(/`{3,}/g))
+      if (run.length >= fence.length) fence = `${run}\``;
+    return `${fence}\n${value}\n${fence}`;
+  }
   // references are kept, resolved schemas can be recursive
   return `\`\`\`json\n${JSON.stringify(getRaw(value), null, 2)}\n\`\`\``;
 }
