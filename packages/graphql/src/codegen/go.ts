@@ -12,6 +12,7 @@ import (
   "encoding/json"
   "fmt"
   "io"
+  "log"
   "net/http"
 )
 
@@ -21,7 +22,10 @@ const query = ${goString(query)}
     out += `
 func main() {
   body, _ := json.Marshal(map[string]any{"query": query${variables ? ', "variables": json.RawMessage(variables)' : ''}})
-  req, _ := http.NewRequest("POST", ${JSON.stringify(url)}, bytes.NewReader(body))
+  req, err := http.NewRequest("POST", ${JSON.stringify(url)}, bytes.NewReader(body))
+  if err != nil {
+    log.Fatalf("create GraphQL request: %v", err)
+  }
   req.Header.Set("Content-Type", "application/json")
 `;
     for (const name in headers) {
@@ -29,9 +33,15 @@ func main() {
     }
 
     return `${out}
-  res, _ := http.DefaultClient.Do(req)
+  res, err := http.DefaultClient.Do(req)
+  if err != nil {
+    log.Fatalf("send GraphQL request: %v", err)
+  }
   defer res.Body.Close()
-  resBody, _ := io.ReadAll(res.Body)
+  resBody, err := io.ReadAll(res.Body)
+  if err != nil {
+    log.Fatalf("read GraphQL response: %v", err)
+  }
 
   fmt.Println(string(resBody))
 }`;
