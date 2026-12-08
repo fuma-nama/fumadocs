@@ -149,7 +149,7 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
         { $defs: types, anyOf: payloads.length > 0 ? payloads : undefined },
         { name: `${name}Message`, readOnly: true, writeOnly: true, document },
       );
-    if (code) out.push(`${heading} Types`, codeBlock(code.trimEnd(), 'ts'));
+    if (code) out.push(`${heading} Types`, `\`\`\`ts\n${code.trimEnd()}\n\`\`\``);
   }
 
   return out.join('\n\n');
@@ -185,10 +185,14 @@ function schemeList(schemes: (SecuritySchemeObject | ReferenceObject)[]): string
   return out;
 }
 
-function codeBlock(value: unknown, lang = typeof value === 'string' ? '' : 'json'): string {
+function codeBlock(value: unknown): string {
+  if (typeof value === 'string') {
+    // the fence outlasts backtick runs of the content, like fences in a Markdown payload
+    let fence = '```';
+    for (const [run] of value.matchAll(/`{3,}/g))
+      if (run.length >= fence.length) fence = `${run}\``;
+    return `${fence}\n${value}\n${fence}`;
+  }
   // references are kept, resolved schemas can be recursive
-  const text = typeof value === 'string' ? value : JSON.stringify(getRaw(value), null, 2);
-  let fence = '```';
-  for (const [run] of text.matchAll(/`{3,}/g)) if (run.length >= fence.length) fence = `${run}\``;
-  return `${fence}${lang}\n${text}\n${fence}`;
+  return `\`\`\`json\n${JSON.stringify(getRaw(value), null, 2)}\n\`\`\``;
 }
