@@ -98,12 +98,6 @@ function postprocessPlugin({
     before(_root, ctx) {
       if (extractLinkReferences) ctx.data.extractedReferences ??= [];
     },
-    heading(node, ctx) {
-      const frontmatter = (ctx.data.frontmatter ??= {});
-      if (!frontmatter.title && node.depth === 1) {
-        frontmatter.title = ctx.textContent(node);
-      }
-    },
     link(node, ctx) {
       if (!extractLinkReferences) return;
       const when = showConditions(node, ctx);

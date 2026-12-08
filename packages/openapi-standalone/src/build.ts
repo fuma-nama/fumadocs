@@ -174,7 +174,7 @@ export async function buildSite({
     const { payload: _payload, ...props } = data.getOpenAPIPageProps();
     pages[url] = {
       type: 'api',
-      title: data.title ?? '',
+      title: data.title,
       description: data.description,
       toc: data.toc,
       props: props as GeneratedPageProps,

@@ -2,7 +2,7 @@ import typing as t
 
 import griffe
 
-from .utils import signature_parameters
+from .utils import signature_parameters, stringify_expr
 
 
 class SimplifiedDocstring(t.NamedTuple):
@@ -30,14 +30,7 @@ def simplify_docstring(
     def get_returns_from_signature(parent: griffe.Function):
         return {
             "name": "",
-            "annotation": (
-                parent.returns
-                if isinstance(parent.returns, (str, type(None)))
-                else "".join(
-                    elem if isinstance(elem, str) else elem.canonical_path
-                    for elem in parent.returns.iterate(flat=True)
-                )
-            ),
+            "annotation": stringify_expr(parent.returns),
             "description": None,
         }
 
@@ -115,12 +108,12 @@ def simplify_docstring(
             continue
 
         if sec.kind == "returns":
-            returns: griffe.DocstringReturn = sec.value[0]
-            returns.annotation = (
-                returns.annotation.canonical_path
-                if isinstance(returns.annotation, griffe.Expr)
-                else returns.annotation
-            )
+            for item in sec.value:
+                item.annotation = stringify_expr(item.annotation)
+            if len(sec.value) == 1:
+                returns = sec.value[0]
+            elif returns is not None:
+                returns["items"] = sec.value
             continue
 
         if sec.kind == "attributes":
@@ -148,7 +141,7 @@ def simplify_docstring(
                         pass
 
                     attributes_list.append(attr_item)
-                else:
+                elif not attr.is_private:
                     attributes_list.append(
                         {
                             "name": attr.name,

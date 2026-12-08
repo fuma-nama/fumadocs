@@ -1,4 +1,4 @@
-import { createGetUrl } from 'fumadocs-core/source';
+import { createGetUrl, type Page } from 'fumadocs-core/source';
 import { pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
 
@@ -42,11 +42,7 @@ export interface BlogPost {
   authors: BlogAuthor[];
 }
 
-interface BlogPage {
-  url: string;
-  locale?: string;
-  data: z.output<typeof blogPageSchema>;
-}
+type BlogPage = Pick<Page<undefined, z.output<typeof blogPageSchema>>, 'url' | 'locale' | 'data'>;
 
 /**
  * URL of blog routes, like `getBlogUrl(['tags'], locale)` for the tags page.

@@ -94,6 +94,21 @@ describe.each(cases)('%s', (_, data, url) => {
   });
 });
 
+test.each([
+  ['[2001:db8::1]:1884', 'client.connect("2001:db8::1", 1884)'],
+  ['[::1]', 'client.connect("::1", 1883)'],
+])('Python MQTT connects to IPv6 host %s', (host, connect) => {
+  const data: CodeUsageData = {
+    protocol: 'mqtt',
+    server: `mqtt://${host}`,
+    address: 'lights',
+    received: true,
+    bindings: {},
+  };
+
+  expect(registry.get('python')!.generate(data, {})).toContain(connect);
+});
+
 test('unsupported protocols have no samples', () => {
   const data: CodeUsageData = {
     protocol: 'redis',

@@ -5,8 +5,8 @@ import {
   type ContentStorage,
   type ContentStoragePageFile,
 } from './storage/content';
-import { createPageTreeBuilder, type PageTreeOptions } from '@/source/page-tree/builder';
-import { dirname, joinPath } from './path';
+import { createPageTreeBuilder, pathToName, type PageTreeOptions } from '@/source/page-tree/builder';
+import { basename, dirname, extname, joinPath } from './path';
 import { normalizeUrl } from '@/utils/url';
 import { slugsPlugin, SlugsPluginOptions } from '@/source/plugins/slugs';
 import { iconPlugin, type IconResolver } from '@/source/plugins/icon';
@@ -82,7 +82,8 @@ export interface Page<
   type: Type;
   slugs: string[];
   url: string;
-  data: Data;
+  /** a page without `title` is named after its file, like in the page tree */
+  data: Data & { title: string };
   /** for a page of a dynamic file, its params */
   params?: Params;
 
@@ -260,7 +261,7 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
           absolutePath: item.absolutePath,
           url: url(item.slugs, lang),
           slugs: item.slugs,
-          data: item.data,
+          data: withTitle(item.data, item.path),
           params: item.params,
           locale: lang,
         };
@@ -291,7 +292,11 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {
       const bind = binders.get(page);
-      return bind ? { ...page, data: bind(page.params ?? {}, { props, data: page.data }) } : page;
+      if (!bind) return page;
+      return {
+        ...page,
+        data: withTitle(bind(page.params ?? {}, { props, data: page.data }), page.path),
+      };
     },
     /** do not filter by language if `lang` is not specified */
     getPages(lang?: string) {
@@ -304,6 +309,11 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
       return out;
     },
   };
+}
+
+function withTitle<Data extends PageData>(data: Data, path: string): Data & { title: string } {
+  if (data.title !== undefined) return data as Data & { title: string };
+  return { ...data, title: pathToName(basename(path, extname(path))) };
 }
 
 /* @__NO_SIDE_EFFECTS__ */

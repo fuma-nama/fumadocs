@@ -1236,6 +1236,26 @@ test('Loader: custom props of a page', () => {
   expect(source.getPage(['v1'], { props: { edition: 'pro' } })?.data.title).toBe('Install! v1 pro');
 });
 
+test('Loader: a page without a title is named after its file', () => {
+  const source = loader({
+    baseUrl: '/',
+    source: {
+      files: [
+        { type: 'page', path: 'getting-started.mdx', data: {} },
+        {
+          type: 'page',
+          path: '[version]/install.mdx',
+          data: { staticParams: [{ version: 'v1' }] },
+          dataAt: () => ({}),
+        },
+      ],
+    },
+  });
+
+  expect(source.getPage(['getting-started'])?.data.title).toBe('Getting started');
+  expect(source.getPage(['v1', 'install'], { props: {} })?.data.title).toBe('Install');
+});
+
 test('Sort a folder without a title by its name', () => {
   const result = loader({
     baseUrl: '/docs',

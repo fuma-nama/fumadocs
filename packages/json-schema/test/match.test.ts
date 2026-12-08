@@ -114,6 +114,18 @@ test('composition discriminates union members (allOf-composed tagged union)', ()
   expect(members.findIndex((m) => matches(m, { kind: 'a', a: 1 }))).toBe(0);
 });
 
+test('a shared base schema is checked in every union member', () => {
+  const base: JsonSchema = { type: 'object', required: ['id'] };
+  const schema: JsonSchema = {
+    oneOf: [
+      { allOf: [base, { properties: { state: { const: 'on' } } }] },
+      { allOf: [base, { properties: { state: { const: 'off' } } }] },
+    ],
+  };
+  expect(matches(schema, { id: 1, state: 'off' })).toBe(true);
+  expect(matches(schema, { state: 'off' })).toBe(false);
+});
+
 test('self-referential composition does not hang', () => {
   const doc = createMagicProxy({
     node: {

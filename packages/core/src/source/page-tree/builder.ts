@@ -404,7 +404,7 @@ export function createPageTreeBuilder(
  *
  * @param name - file name
  */
-function pathToName(name: string): string {
+export function pathToName(name: string): string {
   const [first = '', ...rest] = name;
   return first.toLocaleUpperCase() + rest.join('').replaceAll('-', ' ');
 }

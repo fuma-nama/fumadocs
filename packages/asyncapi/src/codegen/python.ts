@@ -45,7 +45,11 @@ export const python: CodeUsageGenerator = {
         break;
       case 'mqtt': {
         const { qos, retain, secure } = getMqtt(data);
-        const [hostname, port = secure ? '8883' : '1883'] = getHost(data).split(':');
+        const host = getHost(data);
+        // the port follows the brackets of an IPv6 host, Paho takes the address without them
+        const colon = host.indexOf(':', host.indexOf(']') + 1);
+        const hostname = (colon === -1 ? host : host.slice(0, colon)).replace(/^\[(.*)\]$/, '$1');
+        const port = colon === -1 ? (secure ? '8883' : '1883') : host.slice(colon + 1);
         const connect = `${secure ? 'client.tls_set()\n' : ''}client.connect(${py(hostname)}, ${port})`;
         imports = 'import paho.mqtt.client as mqtt';
         code = received

@@ -1,6 +1,6 @@
 {
   "content/docs/(framework)/[framework]/community/asyntai.mdx": "8fd0294be401252db46fed2dfb8ea549af21f77a2deba663d9b1649fd9409118",
-  "content/docs/(framework)/[framework]/community/fumadocs-page-history.mdx": "c136b3f1deeb77b5c76eae8b669048b05f760b7a9f0ceea158ecf58fcfe3d4b1",
+  "content/docs/(framework)/[framework]/community/fumadocs-page-history.mdx": "d4c38078c0ecb06748447d142101c6e951de85b73637c21db67502769f7248e4",
   "content/docs/(framework)/[framework]/community/privatus-analytics.mdx": "58087d7cb15cf84bb806eb052322af73ffe33693ea3de833378722ed05c306dc",
   "content/docs/(framework)/[framework]/comparisons.mdx": "e275b95f0b395bd579b5bbacf8ad93076e86817b485f1d715c15a534054b7638",
   "content/docs/(framework)/[framework]/deploying/index.mdx": "87a296506db634eeeffad1148a52d5e6ae4f221bf43d872db874d40e2f8ddd7a",
@@ -109,7 +109,7 @@
   "content/docs/headless/mdx/stringification.mdx": "499db69d37d6fb4f4a39acf6562a8baf43beece5031ee5d6c203014cf8fde631",
   "content/docs/headless/mdx/structure.mdx": "f3c2d48e12a61220e753f63f80b189220e57a8635dccdb1ea311784def2993d4",
   "content/docs/headless/meta.ts": "30e2af1e6fdbb997226d17adc154866c19287a382dd2dd2661bf1740bf530c25",
-  "content/docs/headless/page-conventions.mdx": "d4a9778b10912b44998218d257d3951b313cd80c2f39df77a1d83fa1ad7958c4",
+  "content/docs/headless/page-conventions.mdx": "2ff5a11368c82f7f710005038b8cb170c87bd93d0e827b82b582ed3e8c69493a",
   "content/docs/headless/page-tree.mdx": "b2589a9710101f03d945f20bd2c8703e169977682be681ea103c6bd1bb5f6ce7",
   "content/docs/headless/search/algolia.mdx": "4c99998a8bc27681776c6b0862a068eddedcf3b68d1761884c46ee59a6ce3a2d",
   "content/docs/headless/search/flexsearch.mdx": "477f4e0a0175fa495cd090f91a0d1cc19a37eeda4e19dfbf6b3a108b63b9ed0c",

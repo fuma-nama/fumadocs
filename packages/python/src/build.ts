@@ -53,6 +53,10 @@ export function buildPages(root: ModuleInterface, groupBy: PythonGroupBy = 'modu
       build() {
         const content = describe(cls.description, cls.docstring);
 
+        if (!cls.functions.__init__ && cls.parameters.length > 0) {
+          content.push(heading('Parameters'), jsx('div', {}, cls.parameters.map(parameter)));
+        }
+
         if (cls.attributes.length > 0) {
           content.push(heading('Attributes'), attributes(cls.attributes));
         }
@@ -132,13 +136,15 @@ function fn(func: FunctionInterface): MdxJsxFlowElement {
   if (func.parameters.length > 0) {
     content.push(jsx('div', {}, func.parameters.map(parameter)));
   }
-  content.push(
-    jsx(
-      'PyFunctionReturn',
-      { type: func.returns.annotation },
-      func.returns.description ? markdown(func.returns.description) : [],
-    ),
-  );
+  for (const item of func.returns.items ?? [func.returns]) {
+    content.push(
+      jsx(
+        'PyFunctionReturn',
+        { type: item.annotation },
+        item.description ? markdown(item.description) : [],
+      ),
+    );
+  }
 
   return jsx(
     'PyFunction',

@@ -453,3 +453,25 @@ test('a run reads the modules whose values Rolldown inlines', async () => {
   expect(inputs).toContain(path.join(await fs.realpath(dir), 'value.ts'));
   await fs.rm(dir, { recursive: true });
 });
+
+test('a page outside the Vite root resolves the imports of its compiled code from the app', async () => {
+  // the app resolves React from the package, no folder above the page has `node_modules`
+  const root = await fs.mkdtemp(path.join(import.meta.dirname, '.vite-root-'));
+  const content = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
+  const page = path.join(content, 'index.md');
+  await fs.writeFile(page, '# Hello\n');
+  const { build } = await import('vite');
+  const { default: mdx } = await import('@/vite');
+  try {
+    await build({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [mdx()],
+      build: { ssr: page, write: false },
+    });
+  } finally {
+    await fs.rm(root, { recursive: true });
+    await fs.rm(content, { recursive: true });
+  }
+});

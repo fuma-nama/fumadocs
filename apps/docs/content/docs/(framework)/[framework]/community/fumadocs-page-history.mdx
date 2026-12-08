@@ -5,13 +5,13 @@ description: Display contributors and Git history on documentation pages.
 
 > This is a community-maintained integration.
 
-[fumadocs-page-history](https://github.com/shenxianovo/fumadocs-page-history) displays contributors and a collapsible history of changes on documentation pages. It reads Git history at build time and supports Fumadocs MDX and Sätteri.
+[fumadocs-page-history](https://github.com/shenxianovo/fumadocs-page-history) displays the contributors and a collapsible history of changes at the end of each page. It reads the Git history at build time.
 
-[View the live demo](https://fumadocs-page-history.vercel.app).
+Try the [live demo](https://fumadocs-page-history.vercel.app/docs/demo), or read the [package documentation](https://fumadocs-page-history.vercel.app/docs) for GitHub avatars, renamed pages and translations.
 
 ## Setup
 
-Requires Node.js 24.14 or later and Fumadocs 16.17 or later within the 16.x release line.
+Requires Node.js 24.14 or later and Fumadocs 16.17 or later.
 
 ### 1. Install the package
 
@@ -21,46 +21,92 @@ fumadocs-page-history
 
 ### 2. Import the styles
 
-Add the following import after your Fumadocs styles:
+Add the stylesheet after your Fumadocs styles:
 
-```css title="app/global.css"
+```css title="global.css"
 @import 'fumadocs-page-history/css/preset.css';
 ```
 
 ### 3. Register the plugin
 
-Add `remarkGitChangelog` to your docs collection and set `repoURL` to your repository URL. Keep any existing schema and compiler options.
+<show when={props.framework !== 'astro'}>
 
-```ts title="lib/source.ts"
-import { defineDocs } from 'fumadocs-mdx/macro';
-import { applyMdxPreset } from 'fumadocs-mdx/config';
+Register the plugin with the URL of your repository. It is a remark plugin on unified, and an mdast plugin on Sätteri:
+
+```ts tab="unified" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
 import { remarkGitChangelog } from 'fumadocs-page-history/remark';
 
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    mdxOptions: applyMdxPreset({
-      remarkPlugins: [[remarkGitChangelog, { repoURL: 'https://github.com/owner/repository' }]],
-    }),
+export default defineConfig({
+  mdxOptions: {
+    remarkPlugins: [
+      [remarkGitChangelog, { repository: { url: 'https://github.com/owner/repository' } }],
+    ],
   },
 });
 ```
 
-Contributors and page history now appear at the end of each document in this collection. No page-template changes are needed.
+```ts tab="Sätteri" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { gitChangelog } from 'fumadocs-page-history/satteri';
+
+export default defineConfig({
+  satteriOptions: {
+    mdastPlugins: [gitChangelog({ repository: { url: 'https://github.com/owner/repository' } })],
+  },
+});
+```
+
+Global options apply to every collection. To show history on your docs only, pass the plugin to the [options of the docs collection](/docs/mdx/collections#compilation) instead.
+
+</show>
+
+<show when={props.framework === 'astro'}>
+
+Register the plugin with the URL of your repository, and add its components to your MDX components:
+
+```js tab="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import fumadocs from '@fumadocs/astro';
+import { gitChangelog } from 'fumadocs-page-history/satteri';
+
+export default defineConfig({
+  integrations: [
+    fumadocs({
+      components: './src/components/mdx.tsx',
+      mdastPlugins: [gitChangelog({ repository: { url: 'https://github.com/owner/repository' } })],
+    }),
+  ],
+});
+```
+
+```tsx tab="src/components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import { DocsBody } from 'fumadocs-ui/layouts/docs/page';
+import { gitChangelogComponents } from 'fumadocs-page-history/ui'; // [!code ++]
+import type { MDXComponents } from 'mdx/types';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    ...gitChangelogComponents, // [!code ++]
+    ...components,
+  } satisfies MDXComponents;
+}
+
+export default getMDXComponents({ wrapper: DocsBody });
+```
+
+</show>
+
+Each committed page now ends with its contributors and history. Restart the dev server to see new commits.
 
 ## Git history
 
-The build environment needs Git and the repository's full history. In GitHub Actions, use `fetch-depth: 0`:
+The build needs Git and the full history of your repository, and it fails on a shallow clone. In GitHub Actions, set `fetch-depth: 0`:
 
 ```yaml
 - uses: actions/checkout@v6
   with:
     fetch-depth: 0
 ```
-
-- Commit new files before building to include their history.
-- Rebuild after new commits. During development, restart the server to pick up Git-only changes.
-
-## Configuration
-
-You can toggle contributors and history independently, customize translations, and optionally resolve GitHub avatars and profile links.
