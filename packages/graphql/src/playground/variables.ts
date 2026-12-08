@@ -86,7 +86,16 @@ export function syncOperationVariables(
         continue;
       }
 
-      if (!prune || !argNode || !isOurs || references.get(arg.name)! > 1) continue;
+      // A cleared form value falls back to any default written in the query.
+      if (
+        !prune ||
+        !argNode ||
+        !isOurs ||
+        variables[variableIndex]?.defaultValue ||
+        references.get(arg.name)! > 1
+      ) {
+        continue;
+      }
       args.splice(argIndex, 1);
       if (variableIndex !== -1) variables.splice(variableIndex, 1);
       updated = true;
