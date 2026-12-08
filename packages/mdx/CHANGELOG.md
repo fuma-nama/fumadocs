@@ -1,3 +1,17 @@
+## fumadocs-mdx@16.0.1
+
+### Collections outside the Vite root
+
+- Fix pages in a collection outside the Vite root failing to import React and Fumadocs.
+
+### JSON imports in macro collections
+
+- Fix builds failing when the options of a macro collection import a JSON file.
+
+### Optional page titles
+
+- `title` is optional in `pageSchema`, a page without one is named after its file instead of its first `#` heading.
+
 ## fumadocs-mdx@16.0.0
 
 ### Faster builds and page loads

@@ -1,3 +1,9 @@
+## @fumadocs/asyncapi@0.6.8
+
+### Python MQTT examples for IPv6 hosts
+
+- Fix generated Python MQTT examples breaking IPv6 broker addresses.
+
 ## @fumadocs/asyncapi@0.6.7
 
 ### Smaller API pages

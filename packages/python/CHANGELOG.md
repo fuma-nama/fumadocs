@@ -1,3 +1,21 @@
+## fumadocs-python@1.0.7
+
+### Generic return types
+
+- Keep type arguments like `int` in `list[int]` when a docstring documents the return value.
+
+### Inherited constructor parameters
+
+- Show the constructor parameters of a class that inherits its `__init__`.
+
+### Multiple return values
+
+- Render every value of a Returns section that documents several, not only the first.
+
+### Private attributes
+
+- Hide undocumented private attributes of modules and classes that have an Attributes section.
+
 ## fumadocs-python@1.0.6
 
 ### Bundled icons

@@ -1,3 +1,9 @@
+## fumadocs-core@16.20.1
+
+### Optional page titles
+
+- `title` is optional in `pageSchema`, a page without one is named after its file instead of its first `#` heading.
+
 ## fumadocs-core@16.20.0
 
 ### Faster builds and page loads
