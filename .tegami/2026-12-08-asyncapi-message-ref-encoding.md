@@ -1,6 +1,6 @@
 ---
 packages:
-  fumadocs-asyncapi: patch
+  '@fumadocs/asyncapi': patch
 ---
 
 ### Deduplicate channel messages with percent-encoded references
