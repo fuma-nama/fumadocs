@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { getUrlParts, resolveServerUrl } from '@/utils/server-url';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
 import { resolveMultiFormatSchema } from '@/utils/schema';
@@ -233,6 +235,33 @@ describe('generateTypeScriptDefinitions', () => {
 });
 
 describe('toMarkdown', () => {
+  test('preserves code fences inside string example payloads', () => {
+    const payload = ['A code example', '````js', 'console.log(42);', '````'].join('\n');
+    const doc: AsyncAPIObject = {
+      asyncapi: '3.0.0',
+      info: { title: 'Docs', version: '1.0.0' },
+      channels: {
+        docs: {
+          address: '/docs',
+          messages: { published: { examples: [{ payload }] } },
+        },
+      },
+      operations: {
+        publish: { action: 'send', channel: { $ref: '#/channels/docs' } },
+      },
+    };
+
+    const text = toMarkdown(
+      { document: 'docs', operations: [{ id: 'publish', action: 'send' }] },
+      doc,
+    );
+    const nodes = unified().use(remarkParse).parse(text).children;
+
+    expect(nodes.filter((node) => node.type === 'code').map((node) => node.value)).toEqual([
+      payload,
+    ]);
+  });
+
   test('operations with their messages and types', () => {
     const doc = {
       asyncapi: '3.0.0',

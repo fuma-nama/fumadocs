@@ -149,7 +149,7 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
         { $defs: types, anyOf: payloads.length > 0 ? payloads : undefined },
         { name: `${name}Message`, readOnly: true, writeOnly: true, document },
       );
-    if (code) out.push(`${heading} Types`, `\`\`\`ts\n${code.trimEnd()}\n\`\`\``);
+    if (code) out.push(`${heading} Types`, codeBlock(code.trimEnd(), 'ts'));
   }
 
   return out.join('\n\n');
@@ -185,8 +185,10 @@ function schemeList(schemes: (SecuritySchemeObject | ReferenceObject)[]): string
   return out;
 }
 
-function codeBlock(value: unknown): string {
-  if (typeof value === 'string') return `\`\`\`\n${value}\n\`\`\``;
+function codeBlock(value: unknown, lang = typeof value === 'string' ? '' : 'json'): string {
   // references are kept, resolved schemas can be recursive
-  return `\`\`\`json\n${JSON.stringify(getRaw(value), null, 2)}\n\`\`\``;
+  const text = typeof value === 'string' ? value : JSON.stringify(getRaw(value), null, 2);
+  let fence = '```';
+  for (const [run] of text.matchAll(/`{3,}/g)) if (run.length >= fence.length) fence = `${run}\``;
+  return `${fence}${lang}\n${text}\n${fence}`;
 }
