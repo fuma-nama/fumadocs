@@ -5,7 +5,11 @@ import {
   type ContentStorage,
   type ContentStoragePageFile,
 } from './storage/content';
-import { createPageTreeBuilder, pathToName, type PageTreeOptions } from '@/source/page-tree/builder';
+import {
+  createPageTreeBuilder,
+  pathToName,
+  type PageTreeOptions,
+} from '@/source/page-tree/builder';
 import { basename, dirname, extname, joinPath } from './path';
 import { normalizeUrl } from '@/utils/url';
 import { slugsPlugin, SlugsPluginOptions } from '@/source/plugins/slugs';
