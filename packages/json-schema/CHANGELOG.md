@@ -1,3 +1,9 @@
+## @fumadocs/json-schema@0.3.10
+
+### Shared schemas in unions
+
+- Fix `matches()` accepting a value that a schema shared by several union members rejects.
+
 ## @fumadocs/json-schema@0.3.9
 
 ### Print `const` values in type names
