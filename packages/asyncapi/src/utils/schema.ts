@@ -196,6 +196,12 @@ function getMessages(
 }
 
 function decodePointer(segment: string): string {
+  try {
+    segment = decodeURIComponent(segment);
+  } catch {
+    // Keep the original segment if the reference contains a literal percent sign.
+  }
+
   return segment.replaceAll('~1', '/').replaceAll('~0', '~');
 }
 

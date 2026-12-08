@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getUrlParts, resolveServerUrl } from '@/utils/server-url';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
-import { resolveMultiFormatSchema } from '@/utils/schema';
+import { getChannelMessages, resolveMultiFormatSchema, resolveOperation } from '@/utils/schema';
 import { getExampleMessages } from '@/utils/get-example-messages';
 import { generateTypeScriptDefinitions } from '@/utils/typescript';
 import { toMarkdown } from '@/utils/pages/to-markdown';
@@ -51,6 +51,36 @@ describe('getUrlParts', () => {
       '/messages',
     ]);
   });
+});
+
+test('deduplicates channel messages with percent-encoded operation references', () => {
+  const doc = createMagicProxy({
+    asyncapi: '3.0.0',
+    info: { title: 'Orders', version: '1.0.0' },
+    channels: {
+      orders: {
+        address: 'orders',
+        messages: { 'order/ready v2': { title: 'Order ready' } },
+      },
+    },
+    operations: {
+      notify: {
+        action: 'send',
+        channel: { $ref: '#/channels/orders' },
+        messages: [{ $ref: '#/channels/orders/messages/order~1ready%20v2' }],
+      },
+      listenToAll: {
+        action: 'send',
+        channel: { $ref: '#/channels/orders' },
+      },
+    },
+  } satisfies AsyncAPIObject);
+  const info = resolveOperation(doc, 'notify');
+  if (!info) throw new Error('Expected the notify operation');
+
+  expect(getChannelMessages(doc, info, true).map(({ id, name }) => ({ id, name }))).toEqual([
+    { id: 'order/ready v2', name: 'Order ready' },
+  ]);
 });
 
 describe('resolveMultiFormatSchema', () => {
