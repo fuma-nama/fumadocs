@@ -53,7 +53,10 @@ def filter_non_imported(d: dict[str, griffe.Object]) -> dict:
     return {k: v for k, v in d.items() if not v.is_imported}
 
 
-def stringify_expr(expr: griffe.Expr | str) -> str:
+def stringify_expr(expr: griffe.Expr | str | None) -> str | None:
     if isinstance(expr, griffe.Expr):
-        return expr.path
+        return "".join(
+            elem if isinstance(elem, str) else elem.canonical_path
+            for elem in expr.iterate(flat=True)
+        )
     return expr
