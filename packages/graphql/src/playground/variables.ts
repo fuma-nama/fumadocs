@@ -7,7 +7,6 @@ import {
   type OperationDefinitionNode,
   parse,
   print,
-  separateOperations,
   visit,
 } from 'graphql';
 import { argumentFor, variableDefinitionFor } from '@/utils/example';
@@ -38,8 +37,19 @@ export function syncOperationVariables(
     return query;
   }
 
+  // other references of a variable need its declaration, and without a value the argument is
+  // left out anyway, so only the last reference is pruned
+  const references = new Map<string, number>();
+  if (prune) {
+    visit(document, {
+      VariableDefinition: () => false,
+      Variable(node) {
+        references.set(node.name.value, (references.get(node.name.value) ?? 0) + 1);
+      },
+    });
+  }
+
   let changed = false;
-  let operations: ReturnType<typeof separateOperations> | undefined;
   const definitions = document.definitions.map((definition) => {
     if (definition.kind !== Kind.OPERATION_DEFINITION) return definition;
     const root = definition.selectionSet.selections.find(
@@ -50,7 +60,6 @@ export function syncOperationVariables(
 
     const args = [...(root.arguments ?? [])];
     const variables = [...(definition.variableDefinitions ?? [])];
-    const removedVariables = new Set<string>();
     let updated = false;
 
     for (const arg of field.args) {
@@ -77,16 +86,16 @@ export function syncOperationVariables(
         continue;
       }
 
-      if (!prune || !argNode || !isOurs) continue;
+      if (!prune || !argNode || !isOurs || references.get(arg.name)! > 1) continue;
       args.splice(argIndex, 1);
-      if (variableIndex !== -1) removedVariables.add(arg.name);
+      if (variableIndex !== -1) variables.splice(variableIndex, 1);
       updated = true;
     }
 
     if (!updated) return definition;
     changed = true;
 
-    const rewritten = {
+    return {
       ...definition,
       variableDefinitions: variables,
       selectionSet: {
@@ -96,31 +105,6 @@ export function syncOperationVariables(
         ),
       },
     } satisfies OperationDefinitionNode;
-
-    if (removedVariables.size > 0) {
-      const operation = (operations ??= separateOperations(document))[definition.name?.value ?? ''];
-      if (operation) {
-        visit(
-          {
-            kind: Kind.DOCUMENT,
-            definitions: operation.definitions.map((node) =>
-              node.kind === Kind.OPERATION_DEFINITION ? rewritten : node,
-            ),
-          },
-          {
-            VariableDefinition: () => false,
-            Variable(node) {
-              removedVariables.delete(node.name.value);
-            },
-          },
-        );
-        rewritten.variableDefinitions = variables.filter(
-          (variable) => !removedVariables.has(variable.variable.name.value),
-        );
-      }
-    }
-
-    return rewritten;
   });
 
   if (!changed) return query;
