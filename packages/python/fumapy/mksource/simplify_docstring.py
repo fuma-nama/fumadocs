@@ -137,7 +137,7 @@ def simplify_docstring(
                         pass
 
                     attributes_list.append(attr_item)
-                else:
+                elif not attr.is_private:
                     attributes_list.append(
                         {
                             "name": attr.name,
