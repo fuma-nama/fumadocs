@@ -1,6 +1,7 @@
 import {
   type ArgumentNode,
   type ConstValueNode,
+  type DocumentNode,
   type ExecutableDefinitionNode,
   type FieldNode,
   type FragmentDefinitionNode,
@@ -8,6 +9,7 @@ import {
   type GraphQLAbstractType,
   type GraphQLArgument,
   type GraphQLCompositeType,
+  GraphQLError,
   type GraphQLEnumType,
   type GraphQLInputType,
   type GraphQLInterfaceType,
@@ -33,8 +35,10 @@ import {
   type SelectionNode,
   type SelectionSetNode,
   typeFromAST,
+  validate,
   valueFromASTUntyped,
   type VariableDefinitionNode,
+  VariablesInAllowedPositionRule,
 } from 'graphql';
 import type { OperationItem } from '@/utils/pages';
 
@@ -113,11 +117,15 @@ export function createOperationExample(
 ): OperationExample {
   let variables: Record<string, unknown> | undefined;
   const variableDefinitions: VariableDefinitionNode[] = [];
+  let nullableDefault = false;
 
   for (const definition of operation.variableDefinitions ?? []) {
     const { defaultValue, type } = definition;
     let value: unknown;
-    if (defaultValue) value = literalValue(defaultValue);
+    if (defaultValue) {
+      value = literalValue(defaultValue);
+      nullableDefault ||= type.kind !== Kind.NON_NULL_TYPE;
+    }
     // nullable variables can be absent
     else if (type.kind === Kind.NON_NULL_TYPE) {
       value = sampleInput(typeFromAST(schema, type) as GraphQLInputType, 0);
@@ -131,9 +139,21 @@ export function createOperationExample(
     { ...operation, description: undefined, variableDefinitions },
   ];
   for (const fragment of fragments) definitions.push({ ...fragment, description: undefined });
+  const document: DocumentNode = { kind: Kind.DOCUMENT, definitions };
+
+  // only its default lets a nullable variable fill a non-null argument
+  if (nullableDefault) {
+    const [error] = validate(schema, document, [VariablesInAllowedPositionRule]);
+    if (error) {
+      throw new GraphQLError(
+        `${error.message} Defaults are example values and left out of the query, so declare the variable non-null.`,
+        { nodes: error.nodes },
+      );
+    }
+  }
 
   return {
-    query: print({ kind: Kind.DOCUMENT, definitions }),
+    query: print(document),
     variables,
     response: {
       data: sampleSelections(

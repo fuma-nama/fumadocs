@@ -68,6 +68,22 @@ query Preview { orders { id } }`,
     expect(dashboard.variables).toEqual({ term: 'string' });
   });
 
+  test('a default left out of the query cannot be what makes it valid', async () => {
+    const inputs = { store: 'type Query { total(limit: Int!): Int }' };
+    await expect(
+      load(['query Total($limit: Int = 5) { total(limit: $limit) }'], inputs),
+    ).rejects.toThrow(
+      'Variable "$limit" of type "Int" used in position expecting type "Int!". Defaults are example values and left out of the query, so declare the variable non-null.',
+    );
+
+    const { store } = await load(
+      ['query Total($limit: Int! = 5) { total(limit: $limit) }'],
+      inputs,
+    );
+    expect(store['query:total'][0].query).toContain('query Total($limit: Int!) {');
+    expect(store['query:total'][0].variables).toEqual({ limit: 5 });
+  });
+
   test('fragments and aliases', () => {
     expect(customerWithOrders.response).toEqual({
       data: {
