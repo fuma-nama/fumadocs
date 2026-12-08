@@ -43,6 +43,18 @@ test('sample a map with maxProperties', () => {
 });
 
 test.each([
+  [{ minimum: 2.75 }, 3],
+  [{ maximum: -2.25 }, -3],
+] as const)('sample an integer for a fractional inclusive bound %j', (bound, expected) => {
+  expect(sample({ type: 'integer', ...bound })).toBe(expected);
+});
+
+test('fractional inclusive bounds respect the sampled type', () => {
+  expect(sample({ type: ['integer', 'null'], minimum: 2.75 })).toBe(3);
+  expect(sample({ type: 'number', minimum: 2.75 })).toBe(2.75);
+});
+
+test.each([
   [0.1, 0.9],
   [0.9, 1],
 ])('sample a number inside the exclusive range (%s, %s)', (exclusiveMinimum, exclusiveMaximum) => {

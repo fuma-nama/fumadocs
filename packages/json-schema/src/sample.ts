@@ -136,13 +136,14 @@ function sampleBoolean(): boolean {
   return true;
 }
 
-function sampleNumber(schema: JsonSchema): number {
+function sampleNumber(schema: JsonSchema, integer = false): number {
   let res = 0;
   if (typeof schema === 'boolean') return res;
   if (schema.type === 'number' && (schema.format === 'float' || schema.format === 'double')) {
     res = 0.1;
   }
-  if (typeof schema.minimum === 'number') return schema.minimum;
+  if (typeof schema.minimum === 'number')
+    return integer ? Math.ceil(schema.minimum) : schema.minimum;
   if (typeof schema.exclusiveMinimum === 'number') {
     res = Math.floor(schema.exclusiveMinimum) + 1;
     if (typeof schema.exclusiveMaximum === 'number' && res >= schema.exclusiveMaximum) {
@@ -151,7 +152,7 @@ function sampleNumber(schema: JsonSchema): number {
   } else if (typeof schema.exclusiveMaximum === 'number') {
     res = Math.floor(schema.exclusiveMaximum) - 1;
   } else if (typeof schema.maximum === 'number') {
-    res = schema.maximum;
+    res = integer ? Math.floor(schema.maximum) : schema.maximum;
   }
 
   return res;
@@ -451,8 +452,8 @@ const typeSamplers: Record<
 > = {
   array: sampleArray,
   boolean: sampleBoolean,
-  integer: sampleNumber,
-  number: sampleNumber,
+  integer: (schema) => sampleNumber(schema, true),
+  number: (schema) => sampleNumber(schema),
   object: sampleObject,
   string: sampleString,
 };
