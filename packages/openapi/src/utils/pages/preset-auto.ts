@@ -130,7 +130,7 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
           return operation.operationId;
         }
 
-        return path.join(
+        return path.posix.join(
           this.routePathToFilePath(result.item.path),
           result.item.method.toLowerCase(),
         );
@@ -215,7 +215,7 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
           tag,
           entries: [],
           schemaId: builder.id,
-          path: path.join(parent?.path ?? '', slugify(name)),
+          path: path.posix.join(parent?.path ?? '', slugify(name)),
         };
         groups.set(name, group);
         (parent?.entries ?? root).push(group);
@@ -258,7 +258,7 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
           // a folder shadows the page next to it in `meta.json`, put the page inside
           const folder = parents.has(name) ? name : tag.parent;
           const group = folder ? tagFolder(folder) : undefined;
-          page.path = path.join(group?.path ?? '', `${nameFn.call(builder, page)}.mdx`);
+          page.path = path.posix.join(group?.path ?? '', `${nameFn.call(builder, page)}.mdx`);
           (group?.entries ?? root).push(page);
         }
       } else {
@@ -289,7 +289,7 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
               entry.type === 'operation' ? entry.item.path : entry.item.name,
             );
             const file = `${entry.item.method.toLowerCase()}.mdx`;
-            folder(dir, dir).entries.push({ ...entry, path: path.join(dir, file) });
+            folder(dir, dir).entries.push({ ...entry, path: path.posix.join(dir, file) });
             return;
           }
 
@@ -297,12 +297,12 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
           if (groupBy === 'tag') {
             for (const name of navTags(tagNames)) {
               const group = tagFolder(name);
-              group.entries.push({ ...entry, path: path.join(group.path, file) });
+              group.entries.push({ ...entry, path: path.posix.join(group.path, file) });
             }
           } else if (typeof groupBy === 'function') {
             const title = groupBy(entry);
             const dir = slugify(title);
-            folder(dir, title).entries.push({ ...entry, path: path.join(dir, file) });
+            folder(dir, title).entries.push({ ...entry, path: path.posix.join(dir, file) });
           } else {
             root.push({ ...entry, path: file });
           }
