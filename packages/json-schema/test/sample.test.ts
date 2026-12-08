@@ -74,3 +74,12 @@ test.each([
   expect(value).toBeGreaterThan(exclusiveMinimum);
   expect(value).toBeLessThan(exclusiveMaximum);
 });
+
+test.each([
+  [0, 0.75],
+  [-0.9, -0.5],
+])('sample a number inside the mixed range (%s, %s]', (exclusiveMinimum, maximum) => {
+  const value = sample({ type: 'number', exclusiveMinimum, maximum });
+  expect(value).toBeGreaterThan(exclusiveMinimum);
+  expect(value).toBeLessThanOrEqual(maximum);
+});
