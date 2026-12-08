@@ -30,6 +30,7 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
     /** schemas of the operation, declared as TypeScript types at the end */
     const types: Record<string, JsonSchema> = {};
     const payloads: { $ref: string }[] = [];
+    const messageTypeNames = new Set<string>();
 
     if (page.showTitle) {
       out.push(`## ${info.title}`);
@@ -94,7 +95,12 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
     function messages(items: OperationMessage[], reply = false) {
       for (const item of items) {
         const { message, contentType } = item;
-        const typeName = toTypeName(item.id);
+        const baseName = toTypeName(item.id);
+        let typeName = baseName;
+        for (let suffix = 2; messageTypeNames.has(typeName); suffix++) {
+          typeName = `${baseName}${suffix}`;
+        }
+        messageTypeNames.add(typeName);
 
         out.push(`${heading}# ${item.name}`);
         if (message.summary) out.push(message.summary);

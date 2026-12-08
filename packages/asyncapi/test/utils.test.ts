@@ -249,6 +249,43 @@ describe('toMarkdown', () => {
     expect(text).toContain('readonly id?: number;');
     expect(text).toContain('text?: string;');
   });
+
+  test('keeps payload types for messages with the same unqualified name', () => {
+    const doc = {
+      asyncapi: '3.0.0',
+      info: { title: 'Updates', version: '1.0.0' },
+      channels: {
+        updates: {
+          address: '/updates',
+          messages: {
+            'billing.updated': {
+              payload: { type: 'object', properties: { invoiceId: { type: 'string' } } },
+            },
+            'inventory.updated': {
+              payload: { type: 'object', properties: { stockCount: { type: 'integer' } } },
+            },
+          },
+        },
+      },
+      operations: {
+        onUpdate: {
+          action: 'send',
+          channel: { $ref: '#/channels/updates' },
+        },
+      },
+    } as unknown as AsyncAPIObject;
+
+    const text = toMarkdown(
+      { document: 'updates', operations: [{ id: 'onUpdate', action: 'send' }] },
+      doc,
+    );
+
+    expect(text).toContain('Payload: `UpdatedPayload`');
+    expect(text).toContain('Payload: `Updated2Payload`');
+    expect(text).toContain('export type OnUpdateMessage = UpdatedPayload | Updated2Payload;');
+    expect(text).toContain('invoiceId?: string;');
+    expect(text).toContain('stockCount?: number;');
+  });
 });
 
 describe('jsxString', () => {
