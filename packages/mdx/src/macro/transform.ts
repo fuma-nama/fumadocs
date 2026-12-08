@@ -126,6 +126,9 @@ function analyzeModule(code: string, file: string) {
  */
 function staticValue(node: Expression): { ok: true; value: unknown } | { ok: false } {
   switch (node.type) {
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+      return staticValue(node.expression);
     case 'Literal':
       if ('regex' in node || 'bigint' in node) return { ok: false };
       return { ok: true, value: node.value };

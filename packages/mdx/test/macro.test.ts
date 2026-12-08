@@ -85,6 +85,33 @@ const blog = defineCollections({ type: 'doc', dir: 'content/blog', files: ['**/*
     expect(vite!.code).toContain('["./**/*.mdx","!./drafts/**"]');
   });
 
+  test('static macro options accept TypeScript assertions on literals', async () => {
+    const result = await transformMacroModule({
+      code: `import { defineDocs } from 'fumadocs-mdx/macro';
+export const docs = defineDocs({
+  dir: 'content/docs' as const,
+  docs: { async: true satisfies boolean, files: ['**/*.mdx'] as string[] },
+});`,
+      file: sourceFile,
+      root,
+      target: 'vite',
+    });
+
+    expect(result?.dirs).toEqual([path.join(root, 'content/docs')]);
+    expect(result?.code).toContain('"./**/*.mdx"');
+
+    await expect(
+      transformMacroModule({
+        code: `import { defineDocs } from 'fumadocs-mdx/macro';
+const directory = 'content/docs';
+export const docs = defineDocs({ dir: directory as string });`,
+        file: sourceFile,
+        root,
+        target: 'vite',
+      }),
+    ).rejects.toThrow('the `dir` option of a macro must be a string literal');
+  });
+
   test('config target keeps modules without the macro API, like JSON', () => {
     const result = transformMacroConfigModule({
       code: '{ "name": "demo" }',
