@@ -33,8 +33,10 @@ import {
   type SelectionNode,
   type SelectionSetNode,
   typeFromAST,
+  validate,
   valueFromASTUntyped,
   type VariableDefinitionNode,
+  VariablesInAllowedPositionRule,
 } from 'graphql';
 import type { OperationItem } from '@/utils/pages';
 
@@ -102,7 +104,7 @@ export function generateOperationExample(
 /**
  * The example of a valid operation: default values of variables become the variables, other
  * non-null variables are sampled, and the response is sampled from its selections. The query is
- * printed without the default values and descriptions, which graphql-js 16 servers reject.
+ * printed without descriptions and normally without the variable defaults.
  *
  * @param fragments the fragments the operation uses
  */
@@ -113,8 +115,9 @@ export function createOperationExample(
 ): OperationExample {
   let variables: Record<string, unknown> | undefined;
   const variableDefinitions: VariableDefinitionNode[] = [];
+  const originalVariables = operation.variableDefinitions ?? [];
 
-  for (const definition of operation.variableDefinitions ?? []) {
+  for (const definition of originalVariables) {
     const { defaultValue, type } = definition;
     let value: unknown;
     if (defaultValue) value = literalValue(defaultValue);
@@ -131,9 +134,23 @@ export function createOperationExample(
     { ...operation, description: undefined, variableDefinitions },
   ];
   for (const fragment of fragments) definitions.push({ ...fragment, description: undefined });
+  const document = { kind: Kind.DOCUMENT, definitions } as const;
+
+  if (
+    originalVariables.some(
+      ({ defaultValue, type }) => defaultValue && type.kind !== Kind.NON_NULL_TYPE,
+    ) &&
+    validate(schema, document, [VariablesInAllowedPositionRule]).length > 0
+  ) {
+    // A default can permit a nullable variable at a non-null input position.
+    for (const [index, { defaultValue, type }] of originalVariables.entries()) {
+      if (type.kind === Kind.NON_NULL_TYPE) continue;
+      variableDefinitions[index] = { ...variableDefinitions[index], defaultValue };
+    }
+  }
 
   return {
-    query: print({ kind: Kind.DOCUMENT, definitions }),
+    query: print(document),
     variables,
     response: {
       data: sampleSelections(
