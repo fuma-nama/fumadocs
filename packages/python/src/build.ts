@@ -53,6 +53,10 @@ export function buildPages(root: ModuleInterface, groupBy: PythonGroupBy = 'modu
       build() {
         const content = describe(cls.description, cls.docstring);
 
+        if (!cls.functions.__init__ && cls.parameters.length > 0) {
+          content.push(heading('Parameters'), jsx('div', {}, cls.parameters.map(parameter)));
+        }
+
         if (cls.attributes.length > 0) {
           content.push(heading('Attributes'), attributes(cls.attributes));
         }
