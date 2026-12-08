@@ -181,7 +181,7 @@ function getDescription(operation: OperationDefinitionNode): string | undefined 
     token = token.prev;
   }
 
-  return description.trim() || undefined;
+  return description.replace(/^(?:[ \t]*\n)+/, '').trimEnd() || undefined;
 }
 
 function fail(name: string, message: string, node: OperationDefinitionNode): never {

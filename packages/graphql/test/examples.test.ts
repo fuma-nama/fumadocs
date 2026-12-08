@@ -50,6 +50,17 @@ describe('loadExamples', () => {
     expect(nodeById.description).toBe('Any node by its ID, **as a customer**.');
   });
 
+  test('comment descriptions preserve Markdown code indentation', async () => {
+    const { store } = await load([
+      `#
+#     npm run generate
+#     npm run preview
+query Preview { orders { id } }`,
+    ]);
+
+    expect(store['query:orders'][0].description).toBe('    npm run generate\n    npm run preview');
+  });
+
   test('default values become variables', () => {
     expect(customerWithOrders.variables).toEqual({ id: 'cus_42', first: 3 });
     expect(customerWithOrders.query).toContain('query CustomerWithOrders($id: ID!, $first: Int) {');
