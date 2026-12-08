@@ -395,6 +395,8 @@ test('Loader: resolve explicit slugs containing a raw slash', () => {
   expect(result.getPage(['guides', 'setup'])?.url).toBe('/docs/guides/setup');
   expect(result.getPage(['guides%2Fsetup'])?.url).toBe('/docs/guides%2Fsetup');
   expect(result.getPage(['api/reference'])?.url).toBe('/docs/api/reference');
+  expect(result.getPage(['api%2Freference'])?.url).toBe('/docs/api/reference');
+  expect(result.getPages()).toHaveLength(3);
 });
 
 test('Nested Directories', async () => {

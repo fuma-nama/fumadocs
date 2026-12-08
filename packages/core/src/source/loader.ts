@@ -233,6 +233,8 @@ function slugsKey(slugs: string[]): string {
 interface LocaleIndex {
   /** slugs key -> page */
   pages: Map<string, Page>;
+  /** encoded lookups for explicit slugs containing literal separators */
+  slugAliases: Map<string, Page>;
   pathToPage: Map<string, Page>;
   pathToMeta: Map<string, Meta>;
   /** url -> the path of its page in the storage */
@@ -251,6 +253,7 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
     scan(storage: ContentStorage, lang?: string) {
       const index: LocaleIndex = {
         pages: new Map(),
+        slugAliases: new Map(),
         pathToPage: new Map(),
         pathToMeta: new Map(),
         urlToPath: new Map(),
@@ -282,6 +285,9 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
         index.pathToPage.set(path, page);
         // Explicit slugs may already include separators used in the route URL.
         index.pages.set(slugsKey(page.slugs.flatMap((slug) => slug.split('/'))), page);
+        if (page.slugs.some((slug) => slug.includes('/'))) {
+          index.slugAliases.set(slugsKey(page.slugs), page);
+        }
         index.urlToPath.set(page.url, path);
       }
     },
@@ -301,12 +307,13 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
       return indexes.get(lang)?.pathToMeta.get(path);
     },
     getPageBySlugs(slugs: string[], lang = '') {
-      const pages = indexes.get(lang)?.pages;
-      if (!pages) return;
+      const index = indexes.get(lang);
+      if (!index) return;
 
-      const page = pages.get(slugsKey(slugs));
+      const key = slugsKey(slugs);
+      const page = index.pages.get(key) ?? index.slugAliases.get(key);
       if (page || !slugs.some((slug) => slug.includes('/'))) return page;
-      return pages.get(slugsKey(slugs.flatMap((slug) => slug.split('/'))));
+      return index.pages.get(slugsKey(slugs.flatMap((slug) => slug.split('/'))));
     },
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {
