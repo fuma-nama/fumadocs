@@ -212,16 +212,22 @@ export interface LoaderOutput<Config extends LoaderConfig = LoaderConfig> {
   serializePageTree: (tree: PageTree.Root) => Promise<SerializedPageTree>;
 }
 
-/** decoded, generated slugs are URI encoded but some routers pass them decoded */
+/** Generated slugs are URI encoded but some routers pass them decoded. */
 function slugsKey(slugs: string[]): string {
-  const key = slugs.join('/');
-  if (!key.includes('%')) return key;
+  return slugs
+    .map((slug) => {
+      if (slug.includes('%')) {
+        try {
+          slug = decodeURIComponent(slug);
+        } catch {
+          // A router may already have decoded a literal percent sign.
+        }
+      }
 
-  try {
-    return decodeURIComponent(key);
-  } catch {
-    return key;
-  }
+      // Keep literal slashes distinct from the separators between segments.
+      return slug.replaceAll('%', '%25').replaceAll('/', '%2F');
+    })
+    .join('/');
 }
 
 interface LocaleIndex {

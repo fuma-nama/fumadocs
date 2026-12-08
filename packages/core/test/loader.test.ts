@@ -343,6 +343,28 @@ test('Loader: get pages by encoded or decoded slugs', () => {
   expect(result.getPage(['missing%'])).toBeUndefined();
 });
 
+test('Loader: distinguish an encoded slash from a slug separator', () => {
+  const result = loader({
+    baseUrl: '/docs',
+    source: {
+      files: [
+        {
+          type: 'page',
+          path: 'topic.md',
+          slugs: ['guides%2Fsetup'],
+          data: { title: 'Topic' },
+        },
+        { type: 'page', path: 'guides/setup.md', data: { title: 'Guide' } },
+      ],
+    },
+  });
+
+  expect(result.getPage(['guides%2Fsetup'])?.url).toBe('/docs/guides%2Fsetup');
+  expect(result.getPage(['guides/setup'])?.data.title).toBe('Topic');
+  expect(result.getPage(['guides', 'setup'])?.data.title).toBe('Guide');
+  expect(result.getPages()).toHaveLength(2);
+});
+
 test('Nested Directories', async () => {
   const result = loader({
     baseUrl: '/',
