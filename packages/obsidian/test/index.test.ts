@@ -5,7 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { VFile } from 'vfile';
+import { buildResolver } from '@/build-resolver';
+import { buildStorage } from '@/build-storage';
 import { obsidian } from '@/index';
+import { remarkConvert } from '@/remark/remark-convert';
 import * as ObsidianComponents from '@/ui';
 
 const cwd = path.dirname(fileURLToPath(import.meta.url));
@@ -141,6 +148,43 @@ describe('obsidian source', () => {
     const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
 
     expect(html).toContain('<a href="./C%2523.md#details">the note</a>');
+  });
+
+  test('keeps a literal question mark encoded in a Markdown link to a note', async () => {
+    // Use virtual paths because Windows cannot create a file with a question mark in its name.
+    const value = '[Note](./why%3F.md#Details)';
+    const storage = buildStorage([
+      { path: 'page.md', absolutePath: '/vault/page.md', content: value },
+      { path: 'why?.md', absolutePath: '/vault/why?.md', content: '## Details' },
+    ]);
+    const file = new VFile({ value, data: { source: storage.files.get('page.md') } });
+    const processor = unified()
+      .use(remarkParse)
+      .use(() =>
+        remarkConvert({
+          resolver: buildResolver(storage),
+        }),
+      );
+
+    const tree = await processor.run(processor.parse(file), file);
+
+    expect(tree.children[0]).toMatchObject({
+      type: 'paragraph',
+      children: [{ type: 'link', url: './why%3F.md#details' }],
+    });
+  });
+
+  test('reads note embeds with a literal percent in the filename', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'C%23.md'), '## Details\n\nEmbedded note text');
+    await fs.writeFile(path.join(dir, 'page.md'), '![[C%23#Details]]');
+
+    const source = await obsidian({ dir, remarkPlugins: [remarkInclude] }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<p>Embedded note text</p>');
   });
 
   test('resolves wikilinks inside table cells', async () => {

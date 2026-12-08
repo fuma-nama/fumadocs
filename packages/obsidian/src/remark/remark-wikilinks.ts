@@ -2,7 +2,7 @@ import type { Nodes, Paragraph, Parent, PhrasingContent, Root, RootContent } fro
 import type { Transformer } from 'unified';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
-import { getFileHref, getHeadingHash } from '@/utils/get-refs';
+import { getFileHref, getFilePath, getHeadingHash } from '@/utils/get-refs';
 import { ParsedFile } from '@/build-storage';
 import { VaultResolver } from '@/build-resolver';
 import { walk } from '@/utils/mdast-walk';
@@ -178,6 +178,7 @@ function resolveWikilink(
       console.warn(
         'some features of embed content blocks are not supported yet, use at your own risk.',
       );
+      const includePath = getFilePath(ref, sourceFile);
 
       return {
         type: 'mdxJsxFlowElement',
@@ -189,7 +190,7 @@ function resolveWikilink(
             children: [
               {
                 type: 'text',
-                value: getFileHref(ref, sourceFile, heading),
+                value: heading ? `${includePath}#${getHeadingHash(heading)}` : includePath,
               },
             ],
           },
