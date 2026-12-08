@@ -96,7 +96,11 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
         : '';
 
       if (only === 'frontmatter') {
-        // the head of a lazy page: its data before loading
+        // the head of a lazy page: its data before loading, frontmatter that Markdown plugins write is only in the page
+        if (!yaml.title) {
+          const { headingTitleMDX } = await import('@/loaders/mdx/build');
+          await headingTitleMDX(core, docCollection, { filePath, source, isDevelopment }, yaml);
+        }
         const head = `export const frontmatter = ${frontmatterValue(yaml, members)};${lastModifiedExport}`;
         return { code: code ? compileCode(code.imports + head, 'tsx') : head };
       }

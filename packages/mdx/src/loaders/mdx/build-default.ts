@@ -72,10 +72,10 @@ export async function buildJSMDX(
 export async function parseJSMDX(
   core: Core,
   collection: DocCollectionItem | undefined,
-  { source, isDevelopment }: ParseMDXOptions,
+  { filePath, source, isDevelopment }: ParseMDXOptions,
 ): Promise<Root> {
   const getProcessor = await processorOf(core, collection, isDevelopment, false);
-  return getProcessor('mdx').parse(source);
+  return getProcessor(filePath.endsWith('.mdx') ? 'mdx' : 'md').parse(source);
 }
 
 /** the processors of a collection by format, cached */

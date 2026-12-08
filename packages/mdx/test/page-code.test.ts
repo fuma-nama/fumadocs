@@ -442,6 +442,41 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
   }
 });
 
+test('the head of a lazy page has the title of its first heading, like the page', async () => {
+  // in the package, so the page resolves React
+  const dir = await fs.mkdtemp(path.join(import.meta.dirname, '.heading-title-'));
+  const files = {
+    // with text that MDX rejects
+    md: path.join(dir, 'index.md'),
+    setext: path.join(dir, 'setext.md'),
+    mdx: path.join(dir, 'page.mdx'),
+    titled: path.join(dir, 'titled.mdx'),
+  };
+  await fs.writeFile(files.md, '# The `load()` *API* of [pages](/a)\n\na < b {\n');
+  await fs.writeFile(files.setext, 'Setext\n===\n\n# Second\n');
+  await fs.writeFile(files.mdx, '<div>\n\n# In JSX\n\n</div>\n');
+  await fs.writeFile(files.titled, '---\ntitle: YAML\n---\n\n# Heading\n');
+  const evaluate = createRolldownEvaluator(dir);
+
+  try {
+    for (const options of [{}, { compiler: 'satteri' as const }]) {
+      const { core } = await coreOf(dir, { dir, postprocess: {}, ...options });
+      const frontmatter = async (filePath: string, query?: Record<string, string>) =>
+        (await run(evaluate, filePath, await load(core, filePath, query))).frontmatter;
+      const head = (filePath: string) => frontmatter(filePath, { only: 'frontmatter' });
+
+      expect(await head(files.md)).toEqual({ title: 'The load() API of pages' });
+      expect(await head(files.setext)).toEqual({ title: 'Setext' });
+      expect(await head(files.mdx)).toEqual({ title: 'In JSX' });
+      expect(await head(files.titled)).toEqual({ title: 'YAML' });
+      for (const file of Object.values(files))
+        expect(await head(file)).toEqual(await frontmatter(file));
+    }
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
+});
+
 test('a run reads the modules whose values Rolldown inlines', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
   const entry = path.join(dir, 'entry.ts');

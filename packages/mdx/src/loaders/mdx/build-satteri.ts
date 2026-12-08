@@ -4,7 +4,13 @@ import type { DocCollectionItem } from '@/macro/eval';
 import type { GlobalConfig } from '@/config/define';
 import type { BuildMDXOptions, ParseMDXOptions } from '@/loaders/mdx/build';
 import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
-import type { MdxCompileOptions, Data, MdastPluginInput, MdastPluginDefinition } from 'satteri';
+import type {
+  MdxCompileOptions,
+  Data,
+  MdastPluginInput,
+  MdastPluginDefinition,
+  MdastTreeOptions,
+} from 'satteri';
 import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
 import { frontmatterValue } from '@/loaders/mdx/code';
 import { listCode } from '../../../../shared/code-output';
@@ -72,13 +78,27 @@ export async function buildSatteriMDX(
 export async function parseSatteriMDX(
   core: Core,
   collection: DocCollectionItem | undefined,
-  { source }: ParseMDXOptions,
+  { filePath, source }: ParseMDXOptions,
+  options?: MdastTreeOptions,
 ): Promise<Root> {
-  const [{ features }, { mdxToMdast }] = await Promise.all([
+  const [{ features }, { markdownToMdast, mdxToMdast }] = await Promise.all([
     getSatteriOptions(core.getConfig(), collection),
     import(/* turbopackOptional: true */ 'satteri'),
   ]);
-  return mdxToMdast(source, { features, position: true });
+  const parse = filePath.endsWith('.mdx') ? mdxToMdast : markdownToMdast;
+  return parse(source, { features, position: true, ...options });
+}
+
+export async function headingTitleSatteriMDX(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  options: ParseMDXOptions,
+  frontmatter: Record<string, unknown>,
+): Promise<void> {
+  await parseSatteriMDX(core, collection, options, {
+    data: { frontmatter },
+    mdastPlugins: [headingTitle],
+  });
 }
 
 declare module 'satteri' {
@@ -90,6 +110,17 @@ declare module 'satteri' {
   }
 }
 
+/** titles a page without a title in its frontmatter by its first h1, like `remarkPostprocess` */
+const headingTitle = {
+  name: 'heading-title',
+  heading(node, ctx) {
+    const frontmatter = (ctx.data.frontmatter ??= {});
+    if (!frontmatter.title && node.depth === 1) {
+      frontmatter.title = ctx.textContent(node);
+    }
+  },
+} satisfies MdastPluginDefinition;
+
 function postprocessPlugin({
   extractLinkReferences = false,
 }: PostprocessOptions): MdastPluginDefinition & ExtraPluginHooks {
@@ -98,12 +129,7 @@ function postprocessPlugin({
     before(_root, ctx) {
       if (extractLinkReferences) ctx.data.extractedReferences ??= [];
     },
-    heading(node, ctx) {
-      const frontmatter = (ctx.data.frontmatter ??= {});
-      if (!frontmatter.title && node.depth === 1) {
-        frontmatter.title = ctx.textContent(node);
-      }
-    },
+    heading: headingTitle.heading,
     link(node, ctx) {
       if (!extractLinkReferences) return;
       const when = showConditions(node, ctx);

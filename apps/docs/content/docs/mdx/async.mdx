@@ -18,6 +18,8 @@ const page = source.getPage(['getting-started']);
 const { body: MDX, toc } = await page!.data.load();
 ```
 
+Markdown plugins run when the content is compiled, so frontmatter that they write is only available after `load()`. Use [eager loading](#eager-loading) to have it upfront.
+
 With lazy loading, bundlers with lazy compilation, like Vite, compile a page in development only when it's requested.
 
 <Callout title="For Next.js">

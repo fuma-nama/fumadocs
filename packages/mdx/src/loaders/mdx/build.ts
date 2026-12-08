@@ -7,6 +7,7 @@ import type { Core } from '@/core';
 import type { DocCollectionItem } from '@/macro/eval';
 import type { StructuredRecords } from '../../../../shared/structured-data';
 import type { Root } from 'mdast';
+import { headingTitle } from './mdast-utils';
 
 export interface BuildMDXOptions {
   /**
@@ -26,7 +27,7 @@ export interface BuildMDXOptions {
   _compiler?: CompilerOptions;
 }
 
-export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'isDevelopment'>;
+export type ParseMDXOptions = Pick<BuildMDXOptions, 'filePath' | 'source' | 'isDevelopment'>;
 
 export interface CompilerOptions {
   addDependency: (file: string) => void;
@@ -80,6 +81,22 @@ export async function parseMDX(
 
   const { parseJSMDX } = await import('./build-default');
   return parseJSMDX(core, collection, options);
+}
+
+/** Title a page without a title in `frontmatter` by its first h1 like `buildMDX()`, without its Markdown plugins. */
+export async function headingTitleMDX(
+  core: Core,
+  collection: DocCollectionItem | undefined,
+  options: ParseMDXOptions,
+  frontmatter: Record<string, unknown>,
+): Promise<void> {
+  if (compilerOf(core, collection) === 'satteri') {
+    const { headingTitleSatteriMDX } = await import('./build-satteri');
+    return headingTitleSatteriMDX(core, collection, options, frontmatter);
+  }
+
+  const { parseJSMDX } = await import('./build-default');
+  headingTitle(await parseJSMDX(core, collection, options), frontmatter);
 }
 
 // files compiled without a collection (e.g. `page.mdx` routes) follow the global compiler

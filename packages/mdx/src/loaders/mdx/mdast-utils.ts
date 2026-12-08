@@ -1,4 +1,4 @@
-import type { RootContent } from 'mdast';
+import type { Nodes, Root, RootContent } from 'mdast';
 
 export function flattenNode(node: RootContent): string {
   if ('children' in node) return node.children.map((child) => flattenNode(child)).join('');
@@ -27,4 +27,15 @@ export function walk<N extends { type: string; children?: N[] }>(
     for (let i = 0; i < node.children.length; i++)
       if (!walk(node.children[i], visitor, i, node as { children: N[] })) return false;
   return true;
+}
+
+/** Title a page without a title in its frontmatter by its first h1. */
+export function headingTitle(tree: Root, frontmatter: Record<string, unknown>): void {
+  if (frontmatter.title) return;
+  walk<Nodes>(tree, (node) => {
+    if (node.type === 'heading' && node.depth === 1) {
+      frontmatter.title = flattenNode(node);
+      return false;
+    }
+  });
 }

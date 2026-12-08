@@ -1,7 +1,7 @@
 import type { Transformer } from 'unified';
 import type { Nodes, Root, RootContent } from 'mdast';
 import { valueToEstree } from 'estree-util-value-to-estree';
-import { flattenNode, walk } from './mdast-utils';
+import { headingTitle } from './mdast-utils';
 import type { LLMsOptions } from 'fumadocs-core/mdx-plugins';
 import { parse } from '@fumari/oxc-wasm';
 import type { MdxjsEsm } from 'mdast-util-mdx';
@@ -46,14 +46,7 @@ export function remarkPostprocess({
 }: PostprocessOptions): Transformer<Root, Root> {
   return (tree, file) => {
     const frontmatter = (file.data.frontmatter ??= {});
-    if (!frontmatter.title) {
-      walk<Nodes>(tree, (node) => {
-        if (node.type === 'heading' && node.depth === 1) {
-          frontmatter.title = flattenNode(node);
-          return false;
-        }
-      });
-    }
+    headingTitle(tree, frontmatter);
 
     file.data['mdx-export'] ??= [];
 
