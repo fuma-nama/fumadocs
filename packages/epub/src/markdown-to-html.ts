@@ -4,10 +4,12 @@ import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
 import type { Root, RootContent } from 'mdast';
 import { remark } from 'remark';
+import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
 import { resolveImageSrc } from './image-resolver';
 
 const processor = remark()
   .use(remarkGfm)
+  .use(remarkHeading, { generateToc: false })
   .use(remarkResolveImg)
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeStringify, { allowDangerousHtml: true });
