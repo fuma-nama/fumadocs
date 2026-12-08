@@ -1256,6 +1256,49 @@ test('Loader: a page without a title is named after its file', () => {
   expect(source.getPage(['v1', 'install'], { props: {} })?.data.title).toBe('Install');
 });
 
+test('Loader: fallback titles for localized files match the page tree', () => {
+  const source = loader({
+    baseUrl: '/',
+    i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
+    source: {
+      files: [
+        { type: 'page', path: 'getting-started.fr.mdx', data: {} },
+        { type: 'page', path: 'overview.fr.mdx', data: { title: 'Aperçu' } },
+      ],
+    },
+  });
+
+  expect(source.getPageTree('fr').children).toContainEqual(
+    expect.objectContaining({ name: 'Getting started', url: '/fr/getting-started' }),
+  );
+  expect(source.getPage(['getting-started'], 'fr')).toMatchObject({
+    path: 'getting-started.fr.mdx',
+    data: { title: 'Getting started' },
+  });
+  expect(source.getPage(['overview'], 'fr')?.data.title).toBe('Aperçu');
+});
+
+test('Loader: props keep the fallback title of a localized dynamic page', () => {
+  const source = loader({
+    baseUrl: '/',
+    i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
+    source: {
+      files: [
+        {
+          type: 'page',
+          path: '[version]/install.fr.mdx',
+          data: { staticParams: [{ version: 'v1' }] },
+          dataAt: () => ({}),
+        },
+      ],
+    },
+  });
+
+  expect(source.getPage(['v1', 'install'], { language: 'fr', props: {} })?.data.title).toBe(
+    'Install',
+  );
+});
+
 test('Sort a folder without a title by its name', () => {
   const result = loader({
     baseUrl: '/docs',
