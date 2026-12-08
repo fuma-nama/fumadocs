@@ -6,7 +6,7 @@ import { remark } from 'remark';
 import remarkMdx from 'remark-mdx';
 import remarkDirective from 'remark-directive';
 import { VFile } from 'vfile';
-import { remarkInclude, type RemarkIncludeOptions } from '@/mdx-plugins/remark-include';
+import { extractCodeRegion, remarkInclude, type RemarkIncludeOptions } from '@/mdx-plugins/remark-include';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/remark-include');
 
@@ -56,4 +56,19 @@ test('adds included files as dependencies of the compiler', async () => {
 
 test('rejects circular includes', async () => {
   await expect(include('<include>./cycle-a.mdx</include>')).rejects.toThrow(/Circular include/);
+});
+
+test('extracts a code region that contains named nested regions', () => {
+  const code = [
+    '// #region outer',
+    'a',
+    '// #region inner',
+    'b',
+    '// #endregion inner',
+    'c',
+    '// #endregion',
+  ].join('\n');
+
+  expect(extractCodeRegion(code, 'outer')).toBe('a\nb\nc');
+  expect(extractCodeRegion(code, 'inner')).toBe('b');
 });
