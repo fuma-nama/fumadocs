@@ -55,9 +55,10 @@ test('links to other exported chapters inside the book', async () => {
   expect(start?.html).toContain('href="#details">Local</a>');
 });
 
-test('links between chapters using directory-based locales', async () => {
+test.each([false, true])('links localized chapters (absolute: %s)', async (absolute) => {
   const source = loader({
     baseUrl: '/docs',
+    url: absolute ? (slugs) => `https://example.com/docs/${slugs.join('/')}` : undefined,
     i18n: { languages: ['en'], defaultLanguage: 'en', parser: 'dir' },
     source: {
       files: [

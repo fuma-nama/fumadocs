@@ -176,7 +176,7 @@ export async function exportEpub<C extends LoaderConfig>(
       if (!href || /^(?:[#?]|\/\/|[a-z][a-z\d+.-]*:)/i.test(href)) return;
 
       const lookupHref = href.startsWith('/') ? href : source.resolveHref(`./${href}`, page);
-      if (!lookupHref.startsWith('/')) return;
+      if (lookupHref.startsWith('./') || lookupHref.startsWith('../')) return;
 
       const target = source.getPageByHref(lookupHref, { language: page.locale });
       const targetFilename = target && chapterFilenames.get(target.page.url);
