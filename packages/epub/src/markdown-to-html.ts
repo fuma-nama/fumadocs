@@ -2,7 +2,7 @@ import type { Transformer } from 'unified';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
-import type { Root, RootContent } from 'mdast';
+import type { Definition, Root, RootContent } from 'mdast';
 import { remark } from 'remark';
 import { resolveImageSrc } from './image-resolver';
 
@@ -24,17 +24,31 @@ function remarkResolveImg(): Transformer<Root, Root> {
     const { pageDir, publicDir } = file.data;
     if (!pageDir || !publicDir) return;
 
+    const definitions = new Map<string, Definition>();
+    function collectDefinitions(node: Root | RootContent) {
+      if (node.type === 'definition' && !definitions.has(node.identifier)) {
+        definitions.set(node.identifier, node);
+      }
+      if ('children' in node) for (const child of node.children) collectDefinitions(child);
+    }
+    collectDefinitions(tree);
+
     const visit = (parent: Root | RootContent) => {
       if (!('children' in parent)) return;
       for (let i = 0; i < parent.children.length; i++) {
-        const node = parent.children[i];
+        let node = parent.children[i];
+        if (node.type === 'imageReference') {
+          const definition = definitions.get(node.identifier);
+          if (!definition) continue;
+          node = { type: 'image', url: definition.url, alt: node.alt, title: definition.title };
+        }
         if (node.type !== 'image') {
           visit(node);
           continue;
         }
 
         const resolved = resolveImageSrc(node.url, pageDir, publicDir);
-        if (resolved) node.url = resolved;
+        if (resolved) parent.children[i] = { ...node, url: resolved };
         else parent.children.splice(i--, 1);
       }
     };
