@@ -19,14 +19,14 @@ export function fillVariables(template: string, variables: Record<string, string
 }
 
 function getPathname(server: ServerObject, variables: Record<string, string>): string {
-  const pathname = fillVariables(server.pathname ?? '', variables);
+  let pathname = fillVariables(server.pathname ?? '', variables);
+  // an endpoint keeps its trailing slash, servers may tell `/events/` apart from `/events`
+  if (!isUrlProtocol(server.protocol)) pathname = pathname.replace(/\/$/, '');
   return pathname && !pathname.startsWith('/') ? `/${pathname}` : pathname;
 }
 
 export function resolveServerUrl(server: ServerObject, variables: Record<string, string>): string {
-  const pathname = getPathname(server, variables);
-  const path = isUrlProtocol(server.protocol) ? pathname : pathname.replace(/\/$/, '');
-  return `${server.protocol}://${fillVariables(server.host, variables)}${path}`;
+  return `${server.protocol}://${fillVariables(server.host, variables)}${getPathname(server, variables)}`;
 }
 
 /** protocols connecting to a URL, the channel address is a path of it */
@@ -71,9 +71,9 @@ export function getUrlParts(
   const pathname = getPathname(server, variables);
   const path = address.startsWith('/') ? address : `/${address}`;
 
-  if (path === '/') return pathname && pathname !== '/' ? [origin + pathname, ''] : [origin, '/'];
+  const base = pathname.replace(/\/$/, '');
 
-  const basePath = pathname.replace(/\/$/, '');
-  if (!basePath || path === basePath || path.startsWith(`${basePath}/`)) return [origin, path];
-  return [origin + basePath, path];
+  if (path === '/') return base ? [origin + pathname, ''] : [origin, '/'];
+  if (!base || path === base || path.startsWith(`${base}/`)) return [origin, path];
+  return [origin + base, path];
 }
