@@ -1,4 +1,4 @@
-import { type Plugin, type UserConfig, runnerImport } from 'vite';
+import { type Plugin, type UserConfig, mergeConfig, runnerImport } from 'vite';
 import { createMdxLoader } from '@/loaders/mdx';
 import { toVite } from '@/loaders/adapter';
 import { type Core, type CoreOptions, createCore, type Evaluator } from '@/core';
@@ -187,7 +187,10 @@ export default function mdx(
         if (!updateViteConfig) return;
 
         const { getConfig } = await import('@fumadocs/vite');
-        return getConfig({ root, isBuild: env.command === 'build' });
+        return mergeConfig(await getConfig({ root, isBuild: env.command === 'build' }), {
+          // the imports of compiled pages resolve from the app, for collections outside of it
+          resolve: { dedupe: ['react', 'fumadocs-core'] },
+        });
       },
       async configResolved(config) {
         if (config.command !== 'build') return;
