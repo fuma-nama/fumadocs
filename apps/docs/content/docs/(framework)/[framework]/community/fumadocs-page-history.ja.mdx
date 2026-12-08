@@ -1,17 +1,17 @@
 ---
 title: ページ履歴
-description: ドキュメントページにコントリビューターと Git 履歴を表示します。
+description: ドキュメントページにコントリビューターと Git の履歴を表示します。
 ---
 
-> これはコミュニティが管理しているインテグレーションです。
+> これはコミュニティがメンテナンスしているインテグレーションです。
 
-[fumadocs-page-history](https://github.com/shenxianovo/fumadocs-page-history) は、ドキュメントページにコントリビューターと、折りたたみ可能な変更履歴を表示します。ビルド時に Git 履歴を読み取り、Fumadocs MDX と Sätteri に対応しています。
+[fumadocs-page-history](https://github.com/shenxianovo/fumadocs-page-history) は、各ページの末尾にコントリビューターと、折りたたみ可能な変更履歴を表示します。Git の履歴はビルド時に読み込まれます。
 
-[ライブデモを見る](https://fumadocs-page-history.vercel.app)
+[ライブデモ](https://fumadocs-page-history.vercel.app/docs/demo)をお試しください。GitHub のアバター表示、名前を変更したページへの対応、翻訳については、[パッケージのドキュメント](https://fumadocs-page-history.vercel.app/docs)を参照してください。
 
 ## セットアップ [#setup]
 
-Node.js 24.14 以降と、Fumadocs 16.17 以降(16.x 系)が必要です。
+Node.js 24.14 以降と Fumadocs 16.17 以降が必要です。
 
 ### 1. パッケージのインストール [#install-the-package]
 
@@ -21,46 +21,88 @@ fumadocs-page-history
 
 ### 2. スタイルをインポートする [#import-the-styles]
 
-Fumadocs のスタイルの後に、次の import を追加してください。
+Fumadocs のスタイルの後に、このスタイルシートを追加します。
 
-```css title="app/global.css"
+```css title="global.css"
 @import 'fumadocs-page-history/css/preset.css';
 ```
 
 ### 3. プラグインを登録する [#register-the-plugin]
 
-docs コレクションに `remarkGitChangelog` を追加し、`repoURL` にリポジトリの URL を設定します。既存のスキーマやコンパイラのオプションは変更せず、そのまま残してください。
+<show when={props.framework !== 'astro'}>
+  リポジトリの URL を指定してプラグインを登録します。unified では remark プラグイン、Sätteri では mdast プラグインとして動作します。
 
-```ts title="lib/source.ts"
-import { defineDocs } from 'fumadocs-mdx/macro';
-import { applyMdxPreset } from 'fumadocs-mdx/config';
-import { remarkGitChangelog } from 'fumadocs-page-history/remark';
+  ```ts tab="unified" title="source.config.ts"
+  import { defineConfig } from 'fumadocs-mdx/config';
+  import { remarkGitChangelog } from 'fumadocs-page-history/remark';
 
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    mdxOptions: applyMdxPreset({
-      remarkPlugins: [[remarkGitChangelog, { repoURL: 'https://github.com/owner/repository' }]],
-    }),
-  },
-});
-```
+  export default defineConfig({
+    mdxOptions: {
+      remarkPlugins: [
+        [remarkGitChangelog, { repository: { url: 'https://github.com/owner/repository' } }],
+      ],
+    },
+  });
+  ```
 
-これで、このコレクション内の各ドキュメントの末尾に、コントリビューターとページ履歴が表示されるようになります。ページテンプレートを変更する必要はありません。
+  ```ts tab="Sätteri" title="source.config.ts"
+  import { defineConfig } from 'fumadocs-mdx/config';
+  import { gitChangelog } from 'fumadocs-page-history/satteri';
+
+  export default defineConfig({
+    satteriOptions: {
+      mdastPlugins: [gitChangelog({ repository: { url: 'https://github.com/owner/repository' } })],
+    },
+  });
+  ```
+
+  グローバルオプションはすべてのコレクションに適用されます。ドキュメントにのみ履歴を表示したい場合は、代わりに [docs コレクションのオプション](/docs/mdx/collections#compilation)にプラグインを渡してください。
+</show>
+
+<show when={props.framework === 'astro'}>
+  リポジトリの URL を指定してプラグインを登録し、プラグインのコンポーネントを MDX コンポーネントに追加します。
+
+  ```js tab="astro.config.mjs"
+  import { defineConfig } from 'astro/config';
+  import fumadocs from '@fumadocs/astro';
+  import { gitChangelog } from 'fumadocs-page-history/satteri';
+
+  export default defineConfig({
+    integrations: [
+      fumadocs({
+        components: './src/components/mdx.tsx',
+        mdastPlugins: [gitChangelog({ repository: { url: 'https://github.com/owner/repository' } })],
+      }),
+    ],
+  });
+  ```
+
+  ```tsx tab="src/components/mdx.tsx"
+  import defaultMdxComponents from 'fumadocs-ui/mdx';
+  import { DocsBody } from 'fumadocs-ui/layouts/docs/page';
+  import { gitChangelogComponents } from 'fumadocs-page-history/ui'; // [!code ++]
+  import type { MDXComponents } from 'mdx/types';
+
+  export function getMDXComponents(components?: MDXComponents) {
+    return {
+      ...defaultMdxComponents,
+      ...gitChangelogComponents, // [!code ++]
+      ...components,
+    } satisfies MDXComponents;
+  }
+
+  export default getMDXComponents({ wrapper: DocsBody });
+  ```
+</show>
+
+これで、コミット済みの各ページの末尾にコントリビューターと履歴が表示されます。新しいコミットを反映するには、開発サーバーを再起動してください。
 
 ## Git の履歴 [#git-history]
 
-ビルド環境には Git と、リポジトリの全履歴が必要です。GitHub Actions では `fetch-depth: 0` を指定してください：
+ビルドには Git とリポジトリの全履歴が必要です。シャロークローンではビルドが失敗します。GitHub Actions では `fetch-depth: 0` を設定してください。
 
 ```yaml
 - uses: actions/checkout@v6
   with:
     fetch-depth: 0
 ```
-
-* 新しいファイルの履歴を含めるには、ビルド前にファイルをコミットしてください。
-* 新しくコミットした後は再ビルドしてください。開発中に Git のみで発生した変更を反映するには、サーバーを再起動してください。
-
-## 設定 [#configuration]
-
-コントリビューターと履歴の表示は、それぞれ個別に有効・無効を切り替えられます。また、翻訳のカスタマイズや、必要に応じて GitHub のアバターとプロフィールリンクの取得も行えます。
