@@ -365,6 +365,38 @@ test('Loader: distinguish an encoded slash from a slug separator', () => {
   expect(result.getPages()).toHaveLength(2);
 });
 
+test('Loader: resolve explicit slugs containing a raw slash', () => {
+  const result = loader({
+    baseUrl: '/docs',
+    source: {
+      files: [
+        {
+          type: 'page',
+          path: 'guide.md',
+          slugs: ['guides/setup'],
+          data: { title: 'Guide' },
+        },
+        {
+          type: 'page',
+          path: 'topic.md',
+          slugs: ['guides%2Fsetup'],
+          data: { title: 'Topic' },
+        },
+        {
+          type: 'page',
+          path: 'reference.md',
+          slugs: ['api/reference'],
+          data: { title: 'Reference' },
+        },
+      ],
+    },
+  });
+
+  expect(result.getPage(['guides', 'setup'])?.url).toBe('/docs/guides/setup');
+  expect(result.getPage(['guides%2Fsetup'])?.url).toBe('/docs/guides%2Fsetup');
+  expect(result.getPage(['api/reference'])?.url).toBe('/docs/api/reference');
+});
+
 test('Nested Directories', async () => {
   const result = loader({
     baseUrl: '/',

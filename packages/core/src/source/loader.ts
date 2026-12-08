@@ -280,7 +280,8 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
         };
         if (item.dataAt) binders.set(page, { path, bind: item.dataAt });
         index.pathToPage.set(path, page);
-        index.pages.set(slugsKey(page.slugs), page);
+        // Explicit slugs may already include separators used in the route URL.
+        index.pages.set(slugsKey(page.slugs.flatMap((slug) => slug.split('/'))), page);
         index.urlToPath.set(page.url, path);
       }
     },
@@ -300,7 +301,12 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
       return indexes.get(lang)?.pathToMeta.get(path);
     },
     getPageBySlugs(slugs: string[], lang = '') {
-      return indexes.get(lang)?.pages.get(slugsKey(slugs));
+      const pages = indexes.get(lang)?.pages;
+      if (!pages) return;
+
+      const page = pages.get(slugsKey(slugs));
+      if (page || !slugs.some((slug) => slug.includes('/'))) return page;
+      return pages.get(slugsKey(slugs.flatMap((slug) => slug.split('/'))));
     },
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {
