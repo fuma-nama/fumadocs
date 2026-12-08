@@ -264,6 +264,10 @@ function sampleArray(
     arrayLength = Math.max(arrayLength, items.length);
   }
 
+  if (items === undefined && schema.minItems !== undefined) {
+    return Array.from({ length: arrayLength }, (_, index) => index);
+  }
+
   const itemSchemaGetter = (i: number): JsonSchema => {
     if (Array.isArray(items)) {
       return items[i] ?? {};

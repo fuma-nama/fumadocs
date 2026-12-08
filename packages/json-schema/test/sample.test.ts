@@ -74,3 +74,13 @@ test.each([
   expect(value).toBeGreaterThan(exclusiveMinimum);
   expect(value).toBeLessThan(exclusiveMaximum);
 });
+
+test('sample enough items when an array has no item schema', () => {
+  expect(sample({ type: 'array', minItems: 3 })).toHaveLength(3);
+  expect(sample({ type: 'array', minItems: 0 })).toEqual([]);
+  expect(sample({ type: 'array' })).toEqual([]);
+
+  const unique = sample({ type: 'array', minItems: 3, uniqueItems: true }) as unknown[];
+  expect(unique).toHaveLength(3);
+  expect(new Set(unique).size).toBe(3);
+});
