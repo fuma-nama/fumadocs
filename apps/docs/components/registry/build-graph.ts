@@ -9,7 +9,7 @@ export function buildGraph(): Graph {
     graph.nodes.push({
       id: page.url,
       url: page.url,
-      text: page.data.title ?? page.url,
+      text: page.data.title,
       description: page.data.description,
     });
 

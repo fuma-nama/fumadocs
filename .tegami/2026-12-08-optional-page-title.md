@@ -5,5 +5,4 @@ packages:
 
 ### Optional page titles
 
-- `pageSchema` accepts pages without a `title`, they are named after their file in the page tree and search.
-- Extend the schema with `title: z.string()` to keep requiring it.
+- `pageSchema` makes `title` optional, a page without one is named after its file like in the page tree.

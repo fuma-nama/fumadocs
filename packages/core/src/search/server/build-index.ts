@@ -1,8 +1,6 @@
 import type { LoaderConfig, LoaderOutput, Page } from '@/source';
 import type { Awaitable } from '@/types';
 import type { StructuredData } from '@/mdx-plugins/remark-structure';
-import { basename, extname } from '@/source/path';
-import { pathToName } from '@/source/page-tree/builder';
 import type * as PageTree from '@/page-tree';
 
 export interface SharedIndex {
@@ -48,7 +46,7 @@ export async function buildIndexDefault(page: Page): Promise<SharedIndex> {
     );
 
   return {
-    title: page.data.title ?? pathToName(basename(page.path, extname(page.path))),
+    title: page.data.title,
     description: page.data.description,
     url: page.url,
     // locales share URLs when their prefix is hidden

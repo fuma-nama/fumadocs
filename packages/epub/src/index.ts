@@ -119,9 +119,10 @@ export async function exportEpub<C extends LoaderConfig>(
     source: input,
     getMarkdown = async (page) => {
       try {
-        return await (page.data as { getText: (type: string) => Promise<string> }).getText(
-          'processed',
-        );
+        const data = page.data as typeof page.data & {
+          getText: (type: string) => Promise<string>;
+        };
+        return await data.getText('processed');
       } catch {
         console.warn(
           `Failed to get processed markdown for page "${page.absolutePath ?? page.path}", please specify the "getMarkdown" option.`,
@@ -166,12 +167,7 @@ export async function exportEpub<C extends LoaderConfig>(
 
     const pageDir = getPageDir(page, cwd);
     const html = await markdownToHtml(markdown, pageDir, publicDir);
-    const pageTitle = page.data.title ?? page.slugs[page.slugs.length - 1] ?? 'Untitled';
-
-    chapters.push({
-      title: pageTitle,
-      content: html,
-    });
+    chapters.push({ title: page.data.title, content: html });
   }
 
   const epubOptions: Options = {
