@@ -101,6 +101,8 @@ export function resolveInternalHref(
   sourceFile: ParsedFile,
   resolver: VaultResolver,
 ): [ParsedFile | undefined, hash: string | undefined] {
-  const [name, hash] = href.split('#', 2);
+  const fragment = href.indexOf('#');
+  const name = fragment === -1 ? href : href.slice(0, fragment);
+  const hash = fragment === -1 ? undefined : href.slice(fragment + 1);
   return [resolver.resolveAny(name, sourceFile.path), hash];
 }
