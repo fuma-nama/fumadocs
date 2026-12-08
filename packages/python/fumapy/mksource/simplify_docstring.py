@@ -117,20 +117,21 @@ def simplify_docstring(
             continue
 
         if sec.kind == "attributes":
-            map = {i.name: i for i in sec.value}
+            documented = {item.name: item for item in sec.value}
+            members = parent.attributes
             attributes_list = []
-            for attr in parent.attributes.values():
-                # exclude aliased attributes
-                if attr.is_alias:
+            for name in dict.fromkeys([*members, *documented]):
+                attr = members.get(name)
+                if attr is not None and attr.is_alias:
                     continue
 
-                if attr.name in map:
-                    attr_in_docstring: dict = map[attr.name]
+                attr_in_docstring = documented.get(name)
+                if attr_in_docstring is not None:
                     attr_item: dict = {
                         "name": attr_in_docstring.name,
                         "description": None,
                         "annotation": attr_in_docstring.annotation,
-                        "value": attr.value,
+                        "value": attr.value if attr is not None else None,
                     }
 
                     try:
@@ -141,7 +142,7 @@ def simplify_docstring(
                         pass
 
                     attributes_list.append(attr_item)
-                elif not attr.is_private:
+                elif attr is not None and not attr.is_private:
                     attributes_list.append(
                         {
                             "name": attr.name,
