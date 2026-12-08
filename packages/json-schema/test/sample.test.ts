@@ -2,6 +2,17 @@ import { expect, test } from 'vitest';
 import { sample } from '@/sample';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
 
+test('additional property examples leave declared keys for their own schemas', () => {
+  const schema = {
+    type: 'object',
+    properties: { property1: { const: 'declared' } },
+    additionalProperties: { type: 'integer' },
+  } as const;
+
+  expect(sample(schema)).toEqual({ property1: 'declared', property2: 0, property3: 0 });
+  expect(sample(schema, { skipNonRequired: true })).toEqual({ property2: 0, property3: 0 });
+});
+
 test('sample properties named `__proto__` & `constructor`', () => {
   const schema = JSON.parse(
     '{"type":"object","properties":{"__proto__":{"type":"string"},"constructor":{"type":"number"}}}',

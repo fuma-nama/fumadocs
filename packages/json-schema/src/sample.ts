@@ -325,12 +325,12 @@ function sampleObject(
     const ap = schema.additionalProperties;
     // @ts-expect-error -- custom property
     const baseName = ap['x-additionalPropertiesName'] || 'property';
-    res[`${baseName}1`] = traverse(ap, options, {
-      depth: depth + 1,
-    }).value;
-    res[`${baseName}2`] = traverse(ap, options, {
-      depth: depth + 1,
-    }).value;
+    for (let index = 1, added = 0; added < 2; index++) {
+      const name = `${baseName}${index}`;
+      if (schema.properties && Object.hasOwn(schema.properties, name)) continue;
+      res[name] = traverse(ap, options, { depth: depth + 1 }).value;
+      added++;
+    }
   }
 
   if (schema.maxProperties !== undefined && Object.keys(res).length > schema.maxProperties) {
