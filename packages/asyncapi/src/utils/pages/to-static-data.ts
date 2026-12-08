@@ -4,7 +4,7 @@ import type { TOCItemType } from 'fumadocs-core/toc';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import type { GeneratedPageProps } from './builder';
 import { dereferenceBundledDocument } from '../document/dereference';
-import { resolveOperation } from '../schema';
+import { resolveOperation, type OperationMessage } from '../schema';
 
 export function toStaticData(
   page: GeneratedPageProps,
@@ -20,6 +20,15 @@ export function toStaticData(
 
   function content(text: string | undefined, heading: string | undefined) {
     if (text) structuredData.contents.push({ content: text, heading });
+  }
+
+  function addMessages(messages: OperationMessage[], section: string) {
+    for (const { id, name, message } of messages) {
+      const anchor = `${section}.${slug(id)}`;
+      structuredData.headings.push({ content: name, id: anchor });
+      content(message.summary, anchor);
+      content(message.description, anchor);
+    }
   }
 
   for (const item of page.operations ?? []) {
@@ -40,13 +49,8 @@ export function toStaticData(
     content(info.description, heading);
     if (info.channel.description !== info.description) content(info.channel.description, heading);
 
-    for (const { id, name, message } of info.messages) {
-      const anchor = `${prefix}messages.${slug(id)}`;
-
-      structuredData.headings.push({ content: name, id: anchor });
-      content(message.summary, anchor);
-      content(message.description, anchor);
-    }
+    addMessages(info.messages, `${prefix}messages`);
+    if (info.reply) addMessages(info.reply.messages, `${prefix}reply`);
   }
 
   return { toc, structuredData };
