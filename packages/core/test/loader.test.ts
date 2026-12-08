@@ -1256,6 +1256,29 @@ test('Loader: a page without a title is named after its file', () => {
   expect(source.getPage(['v1', 'install'], { props: {} })?.data.title).toBe('Install');
 });
 
+test('Loader: a localized page without a title is named after its file', () => {
+  const source = loader({
+    baseUrl: '/',
+    i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
+    source: {
+      files: [
+        { type: 'page', path: 'getting-started.fr.mdx', data: {} },
+        {
+          type: 'page',
+          path: '[version]/install.fr.mdx',
+          data: { staticParams: [{ version: 'v1' }] },
+          dataAt: () => ({}),
+        },
+      ],
+    },
+  });
+
+  expect(source.getPage(['getting-started'], 'fr')?.data.title).toBe('Getting started');
+  expect(source.getPage(['v1', 'install'], { language: 'fr', props: {} })?.data.title).toBe(
+    'Install',
+  );
+});
+
 test('Sort a folder without a title by its name', () => {
   const result = loader({
     baseUrl: '/docs',
