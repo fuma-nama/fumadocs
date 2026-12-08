@@ -8,6 +8,8 @@ import {
   assertScalarType,
   GraphQLList,
   GraphQLNonNull,
+  parse,
+  validate,
 } from 'graphql';
 import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -222,6 +224,31 @@ describe('syncOperationVariables', () => {
     expect(syncOperationVariables(search.query, fields.search, () => false, { prune: true })).toBe(
       search.query,
     );
+  });
+
+  test.each([
+    'query Orders($filter: OrderFilter) { orders(filter: $filter) { id } other: orders(filter: $filter) { id } }',
+    'query Orders($filter: OrderFilter) { orders(filter: $filter) { id } ...More } fragment More on Query { ...Details } fragment Details on Query { other: orders(filter: $filter) { id } }',
+  ])('preserves a variable still used by the operation after pruning %#', (query) => {
+    const updated = sync(query, [], true);
+
+    expect(updated).toContain('query Orders($filter: OrderFilter)');
+    expect(updated).toContain('orders {');
+    expect(updated).toContain('other: orders(filter: $filter)');
+    expect(validate(schema, parse(updated))).toEqual([]);
+  });
+
+  test('removes a declaration used only by a separate operation', () => {
+    const query = `
+      query Orders($filter: OrderFilter) { orders(filter: $filter) { id } }
+      query Other($filter: OrderFilter) { ...More }
+      fragment More on Query { other: orders(filter: $filter) { id } }
+    `;
+    const updated = sync(query, [], true);
+
+    expect(updated).toContain('query Orders {');
+    expect(updated).toContain('query Other($filter: OrderFilter)');
+    expect(validate(schema, parse(updated))).toEqual([]);
   });
 
   test('returns the query when nothing changes', () => {
