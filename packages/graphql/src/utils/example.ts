@@ -1,6 +1,7 @@
 import {
   type ArgumentNode,
   type ConstValueNode,
+  type DocumentNode,
   type ExecutableDefinitionNode,
   type FieldNode,
   type FragmentDefinitionNode,
@@ -8,6 +9,7 @@ import {
   type GraphQLAbstractType,
   type GraphQLArgument,
   type GraphQLCompositeType,
+  GraphQLError,
   type GraphQLEnumType,
   type GraphQLInputType,
   type GraphQLInterfaceType,
@@ -104,7 +106,7 @@ export function generateOperationExample(
 /**
  * The example of a valid operation: default values of variables become the variables, other
  * non-null variables are sampled, and the response is sampled from its selections. The query is
- * printed without descriptions and normally without the variable defaults.
+ * printed without the default values and descriptions, which graphql-js 16 servers reject.
  *
  * @param fragments the fragments the operation uses
  */
@@ -115,12 +117,15 @@ export function createOperationExample(
 ): OperationExample {
   let variables: Record<string, unknown> | undefined;
   const variableDefinitions: VariableDefinitionNode[] = [];
-  const originalVariables = operation.variableDefinitions ?? [];
+  let nullableDefault = false;
 
-  for (const definition of originalVariables) {
+  for (const definition of operation.variableDefinitions ?? []) {
     const { defaultValue, type } = definition;
     let value: unknown;
-    if (defaultValue) value = literalValue(defaultValue);
+    if (defaultValue) {
+      value = literalValue(defaultValue);
+      nullableDefault ||= type.kind !== Kind.NON_NULL_TYPE;
+    }
     // nullable variables can be absent
     else if (type.kind === Kind.NON_NULL_TYPE) {
       value = sampleInput(typeFromAST(schema, type) as GraphQLInputType, 0);
@@ -134,18 +139,16 @@ export function createOperationExample(
     { ...operation, description: undefined, variableDefinitions },
   ];
   for (const fragment of fragments) definitions.push({ ...fragment, description: undefined });
-  const document = { kind: Kind.DOCUMENT, definitions } as const;
+  const document: DocumentNode = { kind: Kind.DOCUMENT, definitions };
 
-  if (
-    originalVariables.some(
-      ({ defaultValue, type }) => defaultValue && type.kind !== Kind.NON_NULL_TYPE,
-    ) &&
-    validate(schema, document, [VariablesInAllowedPositionRule]).length > 0
-  ) {
-    // A default can permit a nullable variable at a non-null input position.
-    for (const [index, { defaultValue, type }] of originalVariables.entries()) {
-      if (type.kind === Kind.NON_NULL_TYPE) continue;
-      variableDefinitions[index] = { ...variableDefinitions[index], defaultValue };
+  // only its default lets a nullable variable fill a non-null argument
+  if (nullableDefault) {
+    const [error] = validate(schema, document, [VariablesInAllowedPositionRule]);
+    if (error) {
+      throw new GraphQLError(
+        `${error.message} Defaults are example values and left out of the query, so declare the variable non-null.`,
+        { nodes: error.nodes },
+      );
     }
   }
 

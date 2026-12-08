@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { parse, validate } from 'graphql';
 import { createGraphQL, type GraphQLPageData } from '@/server';
 import { loadExamples } from '@/utils/examples';
 import { type LoadedSchema, loadSchema } from '@/utils/load-schema';
@@ -58,17 +57,20 @@ describe('loadExamples', () => {
     expect(dashboard.variables).toEqual({ term: 'string' });
   });
 
-  test('keeps a variable default required for the example to validate', async () => {
-    const input = 'type Query { total(limit: Int!): Int }';
-    const { store } = await load(['query Example($limit: Int = 5) { total(limit: $limit) }'], {
-      store: input,
-    });
-    const example = store['query:total'][0];
-    const { schema } = await loadSchema(input);
+  test('a default left out of the query cannot be what makes it valid', async () => {
+    const inputs = { store: 'type Query { total(limit: Int!): Int }' };
+    await expect(
+      load(['query Total($limit: Int = 5) { total(limit: $limit) }'], inputs),
+    ).rejects.toThrow(
+      'Variable "$limit" of type "Int" used in position expecting type "Int!". Defaults are example values and left out of the query, so declare the variable non-null.',
+    );
 
-    expect(validate(schema, parse(example.query))).toEqual([]);
-    expect(example.query).toContain('$limit: Int = 5');
-    expect(example.variables).toEqual({ limit: 5 });
+    const { store } = await load(
+      ['query Total($limit: Int! = 5) { total(limit: $limit) }'],
+      inputs,
+    );
+    expect(store['query:total'][0].query).toContain('query Total($limit: Int!) {');
+    expect(store['query:total'][0].variables).toEqual({ limit: 5 });
   });
 
   test('fragments and aliases', () => {

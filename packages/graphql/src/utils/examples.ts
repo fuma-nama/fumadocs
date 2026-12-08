@@ -72,12 +72,19 @@ export async function loadExamples(
         }
 
         if (keys.length === 0) continue;
+        let example: OperationExample;
+        try {
+          example = {
+            name: title,
+            description,
+            ...createOperationExample(schema, operation, used),
+          };
+        } catch (error) {
+          if (!(error instanceof GraphQLError)) throw error;
+          errors += `${errors && '\n\n'}In schema "${id}":\n\n${error}`;
+          continue;
+        }
         matched = true;
-        const example: OperationExample = {
-          name: title,
-          description,
-          ...createOperationExample(schema, operation, used),
-        };
         for (const key of keys) (out[id][key] ??= []).push(example);
       }
 

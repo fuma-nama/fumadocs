@@ -3,6 +3,6 @@ packages:
   '@fumadocs/graphql': patch
 ---
 
-### Preserve GraphQL defaults needed for valid examples
+### Report GraphQL examples that rely on a variable default
 
-- Generated GraphQL queries keep variable defaults when the query would be invalid without them.
+- Loading examples fails with a clear error when only its default lets a nullable variable fill a non-null argument, instead of generating a query that servers reject.
