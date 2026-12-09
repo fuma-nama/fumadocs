@@ -1,5 +1,5 @@
 import { buildConfig, readConfigFile } from '@/config/load-from-file';
-import type { Core } from '@/core';
+import type { Core, Evaluated } from '@/core';
 import { mtime, stamp } from '@/loaders/mdx/code';
 
 export interface ConfigLoader {
@@ -27,7 +27,11 @@ export function createStandaloneConfigLoader({
 
   async function load() {
     const started = Date.now();
-    const file = await readConfigFile(core);
+    const file = await readConfigFile(core).catch((error: Partial<Evaluated>) => {
+      // the files that ran before it failed
+      if (error.inputs) inputs = stamp(error.inputs, started);
+      throw error;
+    });
     if (file) inputs = stamp(file.inputs, started);
     await core.init({ config: buildConfig(file?.exports ?? {}) });
   }
@@ -35,8 +39,11 @@ export function createStandaloneConfigLoader({
   return {
     async getCore() {
       if (!init || (mode === 'dev' && !inputs.every(([file, time]) => mtime(file) === time))) {
-        // until it runs: a config file that is missing or fails is loaded again when it changes
-        inputs = [[core.configPath, mtime(core.configPath)]];
+        // until it loads: a config that is missing or fails is loaded again when one of these changes
+        inputs = Array.from(new Set([core.configPath, ...inputs.map(([file]) => file)]), (file) => [
+          file,
+          mtime(file),
+        ]);
         init = load();
       }
 

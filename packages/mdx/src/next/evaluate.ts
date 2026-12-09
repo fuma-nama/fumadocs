@@ -10,7 +10,7 @@ import type * as ConfigShared from 'next/dist/server/config-shared';
 import type { NextConfigComplete } from 'next/dist/server/config-shared';
 import type { EvaluateOptions, Evaluator } from '@/core';
 import { NodeModulesRegex } from '@/macro/options';
-import { startProcess } from '@/utils/env';
+import { withEnvCopy } from '@/utils/env';
 
 /** the options of the Next.js config that the compiler reads */
 export type NextEvaluatorOptions = Pick<NonNullable<NextConfig['typescript']>, 'tsconfigPath'> &
@@ -56,8 +56,14 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
     const evaluation: Evaluation = { ...evaluateOptions, compile, inputs: new Set() };
     // kept for the `import()` of its modules that run later, like in an async `mdxOptions`: Node.js keeps the modules too
     evaluations.set(id, evaluation);
-    const exports = await import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
-    return { exports, inputs: Array.from(evaluation.inputs) };
+    try {
+      const exports = await import(
+        /* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id)
+      );
+      return { exports, inputs: Array.from(evaluation.inputs) };
+    } catch (error) {
+      throw Object.assign(error as object, { inputs: Array.from(evaluation.inputs) });
+    }
   };
 }
 
@@ -71,7 +77,7 @@ async function createCompiler(
   const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([
     swc.loadBindings(),
     // it only reads these options, and starts the TypeScript CLI before its first `await`
-    startProcess(() =>
+    withEnvCopy(() =>
       loadJsConfig(root, {
         typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
         experimental: {
@@ -122,8 +128,9 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
       ? pathToFileURL(resolveFile(specifier, fileURLToPath(context.parentURL!))).href
       : nextResolve(specifier, context).url;
   const isPackage = NodeModulesRegex.test(url);
-  // a package is an input by its version
-  const manifest = isPackage && module.findPackageJSON(specifier, context.parentURL);
+  // a package is an input by its version, `#` is an import of the app
+  const manifest =
+    isPackage && !specifier.startsWith('#') && module.findPackageJSON(specifier, context.parentURL);
   if (manifest) evaluations.get(id)!.inputs.add(manifest);
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
   if (!url.startsWith('file:') || isPackage || url.endsWith('.cjs'))

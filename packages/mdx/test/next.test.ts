@@ -11,7 +11,10 @@ describe('Next.js config', () => {
 
     expect(rule.as).toBe('*.js');
     // the meta loader derives its JSON output format from `type`
-    expect(rule.loaders[0]?.options).toMatchObject({ type: 'turbopack' });
+    expect(rule.loaders[0]?.options).toMatchObject({
+      type: 'turbopack',
+      versions: [expect.any(String), expect.any(String)],
+    });
   });
 
   test('never runs the macro on node_modules in Turbopack, like in webpack', () => {

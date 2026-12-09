@@ -7,7 +7,7 @@ import { loadConfig } from '@/config/load-from-file';
 import { createCore } from '@/core';
 import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createStandaloneConfigLoader } from '@/loaders/config';
-import { startProcess } from '@/utils/env';
+import { withEnvCopy } from '@/utils/env';
 
 const baseDir = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(baseDir, 'fixtures/load-config');
@@ -75,9 +75,41 @@ test('in dev mode, load the config again when a file it was loaded from changes'
 
   await fs.writeFile(imported, `export const compiler = 'satteri';`);
   expect((await loader.getCore()).getConfig().compiler).toBe('satteri');
+
+  // a config that fails loads again when the file is fixed
+  await fs.writeFile(imported, `export const compiler = ;`);
+  await expect(loader.getCore()).rejects.toThrow();
+  expect(loader.getInputs?.()).toContain(imported);
+  await fs.writeFile(imported, `export const compiler = 'mdx';`);
+  expect((await loader.getCore()).getConfig().compiler).toBe('mdx');
 });
 
-test('a process that starts in `startProcess()` is not a read of the environment', async () => {
+test('a config that fails loads again when one of the files that ran is fixed', async () => {
+  const configPath = path.join(dir, 'source.config.ts');
+  const imported = path.join(dir, 'failing.ts');
+  await fs.writeFile(imported, '');
+  let failing = true;
+  const core = createCore({
+    environment: 'test',
+    configPath,
+    outDir: path.join(dir, '.out-failing'),
+    async evaluate() {
+      const inputs = [configPath, imported];
+      if (failing) throw Object.assign(new Error('failing'), { inputs });
+      return { exports: { default: { compiler: 'mdx' } }, inputs };
+    },
+  });
+  const loader = createStandaloneConfigLoader({ core, mode: 'dev' });
+
+  await expect(loader.getCore()).rejects.toThrow('failing');
+  expect(loader.getInputs?.()).toContain(imported);
+  failing = false;
+  await expect(loader.getCore()).rejects.toThrow('failing');
+  await fs.writeFile(imported, 'fixed');
+  expect((await loader.getCore()).getConfig().compiler).toBe('mdx');
+});
+
+test('a process that starts in `withEnvCopy()` is not a read of the environment', async () => {
   vi.stubEnv('FUMADOCS_TEST', 'value');
   const env = process.env;
   const read = new Set<string | symbol>();
@@ -90,7 +122,7 @@ test('a process that starts in `startProcess()` is not a read of the environment
   });
 
   try {
-    const out = await startProcess(() => x(process.execPath, ['-p', 'process.env.FUMADOCS_TEST']));
+    const out = await withEnvCopy(() => x(process.execPath, ['-p', 'process.env.FUMADOCS_TEST']));
     expect(out.stdout.trim()).toBe('value');
     expect(read.size).toBe(0);
 

@@ -42,7 +42,6 @@ export function createMdxLoader({ getCore, getInputs }: ConfigLoader): Loader {
   const uncached: Loader = {
     async load({ getSource, development: isDevelopment, query, compiler, filePath, importsOnly }) {
       const core = await getCore();
-      for (const file of getInputs?.() ?? []) compiler.addDependency(file);
       const value = await getSource();
       const matter = frontmatter(value);
       const { only, macro_id: macroId } = querySchema.parse(query);
@@ -126,7 +125,10 @@ export function createMdxLoader({ getCore, getInputs }: ConfigLoader): Loader {
 
   return {
     async load(input) {
-      const { cache } = await getCore();
+      const { cache } = await getCore().finally(() => {
+        // also of a config that failed
+        for (const file of getInputs?.() ?? []) input.compiler.addDependency(file);
+      });
       const value = await input.getSource();
       // the environments of a bundler, like the client and the server of Vite, load a file with the same input
       const key = `mdx:${input.filePath}:${JSON.stringify(input.query)}:${input.development}:${input.importsOnly}`;

@@ -28,12 +28,13 @@ export function mtime(file: string): number {
 
 /**
  * The modification times of the files that a run read, to reuse the run until they change. A file modified after the
- * run started may have been read before the change, its time is `NaN` so it never matches.
+ * run started may have been read before the change, its time is `NaN` so it never matches. A time in the future, like
+ * from another clock, is kept.
  */
 export function stamp(files: Iterable<string>, started: number): [string, number][] {
   return Array.from(files, (file) => {
     const time = mtime(file);
-    return [file, time < started ? time : NaN];
+    return [file, time < started || time > Date.now() ? time : NaN];
   });
 }
 

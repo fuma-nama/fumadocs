@@ -50,6 +50,8 @@ export interface Evaluated {
 /**
  * Run a module with the modules it imports, by the bundler of the integration: TypeScript, JSX and the aliases of
  * the app work like in its code. Packages in `node_modules` run on the runtime as they are.
+ *
+ * An error may have the `inputs` that ran before it, to run again when one of them is fixed.
  */
 export type Evaluator = (entry: string, options?: EvaluateOptions) => Promise<Evaluated>;
 
