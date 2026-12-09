@@ -54,6 +54,8 @@ export interface MacroTransformOptions {
    */
   root: string;
   target: 'vite' | 'import';
+  /** compile for the browser: a collection only imports the content of its pages */
+  browser?: boolean;
 }
 
 export interface MacroTransformResult {
@@ -386,6 +388,7 @@ export async function transformMacroModule({
   file,
   root,
   target,
+  browser = false,
 }: MacroTransformOptions): Promise<MacroTransformResult | null> {
   const parsed = parseMacroModule(code, file);
   if (!parsed || parsed.calls.length === 0) return null;
@@ -527,8 +530,17 @@ export async function transformMacroModule({
     }
 
     const baseArg = `base: ${JSON.stringify(slash(dir))}`;
+    /** for the browser: the content of pages only, in a call that bundlers drop from client code without it */
+    async function clientCall(fn: 'docs' | 'doc', docOptions: Expression | undefined) {
+      const { files, isAsync } = docGlobs(docOptions);
+      const entries = await codegen.generateGlobImport(files, { base, eager: !isAsync, query });
+      return `/* @__PURE__ */ ${runtimeName}.${fn}({ entries: ${entries} })`;
+    }
+
     let replacement: string;
-    if (call.fn === 'defineDocs') {
+    if (call.fn === 'defineDocs' && browser) {
+      replacement = await clientCall('docs', getProperty(options, 'docs')?.value);
+    } else if (call.fn === 'defineDocs') {
       const docOptions = getProperty(options, 'docs')?.value;
       const metaOptions = getProperty(options, 'meta')?.value;
       const { isAsync } = docGlobs(docOptions);
@@ -559,7 +571,12 @@ export async function transformMacroModule({
         );
       }
 
-      if (type === 'meta') {
+      if (browser) {
+        replacement =
+          type === 'meta'
+            ? `/* @__PURE__ */ ${runtimeName}.meta()`
+            : await clientCall('doc', options);
+      } else if (type === 'meta') {
         const args = [baseArg, ...(await generateMetaArgs(options)), ...schemaArg(options)];
         replacement = `await ${runtimeName}.meta({ ${args.join(', ')} })`;
       } else {
@@ -574,7 +591,7 @@ export async function transformMacroModule({
   }
 
   const banner = [
-    `import * as ${runtimeName} from "fumadocs-mdx/runtime/macro";`,
+    `import * as ${runtimeName} from "fumadocs-mdx/runtime/macro${browser ? '.browser' : ''}";`,
     ...(usesDefaultSchemas
       ? [`import * as ${defaultSchemas} from "fumadocs-core/source/schema";`]
       : []),

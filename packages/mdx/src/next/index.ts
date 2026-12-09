@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import type { Configuration } from 'webpack';
 import type { WebpackLoaderOptions } from '@/webpack';
+import type { MacroLoaderOptions } from '@/webpack/macro';
 import type {
   TurbopackLoaderOptions,
   TurbopackOptions,
@@ -37,6 +38,26 @@ export function createMDX(options: CreateMDXOptions = {}) {
       macro: macro !== undefined,
     });
     const turbopackLoaderOptions = onLoaderOptions('turbopack');
+    /** a collection compiles to its client for the browser, see the macro loader */
+    const macroRule = (browser: boolean): TurbopackRuleConfigItem => ({
+      condition: {
+        all: [
+          // `foreign` is code in node_modules, which the macro never runs on
+          { not: 'foreign' },
+          { content: /['"]fumadocs-mdx\/macro['"]/ },
+          browser ? 'browser' : { not: 'browser' },
+        ],
+      },
+      loaders: [
+        {
+          loader: 'fumadocs-mdx/webpack/macro',
+          options: {
+            ...turbopackLoaderOptions,
+            browser,
+          } satisfies MacroLoaderOptions as unknown as TurbopackLoaderOptions,
+        },
+      ],
+    });
 
     const turbopack: TurbopackOptions = {
       ...nextConfig.turbopack,
@@ -44,21 +65,7 @@ export function createMDX(options: CreateMDXOptions = {}) {
         ...nextConfig.turbopack?.rules,
         ...(macro
           ? Object.fromEntries(
-              macro.include.map((pattern) => [
-                pattern,
-                {
-                  // `foreign` is code in node_modules, which the macro never runs on
-                  condition: {
-                    all: [{ not: 'foreign' }, { content: /['"]fumadocs-mdx\/macro['"]/ }],
-                  },
-                  loaders: [
-                    {
-                      loader: 'fumadocs-mdx/webpack/macro',
-                      options: turbopackLoaderOptions as unknown as TurbopackLoaderOptions,
-                    },
-                  ],
-                } satisfies TurbopackRuleConfigItem,
-              ]),
+              macro.include.map((pattern) => [pattern, [macroRule(true), macroRule(false)]]),
             )
           : undefined),
         '*.{md,mdx}': {
@@ -134,7 +141,10 @@ export function createMDX(options: CreateMDXOptions = {}) {
             use: [
               {
                 loader: 'fumadocs-mdx/webpack/macro',
-                options: loaderOptions,
+                options: {
+                  ...loaderOptions,
+                  browser: !options.isServer,
+                } satisfies MacroLoaderOptions,
               },
             ],
           });

@@ -211,10 +211,10 @@ const { body: MDX, toc } = await page.data.load();
 const structuredData = await page.data.structuredData();
 ```
 
-In the browser, import the collection in place of `collections/browser`. See [Macro API](/docs/mdx/macro#browser) for a full example:
+In the browser, import the collection in place of `collections/browser`, and get pages from its `client()`. See [Macro API](/docs/mdx/macro#browser) for a full example:
 
 - In place of `createClientLoader()`, render `page.body` and read `toc` with `use(page.load())`.
-- In place of `clientLoader.preload(path)`, call `docs.getPage(path)?.preload()` in your route loader.
+- In place of `clientLoader.preload(path)`, call `docs.client().getPage(path)?.preload()` in your route loader.
 
 Set `async: false` to keep loading every page upfront:
 
@@ -233,7 +233,6 @@ export const docs = defineDocs({
 
 Schemas run in your app where the collection is imported:
 
-- A collection imported by client code, like on React Router or TanStack Start in SPA mode, bundles its schema library in the browser.
 - The context of a schema function no longer has `source`, and its `path` is the file path from the project root, like `content/docs/index.mdx`.
 - `docs.getPage(path, params)` returns `undefined` at params that the file doesn't list.
 

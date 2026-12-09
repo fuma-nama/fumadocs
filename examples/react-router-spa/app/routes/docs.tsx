@@ -22,6 +22,8 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
+    title: page.data.title,
+    description: page.data.description,
     markdownUrl: `/llms.mdx${page.url}.md`,
     pageTree: await source.serializePageTree(source.getPageTree()),
     imagePath: getPageImageUrl(page).url,
@@ -30,14 +32,18 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 function Content({
   path,
+  title,
+  description,
   markdownUrl,
   imagePath,
 }: {
   path: string;
+  title: string;
+  description?: string;
   markdownUrl: string;
   imagePath: string;
 }) {
-  const page = docs.getPage(path);
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   // content is loaded lazily, call `page.preload()` in your loader to avoid suspending
@@ -46,11 +52,11 @@ function Content({
 
   return (
     <DocsPage toc={toc}>
-      <title>{page.title}</title>
-      <meta name="description" content={page.description} />
+      <title>{title}</title>
+      <meta name="description" content={description} />
       <meta property="og:image" content={imagePath} />
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
@@ -66,11 +72,11 @@ function Content({
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { pageTree, path, markdownUrl, imagePath } = useFumadocsLoader(loaderData);
+  const { pageTree, ...page } = useFumadocsLoader(loaderData);
 
   return (
     <DocsLayout {...baseOptions()} tree={pageTree}>
-      <Content path={path} markdownUrl={markdownUrl} imagePath={imagePath} />
+      <Content {...page} />
     </DocsLayout>
   );
 }

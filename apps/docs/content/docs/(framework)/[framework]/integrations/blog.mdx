@@ -367,7 +367,7 @@ export function loader({ params }: Route.LoaderArgs) {
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, post, newer, older } = loaderData;
-  const page = blog.get(path)!;
+  const page = blog.client().get(path)!;
   const { toc } = use(page.load());
   const MDX = page.body;
 
@@ -432,7 +432,7 @@ export const Route = createFileRoute('/blog/$slug')({
   loader: async ({ params }) => {
     const data = await getPost({ data: params.slug });
     // load the content before rendering, so `body` doesn't suspend
-    await blog.get(data.path)?.preload();
+    await blog.client().get(data.path)?.preload();
     return data;
   },
   component: Page,
@@ -440,7 +440,7 @@ export const Route = createFileRoute('/blog/$slug')({
 
 function Page() {
   const { path, post, newer, older } = Route.useLoaderData();
-  const page = blog.get(path)!;
+  const page = blog.client().get(path)!;
   const { toc } = use(page.load());
   const MDX = page.body;
 

@@ -13,6 +13,7 @@ import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createMacroMatcher, MacroModuleId, resolveMacroOptions } from '@/macro/options';
 import { macroFilter } from '@/bun';
 import { docs as macroDocs, docsAsync as macroDocsAsync } from '@/runtime/macro';
+import * as browserRuntime from '@/runtime/macro.browser';
 import { loader } from 'fumadocs-core/source';
 import { createMdxLoader } from '@/loaders/mdx';
 import { createCore } from '@/core';
@@ -59,6 +60,22 @@ describe('transform', () => {
 
     expect(result).not.toBeNull();
     await expect(result!.code).toMatchFileSnapshot('./fixtures/macro-import.output.ts');
+  });
+
+  test('browser target', async () => {
+    const result = await transformMacroModule({
+      code: await fs.readFile(sourceFile, 'utf-8'),
+      file: sourceFile,
+      root,
+      target: 'vite',
+      browser: true,
+    });
+
+    // the content files, nothing the server API reads
+    expect(result!.code).not.toContain('only=frontmatter');
+    expect(result!.code).not.toContain('schema');
+    expect(result!.code).not.toContain('await ');
+    await expect(result!.code).toMatchFileSnapshot('./fixtures/macro-browser.output.ts');
   });
 
   test('glob imports keep the extensions of files, Node.js resolves none', async () => {
@@ -659,9 +676,15 @@ describe('types', () => {
     expectTypeOf(entry.load).returns.resolves.toMatchTypeOf<{
       extractedReferences?: ExtractedReference[];
     }>();
-    // browser-specific APIs
-    expectTypeOf(entry.preload).returns.resolves.toBeVoid();
-    expectTypeOf(entry.body).toMatchTypeOf<MDXContent>();
+    // client code reads pages from the client of a collection, which has their compiled content
+    const page = {} as NonNullable<ReturnType<ReturnType<typeof fixture.docs.client>['getPage']>>;
+    expectTypeOf(page.load).returns.resolves.toMatchTypeOf<{ body: MDXContent }>();
+    expectTypeOf(page).not.toHaveProperty('title');
+    expectTypeOf(page.preload).returns.resolves.toBeVoid();
+    expectTypeOf(page.body).toMatchTypeOf<MDXContent>();
+    expectTypeOf<ReturnType<typeof fixture.blog.client>['get']>().parameters.toEqualTypeOf<
+      [path: string]
+    >();
 
     expectTypeOf<typeof fixture.metaOnly>().not.toBeNever();
     expectTypeOf<ReturnType<typeof fixture.metaOnly.get>>().toMatchTypeOf<
@@ -779,5 +802,99 @@ describe('runtime', () => {
     expect(v2.body({})).toBeTruthy();
     await v2.structuredData();
     expect(loads).toBe(3);
+  });
+
+  const compiled = {
+    default: () => null,
+    toc: () => [],
+    structuredData: () => [],
+    frontmatter: { title: 'Hello' },
+  };
+
+  test('client of a collection, on the server and in the browser', async () => {
+    let loads = 0;
+    const body = {
+      './[version].mdx': async () => {
+        loads++;
+        return compiled;
+      },
+    };
+    const server = await macroDocsAsync({
+      base: 'content/docs',
+      docs: { head: { './[version].mdx': { frontmatter: compiled.frontmatter } }, body },
+      meta: { entries: {} },
+    });
+    const browser = browserRuntime.docs({ entries: body });
+
+    for (const { client } of [server, browser]) {
+      const page = client().getPage('[version].mdx')!;
+      expect(client()).toBe(client());
+      expect(client().getPage('./[version].mdx')).toBe(page);
+      expect(client().getPage('missing.mdx')).toBeUndefined();
+
+      // memoized, so it can be consumed like `use(page.load())` in render
+      const before = loads;
+      expect(page.load()).toBe(page.load());
+      await page.preload();
+      expect((page.body({}) as ReactElement).type).toBe(compiled.default);
+      const loaded = await page.load();
+      expect(loaded).toMatchObject({ body: compiled.default, toc: [] });
+      // the content only, the frontmatter of a page is read on the server
+      expect(loaded).not.toHaveProperty('title');
+      expect(loads).toBe(before + 1);
+
+      // the page at some params is created once, so it renders with what was preloaded
+      const v1 = client().getPage('[version].mdx', { version: 'v1' })!;
+      expect(v1).not.toBe(page);
+      expect(client().getPage('[version].mdx', { version: 'v1' })).toBe(v1);
+    }
+  });
+
+  test('client of an eager collection renders without suspending', () => {
+    const { client } = browserRuntime.doc({ entries: { 'index.mdx': compiled } });
+    const page = client().get('index.mdx')!;
+
+    expect((page.body({}) as ReactElement).type).toBe(compiled.default);
+    expect(page.load()).toMatchObject({ status: 'fulfilled', value: { toc: [] } });
+  });
+
+  test('a page that fails to load', async () => {
+    const { client } = browserRuntime.doc({
+      entries: {
+        './index.mdx': async () => {
+          throw new Error('offline');
+        },
+      },
+    });
+    const page = client().get('index.mdx')!;
+
+    await expect(page.load()).rejects.toThrow('offline');
+    expect(page.load()).toMatchObject({ status: 'rejected' });
+  });
+
+  test('the server API of a collection in the browser', async () => {
+    const collection = browserRuntime.docs({ entries: { './index.mdx': async () => compiled } });
+
+    // a module that calls `loader()` evaluates, without entries
+    const source = loader({ source: collection.toFumadocsSource(), baseUrl: '/docs' });
+    expect(source.getPages()).toEqual([]);
+    expect(collection.docs).toEqual([]);
+    expect(browserRuntime.meta().entries).toEqual([]);
+    expect(() => collection.getMeta()).toThrow(/not available in the browser/);
+
+    // client code written before `client()` looks up entries: they have the frontmatter of their file once loaded
+    const entry = collection.getPage('index.mdx') as unknown as NonNullable<
+      ReturnType<typeof fixture.blog.get>
+    > & { title?: string };
+    expect(entry).toBe(collection.client().getPage('index.mdx'));
+    expect(entry.title).toBeUndefined();
+    await entry.preload();
+    expect(entry.title).toBe('Hello');
+    expect((entry.body({}) as ReactElement).type).toBe(compiled.default);
+    expect(await entry.load()).toMatchObject({ body: compiled.default, toc: [] });
+
+    // the entries of an eager collection have their data from the start
+    const eager = browserRuntime.doc({ entries: { './index.mdx': compiled } }).get('index.mdx');
+    expect(eager).toMatchObject({ title: 'Hello', toc: [] });
   });
 });
