@@ -36,48 +36,10 @@ function _createMdxContent(props) {
         children: _jsxDEV(_components.code, {
           children: _jsxDEV(_components.span, {
             className: "line",
-            children: [_jsxDEV(_components.span, {
-              style: {
-                "--shiki-light": "#24292E",
-                "--shiki-dark": "#E1E4E8"
-              },
-              children: "console."
-            }, undefined, false, {
-              fileName: "<source.js>"
-            }, this), _jsxDEV(_components.span, {
-              style: {
-                "--shiki-light": "#6F42C1",
-                "--shiki-dark": "#B392F0"
-              },
-              children: "log"
-            }, undefined, false, {
-              fileName: "<source.js>"
-            }, this), _jsxDEV(_components.span, {
-              style: {
-                "--shiki-light": "#24292E",
-                "--shiki-dark": "#E1E4E8"
-              },
-              children: "("
-            }, undefined, false, {
-              fileName: "<source.js>"
-            }, this), _jsxDEV(_components.span, {
-              style: {
-                "--shiki-light": "#032F62",
-                "--shiki-dark": "#9ECBFF"
-              },
-              children: "'Hello World'"
-            }, undefined, false, {
-              fileName: "<source.js>"
-            }, this), _jsxDEV(_components.span, {
-              style: {
-                "--shiki-light": "#24292E",
-                "--shiki-dark": "#E1E4E8"
-              },
-              children: ");"
-            }, undefined, false, {
-              fileName: "<source.js>"
-            }, this)]
-          }, undefined, true, {
+            dangerouslySetInnerHTML: {
+              "__html": "<span style=\"--shiki-light:#24292E;--shiki-dark:#E1E4E8\">console.</span><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">log</span><span style=\"--shiki-light:#24292E;--shiki-dark:#E1E4E8\">(</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\">&#x27;Hello World&#x27;</span><span style=\"--shiki-light:#24292E;--shiki-dark:#E1E4E8\">);</span>"
+            }
+          }, undefined, false, {
             fileName: "<source.js>"
           }, this)
         }, undefined, false, {

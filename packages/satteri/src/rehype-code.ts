@@ -18,7 +18,7 @@ export interface HighlightCompileOptions {
    * Compile the tokens of a highlighted line as JSX elements, or as their HTML: compiled MDX is about half the size,
    * but the `span` of MDX components no longer applies to tokens.
    *
-   * @defaultValue 'jsx'
+   * @defaultValue 'jsx', and 'html' in the preset
    */
   tokens?: 'jsx' | 'html';
 }

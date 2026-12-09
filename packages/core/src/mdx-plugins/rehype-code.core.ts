@@ -17,7 +17,8 @@ import type {
   ShikiTransformer,
   TransformerOptions,
 } from 'shiki';
-import type { MdxJsxFlowElement } from 'mdast-util-mdx';
+import type { MdxJsxFlowElement, MdxJsxTextElement } from 'mdast-util-mdx';
+import { valueToEstree } from 'estree-util-value-to-estree';
 import {
   type InlineCodeParser,
   InlineCodeParsers,
@@ -29,6 +30,7 @@ import { transformerIcon } from './transformer-icon';
 import { parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
 import { walk } from './utils';
 import type { Awaitable } from '@/types';
+import { toHtml } from '@/utils/hast-to-html';
 import type { Highlighter, HighlightCodeOptions } from '@/highlight';
 import { createShikiHighlighter, type ShikiFactory } from '@/highlight/shiki';
 import { defaultThemes } from '@/highlight/utils';
@@ -106,6 +108,14 @@ export interface RehypeCodeFromHighlighterOptions {
    * Add icon to code blocks, when the highlighter is a function
    */
   icon?: IconOptions | false;
+
+  /**
+   * Compile the tokens of a highlighted line as JSX elements, or as their HTML, for MDX: compiled MDX is about a
+   * quarter smaller, but the `span` of MDX components no longer applies to tokens.
+   *
+   * @defaultValue 'jsx', and 'html' in the MDX presets of Fumadocs
+   */
+  tokens?: 'jsx' | 'html';
 }
 
 /**
@@ -124,6 +134,7 @@ export function rehypeCodeFromHighlighter(
     cache,
     onError,
     icon,
+    tokens,
   } = { defaultLanguage: 'plaintext', parseMetaString: parseMeta, ...options };
   // transformers of the highlighter created here, their `_fd_prepare` hooks run before highlighting
   const transformers: ShikiTransformer[] = [];
@@ -132,6 +143,8 @@ export function rehypeCodeFromHighlighter(
     if (icon !== false) transformers.push(transformerIcon(icon));
   }
   const instance = typeof highlighter === 'function' ? highlighter({ transformers }) : highlighter;
+  // `style` attributes as React writes them, code repeats a few
+  const styles = new Map<string, string>();
 
   /**
    * Run the `_fd_prepare` hooks of the code block, the returned function highlights it.
@@ -171,6 +184,7 @@ export function rehypeCodeFromHighlighter(
 
     return () => {
       const fragment = instance.codeToHast(code, codeOptions);
+      if (tokens === 'html') linesToHtml(fragment, styles);
       cache?.set(cacheKey, fragment);
 
       if (parsed.structure === 'classic') return fragment;
@@ -240,6 +254,50 @@ export function rehypeCodeFromHighlighter(
       }
     }
   };
+}
+
+/** Lines of tokens as their HTML, React renders the same DOM. Other elements in code may be MDX components. */
+function linesToHtml(tree: Nodes, styles: Map<string, string>) {
+  walk<Nodes>(tree, (node) => {
+    if (node.type !== 'element' || node.tagName !== 'code') return;
+
+    node.children = node.children.map((line) => {
+      if (line.type !== 'element') return line;
+      const { class: className, ...rest } = line.properties;
+      const html = className && Object.keys(rest).length === 0 && toHtml(line.children, styles);
+      if (typeof html !== 'string') return line;
+      const value = { __html: html };
+
+      return {
+        type: 'mdxJsxTextElement',
+        name: line.tagName,
+        attributes: [
+          {
+            type: 'mdxJsxAttribute',
+            name: 'className',
+            value: Array.isArray(className) ? className.join(' ') : String(className),
+          },
+          {
+            type: 'mdxJsxAttribute',
+            name: 'dangerouslySetInnerHTML',
+            value: {
+              type: 'mdxJsxAttributeValueExpression',
+              value: JSON.stringify(value),
+              data: {
+                estree: {
+                  type: 'Program',
+                  sourceType: 'module',
+                  body: [{ type: 'ExpressionStatement', expression: valueToEstree(value) }],
+                },
+              },
+            },
+          },
+        ],
+        children: [],
+      } satisfies MdxJsxTextElement as never;
+    });
+    return 'skip';
+  });
 }
 
 function defaultTransformers(): ShikiTransformer[] {
@@ -393,6 +451,7 @@ export function createRehypeCode<
       inline,
       cache,
       onError,
+      tokens,
       ...shikiOptions
     } = options;
     const [{ isSpecialLang }] = await Promise.all([
@@ -444,6 +503,7 @@ export function createRehypeCode<
         inline,
         cache,
         onError,
+        tokens,
       },
     );
   }

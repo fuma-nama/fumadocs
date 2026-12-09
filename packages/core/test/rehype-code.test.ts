@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import type { Element, Nodes, Root } from 'hast';
+import type { Transformer } from 'unified';
 import { rehypeCode } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
@@ -177,5 +178,54 @@ describe('Rehype Code (custom highlighter)', () => {
     });
     // the code block with an error isn't highlighted
     expect(prepared).toEqual([true, undefined]);
+  });
+});
+
+describe('Rehype Code (MDX)', () => {
+  const source = [
+    '```ts title="a.ts"',
+    'const a = "<b>&amp;</b>" + \'x\' && 1 < 2; // [!code highlight]',
+    'let b = `${a}`;',
+    '```',
+  ].join('\n');
+
+  async function render(plugin: Parameters<typeof rehypeCode>[0] | Transformer<Root, Root>) {
+    const { compile, run } = await import('@mdx-js/mdx');
+    const runtime = await import('react/jsx-runtime');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const code = String(
+      await compile(source, {
+        outputFormat: 'function-body',
+        rehypePlugins: [typeof plugin === 'function' ? () => plugin : [rehypeCode, plugin]],
+      }),
+    );
+    const { default: Content } = await run(code, { ...runtime, baseUrl: import.meta.url });
+    return { code, html: renderToStaticMarkup(Content({})) };
+  }
+
+  test('tokens as HTML render like tokens as JSX', async () => {
+    const jsx = await render({});
+    const html = await render({ tokens: 'html' });
+
+    expect(jsx.code).not.toContain('dangerouslySetInnerHTML');
+    expect(html.code).toContain('dangerouslySetInnerHTML');
+    expect(html.code.length).toBeLessThan(jsx.code.length);
+    expect(html.html).toContain('class="line highlighted"');
+    expect(html.html).toBe(jsx.html);
+  });
+
+  test('tokens as HTML with another highlighter', async () => {
+    const { code, html } = await render(
+      rehypeCodeFromHighlighter(
+        ({ transformers }) => createHighlights({ shikiTransformers: transformers }),
+        { tokens: 'html' },
+      ),
+    );
+
+    expect(code).toContain('dangerouslySetInnerHTML');
+    expect(html).toContain('class="line highlighted"');
+    expect(html).toContain('title="a.ts"');
+    expect(html).toContain('--shiki-light');
+    expect(html).not.toContain('[!code');
   });
 });

@@ -295,6 +295,11 @@ async function resolveCollection(
     ...options,
     features: satteri.features,
     remarkImageOptions: false,
+    // Astro renders code, its elements have no `dangerouslySetInnerHTML`
+    rehypeCodeOptions: options.rehypeCodeOptions !== false && {
+      tokens: 'jsx',
+      ...options.rehypeCodeOptions,
+    },
     // the code of structured data that reads the props of a page
     remarkStructureOptions: options.remarkStructureOptions !== false && {
       ...options.remarkStructureOptions,
