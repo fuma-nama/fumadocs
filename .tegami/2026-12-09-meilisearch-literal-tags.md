@@ -1,5 +1,8 @@
 ---
-'fumadocs-core': patch
+packages:
+  fumadocs-core: patch
 ---
 
-Keep literal commas in Meilisearch tags and re-run the search when the tag selection changes.
+### Keep commas in Meilisearch tags
+
+- `useMeilisearch()` filters by a tag containing a comma, like `Ops,EMEA`, instead of splitting it into two tags.
