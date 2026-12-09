@@ -143,14 +143,18 @@ export async function exportEpub<C extends LoaderConfig>(
   } = options;
 
   const source = typeof input === 'function' ? await input() : input;
+  const locale =
+    options.language && source._i18n?.languages.includes(options.language)
+      ? options.language
+      : undefined;
   // Get pages in tree order (navigation order)
-  const pageTree = source.getPageTree();
-  const orderedPages = getPagesInTreeOrder(pageTree, (node) => source.getNodePage?.(node)).filter(
-    (p): p is Page => p != null,
-  );
+  const pageTree = source.getPageTree(locale);
+  const orderedPages = getPagesInTreeOrder(pageTree, (node) =>
+    source.getNodePage?.(node, locale),
+  ).filter((p): p is Page => p != null);
 
   // Fallback to getPages() if tree order yields no pages (e.g. i18n)
-  const pages = orderedPages.length > 0 ? orderedPages : source.getPages();
+  const pages = orderedPages.length > 0 ? orderedPages : source.getPages(locale);
 
   // Filter pages
   const filteredPages = pages.filter((page) => {

@@ -7,7 +7,7 @@ export interface EpubConfig<Config extends LoaderConfig = LoaderConfig> {
   author?: string | string[];
   /** Book description */
   description?: string;
-  /** Language code (e.g. 'en') */
+  /** Language code (e.g. 'en'). A matching source locale is used for the chapters. */
   language?: string;
   /** Publisher name */
   publisher?: string;
