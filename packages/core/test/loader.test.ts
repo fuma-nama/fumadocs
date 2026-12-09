@@ -816,7 +816,8 @@ test('Loader: Serialize data', async () => {
   removeUndefined(result.pageTree, true);
   const prev = JSON.stringify(result.pageTree);
 
-  expect(await result.serializePageTree(result.pageTree)).toMatchInlineSnapshot(`
+  const { data, ...rest } = await result.serializePageTree(result.pageTree);
+  expect({ ...rest, data: JSON.parse(data) }).toMatchInlineSnapshot(`
     {
       "$fumadocs_loader": "page-tree",
       "data": {

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 export interface SerializedPageTree {
   $fumadocs_loader: 'page-tree';
-  data: object;
+  data: string;
 }
 
 export type Serialized<Data> = {
@@ -12,10 +12,7 @@ export type Serialized<Data> = {
 };
 
 export function deserializePageTree(serialized: SerializedPageTree): PageTree.Root {
-  // copy nodes, callers may still read the serialized tree
-  return visit(serialized.data as PageTree.Root, (item) => {
-    item = { ...item };
-    if ('children' in item) item.children = [...item.children];
+  return visit(JSON.parse(serialized.data) as PageTree.Root, (item) => {
     if ('icon' in item && typeof item.icon === 'string') {
       item.icon = (
         <span

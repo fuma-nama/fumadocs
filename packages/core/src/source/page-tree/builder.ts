@@ -1,9 +1,11 @@
 import type * as PageTree from '@/page-tree/definitions';
+import { visit } from '@/page-tree/utils';
 import type { ResolvedLoaderConfig } from '@/source/loader';
 import type { ContentStorage } from '@/source/storage/content';
 import { FileSystem } from '@/source/storage/file-system';
 import { basename, extname, joinPath } from '@/source/path';
 import type { MetaData } from '@/source/source';
+import { removeUndefined } from '@/utils/remove-undefined';
 
 export interface PageTreeBuilderContext<S extends ContentStorage = ContentStorage> {
   transformers: PageTreeTransformer<S>[];
@@ -199,7 +201,7 @@ export function createPageTreeBuilder(
       collapsible: meta.collapsible,
       children: [],
       $id: createId(path),
-      $ref: { folder: path, meta: metaPath },
+      $ref: metaPath ? { folder: path, meta: metaPath } : { folder: path },
     };
     const self: Entry<PageTree.Folder> = { node, path, priority: 0, done: false };
     entries.set(path, self);
@@ -374,6 +376,8 @@ export function createPageTreeBuilder(
       children: folder ? folder.children : [],
     };
     for (const t of transformers) if (t.root) out = t.root.call(ctx, out);
+    // RSC frameworks send every key of a node to the client with each page, the ones without a value too
+    visit(out, (node) => void removeUndefined(node));
 
     if ((options.generateFallback ?? true) && usedPages + metaPaths.size < storage.files.size) {
       const unused = new FileSystem() as ContentStorage;
