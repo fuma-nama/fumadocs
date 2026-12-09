@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest';
 import { markdownToHtml } from '../src/markdown-to-html';
 
+test('tasks show their state as text', async () => {
+  const html = await markdownToHtml('- [x] Install\n  - [ ] Configure\n- Read', '.', '.');
+
+  expect(html).toContain('[x] Install');
+  expect(html).toContain('[ ] Configure');
+  expect(html).not.toContain('<input');
+});
+
 test('same-chapter links retain their heading targets', async () => {
   const markdown = [
     '[First](#getting-started), [second](#getting-started-1), [setup](#setup), [next](#setup-1)',

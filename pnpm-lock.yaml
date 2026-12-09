@@ -2942,15 +2942,18 @@ importers:
         specifier: ^11.1.2
         version: 11.1.2
     devDependencies:
-      '@types/mdast':
-        specifier: ^4.0.4
-        version: 4.0.4
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
       fumadocs-core:
         specifier: workspace:*
         version: link:../core
+      jszip:
+        specifier: ^3.10.2
+        version: 3.10.2
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
