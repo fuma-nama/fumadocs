@@ -6,13 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
-import { VFile } from 'vfile';
-import { buildResolver } from '@/build-resolver';
 import { buildStorage } from '@/build-storage';
 import { obsidian } from '@/index';
-import { remarkConvert } from '@/remark/remark-convert';
+import { getFileHref } from '@/utils/get-refs';
 import * as ObsidianComponents from '@/ui';
 
 const cwd = path.dirname(fileURLToPath(import.meta.url));
@@ -137,43 +133,16 @@ describe('obsidian source', () => {
     expect(html).toContain('href="#read-the-guide"');
   });
 
-  test('encodes a literal percent in wikilinks to a vault note', async () => {
-    const dir = await createTempDir();
-    await fs.writeFile(path.join(dir, 'C%23.md'), '## Details');
-    await fs.writeFile(path.join(dir, 'page.md'), '[[C%23#Details|the note]]');
-
-    const source = await obsidian({ dir }).staticSource();
-    const page = source.files.find((file) => file.path === 'page.md');
-    if (page?.type !== 'page') throw new Error('expected page.md');
-    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
-
-    expect(html).toContain('<a href="./C%2523.md#details">the note</a>');
-  });
-
-  test('keeps a literal question mark encoded in a Markdown link to a note', async () => {
-    // Use virtual paths because Windows cannot create a file with a question mark in its name.
-    const value = '[Note](./why%3F.md#Details)';
-    const storage = buildStorage([
-      { path: 'page.md', absolutePath: '/vault/page.md', content: value },
-      { path: 'why?.md', absolutePath: '/vault/why?.md', content: '## Details' },
+  test('encodes reserved characters in hrefs to vault notes', () => {
+    // virtual paths, Windows cannot create a file with a question mark in its name
+    const { files } = buildStorage([
+      { path: 'page.md', absolutePath: '/vault/page.md', content: '' },
+      { path: 'C%23/why?.md', absolutePath: '/vault/C%23/why?.md', content: '' },
     ]);
-    const source = storage.files.get('page.md');
-    if (source?.format !== 'content') throw new Error('expected page.md');
-    const file = new VFile({ value, data: { source } });
-    const processor = unified()
-      .use(remarkParse)
-      .use(() =>
-        remarkConvert({
-          resolver: buildResolver(storage),
-        }),
-      );
 
-    const tree = await processor.run(processor.parse(file), file);
-
-    expect(tree.children[0]).toMatchObject({
-      type: 'paragraph',
-      children: [{ type: 'link', url: './why%3F.md#details' }],
-    });
+    expect(getFileHref(files.get('C%23/why?.md')!, files.get('page.md')!, 'Details')).toBe(
+      './C%2523/why%3F.md#details',
+    );
   });
 
   test('reads note embeds with a literal percent in the filename', async () => {

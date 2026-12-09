@@ -4,6 +4,7 @@ packages:
   fumadocs-obsidian: patch
 ---
 
-### Resolve relative links to pages with hashes or question marks in their file names
+### Resolve relative links to files with reserved characters in their names
 
-Markdown links using percent escapes for these characters now resolve to the generated page URL, including any query or heading fragment.
+- Relative Markdown links with percent-encoded `#`, `?` and other reserved characters, like `./C%23.md`, resolve to their pages.
+- Obsidian links to notes with `%` or `?` in their file names resolve to their pages.

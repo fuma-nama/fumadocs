@@ -178,7 +178,6 @@ function resolveWikilink(
       console.warn(
         'some features of embed content blocks are not supported yet, use at your own risk.',
       );
-      const includePath = getFilePath(ref, sourceFile);
 
       return {
         type: 'mdxJsxFlowElement',
@@ -190,7 +189,8 @@ function resolveWikilink(
             children: [
               {
                 type: 'text',
-                value: heading ? `${includePath}#${getHeadingHash(heading)}` : includePath,
+                value:
+                  getFilePath(ref, sourceFile) + (heading ? `#${getHeadingHash(heading)}` : ''),
               },
             ],
           },

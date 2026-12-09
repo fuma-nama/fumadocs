@@ -6,7 +6,8 @@ import { slug } from 'github-slugger';
 export function getFileHref(ref: ParsedFile, sourceFile: ParsedFile, heading?: string) {
   if (ref.format === 'media' && ref.url) return ref.url;
 
-  let url = getFilePath(ref, sourceFile).replaceAll('%', '%25').replaceAll('?', '%3F');
+  // `encodeURI` keeps `#` and `?`, which end the pathname
+  let url = encodeURI(getFilePath(ref, sourceFile)).replace(/[#?]/g, encodeURIComponent);
   if (heading) url += `#${getHeadingHash(heading)}`;
 
   return url;
