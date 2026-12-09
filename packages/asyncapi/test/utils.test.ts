@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getUrlParts, resolveServerUrl } from '@/utils/server-url';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
-import { resolveMultiFormatSchema } from '@/utils/schema';
+import { resolveMultiFormatSchema, resolveOperation } from '@/utils/schema';
 import { getExampleMessages } from '@/utils/get-example-messages';
 import { generateTypeScriptDefinitions } from '@/utils/typescript';
 import { toMarkdown } from '@/utils/pages/to-markdown';
@@ -52,6 +52,23 @@ describe('getUrlParts', () => {
       '/messages',
     ]);
   });
+});
+
+test('a percent-encoded message reference has the key of message in its channel', () => {
+  const doc = createMagicProxy({
+    asyncapi: '3.0.0',
+    info: { title: 'Orders', version: '1.0.0' },
+    channels: { orders: { messages: { 'order/ready v2': {} } } },
+    operations: {
+      notify: {
+        action: 'send',
+        channel: { $ref: '#/channels/orders' },
+        messages: [{ $ref: '#/channels/orders/messages/order~1ready%20v2' }],
+      },
+    },
+  } satisfies AsyncAPIObject);
+
+  expect(resolveOperation(doc, 'notify')?.messages[0].id).toBe('order/ready v2');
 });
 
 describe('resolveMultiFormatSchema', () => {

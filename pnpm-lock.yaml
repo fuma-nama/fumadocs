@@ -2315,6 +2315,9 @@ importers:
       '@fumari/stf':
         specifier: workspace:^
         version: link:../stf
+      '@scalar/helpers':
+        specifier: ^0.21.1
+        version: 0.21.1
       '@scalar/json-magic':
         specifier: ^0.24.1
         version: 0.24.1
