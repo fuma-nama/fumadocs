@@ -78,6 +78,12 @@ function lazy(target: object, key: keyof PageOutputs, get: () => unknown) {
   });
 }
 
+/** the path of a file in its collection, as lookups take it */
+export function normalizePath(file: string): string {
+  file = file.replaceAll('\\', '/');
+  return file.startsWith('./') ? file.slice(2) : file;
+}
+
 /** a promise that React `use()` reads without suspending once it settles */
 export function track<T>(promise: Promise<T>): Promise<T> & ReactPromise<T> {
   // nothing returned: a handler that returns the promise rejects again with its reason, unhandled

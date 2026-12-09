@@ -1,71 +1,41 @@
 import type { Params, Source } from 'fumadocs-core/source';
-import type { MDXContent } from 'mdx/types';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
-import { browserMethods, merge, toDocData, track } from '@/utils/page';
-import type { DocData } from './macro';
+import { browserMethods, merge, normalizePath, toDocData, track } from '@/utils/page';
+import type {
+  DocData,
+  MacroClientDoc,
+  MacroClientDocCollection,
+  MacroClientDocsCollection,
+} from './macro';
 
-export interface MacroClientDoc<Extra = unknown> {
-  /**
-   * Load the compiled content.
-   *
-   * The promise is memoized, it's safe to call in render (e.g. `use(page.load())`).
-   */
-  load: () => Promise<DocData & Extra>;
-  /**
-   * Preload the content, so `body` renders without suspending.
-   *
-   * Call it in your route loader.
-   */
-  preload: () => Promise<void>;
-  /**
-   * Component rendering the compiled content.
-   *
-   * It suspends (React `use()`) until the content is loaded, call `preload()` beforehand to render synchronously.
-   */
-  body: MDXContent;
-}
-
-export interface MacroClientDocCollection<Extra = unknown> {
-  /**
-   * get a page by its file path (relative to collection directory)
-   */
-  get: (path: string) => MacroClientDoc<Extra> | undefined;
-}
-
-export interface MacroClientDocsCollection<Extra = unknown> {
-  /** get a page by its file path, for a file of a dynamic path, its page at `params` */
-  getPage: (path: string, params?: Params) => MacroClientDoc<Extra> | undefined;
-}
+type Exports = CompiledMDXProperties<{ _frontmatterCode?: (params: Params) => object }>;
 
 interface DocArgs {
-  /** the compiled files by path: the exports of a file, or their import */
+  /** the files of the collection by path: their compiled exports, or the import of them */
   entries: Record<string, unknown>;
 }
 
-function createDoc(file: unknown, params: Params | undefined): MacroClientDoc {
-  function toData(exports: CompiledMDXProperties) {
+function createPage(file: unknown, params?: Params): MacroClientDoc {
+  let loading: ReturnType<typeof track<DocData>> | undefined;
+
+  function read(exports: Exports): DocData {
     const data = toDocData(exports, params);
-    // Client code written before `client()` looks up the entries of the server API, and reads their frontmatter: as
-    // the file has it here, the schema of the collection runs on the server.
-    const { _frontmatterCode: code, ...frontmatter } = exports.frontmatter as {
-      _frontmatterCode?: (params: Params) => object;
-    };
-    const entry = merge<object>(frontmatter, code?.(params ?? {}), data);
-    for (const key of Object.keys(entry)) {
-      if (!(key in page))
-        Object.defineProperty(page, key, Object.getOwnPropertyDescriptor(entry, key)!);
-    }
+    const { _frontmatterCode: code, ...frontmatter } = exports.frontmatter;
+    // code written before `client()` reads frontmatter from the page: as written in the file, schemas run on the server
+    Object.defineProperties(
+      page,
+      Object.getOwnPropertyDescriptors(merge(frontmatter, code?.(params ?? {}), data, page)),
+    );
     return data;
   }
-  let loading: ReturnType<typeof track<DocData>> | undefined;
 
   function load() {
     if (loading) return loading;
     if (typeof file === 'function')
-      return (loading = track((file as () => Promise<CompiledMDXProperties>)().then(toData)));
+      return (loading = track((file as () => Promise<Exports>)().then(read)));
 
-    // already there, React `use()` reads it without suspending
-    const value = toData(file as CompiledMDXProperties);
+    // the file of an eager collection, React `use()` reads it without suspending
+    const value = read(file as Exports);
     return (loading = Object.assign(Promise.resolve(value), {
       status: 'fulfilled' as const,
       value,
@@ -73,51 +43,42 @@ function createDoc(file: unknown, params: Params | undefined): MacroClientDoc {
   }
 
   const page: MacroClientDoc = { load, ...browserMethods(load) };
-  // the file of an eager collection is loaded from the start
   if (typeof file !== 'function') void load();
   return page;
 }
 
-/** the pages of a collection by path, the same page for the same params */
-function createClient(files: DocArgs['entries']) {
+/** the pages of a collection by path, the same page for the same params: it renders what was preloaded */
+function createClient({ entries }: DocArgs) {
   const pages = new Map<string, MacroClientDoc>();
 
   return (path: string, params?: Params): MacroClientDoc | undefined => {
-    path = path.replaceAll('\\', '/');
-    if (path.startsWith('./')) path = path.slice(2);
+    path = normalizePath(path);
     const key = params ? `${path}?${JSON.stringify(params)}` : path;
     let page = pages.get(key);
-    if (page) return page;
-
-    // the keys of a glob import are relative paths, with or without `./`
-    const file = Object.hasOwn(files, path) ? files[path] : files[`./${path}`];
-    if (file === undefined) return;
-
-    pages.set(key, (page = createDoc(file, params)));
+    if (!page) {
+      // the paths of a Vite glob import start with `./`
+      const file = Object.hasOwn(entries, path) ? entries[path] : entries[`./${path}`];
+      if (file === undefined) return;
+      pages.set(key, (page = createPage(file, params)));
+    }
     return page;
   };
 }
 
-/**
- * In the browser, a collection is its client: the lookups of its server API are the client's, and it has no entries
- * or meta files. A module that also runs on the server, like one that passes `toFumadocsSource()` to `loader()`,
- * still evaluates there.
- */
+/** a module that passes its collection to `loader()` runs in the browser too, without files */
 const toFumadocsSource = (): Source => ({ files: [] });
 
 function getMeta(): never {
-  throw new Error(
-    '[MDX] the meta files of a collection are not available in the browser, read them on the server: https://fumadocs.dev/docs/mdx/macro#browser',
-  );
+  throw new Error('[MDX] meta files are not available in the browser, read them on the server.');
 }
 
-export function doc({ entries }: DocArgs) {
-  const client: MacroClientDocCollection = { get: createClient(entries) };
+export function doc(args: DocArgs) {
+  const client: MacroClientDocCollection = { get: createClient(args) };
   return { ...client, client: () => client, entries: [], toFumadocsSource };
 }
 
-export function docs({ entries }: DocArgs) {
-  const client: MacroClientDocsCollection = { getPage: createClient(entries) };
+export function docs(args: DocArgs) {
+  const client: MacroClientDocsCollection = { getPage: createClient(args) };
   return { ...client, client: () => client, docs: [], meta: [], getMeta, toFumadocsSource };
 }
 

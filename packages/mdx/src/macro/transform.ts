@@ -54,9 +54,7 @@ export interface MacroTransformOptions {
    */
   root: string;
   target: 'vite' | 'import';
-  /**
-   * compile for the browser: a collection only imports what its `client()` loads
-   */
+  /** compile for the browser: a collection only imports the content of its pages */
   browser?: boolean;
 }
 
@@ -383,9 +381,6 @@ function retainMacroDependencies(parsed: ParsedMacroModule): Set<TopLevelStateme
  *
  * Macro calls are replaced with runtime calls + glob imports, macro imports are removed.
  *
- * For the browser, a collection is its content files only, without what its server API reads: the frontmatter of
- * every page, the meta files and the schemas.
- *
  * @returns `null` when the module doesn't use the macro API.
  */
 export async function transformMacroModule({
@@ -490,11 +485,7 @@ export async function transformMacroModule({
       const { files, isAsync } = docGlobs(docOptions);
       const args: string[] = [];
 
-      if (browser) {
-        args.push(
-          `entries: ${await codegen.generateGlobImport(files, { base, eager: !isAsync, query })}`,
-        );
-      } else if (isAsync) {
+      if (isAsync) {
         const [head, body] = await Promise.all([
           codegen.generateGlobImport(files, {
             base,
@@ -539,12 +530,16 @@ export async function transformMacroModule({
     }
 
     const baseArg = `base: ${JSON.stringify(slash(dir))}`;
-    /** the client of a collection, which bundlers drop from a client bundle that doesn't use it */
-    const clientCall = (fn: string, args: string[] = []) =>
-      `/* @__PURE__ */ ${runtimeName}.${fn}(${args.length > 0 ? `{ ${args.join(', ')} }` : ''})`;
+    /** for the browser: the content of pages only, in a call that bundlers drop from client code without it */
+    async function clientCall(fn: 'docs' | 'doc', docOptions: Expression | undefined) {
+      const { files, isAsync } = docGlobs(docOptions);
+      const entries = await codegen.generateGlobImport(files, { base, eager: !isAsync, query });
+      return `/* @__PURE__ */ ${runtimeName}.${fn}({ entries: ${entries} })`;
+    }
+
     let replacement: string;
     if (call.fn === 'defineDocs' && browser) {
-      replacement = clientCall('docs', await generateDocArgs(getProperty(options, 'docs')?.value));
+      replacement = await clientCall('docs', getProperty(options, 'docs')?.value);
     } else if (call.fn === 'defineDocs') {
       const docOptions = getProperty(options, 'docs')?.value;
       const metaOptions = getProperty(options, 'meta')?.value;
@@ -577,7 +572,10 @@ export async function transformMacroModule({
       }
 
       if (browser) {
-        replacement = clientCall(type, type === 'doc' ? await generateDocArgs(options) : []);
+        replacement =
+          type === 'meta'
+            ? `/* @__PURE__ */ ${runtimeName}.meta()`
+            : await clientCall('doc', options);
       } else if (type === 'meta') {
         const args = [baseArg, ...(await generateMetaArgs(options)), ...schemaArg(options)];
         replacement = `await ${runtimeName}.meta({ ${args.join(', ')} })`;

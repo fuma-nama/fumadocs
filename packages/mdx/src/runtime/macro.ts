@@ -16,9 +16,8 @@ import type { MDXContent } from 'mdx/types';
 import { createElement } from 'react';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import type { CollectionSchema } from '@/macro';
-import { browserMethods, merge, toDocData, track } from '@/utils/page';
+import { browserMethods, merge, normalizePath, toDocData, track } from '@/utils/page';
 import * as browser from './macro.browser';
-import type { MacroClientDocCollection, MacroClientDocsCollection } from './macro.browser';
 import { renderStructuredData } from '../../../shared/structured-data';
 import { metaModule, type MetaExports } from '../../../shared/frontmatter-code';
 
@@ -91,13 +90,30 @@ export interface BrowserDocMethods {
   preload: () => Promise<void>;
 }
 
+/** a page of `client()`: the compiled content of a file, loaded on demand */
+export interface MacroClientDoc<Extra = unknown> {
+  /** Load the content. The promise is memoized, it's safe to call in render (e.g. `use(page.load())`). */
+  load: () => Promise<DocData & Extra>;
+  /** Preload the content in your route loader, so `body` renders without suspending. */
+  preload: () => Promise<void>;
+  /** Component rendering the content, it suspends (React `use()`) until the content is loaded. */
+  body: MDXContent;
+}
+
+export interface MacroClientDocCollection<Extra = unknown> {
+  /** get a page by its file path (relative to collection directory) */
+  get: (path: string) => MacroClientDoc<Extra> | undefined;
+}
+
+export interface MacroClientDocsCollection<Extra = unknown> {
+  /** get a page by its file path, for a file of a dynamic path, its page at `params` */
+  getPage: (path: string, params?: Params) => MacroClientDoc<Extra> | undefined;
+}
+
 interface ClientMethods<Client> {
   /**
-   * The collection for client code, like client components and route components of non-RSC apps: it loads the
-   * compiled content of a page on demand.
-   *
-   * It is all the browser has of a collection. The frontmatter of pages and the meta files are read on the server,
-   * where the schemas of the collection validate them.
+   * The collection for client code, like client components: it only has the compiled content of pages. Read
+   * frontmatter and meta files on the server.
    */
   client: () => Client;
 }
@@ -545,16 +561,11 @@ function toFumadocsSource<Page extends DocMethods & PageData, Meta extends MetaM
   return { files, baseDir: options?.baseDir };
 }
 
-function normalize(file: string): string {
-  file = file.replaceAll('\\', '/');
-  return file.startsWith('./') ? file.slice(2) : file;
-}
-
 function accessor<Entry extends { info: { path: string } }>(entries: Entry[]) {
   return {
     entries,
     get(path: string): Entry | undefined {
-      path = normalize(path);
+      path = normalizePath(path);
       return entries.find((entry) => entry.info.path === path);
     },
   };
