@@ -22,7 +22,7 @@ export const Route = createFileRoute('/docs/$')({
     const data = await serverLoader({ data: slugs });
 
     if (data.type === 'docs') {
-      await docs.getPage(data.path)?.preload();
+      await docs.client().getPage(data.path)?.preload();
     }
     return data;
   },
@@ -52,16 +52,16 @@ const serverLoader = createServerFn({
   });
 
 function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
-  const page = docs.getPage(path);
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
-  const { toc } = use(page.load());
+  const { toc, title, description } = use(page.load());
   const MDX = page.body;
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover

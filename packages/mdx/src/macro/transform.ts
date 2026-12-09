@@ -54,6 +54,10 @@ export interface MacroTransformOptions {
    */
   root: string;
   target: 'vite' | 'import';
+  /**
+   * compile for the browser: a collection only imports what its `client()` loads
+   */
+  browser?: boolean;
 }
 
 export interface MacroTransformResult {
@@ -379,6 +383,9 @@ function retainMacroDependencies(parsed: ParsedMacroModule): Set<TopLevelStateme
  *
  * Macro calls are replaced with runtime calls + glob imports, macro imports are removed.
  *
+ * For the browser, a collection is its content files only, without the entries and meta files that its server API
+ * reads.
+ *
  * @returns `null` when the module doesn't use the macro API.
  */
 export async function transformMacroModule({
@@ -386,6 +393,7 @@ export async function transformMacroModule({
   file,
   root,
   target,
+  browser = false,
 }: MacroTransformOptions): Promise<MacroTransformResult | null> {
   const parsed = parseMacroModule(code, file);
   if (!parsed || parsed.calls.length === 0) return null;
@@ -449,7 +457,17 @@ export async function transformMacroModule({
     const base = path.resolve(root, dir);
     dirs.push(base);
 
-    function docGlobs(docOptions: Expression | undefined) {
+    /** the schema of a collection as written, it runs in the runtime call */
+    function schemaArg(collectionOptions: Expression | undefined, fallback?: string): string[] {
+      const schema = getProperty(collectionOptions, 'schema');
+      // the whole property, it can be a method or a getter
+      if (schema) return [code.slice(schema.start, schema.end)];
+      if (!fallback) return [];
+      usesDefaultSchemas = true;
+      return [`schema: ${defaultSchemas}.${fallback}`];
+    }
+
+    async function generateDocArgs(docOptions: Expression | undefined) {
       const files = requireStatic(
         ctx,
         getProperty(docOptions, 'files')?.value,
@@ -465,47 +483,25 @@ export async function transformMacroModule({
           isBoolean,
           'a boolean literal',
         ) ?? true;
-      return { files, isAsync };
-    }
 
-    /** the schema of a collection as written, it runs in the runtime call */
-    function schemaArg(collectionOptions: Expression | undefined, fallback?: string): string[] {
-      const schema = getProperty(collectionOptions, 'schema');
-      // the whole property, it can be a method or a getter
-      if (schema) return [code.slice(schema.start, schema.end)];
-      if (!fallback) return [];
-      usesDefaultSchemas = true;
-      return [`schema: ${defaultSchemas}.${fallback}`];
-    }
-
-    async function generateDocArgs(docOptions: Expression | undefined): Promise<string[]> {
-      const { files, isAsync } = docGlobs(docOptions);
-      const args: string[] = [];
-
-      if (isAsync) {
-        const [head, body] = await Promise.all([
-          codegen.generateGlobImport(files, {
-            base,
-            eager: true,
-            query: { ...query, only: 'frontmatter' },
-          }),
-          codegen.generateGlobImport(files, {
-            base,
-            query,
-          }),
-        ]);
-        args.push(`head: ${head}`, `body: ${body}`);
-      } else {
-        args.push(
-          `entries: ${await codegen.generateGlobImport(files, {
-            base,
-            eager: true,
-            query,
-          })}`,
-        );
+      // the browser only has the content files, which the client of the collection loads
+      if (browser || !isAsync) {
+        const entries = await codegen.generateGlobImport(files, { base, eager: !isAsync, query });
+        return { isAsync, args: [`entries: ${entries}`] };
       }
 
-      return args;
+      const [head, body] = await Promise.all([
+        codegen.generateGlobImport(files, {
+          base,
+          eager: true,
+          query: { ...query, only: 'frontmatter' },
+        }),
+        codegen.generateGlobImport(files, {
+          base,
+          query,
+        }),
+      ]);
+      return { isAsync, args: [`head: ${head}`, `body: ${body}`] };
     }
 
     async function generateMetaArgs(metaOptions: Expression | undefined): Promise<string[]> {
@@ -526,22 +522,26 @@ export async function transformMacroModule({
       ];
     }
 
-    const baseArg = `base: ${JSON.stringify(slash(dir))}`;
+    /** the browser has the client of a collection, which is there once its module runs */
+    const runtimeCall = (fn: string, args: string[]) =>
+      `${browser ? '' : 'await '}${runtimeName}.${fn}({ ${[`base: ${JSON.stringify(slash(dir))}`, ...args].join(', ')} })`;
+
     let replacement: string;
     if (call.fn === 'defineDocs') {
       const docOptions = getProperty(options, 'docs')?.value;
       const metaOptions = getProperty(options, 'meta')?.value;
-      const { isAsync } = docGlobs(docOptions);
-      const docArgs = [
-        ...(await generateDocArgs(docOptions)),
-        ...schemaArg(docOptions, 'pageSchema'),
-      ];
-      const metaArgs = [
-        ...(await generateMetaArgs(metaOptions)),
-        ...schemaArg(metaOptions, 'metaSchema'),
-      ];
+      const { isAsync, args: docArgs } = await generateDocArgs(docOptions);
+      docArgs.push(...schemaArg(docOptions, 'pageSchema'));
+      const args = [`docs: { ${docArgs.join(', ')} }`];
+      if (!browser) {
+        const metaArgs = [
+          ...(await generateMetaArgs(metaOptions)),
+          ...schemaArg(metaOptions, 'metaSchema'),
+        ];
+        args.push(`meta: { ${metaArgs.join(', ')} }`);
+      }
 
-      replacement = `await ${runtimeName}.${isAsync ? 'docsAsync' : 'docs'}({ ${baseArg}, docs: { ${docArgs.join(', ')} }, meta: { ${metaArgs.join(', ')} } })`;
+      replacement = runtimeCall(isAsync && !browser ? 'docsAsync' : 'docs', args);
     } else {
       const type = requireStatic(
         ctx,
@@ -560,13 +560,14 @@ export async function transformMacroModule({
       }
 
       if (type === 'meta') {
-        const args = [baseArg, ...(await generateMetaArgs(options)), ...schemaArg(options)];
-        replacement = `await ${runtimeName}.meta({ ${args.join(', ')} })`;
+        replacement = browser
+          ? `${runtimeName}.meta()`
+          : runtimeCall('meta', [...(await generateMetaArgs(options)), ...schemaArg(options)]);
       } else {
-        const { isAsync } = docGlobs(options);
-        const args = [baseArg, ...(await generateDocArgs(options)), ...schemaArg(options)];
+        const { isAsync, args } = await generateDocArgs(options);
+        args.push(...schemaArg(options));
 
-        replacement = `await ${runtimeName}.${isAsync ? 'docAsync' : 'doc'}({ ${args.join(', ')} })`;
+        replacement = runtimeCall(isAsync && !browser ? 'docAsync' : 'doc', args);
       }
     }
 
@@ -574,7 +575,7 @@ export async function transformMacroModule({
   }
 
   const banner = [
-    `import * as ${runtimeName} from "fumadocs-mdx/runtime/macro";`,
+    `import * as ${runtimeName} from "fumadocs-mdx/runtime/macro${browser ? '.browser' : ''}";`,
     ...(usesDefaultSchemas
       ? [`import * as ${defaultSchemas} from "fumadocs-core/source/schema";`]
       : []),

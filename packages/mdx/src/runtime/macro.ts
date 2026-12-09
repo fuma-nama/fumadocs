@@ -9,14 +9,24 @@ import {
   type Source,
   type VirtualFile,
 } from 'fumadocs-core/source';
-import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import type { MDXContent } from 'mdx/types';
 import { createElement } from 'react';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import type { CollectionSchema } from '@/macro';
-import { bind, browserMethods, defineOutputs, merge, track } from '@/utils/page';
+import {
+  browserMethods,
+  fileInfo,
+  frontmatterAt,
+  merge,
+  toDocData,
+  track,
+  validate,
+  type PageHead,
+} from '@/utils/page';
+import * as browser from './macro.browser';
+import type { MacroClientDocCollection, MacroClientDocsCollection } from './macro.browser';
 import { renderStructuredData } from '../../../shared/structured-data';
 import { metaModule, type MetaExports } from '../../../shared/frontmatter-code';
 
@@ -83,8 +93,20 @@ export interface BrowserDocMethods {
    * In non-RSC apps, call it in your route loader such that `body` doesn't suspend on render.
    *
    * No-op on collections with `async: false`.
+   *
+   * @deprecated client code reads pages from `client()` of the collection, and preloads them there
    */
   preload: () => Promise<void>;
+}
+
+interface ClientMethods<Client> {
+  /**
+   * The collection for client code, like client components and route components of non-RSC apps: it loads the
+   * content of a page on demand.
+   *
+   * In the browser, a collection only has the content that its client loads: its entries are empty there.
+   */
+  client: () => Client;
 }
 
 export type MacroDocEntry<Frontmatter = unknown, Extra = unknown> = DocData &
@@ -105,6 +127,8 @@ export type MacroAsyncDocEntry<Frontmatter = unknown, Extra = unknown> = {
    * Component rendering the compiled content.
    *
    * It loads the content lazily and suspends (React `use()`) until available, call `preload()` beforehand to render synchronously.
+   *
+   * @deprecated client code renders the `body` of a page from `client()` of the collection, the server its loaded `body`
    */
   body: MDXContent;
 } & DocMethods &
@@ -113,7 +137,9 @@ export type MacroAsyncDocEntry<Frontmatter = unknown, Extra = unknown> = {
 
 export type MacroMetaEntry<Data = unknown> = MetaMethods & Data;
 
-export interface MacroDocCollection<Frontmatter = unknown, Extra = unknown> {
+export interface MacroDocCollection<Frontmatter = unknown, Extra = unknown> extends ClientMethods<
+  MacroClientDocCollection<Frontmatter, Extra>
+> {
   entries: MacroDocEntry<Frontmatter, Extra>[];
 
   /**
@@ -126,7 +152,10 @@ export interface MacroDocCollection<Frontmatter = unknown, Extra = unknown> {
   }>;
 }
 
-export interface MacroAsyncDocCollection<Frontmatter = unknown, Extra = unknown> {
+export interface MacroAsyncDocCollection<
+  Frontmatter = unknown,
+  Extra = unknown,
+> extends ClientMethods<MacroClientDocCollection<Frontmatter, Extra>> {
   entries: MacroAsyncDocEntry<Frontmatter, Extra>[];
 
   /**
@@ -157,7 +186,7 @@ export interface MacroDocsCollection<
   Frontmatter extends PageData = PageData,
   Meta extends MetaData = MetaData,
   Extra = unknown,
-> {
+> extends ClientMethods<MacroClientDocsCollection<Frontmatter, Extra>> {
   docs: MacroDocEntry<Frontmatter, Extra>[];
   meta: MacroMetaEntry<Meta>[];
 
@@ -175,7 +204,7 @@ export interface MacroAsyncDocsCollection<
   Frontmatter extends PageData = PageData,
   Meta extends MetaData = MetaData,
   Extra = unknown,
-> {
+> extends ClientMethods<MacroClientDocsCollection<Frontmatter, Extra>> {
   docs: MacroAsyncDocEntry<Frontmatter, Extra>[];
   meta: MacroMetaEntry<Meta>[];
 
@@ -192,9 +221,6 @@ export interface MacroAsyncDocsCollection<
 type Props = Record<string, unknown>;
 type GlobEntries = Record<string, unknown | (() => Promise<unknown>)>;
 type LazyGlobEntries = Record<string, () => Promise<unknown>>;
-
-/** the exports of a page that its entry reads before loading, the head of a lazy page has only them */
-type PageHead = Pick<CompiledMDXProperties, 'frontmatter' | 'lastModified'>;
 
 /** the exports of a lazy entry, loading them doesn't render its outputs */
 type Content = () => Promise<CompiledMDXProperties>;
@@ -222,45 +248,6 @@ interface MetaArgs extends CollectionArgs {
 interface BaseArgs {
   /** the directory of the collection, from the project root */
   base: string;
-}
-
-function fileInfo(file: string, base: string): FileInfo {
-  if (file.startsWith('./')) {
-    file = file.slice(2);
-  }
-
-  return {
-    path: file,
-    // `joinPath()` drops leading `../` and `/`, which `base` may contain
-    fullPath: !base || base.endsWith('/') ? base + file : `${base}/${file}`,
-  };
-}
-
-/** Validate the data of a file with the schema of its collection, where the collection is imported. */
-async function validate(
-  schema: CollectionSchema | undefined,
-  data: object,
-  info: FileInfo,
-  name: string,
-): Promise<Record<string, unknown>> {
-  if (!schema) return data as Record<string, unknown>;
-  const resolved =
-    typeof schema === 'function' && !('~standard' in schema)
-      ? schema({ path: info.fullPath })
-      : (schema as StandardSchemaV1);
-  const result = await resolved['~standard'].validate(data);
-  if (result.issues) {
-    let message = `[MDX] invalid ${name} in ${info.fullPath}:`;
-    for (const issue of result.issues) {
-      const path = issue.path?.map((segment) =>
-        String(typeof segment === 'object' ? segment.key : segment),
-      );
-      message += `\n- ${path?.join('.') ?? '*'}: ${issue.message}`;
-    }
-    throw new Error(message);
-  }
-
-  return result.value as Record<string, unknown>;
 }
 
 /** the `staticParams` of meta files by their paths without extension */
@@ -308,13 +295,8 @@ async function createDoc<Doc extends object>(
   const {
     frontmatter: { _frontmatterCode: code, ...data },
     lastModified,
-  } = head as PageHead & {
-    frontmatter: { _frontmatterCode?: (props: Props) => Record<string, unknown> };
-  };
-  const at = async (params: Params) => {
-    const value = await validate(schema, { ...data, ...code?.(params) }, file.info, 'frontmatter');
-    return lastModified ? { ...value, lastModified } : value;
-  };
+  } = head as PageHead & { frontmatter: { _frontmatterCode?: unknown } };
+  const at = async (params: Params) => frontmatterAt(head, params, schema, file.info);
   // the data of the entry, which the loader reads `staticParams` from
   const own: PageData = code ? (lastModified ? { ...data, lastModified } : data) : await at({});
   const list = getStaticParams(file.info.path, {
@@ -329,18 +311,6 @@ async function createDoc<Doc extends object>(
       createDocAt(file, params, code ? await at(params) : base),
     );
   return entry;
-}
-
-/** the data of compiled exports for props, see {@link defineOutputs} */
-function toDocData(exports: CompiledMDXProperties, props?: Props): DocData {
-  return defineOutputs(
-    {
-      body: bind(exports.default, props),
-      _exports: exports as unknown as Record<string, unknown>,
-    },
-    exports,
-    props,
-  );
 }
 
 const eagerPreload = async () => {};
@@ -550,13 +520,18 @@ function accessor<Entry extends { info: { path: string } }>(entries: Entry[]) {
   };
 }
 
-function docsCollection<Doc extends DocMethods & PageData>(docs: Doc[], meta: MacroMetaEntry[]) {
+function docsCollection<Doc extends DocMethods & PageData>(
+  docs: Doc[],
+  meta: MacroMetaEntry[],
+  client: ClientMethods<MacroClientDocsCollection<PageData>>['client'],
+) {
   const getDoc = accessor(docs);
   const getMeta = accessor(meta);
 
   return {
     docs,
     meta,
+    client,
     getPage(path: string, params?: Params): Doc | undefined {
       const entry = getDoc.get(path);
       return entry && params ? instanceAt(entry, params) : entry;
@@ -573,6 +548,7 @@ export async function doc({ base, ...args }: BaseArgs & DocArgs): Promise<MacroD
 
   return {
     ...accessor(entries),
+    client: browser.doc({ base, ...args }).client,
     toFumadocsSource(options) {
       return toFumadocsSource(entries as (MacroDocEntry & PageData)[], [], options);
     },
@@ -587,6 +563,7 @@ export async function docAsync({
 
   return {
     ...accessor(entries),
+    client: browser.doc({ base, entries: args.body, schema: args.schema }).client,
     toFumadocsSource(options) {
       return toFumadocsSource(entries as (MacroAsyncDocEntry & PageData)[], [], options);
     },
@@ -606,7 +583,11 @@ export async function docs({
   const docEntries = await createDocs(base, docs, readStaticParams);
   await runForPages(docEntries);
 
-  return docsCollection(docEntries as MacroDocEntry<PageData>[], metas);
+  return docsCollection(
+    docEntries as MacroDocEntry<PageData>[],
+    metas,
+    browser.docs({ base, docs }).client,
+  );
 }
 
 export async function docsAsync({
@@ -618,5 +599,9 @@ export async function docsAsync({
   const docEntries = await createAsyncDocs(base, docs, readStaticParams);
   await runForPages(docEntries);
 
-  return docsCollection(docEntries as MacroAsyncDocEntry<PageData>[], metas);
+  return docsCollection(
+    docEntries as MacroAsyncDocEntry<PageData>[],
+    metas,
+    browser.docs({ base, docs: { entries: docs.body, schema: docs.schema } }).client,
+  );
 }

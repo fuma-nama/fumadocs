@@ -16,9 +16,32 @@ describe('Next.js config', () => {
 
   test('never runs the macro on node_modules in Turbopack, like in webpack', () => {
     const config = createMDX({ macro: { include: ['**/source.ts'] } })();
-    const rule = config.turbopack?.rules?.['**/source.ts'] as { condition?: unknown };
+    const rules = config.turbopack?.rules?.['**/source.ts'] as { condition?: unknown }[];
 
     // `foreign` is Turbopack's condition for code in node_modules
-    expect(rule.condition).toMatchObject({ all: expect.arrayContaining([{ not: 'foreign' }]) });
+    for (const rule of rules)
+      expect(rule.condition).toMatchObject({ all: expect.arrayContaining([{ not: 'foreign' }]) });
+  });
+
+  test('compiles the macro for the browser in client code of Turbopack', () => {
+    const config = createMDX({ macro: { include: ['**/source.ts'] } })();
+    const rules = config.turbopack?.rules?.['**/source.ts'] as {
+      condition: { all: unknown[] };
+      loaders: { options: Record<string, unknown> }[];
+    }[];
+    const targets = rules.map((rule) => [
+      rule.condition.all.at(-1),
+      rule.loaders[0]?.options.browser,
+    ]);
+
+    expect(targets).toEqual([
+      ['browser', true],
+      [{ not: 'browser' }, false],
+    ]);
+    // the loaders of content files compile the same for both
+    const mdx = config.turbopack?.rules?.['*.{md,mdx}'] as {
+      loaders: { options: Record<string, unknown> }[];
+    };
+    expect(mdx.loaders[0]?.options).not.toHaveProperty('browser');
   });
 });

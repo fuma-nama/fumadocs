@@ -172,6 +172,7 @@ export default function mdx(
                 file,
                 root,
                 target: 'vite',
+                browser: this.environment.config.consumer === 'client',
               });
               if (!result) return;
 

@@ -363,7 +363,7 @@ export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
     const data = await serverLoader({ data: slugs });
-    if (data.type === 'docs') await docs.getPage(data.path)?.preload(); // [!code highlight]
+    if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
     return data;
   },
 });

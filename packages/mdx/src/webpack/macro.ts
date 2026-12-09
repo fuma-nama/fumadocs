@@ -3,6 +3,11 @@ import type { WebpackLoaderOptions } from '@/webpack';
 import { transformMacroModule } from '@/macro/transform';
 import { MacroModuleId } from '@/macro/options';
 
+export interface MacroLoaderOptions extends WebpackLoaderOptions {
+  /** compile collections for the browser, see `transformMacroModule` */
+  browser: boolean;
+}
+
 /**
  * Expand macro calls (`fumadocs-mdx/macro`) into static imports of content files.
  *
@@ -10,10 +15,10 @@ import { MacroModuleId } from '@/macro/options';
  * Webpack rule conditions/Turbopack rule globs), the loader only skips modules
  * that don't use the macro API.
  */
-const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function (source) {
+const loader: LoaderDefinitionFunction<MacroLoaderOptions> = function (source) {
   const callback = this.async();
   this.cacheable(true);
-  const { type } = this.getOptions();
+  const { type, browser } = this.getOptions();
 
   void (async () => {
     if (type === 'webpack' && !source.includes(MacroModuleId)) {
@@ -26,6 +31,7 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function (source)
       file: this.resourcePath,
       root: process.cwd(),
       target: 'import',
+      browser,
     });
 
     if (!result) {

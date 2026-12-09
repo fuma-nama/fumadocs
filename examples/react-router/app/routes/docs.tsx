@@ -37,20 +37,20 @@ function Content({
   markdownUrl: string;
   imagePath: string;
 }) {
-  const page = docs.getPage(path);
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   // content is loaded lazily, call `page.preload()` in your loader to avoid suspending
-  const { toc } = use(page.load());
+  const { toc, title, description } = use(page.load());
   const Mdx = page.body;
 
   return (
     <DocsPage toc={toc}>
-      <title>{page.title}</title>
-      <meta name="description" content={page.description} />
+      <title>{title}</title>
+      <meta name="description" content={description} />
       <meta property="og:image" content={imagePath} />
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover

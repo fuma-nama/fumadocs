@@ -154,16 +154,16 @@ const providerProps = (input: TemplateInput) =>
 
 /** the docs page for React Router & TanStack Start, where MDX content is loaded lazily on client */
 const clientContent = `function Content({ path }: { path: string }) {
-  const page = docs.getPage(path);
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(\`unknown page: \${path}\`);
 
-  const { toc } = use(page.load());
+  const { toc, title, description } = use(page.load());
   const MDX = page.body;
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <MDX components={useMDXComponents()} />
       </DocsBody>
@@ -310,7 +310,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   };
 }
 
-${clientContent.replace('<DocsPage toc={toc}>', '<DocsPage toc={toc}>\n      <title>{page.title}</title>\n      <meta name="description" content={page.description} />')}
+${clientContent.replace('<DocsPage toc={toc}>', '<DocsPage toc={toc}>\n      <title>{title}</title>\n      <meta name="description" content={description} />')}
 
 export default function Page({ loaderData${i18n ? ', params' : ''} }: Route.ComponentProps) {
   const { path, pageTree } = useFumadocsLoader(loaderData);
@@ -400,7 +400,7 @@ export const Route = createFileRoute('/_docs/${seg}docs/$')({
         slugs: params._splat?.split('/') ?? [],${i18n ? '\n        lang: params.lang,' : ''}
       },
     });
-    await docs.getPage(data.path)?.preload();
+    await docs.client().getPage(data.path)?.preload();
     return data;
   },
 });

@@ -211,10 +211,10 @@ const { body: MDX, toc } = await page.data.load();
 const structuredData = await page.data.structuredData();
 ```
 
-In the browser, import the collection in place of `collections/browser`. See [Macro API](/docs/mdx/macro#browser) for a full example:
+In the browser, import the collection in place of `collections/browser`, and get pages from its `client()`. See [Macro API](/docs/mdx/macro#browser) for a full example:
 
 - In place of `createClientLoader()`, render `page.body` and read `toc` with `use(page.load())`.
-- In place of `clientLoader.preload(path)`, call `docs.getPage(path)?.preload()` in your route loader.
+- In place of `clientLoader.preload(path)`, call `docs.client().getPage(path)?.preload()` in your route loader.
 
 Set `async: false` to keep loading every page upfront:
 

@@ -10,7 +10,7 @@ export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
     const data = await serverLoader({ data: slugs });
-    await docs.getPage(data.path)?.preload();
+    await docs.client().getPage(data.path)?.preload();
     return data;
   },
 });
@@ -29,16 +29,16 @@ const serverLoader = createServerFn({
   });
 
 function Content({ path }: { path: string }) {
-  const page = docs.getPage(path);
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
-  const { toc } = use(page.load());
+  const { toc, title, description } = use(page.load());
   const MDX = page.body;
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <MDX components={useMDXComponents()} />
       </DocsBody>

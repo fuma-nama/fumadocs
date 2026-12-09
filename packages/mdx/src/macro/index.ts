@@ -16,6 +16,11 @@ export type {
   MacroMetaCollection,
   MacroMetaEntry,
 } from '@/runtime/macro';
+export type {
+  MacroClientDoc,
+  MacroClientDocCollection,
+  MacroClientDocsCollection,
+} from '@/runtime/macro.browser';
 import type { SatteriOptionsInput } from '@/loaders/mdx/build-satteri';
 import type {
   MacroAsyncDocCollection,
