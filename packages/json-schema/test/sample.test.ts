@@ -74,3 +74,8 @@ test.each([
   expect(value).toBeGreaterThan(exclusiveMinimum);
   expect(value).toBeLessThan(exclusiveMaximum);
 });
+
+test('sample minItems of an array without an item schema', () => {
+  expect(sample({ type: 'array', minItems: 3, uniqueItems: true })).toEqual([0, 1, 2]);
+  expect(sample({ type: 'array' })).toEqual([]);
+});
