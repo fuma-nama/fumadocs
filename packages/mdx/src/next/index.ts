@@ -7,8 +7,8 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { findPackageJSON } from 'node:module';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
@@ -181,18 +181,19 @@ export function createMDX(options: CreateMDXOptions = {}) {
  * when the options of the loader change. https://github.com/vercel/next.js/pull/102355 is for the packages that a
  * loader imports, not for those of the config.
  */
-function packageVersions(): string[] {
+function packageVersions(): unknown[] {
   const app = path.resolve('package.json');
-  const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
-  const { resolve } = createRequire(app);
+  // `{}` for a file that doesn't exist, or a package that isn't installed
+  const read = (file: () => string | undefined) => {
+    try {
+      return JSON.parse(readFileSync(file()!, 'utf8'));
+    } catch {
+      return {};
+    }
+  };
+  const { dependencies, devDependencies } = read(() => app);
 
-  try {
-    const { dependencies, devDependencies } = read(app);
-    return Object.keys({ ...dependencies, ...devDependencies }).map((name) => {
-      const dir = resolve.paths(name)?.find((dir) => existsSync(path.join(dir, name)));
-      return dir ? read(path.join(dir, name, 'package.json')).version : '';
-    });
-  } catch {
-    return [];
-  }
+  return Object.keys({ ...dependencies, ...devDependencies }).map(
+    (name) => read(() => findPackageJSON(name, app)).version,
+  );
 }

@@ -1,10 +1,10 @@
 ---
 packages:
-  'fumadocs-core': minor
-  'fumadocs-mdx': minor
-  '@fumadocs/satteri': minor
-  '@fumadocs/mdx-remote': minor
-  '@fumadocs/content-collections': minor
+  'fumadocs-core': patch
+  'fumadocs-mdx': patch
+  '@fumadocs/satteri': patch
+  '@fumadocs/mdx-remote': patch
+  '@fumadocs/content-collections': patch
   '@fumadocs/astro': patch
 ---
 

@@ -1,6 +1,6 @@
 ---
 packages:
-  'fumadocs-core': minor
+  'fumadocs-core': patch
 ---
 
 ### Faster prerendering with serialized page trees
