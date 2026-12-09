@@ -302,6 +302,8 @@ test('Loader: resolve encoded relative file paths', () => {
       files: [
         { type: 'page', path: 'guide/current.md', data: { title: 'Current' } },
         { type: 'page', path: 'guide/hello world.md', data: { title: 'Hello' } },
+        { type: 'page', path: 'guide/C#/why?.md', data: { title: 'Reserved' } },
+        { type: 'page', path: 'guide/C%23/why?.md', data: { title: 'Literal percent' } },
       ],
     },
   });
@@ -313,6 +315,10 @@ test('Loader: resolve encoded relative file paths', () => {
     '/docs/guide/hello%20world?lang=tr%20TR#usage',
   );
   expect(result.getPageByHref('/docs/guide/hello%20world?tab=examples#usage')?.hash).toBe('usage');
+  expect(result.resolveHref('./C%23/why%3F.md?tab=examples#usage', current)).toBe(
+    '/docs/guide/C%23/why%3F?tab=examples#usage',
+  );
+  expect(result.resolveHref('./C%2523/why%3f.md', current)).toBe('/docs/guide/C%2523/why%3F');
 });
 
 test('Loader: get pages by encoded or decoded slugs', () => {
