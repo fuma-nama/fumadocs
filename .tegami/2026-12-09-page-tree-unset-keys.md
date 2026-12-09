@@ -5,4 +5,4 @@ packages:
 
 ### Smaller pages on Next.js
 
-- Page tree nodes no longer have keys without a value (like `icon: undefined`). RSC frameworks send them to the client with every page: the HTML of a page is about 20% smaller on a 1,000-page site.
+- Pages send a smaller page tree to the client, about 20% less HTML on a 1,000-page site.

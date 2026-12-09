@@ -3,9 +3,9 @@ packages:
   'fumadocs-mdx': patch
 ---
 
-### Faster builds with Turbopack
+### Faster Next.js builds with Turbopack
 
-- A content file compiles once per build instead of once per layer (pages, route handlers). On an 800-page site, compiling MDX takes a third less CPU time.
-- Turbopack's file system cache now keeps compiled content between builds: a rebuild with no content changes compiles nothing. This holds when a plugin starts another process while compiling, like `lastModified` (Git) and Twoslash (TypeScript).
-- Copying `process.env` as a whole in `source.config.ts` or an MDX plugin no longer makes content depend on every variable. Read a variable from `process.env` itself for content to compile again when it changes.
-- Upgrading packages (a lockfile change) or editing `source.config.ts` and the modules it imports compiles content again. Linked packages don't, delete `.next/cache` after changing one.
+- Content files compile once per build, a third less CPU time for MDX on an 800-page site.
+- A rebuild without content changes compiles nothing.
+- Content compiles again after you upgrade packages or edit `source.config.ts`.
+- Adding Turbopack rules to the Next.js config no longer slows down the next build. If your config has its own rules, delete `.next/cache` once after upgrading.

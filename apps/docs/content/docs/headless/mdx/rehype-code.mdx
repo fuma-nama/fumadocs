@@ -100,9 +100,9 @@ export default defineConfig({
 
 ### Tokens
 
-In MDX, a highlighted line compiles to the HTML of its tokens: compiled pages are smaller and build faster than with a JSX element per token, and render the same. The `span` of MDX components doesn't apply to tokens, set `tokens: 'jsx'` when you need it to.
+Fumadocs MDX compiles the tokens of each line into HTML, which makes pages smaller and faster to build.
 
-The plugin alone defaults to `'jsx'`, the MDX presets of Fumadocs set `'html'`. Astro keeps `'jsx'`: it renders code blocks itself.
+Set `tokens` to `'jsx'` to compile each token into a `span` element instead. You need it when your MDX components customize `span`.
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -117,11 +117,7 @@ export default defineConfig({
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
-
-export const docs = defineDocs({
-  docs: { compiler: 'satteri' },
-});
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   satteriOptions: {

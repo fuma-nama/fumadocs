@@ -110,10 +110,10 @@ export interface RehypeCodeFromHighlighterOptions {
   icon?: IconOptions | false;
 
   /**
-   * Compile the tokens of a highlighted line as JSX elements, or as their HTML, for MDX: compiled MDX is about a
-   * quarter smaller, but the `span` of MDX components no longer applies to tokens.
+   * Compile the tokens of a line into JSX elements, or into HTML for MDX. HTML is smaller, but the `span` of MDX
+   * components doesn't apply to it.
    *
-   * @defaultValue 'jsx', and 'html' in the MDX presets of Fumadocs
+   * @defaultValue 'jsx', and 'html' in Fumadocs MDX
    */
   tokens?: 'jsx' | 'html';
 }
