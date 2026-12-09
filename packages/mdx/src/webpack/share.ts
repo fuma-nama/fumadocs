@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { isMainThread } from 'node:worker_threads';
+import http from 'node:http';
 import type { Loader, LoaderOutput } from '@/loaders/adapter';
 import { mtime, stamp } from '@/loaders/mdx/code';
 
@@ -18,20 +15,25 @@ interface Run {
 }
 
 /**
- * Turbopack runs loaders in a pool of processes and loads a content file once per layer (like pages and route
- * handlers), mostly in different processes. The first process to load a file leaves its run in a directory of the
- * build, the others read it.
+ * Compile a file once for the processes of Turbopack, see `serveRuns()`.
  *
+ * @param address - of the runs, loaders compile on their own when nothing answers
  * @param env - from `trackEnv()`
  */
-export function share(loader: Loader, outDir: string, env: Set<string>): Loader {
-  const root = path.join(outDir, 'turbopack');
-  // of the bundler, the parent of the pool
-  const dir = path.join(root, String(isMainThread ? process.ppid : process.pid));
-  fs.mkdirSync(dir, { recursive: true });
-  for (const name of fs.readdirSync(root)) {
-    // of a bundler that exited
-    if (!alive(Number(name))) fs.rmSync(path.join(root, name), { recursive: true, force: true });
+export function share(loader: Loader, address: string, env: Set<string>): Loader {
+  function request(method: 'GET' | 'PUT', key: string, body?: string): Promise<string> {
+    return new Promise((resolve) => {
+      const req = http.request({ socketPath: address, path: key, method }, (res) => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => (data += chunk));
+        res.on('end', () => resolve(data));
+      });
+      req.on('error', () => resolve(''));
+      // of a process that exited before its run
+      req.setTimeout(10_000, () => req.destroy());
+      req.end(body);
+    });
   }
 
   return {
@@ -39,81 +41,40 @@ export function share(loader: Loader, outDir: string, env: Set<string>): Loader 
       const { filePath, query, development, importsOnly, compiler } = input;
       const value = await input.getSource();
       const source = hash(value);
-      const file = path.join(
-        dir,
-        hash(JSON.stringify([filePath, query, development, importsOnly])),
-      );
-      const lock = `${file}.lock`;
+      const key = `/${hash(JSON.stringify([filePath, query, development, importsOnly]))}`;
 
-      for (;;) {
-        const locked = tryLock(lock);
-        try {
-          const run = read(file);
-          if (run?.source === source && run.deps.every(([dep, time]) => mtime(dep) === time)) {
-            for (const [dep] of run.deps) compiler.addDependency(dep);
-            // the output of this process depends on them too
-            for (const name of run.env) void process.env[name];
-            return run.out;
-          }
-
-          if (locked) {
-            const deps = new Set<string>();
-            const started = Date.now();
-            const out = await loader.load({
-              ...input,
-              getSource: () => value,
-              compiler: {
-                addDependency(dep) {
-                  deps.add(dep);
-                  compiler.addDependency(dep);
-                },
-              },
-            });
-            const run: Run = { source, out, deps: stamp(deps, started), env: Array.from(env) };
-            fs.writeFileSync(file, JSON.stringify(run));
-            return out;
-          }
-        } finally {
-          if (locked) fs.rmSync(lock, { force: true });
+      const shared = await request('GET', key);
+      if (shared) {
+        const run: Run = JSON.parse(shared);
+        if (run.source === source && run.deps.every(([dep, time]) => mtime(dep) === time)) {
+          for (const [dep] of run.deps) compiler.addDependency(dep);
+          // the output of this process depends on them too
+          for (const name of run.env) void process.env[name];
+          return run.out;
         }
+      }
 
-        // another process compiles it
-        await sleep(10);
+      let run: Run | undefined;
+      try {
+        const deps = new Set<string>();
+        const started = Date.now();
+        const out = await loader.load({
+          ...input,
+          getSource: () => value,
+          compiler: {
+            addDependency(dep) {
+              deps.add(dep);
+              compiler.addDependency(dep);
+            },
+          },
+        });
+        run = { source, out, deps: stamp(deps, started), env: Array.from(env) };
+        return out;
+      } finally {
+        await request('PUT', key, run && JSON.stringify(run));
       }
     },
   };
-}
-
-function read(file: string): Run | undefined {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    // none yet, or a process is writing it
-  }
-}
-
-/** Take the lock of a run, the lock of a process that exited is free. */
-function tryLock(lock: string): boolean {
-  try {
-    fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
-    return true;
-  } catch {
-    try {
-      const pid = Number(fs.readFileSync(lock, 'utf8'));
-      if (pid && !alive(pid)) fs.rmSync(lock, { force: true });
-    } catch {
-      // released
-    }
-    return false;
-  }
-}
-
-function alive(pid: number): boolean {
-  try {
-    return process.kill(pid, 0);
-  } catch {
-    return false;
-  }
 }
 
 function hash(value: string): string {

@@ -6,12 +6,14 @@ import type {
   TurbopackOptions,
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
+import type { Server } from 'node:http';
 import * as path from 'node:path';
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
+import { runsAddress, serveRuns } from '@/next/runs';
 import { createMacroMatcher, resolveMacroOptions, type MacroPluginOption } from '@/macro/options';
 
 export interface CreateMDXOptions extends Pick<CoreOptions, 'configPath' | 'outDir'> {
@@ -43,23 +45,23 @@ function hashLockfile(dir: string): string | undefined {
   if (parent !== dir) return hashLockfile(parent);
 }
 
+/** of this process, Next.js can load its config more than once */
+let runs: Server | undefined;
+
 export function createMDX(options: CreateMDXOptions = {}) {
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
   const packages = hashLockfile(process.cwd());
 
-  const outDir = path.resolve(options.outDir ?? _Defaults.outDir);
-  // the runs that the loader processes of Turbopack shared, they are children of this one
-  process.once('exit', () => {
-    rmSync(path.join(outDir, 'turbopack', String(process.pid)), { recursive: true, force: true });
-  });
+  // for the loader processes of Turbopack
+  runs ??= serveRuns(runsAddress(process.pid));
 
   return (nextConfig: NextConfig = {}): NextConfig => {
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({
       ...getEvaluatorOptions(nextConfig),
       type,
       configPath: path.resolve(options.configPath ?? _Defaults.configPath),
-      outDir,
+      outDir: path.resolve(options.outDir ?? _Defaults.outDir),
       isDev,
       macro: macro !== undefined,
       // Turbopack keeps the output of loaders between builds, the packages that made it are not inputs it sees

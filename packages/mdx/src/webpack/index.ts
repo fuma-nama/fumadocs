@@ -1,9 +1,11 @@
+import { isMainThread } from 'node:worker_threads';
 import { createCore } from '@/core';
 import type { Loader } from '@/loaders/adapter';
 import { type ConfigLoader, createStandaloneConfigLoader } from '@/loaders/config';
 import { createMdxLoader } from '@/loaders/mdx';
 import { MacroCollector } from '@/macro/eval';
 import { createNextEvaluator, type NextEvaluatorOptions } from '@/next/evaluate';
+import { runsAddress } from '@/next/runs';
 import { share, trackEnv } from '@/webpack/share';
 
 export interface WebpackLoaderOptions extends NextEvaluatorOptions {
@@ -74,5 +76,6 @@ export function getMdxLoader(options: WebpackLoaderOptions): Loader {
     },
   };
 
-  return env ? share(loader, options.outDir, env) : loader;
+  // the bundler is the parent of the pool, or this process when the pool is of threads
+  return env ? share(loader, runsAddress(isMainThread ? process.ppid : process.pid), env) : loader;
 }
