@@ -16,6 +16,8 @@ declare module 'vfile' {
   export interface DataMap {
     pageDir: string;
     publicDir: string;
+    /** the href of a link in the book, `undefined` to keep it */
+    resolveLink?: (href: string) => string | undefined;
   }
 }
 
@@ -24,7 +26,7 @@ declare module 'vfile' {
  */
 function rehypeEpub(): Transformer<Root, Root> {
   return (tree, file) => {
-    const { pageDir, publicDir } = file.data;
+    const { pageDir, publicDir, resolveLink } = file.data;
     if (!pageDir || !publicDir) return;
 
     const visit = (parent: Root | Element) => {
@@ -45,6 +47,10 @@ function rehypeEpub(): Transformer<Root, Root> {
           continue;
         }
 
+        if (node.tagName === 'a' && typeof node.properties.href === 'string' && resolveLink) {
+          node.properties.href = resolveLink(node.properties.href) ?? node.properties.href;
+        }
+
         visit(node);
       }
     };
@@ -60,12 +66,14 @@ export async function markdownToHtml(
   markdown: string,
   pageDir: string,
   publicDir: string,
+  resolveLink?: (href: string) => string | undefined,
 ): Promise<string> {
   const result = await processor.process({
     value: markdown,
     data: {
       pageDir,
       publicDir,
+      resolveLink,
     },
   });
   return String(result);

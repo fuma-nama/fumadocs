@@ -1,4 +1,4 @@
-import { EPub, type Options } from 'epub-gen-memory';
+import { EPub, type Chapter, type Options } from 'epub-gen-memory';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LoaderConfig, Page } from 'fumadocs-core/source';
@@ -173,15 +173,25 @@ export async function exportEpub<C extends LoaderConfig>(
     return true;
   });
 
-  const chapters: { title: string; content: string }[] = [];
-
+  // every chapter is named before converting, so links to later chapters resolve
+  const chapters = new Map<Page, { filename: string; markdown: string }>();
   for (const page of filteredPages) {
     const markdown = await getMarkdown(page);
-    if (!markdown) continue;
+    if (markdown) chapters.set(page, { filename: `chapter-${chapters.size + 1}.xhtml`, markdown });
+  }
 
-    const pageDir = getPageDir(page, cwd);
-    const html = await markdownToHtml(markdown, pageDir, publicDir);
-    chapters.push({ title: page.data.title, content: html });
+  const content: Chapter[] = [];
+  for (const [page, { filename, markdown }] of chapters) {
+    const html = await markdownToHtml(markdown, getPageDir(page, cwd), publicDir, (href) => {
+      const url = source.resolveHref(href, page);
+      // a relative link to no page, it can't be looked up from the root
+      if (url.startsWith('./') || url.startsWith('../')) return;
+
+      const target = source.getPageByHref(url, { language: page.locale });
+      const chapter = target && chapters.get(target.page);
+      if (chapter) return href.replace(/^[^?#]*/, chapter.filename);
+    });
+    content.push({ title: page.data.title, filename, content: html });
   }
 
   const epubOptions: Options = {
@@ -196,11 +206,6 @@ export async function exportEpub<C extends LoaderConfig>(
     numberChaptersInTOC: true,
     tocTitle: 'Table of Contents',
   };
-
-  const content = chapters.map((ch) => ({
-    title: ch.title,
-    content: ch.content,
-  }));
 
   // the named export, Node.js gives `module.exports` as the default export of CommonJS
   const buffer = await new EPub(epubOptions, content).genEpub();
