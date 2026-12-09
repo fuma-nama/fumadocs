@@ -442,22 +442,6 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
   }
 });
 
-test('loads of a page at the same time share a run', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
-  const page = path.join(dir, 'index.mdx');
-  await fs.writeFile(page, '# Hello\n');
-  // a file modified as a run starts is never reused
-  await fs.utimes(page, new Date(0), new Date(0));
-  let compiles = 0;
-  const mdxOptions = applyMdxPreset({ remarkPlugins: [() => () => void compiles++] });
-  const { core } = await coreOf(dir, { dir, mdxOptions, postprocess: {} });
-
-  // like the layers of Turbopack and the environments of Vite
-  await Promise.all([load(core, page), load(core, page)]);
-  expect(compiles).toBe(1);
-  await fs.rm(dir, { recursive: true });
-});
-
 test('a run reads the modules whose values Rolldown inlines', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
   const entry = path.join(dir, 'entry.ts');

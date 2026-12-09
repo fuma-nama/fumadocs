@@ -7,7 +7,7 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
@@ -48,12 +48,18 @@ export function createMDX(options: CreateMDXOptions = {}) {
   const macro = resolveMacroOptions(options.macro);
   const packages = hashLockfile(process.cwd());
 
+  const outDir = path.resolve(options.outDir ?? _Defaults.outDir);
+  // the runs that the loader processes of Turbopack shared, they are children of this one
+  process.once('exit', () => {
+    rmSync(path.join(outDir, 'turbopack', String(process.pid)), { recursive: true, force: true });
+  });
+
   return (nextConfig: NextConfig = {}): NextConfig => {
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({
       ...getEvaluatorOptions(nextConfig),
       type,
       configPath: path.resolve(options.configPath ?? _Defaults.configPath),
-      outDir: path.resolve(options.outDir ?? _Defaults.outDir),
+      outDir,
       isDev,
       macro: macro !== undefined,
       // Turbopack keeps the output of loaders between builds, the packages that made it are not inputs it sees
