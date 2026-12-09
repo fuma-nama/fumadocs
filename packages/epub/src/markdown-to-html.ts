@@ -1,66 +1,59 @@
-import type { Root as HtmlRoot, RootContent as HtmlRootContent } from 'hast';
 import type { Transformer } from 'unified';
+import type { Element, Root } from 'hast';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
-import type { Root, RootContent } from 'mdast';
 import { remark } from 'remark';
 import { resolveImageSrc } from './image-resolver';
 
 const processor = remark()
   .use(remarkGfm)
-  .use(remarkResolveImg)
   .use(remarkRehype, { allowDangerousHtml: true })
-  .use(rehypeResolveLinks)
+  .use(rehypeEpub)
   .use(rehypeStringify, { allowDangerousHtml: true });
 
 declare module 'vfile' {
   export interface DataMap {
     pageDir: string;
     publicDir: string;
-    resolveLink: (href: string) => string | undefined;
+    /** the href of a link in the book, `undefined` to keep it */
+    resolveLink?: (href: string) => string | undefined;
   }
 }
 
-function remarkResolveImg(): Transformer<Root, Root> {
+/**
+ * Adapt chapters to the book on HTML, where inline and reference-style Markdown are the same element
+ */
+function rehypeEpub(): Transformer<Root, Root> {
   return (tree, file) => {
-    const { pageDir, publicDir } = file.data;
+    const { pageDir, publicDir, resolveLink } = file.data;
     if (!pageDir || !publicDir) return;
 
-    const visit = (parent: Root | RootContent) => {
-      if (!('children' in parent)) return;
+    const visit = (parent: Root | Element) => {
       for (let i = 0; i < parent.children.length; i++) {
         const node = parent.children[i];
-        if (node.type !== 'image') {
-          visit(node);
+        if (node.type !== 'element') continue;
+
+        if (node.tagName === 'img' && typeof node.properties.src === 'string') {
+          const resolved = resolveImageSrc(node.properties.src, pageDir, publicDir);
+          if (resolved) node.properties.src = resolved;
+          else parent.children.splice(i--, 1);
           continue;
         }
 
-        const resolved = resolveImageSrc(node.url, pageDir, publicDir);
-        if (resolved) node.url = resolved;
-        else parent.children.splice(i--, 1);
+        // the book's HTML drops the state of form controls, a task shows it as text
+        if (node.tagName === 'input' && node.properties.type === 'checkbox') {
+          parent.children[i] = { type: 'text', value: node.properties.checked ? '[x]' : '[ ]' };
+          continue;
+        }
+
+        if (node.tagName === 'a' && typeof node.properties.href === 'string' && resolveLink) {
+          node.properties.href = resolveLink(node.properties.href) ?? node.properties.href;
+        }
+
+        visit(node);
       }
     };
-    visit(tree);
-  };
-}
-
-function rehypeResolveLinks(): Transformer<HtmlRoot> {
-  return (tree, file) => {
-    const resolveLink = file.data.resolveLink;
-    if (!resolveLink) return;
-
-    const visit = (node: HtmlRoot | HtmlRootContent) => {
-      if (
-        node.type === 'element' &&
-        node.tagName === 'a' &&
-        typeof node.properties.href === 'string'
-      ) {
-        node.properties.href = resolveLink(node.properties.href) ?? node.properties.href;
-      }
-      if ('children' in node) node.children.forEach(visit);
-    };
-
     visit(tree);
   };
 }

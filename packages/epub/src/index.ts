@@ -159,36 +159,23 @@ export async function exportEpub<C extends LoaderConfig>(
     return true;
   });
 
-  const chapters: { page: Page; markdown: string; filename: string }[] = [];
-  const chapterFilenames = new Map<string, string>();
-  const chapterKey = (page: Page) => `${page.locale ?? ''}\0${page.url}`;
+  // every chapter is named before converting, so links to later chapters resolve
+  const chapters = new Map<Page, { filename: string; markdown: string }>();
   for (const page of filteredPages) {
     const markdown = await getMarkdown(page);
-    if (!markdown) continue;
-
-    const filename = `chapter-${chapters.length + 1}.xhtml`;
-    chapters.push({ page, markdown, filename });
-    chapterFilenames.set(chapterKey(page), filename);
+    if (markdown) chapters.set(page, { filename: `chapter-${chapters.size + 1}.xhtml`, markdown });
   }
 
   const content: Chapter[] = [];
-  for (const { page, markdown, filename } of chapters) {
-    const origin = /^https?:\/\/[^/?#]+/i.exec(page.url)?.[0] ?? '';
+  for (const [page, { filename, markdown }] of chapters) {
     const html = await markdownToHtml(markdown, getPageDir(page, cwd), publicDir, (href) => {
-      if (!href || /^(?:[#?]|\/\/|[a-z][a-z\d+.-]*:)/i.test(href)) return;
+      const url = source.resolveHref(href, page);
+      // a relative link to no page, it can't be looked up from the root
+      if (url.startsWith('./') || url.startsWith('../')) return;
 
-      const rootRelative = href.startsWith('/');
-      const lookupHref = rootRelative ? href : source.resolveHref(`./${href}`, page);
-      if (lookupHref.startsWith('./') || lookupHref.startsWith('../')) return;
-
-      const lookupOptions = { language: page.locale };
-      const target =
-        source.getPageByHref(lookupHref, lookupOptions) ??
-        (rootRelative && origin
-          ? source.getPageByHref(`${origin}${href}`, lookupOptions)
-          : undefined);
-      const targetFilename = target && chapterFilenames.get(chapterKey(target.page));
-      if (targetFilename) return href.replace(/^[^?#]*/, targetFilename);
+      const target = source.getPageByHref(url, { language: page.locale });
+      const chapter = target && chapters.get(target.page);
+      if (chapter) return href.replace(/^[^?#]*/, chapter.filename);
     });
     content.push({ title: page.data.title, filename, content: html });
   }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vitest';
 import { resolveImageSrc } from '../src/image-resolver';
+import { markdownToHtml } from '../src/markdown-to-html';
 
 test('resolves percent-encoded image paths', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-epub-'));
@@ -12,6 +13,21 @@ test('resolves percent-encoded image paths', async () => {
 
   expect(resolveImageSrc('my%20image.png', dir, dir)).toBe(pathToFileURL(file).href);
   expect(resolveImageSrc('/my%20image.png', dir, dir)).toBe(pathToFileURL(file).href);
+
+  await fs.rm(dir, { recursive: true });
+});
+
+test('resolves inline and reference-style images in chapters', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-epub-'));
+  const file = path.join(dir, 'my image.png');
+  await fs.writeFile(file, '');
+
+  const html = await markdownToHtml(
+    '![a](my%20image.png) ![b][img]\n\n[img]: my%20image.png',
+    dir,
+    dir,
+  );
+  expect(html.split(`src="${pathToFileURL(file).href}"`)).toHaveLength(3);
 
   await fs.rm(dir, { recursive: true });
 });
