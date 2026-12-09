@@ -1,6 +1,9 @@
 ---
-'@fumadocs/graphql': patch
-'@fumadocs/asyncapi': patch
+packages:
+  '@fumadocs/graphql': patch
+  '@fumadocs/asyncapi': patch
 ---
 
-Use forward slashes for generated API page and navigation metadata paths on every platform.
+### Consistent generated API paths on Windows
+
+- Generated API page and navigation metadata paths use forward slashes on every platform.
