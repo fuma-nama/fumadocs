@@ -15,7 +15,7 @@ npm i @fumadocs/graphql graphql
 
 ### 產生樣式 [#generate-styles]
 
-請加入下面這一行：
+請加入下列這一行：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -27,7 +27,7 @@ npm i @fumadocs/graphql graphql
 
 ### 設定外掛 [#configure-plugin]
 
-建立 GraphQL 伺服器實例以及 `<GraphQLPage />` 元件。
+建立 GraphQL 伺服器實例與 `<GraphQLPage />` 元件。
 
 ```ts tab="lib/graphql.ts"
 import { createGraphQL } from '@fumadocs/graphql/server';
@@ -36,7 +36,7 @@ import { createGraphQL } from '@fumadocs/graphql/server';
 export const graphql = createGraphQL({
   // GraphQL schema，可接受：
   // SDL 檔案／URL（包含 `extend type`）、SDL 文字、
-  // 內省（introspection）結果，以及 `GraphQLSchema` 實例。
+  // introspection 查詢結果，以及 `GraphQLSchema` 實例。
   input: ['./schema.graphql'],
 });
 ```
@@ -53,14 +53,14 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-各自的選項請參閱 [`createGraphQL()`](/docs/integrations/graphql/server) 與 [`createGraphQLPage()`](/docs/integrations/graphql/api-page)。
+各項選項請參閱 [`createGraphQL()`](/docs/integrations/graphql/server) 與 [`createGraphQLPage()`](/docs/integrations/graphql/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
-將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可產生頁面，而不會實際寫入檔案。
+將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，以便用戶端程式碼匯入。
+  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，讓用戶端程式碼可以匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -219,16 +219,16 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-`staticSource()` 會為每個 operation 產生一個頁面，並依種類分組到資料夾中 (例如 `queries/`) 。具名型別的頁面則需[自行啟用](/docs/integrations/graphql/server#includeoperations--includetypes)。
+`staticSource()` 會為每個 operation 產生一個頁面，並依種類分組到資料夾中 (例如 `queries/`) 。具名型別的頁面則需[另行啟用](/docs/integrations/graphql/server#includeoperations--includetypes)。
 
-**`source` 的頁面現在有兩種類型：`docs` 與 `graphql`。**&#x8ACB;更新所有使用 `source` 的地方。
+**`source` 的頁面現在有 `docs` 與 `graphql` 兩種類型。** 請更新所有用到 `source` 的地方。
 
 <show when={props.framework !== 'astro'}>
   請在您的文件頁面中使用 `<GraphQLPage />` 算繪 GraphQL 頁面：
 </show>
 
 <show when={props.framework === 'astro'}>
-  請在專屬的 island 中算繪 GraphQL 頁面，該 island 會以文件版面配置包裹 `<GraphQLPage />`：
+  請在專屬的 island 中算繪 GraphQL 頁面，並在其中以文件版面配置包裹 `<GraphQLPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -329,7 +329,7 @@ export const GraphQLPage = createGraphQLPage({
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });

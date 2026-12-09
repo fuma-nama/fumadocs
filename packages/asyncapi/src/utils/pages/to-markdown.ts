@@ -6,6 +6,7 @@ import type {
 } from '@/types';
 import { dereference, type JsonSchema } from '@fumadocs/json-schema';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
+import { codeBlock } from 'shared-api/utils/code-block';
 import { idToTitle } from 'shared-api/utils/id-to-title';
 import type { GeneratedPageProps } from './builder';
 import { dereferenceBundledDocument } from '../document/dereference';
@@ -30,6 +31,7 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
     /** schemas of the operation, declared as TypeScript types at the end */
     const types: Record<string, JsonSchema> = {};
     const payloads: { $ref: string }[] = [];
+    const messageTypeNames = new Set<string>();
 
     if (page.showTitle) {
       out.push(`## ${info.title}`);
@@ -94,7 +96,12 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
     function messages(items: OperationMessage[], reply = false) {
       for (const item of items) {
         const { message, contentType } = item;
-        const typeName = toTypeName(item.id);
+        const baseName = toTypeName(item.id);
+        let typeName = baseName;
+        for (let suffix = 2; messageTypeNames.has(typeName); suffix++) {
+          typeName = `${baseName}${suffix}`;
+        }
+        messageTypeNames.add(typeName);
 
         out.push(`${heading}# ${item.name}`);
         if (message.summary) out.push(message.summary);
@@ -106,7 +113,8 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
         ] as const) {
           if (!schema) continue;
           if (schema.schemaFormat !== undefined) {
-            out.push(`${label} (\`${schema.schemaFormat}\`):`, codeBlock(schema.schema));
+            // references are kept, resolved schemas can be recursive
+            out.push(`${label} (\`${schema.schemaFormat}\`):`, codeBlock(getRaw(schema.schema)));
           } else {
             types[typeName + label] = getRaw(schema.schema) as JsonSchema;
             if (label === 'Payload' && !reply)
@@ -117,7 +125,7 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
 
         const example = item.examples[0];
         if (example?.payload !== undefined)
-          out.push('Example payload:', codeBlock(example.payload));
+          out.push('Example payload:', codeBlock(getRaw(example.payload)));
       }
     }
 
@@ -177,10 +185,4 @@ function schemeList(schemes: (SecuritySchemeObject | ReferenceObject)[]): string
   }
 
   return out;
-}
-
-function codeBlock(value: unknown): string {
-  if (typeof value === 'string') return `\`\`\`\n${value}\n\`\`\``;
-  // references are kept, resolved schemas can be recursive
-  return `\`\`\`json\n${JSON.stringify(getRaw(value), null, 2)}\n\`\`\``;
 }

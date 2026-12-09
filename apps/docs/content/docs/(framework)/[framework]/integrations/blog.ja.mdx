@@ -1,6 +1,6 @@
 ---
 title: ブログ
-description: 著者、タグ、記事間のナビゲーションを備えたブログを追加します。
+description: 著者やタグ、記事間のナビゲーションを備えたブログを追加します。
 ---
 
 ## インストール [#installation]
@@ -9,7 +9,7 @@ description: 著者、タグ、記事間のナビゲーションを備えたブ�
 npx @fumadocs/cli@latest add blog
 ```
 
-`blogPageSchema` を使ってコレクションを定義し、著者を登録します:
+`blogPageSchema` を使ってコレクションを定義し、著者を登録します。
 
 <show when={props.framework !== 'astro'}>
   ```ts title="lib/source.ts"
@@ -92,9 +92,9 @@ npx @fumadocs/cli@latest add blog
   ```
 </show>
 
-## 記事の作成 [#writing-posts]
+## 記事を書く [#writing-posts]
 
-`content/blog` 配下の各ファイルが、それぞれ 1 つの記事になります。
+`content/blog` 配下の各ファイルが、それぞれ1つの記事になります:
 
 ```mdx title="content/blog/hello-world.mdx"
 ---
@@ -102,7 +102,7 @@ title: Hello World
 description: My first post.
 date: 2026-10-12 # 投稿は日付の新しい順に並びます
 tags: [Announcement] # タグごとに /blog/tags 配下のページが作成されます
-authors: [fuma] # blogAuthors のキーを指定。それ以外の値はそのまま名前として表示されます
+authors: [fuma] # blogAuthors のキーを指定します。それ以外の値は名前として表示されます
 image: /blog/hello-world.png # 投稿カードのカバー画像
 ---
 ```
@@ -111,7 +111,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 <show when={props.framework === 'next'}>
   <Callout title="リモート画像">
-    カバー画像とアバターは `next/image` でレンダリングされるため、画像のホストを
+    カバー画像とアバターは `next/image` でレンダリングされるため、それらの画像のホストを
     `images.remotePatterns` で許可してください。
   </Callout>
 </show>
@@ -120,7 +120,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ブログのルートを [Home Layout](/docs/ui/layouts/home-layout) の配下に追加します。`getPosts()` は、ブログページを著者とタグ付きの投稿に変換します。投稿のフィードを用意する場合は、[RSS フィード](/docs/guides/rss)を参照してください。
 
-### 投稿一覧 [#post-list]
+### 記事一覧 [#post-list]
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/page.tsx"
@@ -266,7 +266,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ### 記事ページ [#post-page]
 
-`findPost()` は、記事とその前後にある新しい記事・古い記事を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が表示されます。
+`findPost()` は、記事とその前後にある新しい記事・古い記事を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が追加されます。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/[slug]/page.tsx"
@@ -348,7 +348,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
   export default function Page({ loaderData }: Route.ComponentProps) {
     const { path, post, newer, older } = loaderData;
-    const page = blog.get(path)!;
+    const page = blog.client().get(path)!;
     const { toc } = use(page.load());
     const MDX = page.body;
 
@@ -411,7 +411,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
     loader: async ({ params }) => {
       const data = await getPost({ data: params.slug });
       // `body` がサスペンドしないよう、レンダリング前にコンテンツを読み込む
-      await blog.get(data.path)?.preload();
+      await blog.client().get(data.path)?.preload();
       return data;
     },
     component: Page,
@@ -419,7 +419,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
   function Page() {
     const { path, post, newer, older } = Route.useLoaderData();
-    const page = blog.get(path)!;
+    const page = blog.client().get(path)!;
     const { toc } = use(page.load());
     const MDX = page.body;
 
@@ -591,7 +591,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ### タグページ [#tag-pages]
 
-`getTags()` を使うと、すべてのタグを一覧で取得できます。
+`getTags()` はすべてのタグを返します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/page.tsx"
@@ -953,7 +953,7 @@ import { i18n } from '@/lib/i18n';
 export const getBlogUrl = createGetUrl('/blog', i18n);
 ```
 
-ルートでは、特定のロケールのページを `getPosts()` に渡します。
+ルートでは、各ロケールのページを `getPosts()` に渡します。
 
 ```ts
 const posts = getPosts(blogSource.getPages(lang), blogAuthors);

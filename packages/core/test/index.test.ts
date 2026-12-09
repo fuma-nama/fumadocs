@@ -134,7 +134,7 @@ test('Breadcrumbs', () => {
     children: [
       {
         type: 'folder',
-        name: 'Docs',
+        name: 'Framework',
         root: true,
         index: { type: 'page', name: 'Introduction', url: '/docs' },
         children: [
@@ -160,7 +160,7 @@ test('Breadcrumbs', () => {
       includePage: true,
     }),
   ).toStrictEqual([
-    { name: 'Docs', url: '/docs' },
+    { name: 'Framework', url: '/docs' },
     { name: 'Guides', url: '/docs/guides' },
     { name: 'Getting Started', url: '/docs/guides/getting-started' },
   ]);
@@ -181,7 +181,7 @@ test('Breadcrumbs', () => {
       includePage: true,
     }),
   ).toStrictEqual([
-    { name: 'Docs', url: '/custom-root' },
+    { name: 'Framework', url: '/custom-root' },
     { name: 'Guides', url: '/docs/guides' },
     { name: 'Getting Started', url: '/docs/guides/getting-started' },
   ]);

@@ -27,16 +27,16 @@ npm i @fumadocs/graphql graphql
 
 ### プラグインの設定 [#configure-plugin]
 
-GraphQL サーバーのインスタンスと `<GraphQLPage />` コンポーネントを作成します。
+GraphQL サーバーインスタンスと `<GraphQLPage />` コンポーネントを作成します。
 
 ```ts tab="lib/graphql.ts"
 import { createGraphQL } from '@fumadocs/graphql/server';
 
 // 注: これはサーバーサイドの API です
 export const graphql = createGraphQL({
-  // GraphQL スキーマ。以下の形式を指定できます:
+  // GraphQL スキーマ。以下を指定できます:
   // SDL ファイル/URL(`extend type` を含む)、SDL テキスト、
-  // イントロスペクション結果、`GraphQLSchema` インスタンス。
+  // イントロスペクションの結果、`GraphQLSchema` インスタンス。
   input: ['./schema.graphql'],
 });
 ```
@@ -53,14 +53,14 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-各オプションについては、[`createGraphQL()`](/docs/integrations/graphql/server)および[`createGraphQLPage()`](/docs/integrations/graphql/api-page)を参照してください。
+各オプションについては、[`createGraphQL()`](/docs/integrations/graphql/server) と [`createGraphQLPage()`](/docs/integrations/graphql/api-page) を参照してください。
 
-### ページの生成 [#generate-pages]
+### ページを生成する [#generate-pages]
 
-[`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。ファイルを書き出すことなくページが生成されます。
+`staticSource()` を [`loader()`](/docs/headless/source-api/source) に渡します。ファイルを書き出すことなくページが生成されます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるように、`docs` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードから import できるよう、`docs` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -83,7 +83,7 @@ export const GraphQLPage = createGraphQLPage({
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription バッジを追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription のバッジを追加します
       plugins: [graphql.loaderPlugin()],
     },
   );
@@ -114,7 +114,7 @@ export const GraphQLPage = createGraphQLPage({
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription バッジを追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription のバッジを追加します
       plugins: [graphql.loaderPlugin()],
     },
   );
@@ -153,7 +153,7 @@ export const GraphQLPage = createGraphQLPage({
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription バッジを追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription のバッジを追加します
       plugins: [graphql.loaderPlugin()],
     },
   );
@@ -188,7 +188,7 @@ export const GraphQLPage = createGraphQLPage({
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription バッジを追加します
+      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription のバッジを追加します
       plugins: [graphql.loaderPlugin()],
     },
   );
@@ -212,23 +212,23 @@ export const GraphQLPage = createGraphQLPage({
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目に query/mutation/subscription のバッジを追加します
+      // [!code ++:2] 任意: ページツリー内の各ページアイテムに query/mutation/subscription バッジを追加します
       plugins: [graphql.loaderPlugin()],
     },
   );
   ```
 </show>
 
-`staticSource()` はオペレーションごとに 1 ページを生成し、種類別のフォルダー(例: `queries/`)にまとめます。名前付き型のページは[オプトイン](/docs/integrations/graphql/server#includeoperations--includetypes)で生成できます。
+`staticSource()` はオペレーションごとに 1 ページを生成し、種類別のフォルダー (例: `queries/`) にまとめます。名前付き型のページは[オプトイン](/docs/integrations/graphql/server#includeoperations--includetypes)で生成できます。
 
-**`source` のページは `docs` と `graphql` の 2 種類になりました。** `source` を使用しているすべての箇所を更新してください。
+**`source` のページは `docs` と `graphql` の 2 種類の型を持つようになりました。** `source` を使用している箇所をすべて更新してください。
 
 <show when={props.framework !== 'astro'}>
   docs ページで `<GraphQLPage />` を使用して GraphQL ページをレンダリングします。
 </show>
 
 <show when={props.framework === 'astro'}>
-  GraphQL ページは専用のアイランドでレンダリングします。このアイランドで `<GraphQLPage />` を docs レイアウトでラップします。
+  GraphQL ページは専用のアイランドでレンダリングします。このアイランドでは `<GraphQLPage />` を docs レイアウトでラップします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -317,7 +317,7 @@ export const GraphQLPage = createGraphQLPage({
 
   // [!code ++:7]
   // サーバー関数の戻り値に対する型レベルのチェックではオペレーションの例を検証できないため、
-  // シリアライズ可能な型として登録します(`@tanstack/router-core` を解決できない場合はインストールしてください)
+  // シリアライズ可能な型として登録します (`@tanstack/router-core` を解決できない場合はインストールしてください)
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       graphqlExample: OperationExample;
@@ -329,7 +329,7 @@ export const GraphQLPage = createGraphQLPage({
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });
@@ -475,7 +475,7 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-<Callout type="warn" title="移行が完了しているか確認してください">
+<Callout type="warn" title="移行が完了していることを確認してください">
   次に進む前に、型チェックを実行してください。
 
   ```npm

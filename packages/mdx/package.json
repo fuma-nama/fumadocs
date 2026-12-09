@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-mdx",
-  "version": "16.0.1",
+  "version": "16.1.0",
   "description": "The built-in source for Fumadocs",
   "keywords": [
     "Docs",
@@ -29,6 +29,7 @@
     "./press": "./dist/press.js",
     "./rolldown": "./dist/rolldown/index.js",
     "./runtime/macro": "./dist/runtime/macro.js",
+    "./runtime/macro.browser": "./dist/runtime/macro.browser.js",
     "./vite": "./dist/vite/index.js",
     "./webpack/macro": "./dist/webpack/macro.js",
     "./webpack/mdx": "./dist/webpack/mdx.js",

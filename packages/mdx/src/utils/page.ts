@@ -4,6 +4,7 @@ import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure'
 import type { TOCItemType } from 'fumadocs-core/toc';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import type { ExtractedReference } from '@/loaders/mdx/remark-postprocess';
+import type { DocData } from '@/runtime/macro';
 import { readStructuredData } from '../../../shared/structured-data';
 
 type Props = Record<string, unknown>;
@@ -49,6 +50,18 @@ export function defineOutputs<T extends object>(
   return target as T & PageOutputs;
 }
 
+/** the data of compiled exports for props, see {@link defineOutputs} */
+export function toDocData(exports: CompiledMDXProperties, props?: Props): DocData {
+  return defineOutputs(
+    {
+      body: bind(exports.default, props),
+      _exports: exports as unknown as Record<string, unknown>,
+    },
+    exports,
+    props,
+  );
+}
+
 function lazy(target: object, key: keyof PageOutputs, get: () => unknown) {
   let read = false;
   let value: unknown;
@@ -65,11 +78,22 @@ function lazy(target: object, key: keyof PageOutputs, get: () => unknown) {
   });
 }
 
+/** the path of a file in its collection, as lookups take it */
+export function normalizePath(file: string): string {
+  file = file.replaceAll('\\', '/');
+  return file.startsWith('./') ? file.slice(2) : file;
+}
+
 /** a promise that React `use()` reads without suspending once it settles */
 export function track<T>(promise: Promise<T>): Promise<T> & ReactPromise<T> {
+  // nothing returned: a handler that returns the promise rejects again with its reason, unhandled
   promise.then(
-    (value) => Object.assign(promise, { status: 'fulfilled', value }),
-    (reason: unknown) => Object.assign(promise, { status: 'rejected', reason }),
+    (value) => {
+      Object.assign(promise, { status: 'fulfilled', value });
+    },
+    (reason: unknown) => {
+      Object.assign(promise, { status: 'rejected', reason });
+    },
   );
   return promise;
 }

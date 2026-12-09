@@ -2,6 +2,17 @@ import { expect, test } from 'vitest';
 import { sample } from '@/sample';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
 
+test('additional property examples leave declared keys for their own schemas', () => {
+  const schema = {
+    type: 'object',
+    properties: { property1: { const: 'declared' } },
+    additionalProperties: { type: 'integer' },
+  } as const;
+
+  expect(sample(schema)).toEqual({ property1: 'declared', property2: 0, property3: 0 });
+  expect(sample(schema, { skipNonRequired: true })).toEqual({ property2: 0, property3: 0 });
+});
+
 test('sample properties named `__proto__` & `constructor`', () => {
   const schema = JSON.parse(
     '{"type":"object","properties":{"__proto__":{"type":"string"},"constructor":{"type":"number"}}}',
@@ -43,11 +54,50 @@ test('sample a map with maxProperties', () => {
 });
 
 test.each([
-  [0.1, 0.9],
-  [0.9, 1],
-])('sample a number inside the exclusive range (%s, %s)', (exclusiveMinimum, exclusiveMaximum) => {
-  const value = sample({ type: 'number', exclusiveMinimum, exclusiveMaximum });
+  [{ minimum: 2.75 }, 3],
+  [{ maximum: -2.25 }, -3],
+] as const)('sample an integer for a fractional inclusive bound %j', (bound, expected) => {
+  expect(sample({ type: 'integer', ...bound })).toBe(expected);
+});
 
-  expect(value).toBeGreaterThan(exclusiveMinimum);
-  expect(value).toBeLessThan(exclusiveMaximum);
+test('fractional inclusive bounds respect the sampled type', () => {
+  expect(sample({ type: ['integer', 'null'], minimum: 2.75 })).toBe(3);
+  expect(sample({ type: 'number', minimum: 2.75 })).toBe(2.75);
+});
+
+test.each<Partial<Record<'minimum' | 'exclusiveMinimum' | 'maximum' | 'exclusiveMaximum', number>>>(
+  [
+    { exclusiveMinimum: 0.1, exclusiveMaximum: 0.9 },
+    { exclusiveMinimum: 0.9, exclusiveMaximum: 1 },
+    { exclusiveMinimum: 0, maximum: 0.75 },
+    { exclusiveMinimum: -0.9, maximum: -0.5 },
+    { minimum: 0, exclusiveMinimum: 0 },
+  ],
+)('sample a number within %j', (bounds) => {
+  const value = sample({ type: 'number', ...bounds });
+
+  expect(value).toBeGreaterThanOrEqual(bounds.minimum ?? -Infinity);
+  expect(value).toBeGreaterThan(bounds.exclusiveMinimum ?? -Infinity);
+  expect(value).toBeLessThanOrEqual(bounds.maximum ?? Infinity);
+  expect(value).toBeLessThan(bounds.exclusiveMaximum ?? Infinity);
+});
+
+test('sample minItems of an array without an item schema', () => {
+  expect(sample({ type: 'array', minItems: 3, uniqueItems: true })).toEqual([0, 1, 2]);
+  expect(
+    sample({ type: 'array', prefixItems: [{ type: 'string' }], minItems: 3, uniqueItems: true }),
+  ).toEqual(['string', 1, 2]);
+  expect(sample({ type: 'array', prefixItems: [] })).toEqual([]);
+});
+
+test('sample the items after the prefix of a tuple', () => {
+  expect(
+    sample({
+      type: 'array',
+      prefixItems: [{ type: 'number' }],
+      items: { type: 'string' },
+      minItems: 3,
+    }),
+  ).toEqual([0, 'string', 'string']);
+  expect(sample({ type: 'array' })).toEqual([]);
 });

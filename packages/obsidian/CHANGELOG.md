@@ -1,3 +1,14 @@
+## fumadocs-obsidian@1.2.6
+
+### Preserve hashes in linked Obsidian headings
+
+- Markdown links resolve to the complete heading when its text contains `#`, such as `C# API`.
+
+### Resolve relative links to files with reserved characters in their names
+
+- Relative Markdown links with percent-encoded `#`, `?` and other reserved characters, like `./C%23.md`, resolve to their pages.
+- Obsidian links to notes with `%` or `?` in their file names resolve to their pages.
+
 ## fumadocs-obsidian@1.2.5
 
 ### Resolve percent-encoded heading links

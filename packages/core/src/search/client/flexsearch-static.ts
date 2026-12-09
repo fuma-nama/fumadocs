@@ -36,7 +36,7 @@ async function searchFlexsearchStatic(
 
 export function flexsearchStaticClient(options: FlexsearchStaticOptions = {}): SearchClient {
   return {
-    deps: [options.from, options.locale, String(options.tag)],
+    deps: [options.from, options.locale, JSON.stringify(options.tag)],
     search: (query) => searchFlexsearchStatic(options, query),
   };
 }
@@ -71,10 +71,11 @@ export function useFlexsearchStatic({
   tag,
   ...rest
 }: FlexsearchStaticOptions & UseSearchOptions = {}) {
-  const tags = String(tag ?? '');
+  // the key of the tags, an empty tag filters nothing
+  const tags = tag?.length ? JSON.stringify(tag) : undefined;
   const run = useCallback(
     (query: string) =>
-      searchFlexsearchStatic({ from, locale, tag: tags ? tags.split(',') : undefined }, query),
+      searchFlexsearchStatic({ from, locale, tag: tags && JSON.parse(tags) }, query),
     [from, locale, tags],
   );
   return useSearch(run, rest);

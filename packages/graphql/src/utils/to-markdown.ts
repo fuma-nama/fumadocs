@@ -7,6 +7,7 @@ import {
   isRequiredArgument,
   isSpecifiedScalarType,
 } from 'graphql';
+import { codeBlock } from 'shared-api/utils/code-block';
 import { idToTitle } from 'shared-api/utils/id-to-title';
 import type { GeneratedPageProps } from '@/utils/pages';
 import { generateOperationExample, type OperationExample } from '@/utils/example';
@@ -44,7 +45,7 @@ export function toMarkdown(
 
       // the SDL carries the description
       if (page.showTitle) out.push(`## ${type.name}`);
-      out.push(codeBlock('graphql', printDefinition(type, { descriptions: true })));
+      out.push(codeBlock(printDefinition(type, { descriptions: true }), 'graphql'));
 
       const usages = getTypeUsages(schema, type.name);
       let lines = '';
@@ -101,7 +102,7 @@ export function toMarkdown(
       lines += `${lines && '\n'}- \`${arg.name}\` (${notes})${text && `: ${text}`}`;
     }
     const signature = `${field.name}${params && `(${params})`}: ${field.type}`;
-    out.push(codeBlock('graphql', `type ${root.name} {\n  ${signature}\n}`));
+    out.push(codeBlock(`type ${root.name} {\n  ${signature}\n}`, 'graphql'));
     if (lines) out.push(`${heading} Arguments`, lines);
 
     const returnType = getNamedType(field.type);
@@ -118,7 +119,7 @@ export function toMarkdown(
     };
     addType(returnType);
     for (const arg of field.args) addType(getNamedType(arg.type));
-    if (sdl) out.push(`${heading} Types`, codeBlock('graphql', sdl));
+    if (sdl) out.push(`${heading} Types`, codeBlock(sdl, 'graphql'));
 
     let list = examples[`${item.kind}:${item.name}`];
     if (!list) {
@@ -129,9 +130,9 @@ export function toMarkdown(
     for (const example of list) {
       if (example.name) out.push(`${heading}# ${example.name}`);
       if (example.description) out.push(example.description);
-      out.push(codeBlock('graphql', example.query));
-      if (example.variables) out.push('Variables:', codeBlock('json', example.variables));
-      out.push('Response:', codeBlock('json', example.response));
+      out.push(codeBlock(example.query, 'graphql'));
+      if (example.variables) out.push('Variables:', codeBlock(example.variables));
+      out.push('Response:', codeBlock(example.response));
     }
   }
 
@@ -142,12 +143,4 @@ function inlineCode<T>(items: readonly T[], toText: (item: T) => string): string
   let out = '';
   for (const item of items) out += `${out && ', '}\`${toText(item)}\``;
   return out;
-}
-
-function codeBlock(lang: string, code: unknown): string {
-  const text = typeof code === 'string' ? code : JSON.stringify(code, null, 2);
-  // the fence outlasts backtick runs of the content, like fences in descriptions
-  let fence = '```';
-  for (const [run] of text.matchAll(/`{3,}/g)) if (run.length >= fence.length) fence = `${run}\``;
-  return `${fence}${lang}\n${text}\n${fence}`;
 }

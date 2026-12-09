@@ -6,7 +6,7 @@ export default defineConfig({
     './src/{config,next,vite,bun,rolldown,macro}/index.ts',
     './src/webpack/{mdx,meta,macro}.ts',
     './src/node/{index,_loader}.ts',
-    './src/runtime/macro.ts',
+    './src/runtime/{macro,macro.browser}.ts',
   ],
   format: 'esm',
   dts: {

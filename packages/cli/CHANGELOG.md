@@ -1,3 +1,19 @@
+## @fumadocs/cli@1.10.1
+
+### Install integration components by name
+
+- `fumadocs add` installs components of other registries as `<registry>/<name>`, like `openapi/page` in the docs.
+- The component list of `fumadocs add` covers every registry, including AsyncAPI, GraphQL and Story, under those names.
+- An unknown component name is reported with the available ones.
+
+### `client()` of Macro API collections
+
+- Client code renders pages from `docs.client()`, which only loads their compiled content.
+- Refactored collections in client code to import the content of pages only: read frontmatter and meta files on the server.
+- Deprecated `preload()` and `body` on the entries of a collection, in favour of `client()`.
+- Fixed the `node:fs/promises` warning of Vite when client code imports a collection.
+- React Router and TanStack Start templates use `docs.client()`.
+
 ## @fumadocs/cli@1.10.0
 
 ### Lighter React Router and TanStack Start templates

@@ -50,11 +50,38 @@ describe('loadExamples', () => {
     expect(nodeById.description).toBe('Any node by its ID, **as a customer**.');
   });
 
+  test('comment descriptions preserve Markdown code indentation', async () => {
+    const { store } = await load([
+      `#
+#     npm run generate
+#     npm run preview
+query Preview { orders { id } }`,
+    ]);
+
+    expect(store['query:orders'][0].description).toBe('    npm run generate\n    npm run preview');
+  });
+
   test('default values become variables', () => {
     expect(customerWithOrders.variables).toEqual({ id: 'cus_42', first: 3 });
     expect(customerWithOrders.query).toContain('query CustomerWithOrders($id: ID!, $first: Int) {');
     // non-null variables without a default are sampled, nullable ones can be absent
     expect(dashboard.variables).toEqual({ term: 'string' });
+  });
+
+  test('a default left out of the query cannot be what makes it valid', async () => {
+    const inputs = { store: 'type Query { total(limit: Int!): Int }' };
+    await expect(
+      load(['query Total($limit: Int = 5) { total(limit: $limit) }'], inputs),
+    ).rejects.toThrow(
+      'Variable "$limit" of type "Int" used in position expecting type "Int!". Defaults are example values and left out of the query, so declare the variable non-null.',
+    );
+
+    const { store } = await load(
+      ['query Total($limit: Int! = 5) { total(limit: $limit) }'],
+      inputs,
+    );
+    expect(store['query:total'][0].query).toContain('query Total($limit: Int!) {');
+    expect(store['query:total'][0].variables).toEqual({ limit: 5 });
   });
 
   test('fragments and aliases', () => {

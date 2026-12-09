@@ -10,7 +10,7 @@ export const frontmatter = {
 
 Fumadocs 能以多種語言呈現您的文件及其 UI，應用程式的其他部分則可自由選用任何 i18n 函式庫。
 
-若要在應用程式中設定 Fumadocs 的 i18n，請執行：
+若要在應用程式中設定 Fumadocs 並啟用 i18n，請執行：
 
 ```package-install
 npx @fumadocs/cli init --i18n
@@ -29,7 +29,7 @@ npx @fumadocs/cli init --i18n
   export const i18n = defineI18n({
     defaultLanguage: 'en',
     languages: ['en', 'cn'],
-    // 預設語言不加前綴，例如使用 `/docs` 而非 `/en/docs`
+    // 預設語言的網址不加前綴，例如使用 `/docs` 而非 `/en/docs`
     hideLocale: 'default-locale',
   });
   ```
@@ -45,7 +45,7 @@ npx @fumadocs/cli init --i18n
   });
   ```
 
-  Waku 不支援選擇性路由區段，因此每個 URL 都會帶有語系前綴，例如 `/en/docs`。
+  Waku 不支援選用的路由區段，因此每個 URL 都會帶有語系前綴，例如 `/en/docs`。
 </show>
 
 其他選項 (例如備用語言) 請參閱[設定](/docs/headless/internationalization/config)。
@@ -53,7 +53,7 @@ npx @fumadocs/cli init --i18n
 ### 新增語系路由區段 [step] [#add-a-locale-segment]
 
 <show when={props.framework === 'next'}>
-  請將您的頁面與版面配置移至 `app/[lang]`。路由處理常式則保留在外部：
+  請將頁面與版面配置移至 `app/[lang]`，路由處理常式則留在外層：
 
   <Files>
     <Folder name="app" defaultOpen>
@@ -73,7 +73,7 @@ npx @fumadocs/cli init --i18n
 
   #### 代理伺服器 &#91;#middleware&#93;
 
-  新增代理伺服器，依照 `hideLocale` 的設定，將不含語系的請求重新導向或改寫：
+  新增代理伺服器，依照 `hideLocale` 的設定，將未包含語系的請求重新導向或改寫：
 
   ```ts title="proxy.ts"
   import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware';
@@ -82,7 +82,7 @@ npx @fumadocs/cli init --i18n
   export default createI18nMiddleware(i18n);
 
   export const config = {
-    // 略過 `/api` 與 Next.js 內部路徑，也請在此加入 `public` 中的檔案
+    // 略過 `/api` 與 Next.js 內部路徑，`public` 中的檔案也請加在這裡
     matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
   };
   ```
@@ -91,7 +91,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'react-router'}>
-  請為您的頁面加上選用的 `:lang?` 區段：
+  為頁面新增選用的 `:lang?` 區段：
 
   ```ts title="app/routes.ts"
   import { route, type RouteConfig } from '@react-router/dev/routes';
@@ -105,7 +105,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  請將您的頁面移至選用的 `{-$lang}` 區段。路由處理常式則保留在外部：
+  請將頁面移至選用的 `{-$lang}` 區段，路由處理常式則留在外層：
 
   <Files>
     <Folder name="src/routes" defaultOpen>
@@ -123,7 +123,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'waku'}>
-  請將您的頁面移至 `[lang]` 區段：
+  請將頁面移至 `[lang]` 區段：
 
   <Files>
     <Folder name="src/pages" defaultOpen>
@@ -141,7 +141,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'astro'}>
-  請將您的頁面移至 `[...lang]` 區段。預設語言的其餘 (rest) 參數會是空值：
+  請將頁面移至 `[...lang]` 區段。使用預設語言時，此其餘參數為空：
 
   <Files>
     <Folder name="src/pages" defaultOpen>
@@ -312,7 +312,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'astro'}>
-  MDX 內容本身就是一個獨立的 React island，因此也需要 provider。您 MDX 元件中的 `wrapper` 會接收到 `<Content />` 的 props：
+  MDX 內容本身就是一個獨立的 React island，因此也需要 provider。您 MDX 元件中的 `wrapper` 會接收 `<Content />` 的 props：
 
   ```tsx tab="src/components/provider.tsx"
   import { navigate } from 'astro:transitions/client';
@@ -389,7 +389,7 @@ export const source = loader({
 ```
 
 <show when={props.framework !== 'waku'}>
-  接著，將路由的語系傳入您的版面配置與頁面：
+  接著，將路由的語系傳給您的版面配置與頁面：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -460,7 +460,7 @@ export const source = loader({
   }
   ```
 
-  若要預先算繪文件頁面，請從 `source.getPages()` 取得頁面 URL，而不要以 glob 比對內容檔案，因為 `index.cn.mdx` 實際對應的路徑是 `/cn/docs`。
+  若要預先算繪文件頁面，請從 `source.getPages()` 取得頁面的 URL，不要用 glob 比對內容檔案，因為 `index.cn.mdx` 的實際網址是 `/cn/docs`。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
@@ -480,7 +480,7 @@ export const source = loader({
   export const Route = createFileRoute('/{-$lang}/docs')({
     component: Layout,
     loader: ({ params }) => serverLoader({ data: params.lang }),
-    // 同一語系的所有頁面都共用相同的頁面樹，只需載入一次
+    // 同一語系的所有頁面共用同一個頁面樹，只需載入一次
     staleTime: Infinity,
   });
 
@@ -509,7 +509,7 @@ export const source = loader({
       const data = await serverLoader({
         data: { slugs: params._splat?.split('/') ?? [], lang: params.lang },
       });
-      await docs.getPage(data.path)?.preload();
+      await docs.client().getPage(data.path)?.preload();
       return data;
     },
   });
@@ -681,7 +681,7 @@ export const source = loader({
 
 ## 翻譯頁面 [#translated-pages]
 
-在頁面或 meta 檔案的檔名中加上語系，即可為其建立翻譯：
+在頁面或 meta 檔案的檔名中加上語系，即可翻譯該檔案：
 
 <Files>
   <Folder name="content/docs" defaultOpen>
@@ -695,7 +695,7 @@ export const source = loader({
   </Folder>
 </Files>
 
-尚未翻譯的頁面會改用預設語言顯示。若您想改為依語言將檔案分別放在不同資料夾中，請參閱 [i18n 路由](/docs/page-conventions#i18n-routing)。
+沒有翻譯的頁面會改用預設語言顯示。若想改為將各語言的檔案分別放在各自的資料夾中，請參閱 [i18n 路由](/docs/page-conventions#i18n-routing)。
 
 ## 連結 [#links]
 
@@ -756,4 +756,4 @@ Fumadocs 的版面配置會自動在連結中加入語系。
 
 ## 搜尋 [#search]
 
-[內建搜尋](/docs/headless/search/orama#internationalization)無需額外設定即可為所有語言建立索引，預設的搜尋對話方塊則會在目前的語系中搜尋。
+[內建搜尋](/docs/headless/search/orama#internationalization)不需額外設定即可為所有語言建立索引，預設的搜尋對話方塊則會搜尋目前語系的內容。

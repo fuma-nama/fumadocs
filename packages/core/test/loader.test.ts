@@ -302,6 +302,8 @@ test('Loader: resolve encoded relative file paths', () => {
       files: [
         { type: 'page', path: 'guide/current.md', data: { title: 'Current' } },
         { type: 'page', path: 'guide/hello world.md', data: { title: 'Hello' } },
+        { type: 'page', path: 'guide/C#/why?.md', data: { title: 'Reserved' } },
+        { type: 'page', path: 'guide/C%23/why?.md', data: { title: 'Literal percent' } },
       ],
     },
   });
@@ -313,6 +315,11 @@ test('Loader: resolve encoded relative file paths', () => {
     '/docs/guide/hello%20world?lang=tr%20TR#usage',
   );
   expect(result.getPageByHref('/docs/guide/hello%20world?tab=examples#usage')?.hash).toBe('usage');
+  expect(result.getPageByHref('/docs/guide/hello%20world#c#-basics')?.hash).toBe('c#-basics');
+  expect(result.resolveHref('./C%23/why%3F.md?tab=examples#usage', current)).toBe(
+    '/docs/guide/C%23/why%3F?tab=examples#usage',
+  );
+  expect(result.resolveHref('./C%2523/why%3f.md', current)).toBe('/docs/guide/C%2523/why%3F');
 });
 
 test('Loader: get pages by encoded or decoded slugs', () => {
@@ -1254,6 +1261,29 @@ test('Loader: a page without a title is named after its file', () => {
 
   expect(source.getPage(['getting-started'])?.data.title).toBe('Getting started');
   expect(source.getPage(['v1', 'install'], { props: {} })?.data.title).toBe('Install');
+});
+
+test('Loader: a localized page without a title is named after its file', () => {
+  const source = loader({
+    baseUrl: '/',
+    i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
+    source: {
+      files: [
+        { type: 'page', path: 'getting-started.fr.mdx', data: {} },
+        {
+          type: 'page',
+          path: '[version]/install.fr.mdx',
+          data: { staticParams: [{ version: 'v1' }] },
+          dataAt: () => ({}),
+        },
+      ],
+    },
+  });
+
+  expect(source.getPage(['getting-started'], 'fr')?.data.title).toBe('Getting started');
+  expect(source.getPage(['v1', 'install'], { language: 'fr', props: {} })?.data.title).toBe(
+    'Install',
+  );
 });
 
 test('Sort a folder without a title by its name', () => {

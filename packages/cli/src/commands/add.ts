@@ -1,93 +1,92 @@
-import { autocompleteMultiselect, outro, spinner } from '@clack/prompts';
+import { autocompleteMultiselect, outro, spinner, type Option } from '@clack/prompts';
 import { canPrompt, isCancel } from '@/utils/prompt';
 import { styleText } from 'node:util';
 import { UIRegistries } from '@/commands/shared';
-import { RegistryConnector } from 'fuma-cli/registry/connector';
+import type { RegistryConnector } from 'fuma-cli/registry/connector';
+import type { InstallTarget } from 'fuma-cli/registry/installer';
+import type { ManifestComponent } from 'fuma-cli/registry/schema';
 import { isFumapress, LoadedConfig } from '@/config';
 import { FumadocsComponentInstaller } from '@/registry/installer';
 
-interface AddOption {
-  label: string;
-  value: Target;
-  hint?: string;
-}
-
-export interface Target {
-  name: string;
-  subRegistry?: string;
+interface Component extends InstallTarget {
+  info: ManifestComponent;
 }
 
 export async function add(input: string[], connector: RegistryConnector, config: LoadedConfig) {
-  let targets: Target[];
   const installer = new FumadocsComponentInstaller(connector, config);
-  const subRegistry = UIRegistries[config.uiLibrary];
-  const fumapress = await isFumapress();
+  const spin = spinner();
+  spin.start('fetching registry');
+  const [components, fumapress] = await Promise.all([
+    getComponents(installer, config),
+    isFumapress(),
+  ]);
+  spin.stop(styleText(['bold', 'greenBright'], 'registry fetched'));
 
-  if (input.length === 0) {
-    const spin = spinner();
-    spin.start('fetching registry');
+  const options: Option<Component>[] = [];
+  for (const [name, component] of Array.from(components).sort(([a], [b]) => a.localeCompare(b))) {
+    // Fumapress has the components of root registry as plugins
+    if (component.info.unlisted || (fumapress && !component.registry)) continue;
+    options.push({ label: name, value: component, hint: component.info.description });
+  }
+  const available = () => options.map((option) => option.label).join(', ');
 
-    async function scan(subRegistry?: string, prefix?: string): Promise<AddOption[]> {
-      const manifest = await installer.fetchManifest(subRegistry);
-      const options: AddOption[] = [];
-
-      for (const item of manifest.components) {
-        if (item.unlisted) continue;
-        options.push({
-          label: `${prefix ? `${styleText('bold', prefix)} - ` : ''}${item.title ?? item.name}`,
-          value: { name: item.name, subRegistry },
-          hint: item.description,
-        });
-      }
-      return options;
+  let targets: Component[] = [];
+  if (input.length > 0) {
+    for (const name of input) {
+      const component = components.get(name);
+      if (!component) throw new Error(`Unknown component "${name}", available: ${available()}`);
+      if (fumapress && !component.registry)
+        throw new Error(`"${name}" isn't UI, Fumapress has it as a plugin or can't use it.`);
+      targets.push(component);
     }
-
-    const groups = await Promise.all([
-      fumapress ? [] : scan(undefined, 'common'),
-      scan('sanity', 'sanity'),
-      scan('openapi', 'openapi'),
-      scan('api-docs', 'api-docs'),
-      scan(subRegistry, 'ui'),
-    ]);
-
-    spin.stop(styleText(['bold', 'greenBright'], 'registry fetched'));
-    const options = groups.flat();
-    if (!canPrompt) {
-      // other registries can't be installed by a bare name
-      const names: string[] = [];
-      for (const { value } of options) {
-        if (value.subRegistry === undefined || value.subRegistry === subRegistry)
-          names.push(value.name);
-      }
+  } else {
+    if (!canPrompt)
       throw new Error(
-        `Pass the components to install, like \`fumadocs add <name>\`: ${names.join(', ')}`,
+        `Pass the components to install, like \`fumadocs add <name>\`: ${available()}`,
       );
-    }
     const value = await autocompleteMultiselect({
       message: 'Select components to install',
-      options: options.sort((a, b) => a.label.localeCompare(b.label)),
+      options,
     });
-
     if (isCancel(value)) {
       outro('Ended');
       return;
     }
-
     targets = value;
-  } else {
-    const root = new Set<string>();
-    for (const item of (await installer.fetchManifest()).components) root.add(item.name);
-    targets = input.map((name) => {
-      if (!root.has(name)) return { subRegistry, name };
-      if (fumapress)
-        throw new Error(`"${name}" isn't UI, Fumapress has it as a plugin or can't use it.`);
-      return { name };
-    });
   }
 
   for (const target of targets) {
-    await installer.installInteractive(target.name, target.subRegistry);
+    await installer.installInteractive(target.name, target.registry);
   }
 
   outro(styleText(['bold', 'greenBright'], 'Successful'));
+}
+
+/**
+ * Components by their names in `fumadocs add`: the root and UI registries by their own names, other registries prefixed like `openapi/page`.
+ */
+async function getComponents(
+  installer: FumadocsComponentInstaller,
+  config: LoadedConfig,
+): Promise<Map<string, Component>> {
+  const ui = UIRegistries[config.uiLibrary];
+  const registries: (string | undefined)[] = [undefined, ui];
+  for (const registry of (await installer.fetchManifest()).registries ?? []) {
+    // a project has one UI library
+    if (!Object.values(UIRegistries).includes(registry)) registries.push(registry);
+  }
+
+  const manifests = await Promise.all(
+    registries.map((registry) => installer.fetchManifest(registry)),
+  );
+  const out = new Map<string, Component>();
+  for (let i = 0; i < registries.length; i++) {
+    const registry = registries[i];
+    for (const info of manifests[i].components) {
+      const name =
+        registry === undefined || registry === ui ? info.name : `${registry}/${info.name}`;
+      if (!out.has(name)) out.set(name, { name: info.name, registry, info });
+    }
+  }
+  return out;
 }

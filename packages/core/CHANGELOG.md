@@ -1,3 +1,34 @@
+## fumadocs-core@16.20.2
+
+### Name the root breadcrumb after its root folder
+
+- With `includeRoot`, the root item of `getBreadcrumbItems()` and `useBreadcrumb()` uses the name of the root folder the page is in, instead of the name of the page tree passed in.
+
+### Include code regions that contain named nested regions
+
+- `<include>` no longer fails to find a `#region` when it holds nested regions with named `#endregion` markers and is closed by an unnamed `#endregion`.
+
+### Titles of localized pages
+
+- Fix untitled localized pages taking their locale into the title named after their file, like `Getting started.fr`.
+
+### Resolve relative links to files with reserved characters in their names
+
+- Relative Markdown links with percent-encoded `#`, `?` and other reserved characters, like `./C%23.md`, resolve to their pages.
+- Obsidian links to notes with `%` or `?` in their file names resolve to their pages.
+
+### Support Algolia tags with spaces
+
+- Algolia search quotes the tag filter, so tags like `Product Guides` filter results.
+
+### Keep the whole hash of page links
+
+- `getPageByHref()` returns the whole hash of links to custom heading IDs containing `#`, like `[#c#]`.
+
+### Keep commas in search tags
+
+- `useMeilisearch()`, `useStaticSearch()` and `useFlexsearchStatic()` filter by a tag containing a comma, like `Ops,EMEA`, instead of splitting it into two tags.
+
 ## fumadocs-core@16.20.1
 
 ### Optional page titles

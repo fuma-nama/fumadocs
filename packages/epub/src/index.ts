@@ -1,4 +1,4 @@
-import { EPub, type Options } from 'epub-gen-memory';
+import { EPub, type Chapter, type Options } from 'epub-gen-memory';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LoaderConfig, Page } from 'fumadocs-core/source';
@@ -53,11 +53,21 @@ export function createEpubExportAPI<C extends LoaderConfig>(
       return new Response(new Uint8Array(buffer), {
         headers: {
           'Content-Type': 'application/epub+zip',
-          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Disposition': attachmentHeader(filename),
         },
       });
     },
   };
+}
+
+function attachmentHeader(filename: string): string {
+  if (!/[^\x20-\x7E]|["\\]/.test(filename)) return 'attachment; filename="' + filename + '"';
+
+  const encoded = encodeURIComponent(filename).replace(
+    /['()*]/g,
+    (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase(),
+  );
+  return 'attachment; filename="docs.epub"; filename*=UTF-8\'\'' + encoded;
 }
 
 /**
@@ -143,14 +153,18 @@ export async function exportEpub<C extends LoaderConfig>(
   } = options;
 
   const source = typeof input === 'function' ? await input() : input;
+  const locale =
+    options.language && source._i18n?.languages.includes(options.language)
+      ? options.language
+      : undefined;
   // Get pages in tree order (navigation order)
-  const pageTree = source.getPageTree();
-  const orderedPages = getPagesInTreeOrder(pageTree, (node) => source.getNodePage?.(node)).filter(
-    (p): p is Page => p != null,
-  );
+  const pageTree = source.getPageTree(locale);
+  const orderedPages = getPagesInTreeOrder(pageTree, (node) =>
+    source.getNodePage?.(node, locale),
+  ).filter((p): p is Page => p != null);
 
   // Fallback to getPages() if tree order yields no pages (e.g. i18n)
-  const pages = orderedPages.length > 0 ? orderedPages : source.getPages();
+  const pages = orderedPages.length > 0 ? orderedPages : source.getPages(locale);
 
   // Filter pages
   const filteredPages = pages.filter((page) => {
@@ -159,15 +173,25 @@ export async function exportEpub<C extends LoaderConfig>(
     return true;
   });
 
-  const chapters: { title: string; content: string }[] = [];
-
+  // every chapter is named before converting, so links to later chapters resolve
+  const chapters = new Map<Page, { filename: string; markdown: string }>();
   for (const page of filteredPages) {
     const markdown = await getMarkdown(page);
-    if (!markdown) continue;
+    if (markdown) chapters.set(page, { filename: `chapter-${chapters.size + 1}.xhtml`, markdown });
+  }
 
-    const pageDir = getPageDir(page, cwd);
-    const html = await markdownToHtml(markdown, pageDir, publicDir);
-    chapters.push({ title: page.data.title, content: html });
+  const content: Chapter[] = [];
+  for (const [page, { filename, markdown }] of chapters) {
+    const html = await markdownToHtml(markdown, getPageDir(page, cwd), publicDir, (href) => {
+      const url = source.resolveHref(href, page);
+      // a relative link to no page, it can't be looked up from the root
+      if (url.startsWith('./') || url.startsWith('../')) return;
+
+      const target = source.getPageByHref(url, { language: page.locale });
+      const chapter = target && chapters.get(target.page);
+      if (chapter) return href.replace(/^[^?#]*/, chapter.filename);
+    });
+    content.push({ title: page.data.title, filename, content: html });
   }
 
   const epubOptions: Options = {
@@ -182,11 +206,6 @@ export async function exportEpub<C extends LoaderConfig>(
     numberChaptersInTOC: true,
     tocTitle: 'Table of Contents',
   };
-
-  const content = chapters.map((ch) => ({
-    title: ch.title,
-    content: ch.content,
-  }));
 
   // the named export, Node.js gives `module.exports` as the default export of CommonJS
   const buffer = await new EPub(epubOptions, content).genEpub();

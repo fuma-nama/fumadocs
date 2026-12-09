@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { getUrlParts } from '@/utils/server-url';
+import { getUrlParts, resolveServerUrl } from '@/utils/server-url';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
-import { resolveMultiFormatSchema } from '@/utils/schema';
+import { resolveMultiFormatSchema, resolveOperation } from '@/utils/schema';
 import { getExampleMessages } from '@/utils/get-example-messages';
 import { generateTypeScriptDefinitions } from '@/utils/typescript';
 import { toMarkdown } from '@/utils/pages/to-markdown';
+import { toStaticData } from '@/utils/pages/to-static-data';
 import { fromSchema } from '@/utils/pages/builder';
 import { createAutoPreset } from '@/utils/pages/preset-auto';
 import { jsxString } from '@/utils/string-utils';
@@ -38,6 +39,36 @@ describe('getUrlParts', () => {
       '/',
     ]);
   });
+
+  test('preserves the WebSocket endpoint trailing slash without a channel path', () => {
+    const socket = { ...server, pathname: '/{mount}/' };
+    const variables = { host: 'example.com', mount: 'events' };
+
+    expect(getUrlParts(socket, variables, '')).toEqual(['wss://example.com/events/', '']);
+    expect(getUrlParts(socket, variables, '/')).toEqual(['wss://example.com/events/', '']);
+    expect(resolveServerUrl(socket, variables)).toBe('wss://example.com/events/');
+    expect(getUrlParts(socket, variables, '/messages')).toEqual([
+      'wss://example.com/events',
+      '/messages',
+    ]);
+  });
+});
+
+test('a percent-encoded message reference has the key of message in its channel', () => {
+  const doc = createMagicProxy({
+    asyncapi: '3.0.0',
+    info: { title: 'Orders', version: '1.0.0' },
+    channels: { orders: { messages: { 'order/ready v2': {} } } },
+    operations: {
+      notify: {
+        action: 'send',
+        channel: { $ref: '#/channels/orders' },
+        messages: [{ $ref: '#/channels/orders/messages/order~1ready%20v2' }],
+      },
+    },
+  } satisfies AsyncAPIObject);
+
+  expect(resolveOperation(doc, 'notify')?.messages[0].id).toBe('order/ready v2');
 });
 
 describe('resolveMultiFormatSchema', () => {
@@ -120,6 +151,20 @@ describe('page generation', () => {
     const entries = fromSchema('test', doc, createAutoPreset({ groupBy: 'channel' }));
 
     expect(paths(entries)).toEqual(['chat/onMessage.mdx', 'chat/sendMessage.mdx', 'chat/ping.mdx']);
+  });
+
+  test('keeps forward slashes in grouped v1 file paths', () => {
+    const entries = fromSchema(
+      'test',
+      doc,
+      createAutoPreset({ groupBy: 'channel', name: { algorithm: 'v1' } }),
+    );
+
+    expect(paths(entries)).toEqual([
+      'chat/onmessage/send.mdx',
+      'chat/sendmessage/receive.mdx',
+      'chat/ping/receive.mdx',
+    ]);
   });
 
   test('pages of tags match tags by name, untagged operations are under `unknown`', () => {
@@ -205,7 +250,66 @@ describe('generateTypeScriptDefinitions', () => {
   });
 });
 
+test('search records include reply messages at their rendered anchors', () => {
+  const doc: AsyncAPIObject = {
+    asyncapi: '3.0.0',
+    info: { title: 'Billing', version: '1.0.0' },
+    channels: {
+      requests: { address: 'billing.requests', messages: { query: { title: 'Query' } } },
+      replies: {
+        address: 'billing.replies',
+        messages: {
+          InvoiceFound: { title: 'Invoice found', description: 'A reply containing the invoice.' },
+        },
+      },
+    },
+    operations: {
+      find: {
+        title: 'Find invoice',
+        action: 'receive',
+        channel: { $ref: '#/channels/requests' },
+        reply: { channel: { $ref: '#/channels/replies' } },
+      },
+    },
+  };
+  const { structuredData } = toStaticData(
+    { document: 'billing', showTitle: true, operations: [{ id: 'find', action: 'receive' }] },
+    doc,
+  );
+
+  expect(structuredData.headings).toContainEqual({
+    id: 'find-invoice.reply.invoicefound',
+    content: 'Invoice found',
+  });
+  expect(structuredData.contents).toContainEqual({
+    heading: 'find-invoice.reply.invoicefound',
+    content: 'A reply containing the invoice.',
+  });
+  expect(structuredData.headings).toContainEqual({
+    id: 'find-invoice.messages.query',
+    content: 'Query',
+  });
+});
+
 describe('toMarkdown', () => {
+  test('a string example payload keeps its code fences', () => {
+    const payload = 'A code example\n````js\nconsole.log(42);\n````';
+    const doc = {
+      asyncapi: '3.0.0',
+      info: { title: 'Docs', version: '1.0.0' },
+      channels: {
+        docs: { address: '/docs', messages: { published: { examples: [{ payload }] } } },
+      },
+      operations: { publish: { action: 'send', channel: { $ref: '#/channels/docs' } } },
+    } as unknown as AsyncAPIObject;
+
+    const text = toMarkdown(
+      { document: 'docs', operations: [{ id: 'publish', action: 'send' }] },
+      doc,
+    );
+    expect(text).toContain(`\`\`\`\`\`\n${payload}\n\`\`\`\`\``);
+  });
+
   test('operations with their messages and types', () => {
     const doc = {
       asyncapi: '3.0.0',
@@ -248,6 +352,43 @@ describe('toMarkdown', () => {
     expect(text).toContain('export type OnSaidMessage = SaidPayload;');
     expect(text).toContain('readonly id?: number;');
     expect(text).toContain('text?: string;');
+  });
+
+  test('keeps payload types for messages with the same unqualified name', () => {
+    const doc = {
+      asyncapi: '3.0.0',
+      info: { title: 'Updates', version: '1.0.0' },
+      channels: {
+        updates: {
+          address: '/updates',
+          messages: {
+            'billing.updated': {
+              payload: { type: 'object', properties: { invoiceId: { type: 'string' } } },
+            },
+            'inventory.updated': {
+              payload: { type: 'object', properties: { stockCount: { type: 'integer' } } },
+            },
+          },
+        },
+      },
+      operations: {
+        onUpdate: {
+          action: 'send',
+          channel: { $ref: '#/channels/updates' },
+        },
+      },
+    } as unknown as AsyncAPIObject;
+
+    const text = toMarkdown(
+      { document: 'updates', operations: [{ id: 'onUpdate', action: 'send' }] },
+      doc,
+    );
+
+    expect(text).toContain('Payload: `UpdatedPayload`');
+    expect(text).toContain('Payload: `Updated2Payload`');
+    expect(text).toContain('export type OnUpdateMessage = UpdatedPayload | Updated2Payload;');
+    expect(text).toContain('invoiceId?: string;');
+    expect(text).toContain('stockCount?: number;');
   });
 });
 

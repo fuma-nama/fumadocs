@@ -10,7 +10,7 @@ export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
     const data = await serverLoader({ data: slugs });
-    await docs.getPage(data.path)?.preload();
+    await docs.client().getPage(data.path)?.preload();
     return data;
   },
 });
@@ -25,11 +25,21 @@ const serverLoader = createServerFn({
 
     return {
       path: page.path,
+      title: page.data.title,
+      description: page.data.description,
     };
   });
 
-function Content({ path }: { path: string }) {
-  const page = docs.getPage(path);
+function Content({
+  path,
+  title,
+  description,
+}: {
+  path: string;
+  title: string;
+  description?: string;
+}) {
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   const { toc } = use(page.load());
@@ -37,8 +47,8 @@ function Content({ path }: { path: string }) {
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <MDX components={defaultMdxComponents} />
       </DocsBody>
@@ -47,11 +57,11 @@ function Content({ path }: { path: string }) {
 }
 
 function Page() {
-  const { path } = Route.useLoaderData();
+  const data = Route.useLoaderData();
 
   return (
     <Suspense>
-      <Content path={path} />
+      <Content {...data} />
     </Suspense>
   );
 }

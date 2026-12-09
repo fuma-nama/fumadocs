@@ -860,6 +860,11 @@ test('Algolia: sync and search by locale', async () => {
     },
   } as unknown as LiteClient;
 
-  await algoliaClient({ client, indexName: 'document', tag: 'guide', locale: 'ja' }).search('x');
-  expect(filters).toBe('tag:guide AND locale:"ja"');
+  await algoliaClient({
+    client,
+    indexName: 'document',
+    tag: 'Product Guides',
+    locale: 'ja',
+  }).search('x');
+  expect(filters).toBe('tag:"Product Guides" AND locale:"ja"');
 });

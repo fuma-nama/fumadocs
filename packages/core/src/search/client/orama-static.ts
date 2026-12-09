@@ -157,7 +157,7 @@ async function searchStatic(options: StaticOptions, query: string): Promise<Sort
 
 export function staticClient(options: StaticOptions = {}): SearchClient {
   return {
-    deps: [String(options.tag), options.locale],
+    deps: [JSON.stringify(options.tag), options.locale],
     search: (query) => searchStatic(options, query),
   };
 }
@@ -173,13 +173,11 @@ export function useStaticSearch({
 }: StaticOptions & UseSearchOptions = {}) {
   const latest = useRef(rest);
   latest.current = rest;
-  const tags = String(tag ?? '');
+  // the key of the tags, an empty tag filters nothing
+  const tags = tag?.length ? JSON.stringify(tag) : undefined;
   const run = useCallback(
     (query: string) =>
-      searchStatic(
-        { ...latest.current, from, locale, tag: tags ? tags.split(',') : undefined },
-        query,
-      ),
+      searchStatic({ ...latest.current, from, locale, tag: tags && JSON.parse(tags) }, query),
     [from, locale, tags],
   );
   return useSearch(run, rest);

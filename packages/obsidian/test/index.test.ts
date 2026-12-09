@@ -5,7 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
+import { buildStorage } from '@/build-storage';
 import { obsidian } from '@/index';
+import { getFileHref } from '@/utils/get-refs';
 import * as ObsidianComponents from '@/ui';
 
 const cwd = path.dirname(fileURLToPath(import.meta.url));
@@ -130,6 +133,31 @@ describe('obsidian source', () => {
     expect(html).toContain('href="#read-the-guide"');
   });
 
+  test('encodes reserved characters in hrefs to vault notes', () => {
+    // virtual paths, Windows cannot create a file with a question mark in its name
+    const { files } = buildStorage([
+      { path: 'page.md', absolutePath: '/vault/page.md', content: '' },
+      { path: 'C%23/why?.md', absolutePath: '/vault/C%23/why?.md', content: '' },
+    ]);
+
+    expect(getFileHref(files.get('C%23/why?.md')!, files.get('page.md')!, 'Details')).toBe(
+      './C%2523/why%3F.md#details',
+    );
+  });
+
+  test('reads note embeds with a literal percent in the filename', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'C%23.md'), '## Details\n\nEmbedded note text');
+    await fs.writeFile(path.join(dir, 'page.md'), '![[C%23#Details]]');
+
+    const source = await obsidian({ dir, remarkPlugins: [remarkInclude] }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<p>Embedded note text</p>');
+  });
+
   test('resolves wikilinks inside table cells', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'note.md'), '# Note');
@@ -147,19 +175,20 @@ describe('obsidian source', () => {
   });
 
   test.each([
-    ['#R%26D', '#rd'],
-    ['note.md#R%26D', './note.md#rd'],
-  ])('resolves the encoded Markdown heading in %s', async (href, expectedHref) => {
+    ['#R%26D', 'R&D', '#rd', 'rd'],
+    ['note.md#R%26D', 'R&D', './note.md#rd', 'rd'],
+    ['note.md#C%23%20API', 'C# API', './note.md#c-api', 'c-api'],
+  ])('resolves the encoded Markdown heading in %s', async (href, heading, expectedHref, id) => {
     const dir = await createTempDir();
-    await fs.writeFile(path.join(dir, 'note.md'), '## R&D');
-    await fs.writeFile(path.join(dir, 'page.md'), `## R&D\n\n[Go to the heading](${href})`);
+    await fs.writeFile(path.join(dir, 'note.md'), `## ${heading}`);
+    await fs.writeFile(path.join(dir, 'page.md'), `## ${heading}\n\n[Go to the heading](${href})`);
 
     const source = await obsidian({ dir }).staticSource();
     const page = source.files.find((file) => file.path === 'page.md');
     if (page?.type !== 'page') throw new Error('expected page.md');
     const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
 
-    expect(html).toContain('id="rd"');
+    expect(html).toContain(`id="${id}"`);
     expect(html).toContain(`href="${expectedHref}"`);
   });
 

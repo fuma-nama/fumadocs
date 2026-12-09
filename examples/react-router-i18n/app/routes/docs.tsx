@@ -14,12 +14,22 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
+    title: page.data.title,
+    description: page.data.description,
     pageTree: await source.serializePageTree(source.getPageTree(params.lang)),
   };
 }
 
-function Content({ path }: { path: string }) {
-  const page = docs.getPage(path);
+function Content({
+  path,
+  title,
+  description,
+}: {
+  path: string;
+  title: string;
+  description?: string;
+}) {
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   // content is loaded lazily, call `page.preload()` in your loader to avoid suspending
@@ -28,10 +38,10 @@ function Content({ path }: { path: string }) {
 
   return (
     <DocsPage toc={toc}>
-      <title>{page.title}</title>
-      <meta name="description" content={page.description} />
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <title>{title}</title>
+      <meta name="description" content={description} />
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <Mdx components={useMDXComponents()} />
       </DocsBody>
@@ -40,11 +50,11 @@ function Content({ path }: { path: string }) {
 }
 
 export default function Page({ loaderData, params }: Route.ComponentProps) {
-  const { pageTree } = useFumadocsLoader(loaderData);
+  const { pageTree, ...page } = useFumadocsLoader(loaderData);
 
   return (
     <DocsLayout {...baseOptions(params.lang)} tree={pageTree}>
-      <Content path={loaderData.path} />
+      <Content {...page} />
     </DocsLayout>
   );
 }

@@ -153,8 +153,16 @@ const providerProps = (input: TemplateInput) =>
   `${input.i18n ? ' i18n={i18nProvider(translations, lang)}' : ''}${input.providerProps}`;
 
 /** the docs page for React Router & TanStack Start, where MDX content is loaded lazily on client */
-const clientContent = `function Content({ path }: { path: string }) {
-  const page = docs.getPage(path);
+const clientContent = `function Content({
+  path,
+  title,
+  description,
+}: {
+  path: string;
+  title: string;
+  description?: string;
+}) {
+  const page = docs.client().getPage(path);
   if (!page) throw new Error(\`unknown page: \${path}\`);
 
   const { toc } = use(page.load());
@@ -162,8 +170,8 @@ const clientContent = `function Content({ path }: { path: string }) {
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <MDX components={useMDXComponents()} />
       </DocsBody>
@@ -305,19 +313,21 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
+    title: page.data.title,
+    description: page.data.description,
     url: page.url,
     pageTree: await source.serializePageTree(source.getPageTree(${i18n ? 'params.lang' : ''})),
   };
 }
 
-${clientContent.replace('<DocsPage toc={toc}>', '<DocsPage toc={toc}>\n      <title>{page.title}</title>\n      <meta name="description" content={page.description} />')}
+${clientContent.replace('<DocsPage toc={toc}>', '<DocsPage toc={toc}>\n      <title>{title}</title>\n      <meta name="description" content={description} />')}
 
 export default function Page({ loaderData${i18n ? ', params' : ''} }: Route.ComponentProps) {
-  const { path, pageTree } = useFumadocsLoader(loaderData);
+  const { pageTree, ...page } = useFumadocsLoader(loaderData);
 
   return (
     <DocsLayout {...baseOptions(${i18n ? 'params.lang' : ''})} tree={pageTree}>
-      <Content path={path} />
+      <Content {...page} />
     </DocsLayout>
   );
 }
@@ -400,7 +410,7 @@ export const Route = createFileRoute('/_docs/${seg}docs/$')({
         slugs: params._splat?.split('/') ?? [],${i18n ? '\n        lang: params.lang,' : ''}
       },
     });
-    await docs.getPage(data.path)?.preload();
+    await docs.client().getPage(data.path)?.preload();
     return data;
   },
 });
@@ -413,17 +423,21 @@ const serverLoader = createServerFn({
     const page = source.getPage(slugs${i18n ? ', lang' : ''});
     if (!page) throw notFound();
 
-    return { path: page.path };
+    return {
+      path: page.path,
+      title: page.data.title,
+      description: page.data.description,
+    };
   });
 
 ${clientContent}
 
 function Page() {
-  const { path } = Route.useLoaderData();
+  const data = Route.useLoaderData();
 
   return (
     <Suspense>
-      <Content path={path} />
+      <Content {...data} />
     </Suspense>
   );
 }

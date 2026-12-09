@@ -136,25 +136,30 @@ function sampleBoolean(): boolean {
   return true;
 }
 
-function sampleNumber(schema: JsonSchema): number {
-  let res = 0;
-  if (typeof schema === 'boolean') return res;
-  if (schema.type === 'number' && (schema.format === 'float' || schema.format === 'double')) {
-    res = 0.1;
-  }
-  if (typeof schema.minimum === 'number') return schema.minimum;
-  if (typeof schema.exclusiveMinimum === 'number') {
-    res = Math.floor(schema.exclusiveMinimum) + 1;
-    if (typeof schema.exclusiveMaximum === 'number' && res >= schema.exclusiveMaximum) {
-      res = (schema.exclusiveMinimum + schema.exclusiveMaximum) / 2;
-    }
-  } else if (typeof schema.exclusiveMaximum === 'number') {
-    res = Math.floor(schema.exclusiveMaximum) - 1;
-  } else if (typeof schema.maximum === 'number') {
-    res = schema.maximum;
-  }
+function sampleNumber(schema: JsonSchema, integer = false): number {
+  if (typeof schema === 'boolean') return 0;
+  const {
+    minimum = -Infinity,
+    exclusiveMinimum = -Infinity,
+    maximum = Infinity,
+    exclusiveMaximum = Infinity,
+  } = schema;
+  const lower = Math.max(minimum, exclusiveMinimum);
+  const upper = Math.min(maximum, exclusiveMaximum);
+  const float =
+    schema.type === 'number' && (schema.format === 'float' || schema.format === 'double');
+  // the first value within all bounds: a bound, the whole number next to it, then the default
+  const value = [lower, Math.floor(lower) + 1, upper, Math.ceil(upper) - 1, float ? 0.1 : 0].find(
+    (n) =>
+      n >= minimum &&
+      n > exclusiveMinimum &&
+      n <= maximum &&
+      n < exclusiveMaximum &&
+      (!integer || Number.isInteger(n)),
+  );
 
-  return res;
+  // a range between two whole numbers
+  return value ?? (lower + upper) / 2;
 }
 
 function defaultStringSample(
@@ -253,34 +258,24 @@ function sampleArray(
 ): unknown[] {
   if (typeof schema === 'boolean') return [];
   const depth = context?.depth ?? 1;
-  let arrayLength = Math.min(schema.maxItems ?? Number.POSITIVE_INFINITY, schema.minItems ?? 1);
-
-  const items = (schema.prefixItems ?? schema.items ?? schema.contains) as
-    | JsonSchema
-    | JsonSchema[]
-    | undefined;
-  if (Array.isArray(items)) {
-    arrayLength = Math.max(arrayLength, items.length);
-  }
-
-  const itemSchemaGetter = (i: number): JsonSchema => {
-    if (Array.isArray(items)) {
-      return items[i] ?? {};
-    } else {
-      return items ?? {};
-    }
-  };
+  const prefix = schema.prefixItems;
+  // the schema of items after the prefix
+  const rest = schema.items ?? schema.contains;
+  let length = Math.min(
+    schema.maxItems ?? Number.POSITIVE_INFINITY,
+    schema.minItems ?? (prefix?.length || rest ? 1 : 0),
+  );
+  if (prefix) length = Math.max(length, prefix.length);
 
   const res: unknown[] = [];
-  if (!items) return res;
-
-  for (let i = 0; i < arrayLength; i++) {
-    const itemSchema = itemSchemaGetter(i);
-    const { value } = traverse(itemSchema, options, {
-      depth: depth + 1,
-      propertyName: context?.propertyName,
-    });
-    res.push(value);
+  for (let i = 0; i < length; i++) {
+    const item = prefix?.[i] ?? rest;
+    // any values are allowed, indexes are distinct from each other
+    if (item === undefined) res.push(i);
+    else
+      res.push(
+        traverse(item, options, { depth: depth + 1, propertyName: context?.propertyName }).value,
+      );
   }
   return res;
 }
@@ -324,12 +319,12 @@ function sampleObject(
     const ap = schema.additionalProperties;
     // @ts-expect-error -- custom property
     const baseName = ap['x-additionalPropertiesName'] || 'property';
-    res[`${baseName}1`] = traverse(ap, options, {
-      depth: depth + 1,
-    }).value;
-    res[`${baseName}2`] = traverse(ap, options, {
-      depth: depth + 1,
-    }).value;
+    for (let index = 1, added = 0; added < 2; index++) {
+      const name = `${baseName}${index}`;
+      if (schema.properties && Object.hasOwn(schema.properties, name)) continue;
+      res[name] = traverse(ap, options, { depth: depth + 1 }).value;
+      added++;
+    }
   }
 
   if (schema.maxProperties !== undefined && Object.keys(res).length > schema.maxProperties) {
@@ -451,8 +446,8 @@ const typeSamplers: Record<
 > = {
   array: sampleArray,
   boolean: sampleBoolean,
-  integer: sampleNumber,
-  number: sampleNumber,
+  integer: (schema) => sampleNumber(schema, true),
+  number: (schema) => sampleNumber(schema),
   object: sampleObject,
   string: sampleString,
 };

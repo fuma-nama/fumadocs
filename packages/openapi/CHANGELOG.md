@@ -1,3 +1,9 @@
+## fumadocs-openapi@12.6.13
+
+### Consistent generated page paths on Windows
+
+- Grouped OpenAPI pages use the same relative paths on Windows and Unix.
+
 ## fumadocs-openapi@12.6.12
 
 ### Smaller API pages

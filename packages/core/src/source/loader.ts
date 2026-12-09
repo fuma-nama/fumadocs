@@ -5,7 +5,11 @@ import {
   type ContentStorage,
   type ContentStoragePageFile,
 } from './storage/content';
-import { createPageTreeBuilder, pathToName, type PageTreeOptions } from '@/source/page-tree/builder';
+import {
+  createPageTreeBuilder,
+  pathToName,
+  type PageTreeOptions,
+} from '@/source/page-tree/builder';
 import { basename, dirname, extname, joinPath } from './path';
 import { normalizeUrl } from '@/utils/url';
 import { slugsPlugin, SlugsPluginOptions } from '@/source/plugins/slugs';
@@ -232,7 +236,10 @@ interface LocaleIndex {
 function createPageIndexer({ url }: ResolvedLoaderConfig) {
   /** locale (empty without i18n) -> index */
   const indexes = new Map<string, LocaleIndex>();
-  const binders = new WeakMap<Page, NonNullable<ContentStoragePageFile['dataAt']>>();
+  const binders = new WeakMap<
+    Page,
+    { path: string; bind: NonNullable<ContentStoragePageFile['dataAt']> }
+  >();
 
   return {
     scan(storage: ContentStorage, lang?: string) {
@@ -261,11 +268,11 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
           absolutePath: item.absolutePath,
           url: url(item.slugs, lang),
           slugs: item.slugs,
-          data: withTitle(item.data, item.path),
+          data: withTitle(item.data, path),
           params: item.params,
           locale: lang,
         };
-        if (item.dataAt) binders.set(page, item.dataAt);
+        if (item.dataAt) binders.set(page, { path, bind: item.dataAt });
         index.pathToPage.set(path, page);
         index.pages.set(slugsKey(page.slugs), page);
         index.urlToPath.set(page.url, path);
@@ -291,11 +298,12 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
     },
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {
-      const bind = binders.get(page);
-      if (!bind) return page;
+      const binder = binders.get(page);
+      if (!binder) return page;
+      const { path, bind } = binder;
       return {
         ...page,
-        data: withTitle(bind(page.params ?? {}, { props, data: page.data }), page.path),
+        data: withTitle(bind(page.params ?? {}, { props, data: page.data }), path),
       };
     },
     /** do not filter by language if `lang` is not specified */
@@ -427,14 +435,14 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       pageTrees = v;
     },
     getPageByHref(href, { dir = '', language = i18n?.defaultLanguage } = {}) {
-      const [beforeHash, hash] = href.split('#', 2);
-      const [value] = beforeHash.split('?', 1);
+      // the path, its query and its hash, which may contain `#` itself
+      const [, value, hash] = /^([^?#]*)[^#]*(?:#(.*))?$/s.exec(href)!;
       let target;
 
       if (value.startsWith('./') || value.startsWith('../')) {
         let decoded = value;
         try {
-          decoded = decodeURI(value);
+          decoded = decodeURIComponent(value);
         } catch {
           // keep malformed hrefs untouched so custom resolvers can still handle them
         }

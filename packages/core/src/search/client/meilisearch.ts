@@ -73,7 +73,7 @@ async function searchMeilisearch(
 
 export function meilisearchClient(options: MeilisearchOptions): SearchClient {
   return {
-    deps: [options.client, options.indexName, String(options.tag), options.locale],
+    deps: [options.client, options.indexName, JSON.stringify(options.tag), options.locale],
     search: (query) => searchMeilisearch(options, query),
   };
 }
@@ -85,13 +85,11 @@ export function useMeilisearch({
   tag,
   ...rest
 }: MeilisearchOptions & UseSearchOptions) {
-  const tags = String(tag ?? '');
+  // the key of the tags, an empty tag filters nothing
+  const tags = tag?.length ? JSON.stringify(tag) : undefined;
   const run = useCallback(
     (query: string) =>
-      searchMeilisearch(
-        { client, indexName, locale, tag: tags ? tags.split(',') : undefined },
-        query,
-      ),
+      searchMeilisearch({ client, indexName, locale, tag: tags && JSON.parse(tags) }, query),
     [client, indexName, locale, tags],
   );
   return useSearch(run, rest);
