@@ -3,6 +3,6 @@ packages:
   '@fumadocs/json-schema': patch
 ---
 
-### Keep generated numbers inside mixed inclusive and exclusive bounds
+### Keep sampled numbers within all bounds
 
-A fractional maximum is now respected when a number schema also sets an exclusive minimum.
+- Number samples satisfy every bound when a schema mixes inclusive and exclusive limits.

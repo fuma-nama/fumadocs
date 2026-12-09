@@ -65,21 +65,19 @@ test('fractional inclusive bounds respect the sampled type', () => {
   expect(sample({ type: 'number', minimum: 2.75 })).toBe(2.75);
 });
 
-test.each([
-  [0.1, 0.9],
-  [0.9, 1],
-])('sample a number inside the exclusive range (%s, %s)', (exclusiveMinimum, exclusiveMaximum) => {
-  const value = sample({ type: 'number', exclusiveMinimum, exclusiveMaximum });
+test.each<Partial<Record<'minimum' | 'exclusiveMinimum' | 'maximum' | 'exclusiveMaximum', number>>>(
+  [
+    { exclusiveMinimum: 0.1, exclusiveMaximum: 0.9 },
+    { exclusiveMinimum: 0.9, exclusiveMaximum: 1 },
+    { exclusiveMinimum: 0, maximum: 0.75 },
+    { exclusiveMinimum: -0.9, maximum: -0.5 },
+    { minimum: 0, exclusiveMinimum: 0 },
+  ],
+)('sample a number within %j', (bounds) => {
+  const value = sample({ type: 'number', ...bounds });
 
-  expect(value).toBeGreaterThan(exclusiveMinimum);
-  expect(value).toBeLessThan(exclusiveMaximum);
-});
-
-test.each([
-  [0, 0.75],
-  [-0.9, -0.5],
-])('sample a number inside the mixed range (%s, %s]', (exclusiveMinimum, maximum) => {
-  const value = sample({ type: 'number', exclusiveMinimum, maximum });
-  expect(value).toBeGreaterThan(exclusiveMinimum);
-  expect(value).toBeLessThanOrEqual(maximum);
+  expect(value).toBeGreaterThanOrEqual(bounds.minimum ?? -Infinity);
+  expect(value).toBeGreaterThan(bounds.exclusiveMinimum ?? -Infinity);
+  expect(value).toBeLessThanOrEqual(bounds.maximum ?? Infinity);
+  expect(value).toBeLessThan(bounds.exclusiveMaximum ?? Infinity);
 });

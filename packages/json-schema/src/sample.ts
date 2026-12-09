@@ -137,28 +137,29 @@ function sampleBoolean(): boolean {
 }
 
 function sampleNumber(schema: JsonSchema, integer = false): number {
-  let res = 0;
-  if (typeof schema === 'boolean') return res;
-  if (schema.type === 'number' && (schema.format === 'float' || schema.format === 'double')) {
-    res = 0.1;
-  }
-  if (typeof schema.minimum === 'number')
-    return integer ? Math.ceil(schema.minimum) : schema.minimum;
-  if (typeof schema.exclusiveMinimum === 'number') {
-    res = Math.floor(schema.exclusiveMinimum) + 1;
-    if (typeof schema.exclusiveMaximum === 'number' && res >= schema.exclusiveMaximum) {
-      res = (schema.exclusiveMinimum + schema.exclusiveMaximum) / 2;
-    }
-    if (!integer && typeof schema.maximum === 'number') {
-      res = Math.min(res, schema.maximum);
-    }
-  } else if (typeof schema.exclusiveMaximum === 'number') {
-    res = Math.floor(schema.exclusiveMaximum) - 1;
-  } else if (typeof schema.maximum === 'number') {
-    res = integer ? Math.floor(schema.maximum) : schema.maximum;
-  }
+  if (typeof schema === 'boolean') return 0;
+  const {
+    minimum = -Infinity,
+    exclusiveMinimum = -Infinity,
+    maximum = Infinity,
+    exclusiveMaximum = Infinity,
+  } = schema;
+  const lower = Math.max(minimum, exclusiveMinimum);
+  const upper = Math.min(maximum, exclusiveMaximum);
+  const float =
+    schema.type === 'number' && (schema.format === 'float' || schema.format === 'double');
+  // the first value within all bounds: a bound, the whole number next to it, then the default
+  const value = [lower, Math.floor(lower) + 1, upper, Math.ceil(upper) - 1, float ? 0.1 : 0].find(
+    (n) =>
+      n >= minimum &&
+      n > exclusiveMinimum &&
+      n <= maximum &&
+      n < exclusiveMaximum &&
+      (!integer || Number.isInteger(n)),
+  );
 
-  return res;
+  // a range between two whole numbers
+  return value ?? (lower + upper) / 2;
 }
 
 function defaultStringSample(
