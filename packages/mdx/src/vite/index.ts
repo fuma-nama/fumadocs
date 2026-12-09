@@ -84,7 +84,7 @@ export default function mdx(
   async function reload() {
     const file = forcedConfig ? undefined : await readConfigFile(core);
     watchConfig = file !== undefined;
-    const config = buildConfig(forcedConfig ? await forcedConfig : (file ?? {}));
+    const config = buildConfig(forcedConfig ? await forcedConfig : (file?.exports ?? {}));
     await core.init({ config: { ...config, ...globalOptions } });
   }
   let rsc: PluginApi | undefined;

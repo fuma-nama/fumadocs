@@ -1,12 +1,12 @@
-import { loadConfig } from '@/config/load-from-file';
+import { buildConfig, readConfigFile } from '@/config/load-from-file';
 import type { Core } from '@/core';
-import fs from 'node:fs/promises';
+import { mtime, stamp } from '@/loaders/mdx/code';
 
 export interface ConfigLoader {
   getCore(): Promise<Core>;
+  /** the files that the config was loaded from, the output of a loader depends on them */
+  getInputs?: () => string[];
 }
-
-type Hash = 'static' | number;
 
 export function createStandaloneConfigLoader({
   core,
@@ -17,37 +17,33 @@ export function createStandaloneConfigLoader({
    */
   core: Core;
   /**
-   * In dev mode, the config file is dynamically re-loaded when it's updated.
+   * In dev mode, the config is loaded again when a file it was loaded from changes.
    */
   mode: 'dev' | 'production';
 }): ConfigLoader {
-  let prev:
-    | {
-        hash: Hash;
-        init: Promise<void>;
-      }
-    | undefined;
+  let init: Promise<void> | undefined;
+  /** with their modification times */
+  let inputs: [string, number][] = [];
 
-  async function getConfigHash(): Promise<Hash> {
-    if (mode === 'production') return 'static';
-
-    const stats = await fs.stat(core.configPath).catch(() => undefined);
-    return stats ? stats.mtime.getTime() : -1;
+  async function load() {
+    const started = Date.now();
+    const file = await readConfigFile(core);
+    if (file) inputs = stamp(file.inputs, started);
+    await core.init({ config: buildConfig(file?.exports ?? {}) });
   }
 
   return {
     async getCore() {
-      const hash = await getConfigHash();
-      if (!prev || hash !== prev.hash) {
-        prev = {
-          hash,
-          init: core.init({ config: loadConfig(core) }),
-        };
+      if (!init || (mode === 'dev' && !inputs.every(([file, time]) => mtime(file) === time))) {
+        // until it runs: a config file that is missing or fails is loaded again when it changes
+        inputs = [[core.configPath, mtime(core.configPath)]];
+        init = load();
       }
 
-      await prev.init;
+      await init;
       return core;
     },
+    getInputs: () => inputs.map(([file]) => file),
   };
 }
 

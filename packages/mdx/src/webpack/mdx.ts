@@ -1,20 +1,25 @@
+import { findPackageJSON } from 'node:module';
 import type { LoaderDefinitionFunction } from 'webpack';
+import { createMdxLoader } from '@/loaders/mdx';
 import { toWebpack, type WebpackLoader } from '@/loaders/adapter';
-import { getMdxLoader, type WebpackLoaderOptions } from '@/webpack';
+import { getConfigLoader, type WebpackLoaderOptions } from '@/webpack';
 
 let instance: WebpackLoader | undefined;
+/** Bundlers keep the output of a loader between builds, content compiles again when these packages are upgraded. */
+const packages = [
+  findPackageJSON(import.meta.url),
+  findPackageJSON('fumadocs-core', import.meta.url),
+];
 
 const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function loader(source) {
   const callback = this.async();
   const options = this.getOptions();
   this.cacheable(true);
   this.addDependency(options.configPath);
-  // the output is kept between builds: compile again when the packages that made it are upgraded
-  this.addBuildDependency('fumadocs-mdx/package.json');
-  this.addBuildDependency('fumadocs-core/package.json');
+  for (const file of packages) if (file) this.addDependency(file);
 
   if (!instance) {
-    instance = toWebpack(getMdxLoader(options));
+    instance = toWebpack(createMdxLoader(getConfigLoader(options)));
   }
 
   void instance.call(this, source, callback);

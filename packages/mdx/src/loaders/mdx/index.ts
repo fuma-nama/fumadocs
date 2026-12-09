@@ -38,10 +38,11 @@ interface Compiled {
   out: LoaderOutput | null;
 }
 
-export function createMdxLoader({ getCore }: ConfigLoader): Loader {
+export function createMdxLoader({ getCore, getInputs }: ConfigLoader): Loader {
   const uncached: Loader = {
     async load({ getSource, development: isDevelopment, query, compiler, filePath, importsOnly }) {
       const core = await getCore();
+      for (const file of getInputs?.() ?? []) compiler.addDependency(file);
       const value = await getSource();
       const matter = frontmatter(value);
       const { only, macro_id: macroId } = querySchema.parse(query);

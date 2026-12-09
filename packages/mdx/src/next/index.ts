@@ -10,7 +10,6 @@ import * as path from 'node:path';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
-import { serveRuns } from '@/next/runs';
 import { createMacroMatcher, resolveMacroOptions, type MacroPluginOption } from '@/macro/options';
 
 export interface CreateMDXOptions extends Pick<CoreOptions, 'configPath' | 'outDir'> {
@@ -27,8 +26,6 @@ const defaultPageExtensions = ['mdx', 'md', 'jsx', 'js', 'tsx', 'ts'];
 export function createMDX(options: CreateMDXOptions = {}) {
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
-
-  serveRuns();
 
   return (nextConfig: NextConfig = {}): NextConfig => {
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({

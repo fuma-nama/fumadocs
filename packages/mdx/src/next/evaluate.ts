@@ -10,6 +10,7 @@ import type * as ConfigShared from 'next/dist/server/config-shared';
 import type { NextConfigComplete } from 'next/dist/server/config-shared';
 import type { EvaluateOptions, Evaluator } from '@/core';
 import { NodeModulesRegex } from '@/macro/options';
+import { startProcess } from '@/utils/env';
 
 /** the options of the Next.js config that the compiler reads */
 export type NextEvaluatorOptions = Pick<NonNullable<NextConfig['typescript']>, 'tsconfigPath'> &
@@ -69,13 +70,15 @@ async function createCompiler(
   const { defaultConfig }: typeof ConfigShared = require('next/dist/server/config-shared');
   const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([
     swc.loadBindings(),
-    // it only reads these options
-    loadJsConfig(root, {
-      typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
-      experimental: {
-        useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
-      },
-    } as NextConfigComplete),
+    // it only reads these options, and starts the TypeScript CLI before its first `await`
+    startProcess(() =>
+      loadJsConfig(root, {
+        typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
+        experimental: {
+          useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
+        },
+      } as NextConfigComplete),
+    ),
   ]);
   const paths = jsConfig?.compilerOptions.paths;
   const aliases = resolvedBaseUrl && paths ? { baseUrl: resolvedBaseUrl.baseUrl, paths } : {};
@@ -118,9 +121,14 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
     specifier.startsWith('.') || path.isAbsolute(specifier)
       ? pathToFileURL(resolveFile(specifier, fileURLToPath(context.parentURL!))).href
       : nextResolve(specifier, context).url;
+  const isPackage = NodeModulesRegex.test(url);
+  // a package is an input by its version
+  const manifest = isPackage && module.findPackageJSON(specifier, context.parentURL);
+  if (manifest) evaluations.get(id)!.inputs.add(manifest);
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
-  if (!url.startsWith('file:') || NodeModulesRegex.test(url) || url.endsWith('.cjs'))
+  if (!url.startsWith('file:') || isPackage || url.endsWith('.cjs'))
     return { url, shortCircuit: true };
+
   return { url: withId(url, id), shortCircuit: true };
 };
 

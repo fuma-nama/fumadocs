@@ -3,6 +3,7 @@ import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import type { Element, Nodes, Root } from 'hast';
 import type { Transformer } from 'unified';
+import type { ShikiTransformer } from 'shiki';
 import { rehypeCode } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
@@ -211,6 +212,28 @@ describe('Rehype Code (MDX)', () => {
     expect(html.code).toContain('dangerouslySetInnerHTML');
     expect(html.code.length).toBeLessThan(jsx.code.length);
     expect(html.html).toContain('class="line highlighted"');
+    expect(html.html).toBe(jsx.html);
+  });
+
+  test('a line with other elements stays JSX', async () => {
+    const transformers: ShikiTransformer[] = [
+      {
+        line(node, line) {
+          if (line !== 2) return;
+          node.children.push({
+            type: 'element',
+            tagName: 'a',
+            properties: { href: '/b' },
+            children: [{ type: 'text', value: 'b' }],
+          });
+        },
+      },
+    ];
+    const jsx = await render({ transformers });
+    const html = await render({ tokens: 'html', transformers });
+
+    expect(html.code).toContain('dangerouslySetInnerHTML');
+    expect(html.html).toContain('<a href="/b">b</a>');
     expect(html.html).toBe(jsx.html);
   });
 

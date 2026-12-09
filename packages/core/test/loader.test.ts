@@ -154,9 +154,7 @@ for (const pageTreeTest of pageTreeTests) {
       },
     });
 
-    await expect(
-      JSON.stringify(removeUndefined(source.pageTree, true), null, 2),
-    ).toMatchFileSnapshot(pageTreeTest.output);
+    await expect(JSON.stringify(source.pageTree, null, 2)).toMatchFileSnapshot(pageTreeTest.output);
   });
 }
 
@@ -633,7 +631,7 @@ test('Loader: No duplicate pages when referencing subfolder items and folder', (
   ]);
 
   // Check the page tree structure
-  expect(removeUndefined(result.pageTree, true), 'Page Tree').toMatchInlineSnapshot(`
+  expect(result.pageTree, 'Page Tree').toMatchInlineSnapshot(`
     {
       "$id": "root",
       "children": [
@@ -697,7 +695,7 @@ test('Loader: No duplicate pages when a folder takes a listed page as index', ()
     },
   });
 
-  expect(removeUndefined(result.pageTree, true)).toMatchInlineSnapshot(`
+  expect(result.pageTree).toMatchInlineSnapshot(`
     {
       "$id": "root",
       "children": [
@@ -813,7 +811,6 @@ test('Loader: Serialize data', async () => {
     },
   });
 
-  removeUndefined(result.pageTree, true);
   const prev = JSON.stringify(result.pageTree);
 
   const { data, ...rest } = await result.serializePageTree(result.pageTree);
