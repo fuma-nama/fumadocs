@@ -5,14 +5,14 @@ import { canPrompt } from '@/utils/prompt';
 import { styleText } from 'node:util';
 import { parseSourceFile } from '@/codemod';
 import { frameworks } from '@/project';
-import type { Target } from '@/commands/add';
+import type { InstallTarget } from 'fuma-cli/registry/installer';
 import { UIRegistries } from '@/commands/shared';
 import { LoadedConfig } from '@/config';
 import { RegistryConnector } from 'fuma-cli/registry/connector';
 import { FumadocsComponentInstaller } from '@/registry/installer';
 
 interface TargetInfo {
-  targets: Target[];
+  targets: InstallTarget[];
   id: string;
   print?: () => void | Promise<void>;
 }
@@ -33,8 +33,8 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
   intro(styleText(['bgBlack', 'whiteBright'], 'Customize Fumadocs UI'));
 
   const installer = new FumadocsComponentInstaller(connector, config);
-  const subRegistry = UIRegistries[config.uiLibrary];
-  const manifest = await installer.fetchManifest(subRegistry);
+  const registry = UIRegistries[config.uiLibrary];
+  const manifest = await installer.fetchManifest(registry);
 
   const result = await group(
     {
@@ -46,7 +46,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
               label: 'Docs Layout',
               value: {
                 id: 'docs',
-                targets: [{ subRegistry, name: 'layouts/docs' }],
+                targets: [{ registry, name: 'layouts/docs' }],
                 print: () =>
                   printLayout(
                     config,
@@ -60,7 +60,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
               label: 'Notebook Layout',
               value: {
                 id: 'notebook',
-                targets: [{ subRegistry, name: 'layouts/notebook' }],
+                targets: [{ registry, name: 'layouts/notebook' }],
                 print: () =>
                   printLayout(
                     config,
@@ -74,7 +74,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
               label: 'Flux Layout',
               value: {
                 id: 'flux',
-                targets: [{ subRegistry, name: 'layouts/flux' }],
+                targets: [{ registry, name: 'layouts/flux' }],
                 print: () =>
                   printLayout(
                     config,
@@ -88,7 +88,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
               label: 'Glass Layout',
               value: {
                 id: 'glass',
-                targets: [{ subRegistry, name: 'layouts/glass' }],
+                targets: [{ registry, name: 'layouts/glass' }],
                 print: () =>
                   printLayout(
                     config,
@@ -104,7 +104,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
                     label: 'Spacious Layout',
                     value: {
                       id: 'spacious',
-                      targets: [{ subRegistry, name: 'layouts/spacious' }],
+                      targets: [{ registry, name: 'layouts/spacious' }],
                       print: () =>
                         printLayout(
                           config,
@@ -120,7 +120,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
               label: 'Home Layout',
               value: {
                 id: 'home',
-                targets: [{ subRegistry, name: 'layouts/home' }],
+                targets: [{ registry, name: 'layouts/home' }],
                 print: () => printLayout(config, ['fumadocs-ui/layouts/home', '@/layouts/home']),
               },
               hint: 'the layout for other non-docs pages',
@@ -144,7 +144,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
             hint: `only replace a part of layout${isPage ? "'s page" : ''}, useful for adjusting details`,
             value: {
               id,
-              targets: [{ subRegistry, name: id }],
+              targets: [{ registry, name: id }],
               print() {
                 printSlot({
                   at: `@/${id}`,
@@ -195,7 +195,7 @@ export async function customise(config: LoadedConfig, connector: RegistryConnect
 
   const targetInfo = result.target as TargetInfo;
   for (const target of targetInfo.targets) {
-    await installer.installInteractive(target.name, target.subRegistry);
+    await installer.installInteractive(target.name, target.registry);
   }
 
   await targetInfo.print?.();

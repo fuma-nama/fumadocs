@@ -5,5 +5,6 @@ packages:
 
 ### Install integration components by name
 
-- `fumadocs add openapi/page` and other `<registry>/<component>` names install from that registry, like the AsyncAPI and GraphQL commands in the docs.
-- The component list of `fumadocs add` includes AsyncAPI and GraphQL, and outside a terminal it names components of other registries that way.
+- `fumadocs add` installs components of other registries as `<registry>/<name>`, like `openapi/page` in the docs.
+- The component list of `fumadocs add` covers every registry, including AsyncAPI, GraphQL and Story, under those names.
+- An unknown component name is reported with the available ones.
