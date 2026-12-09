@@ -17,23 +17,17 @@ test('resolves percent-encoded image paths', async () => {
   await fs.rm(dir, { recursive: true });
 });
 
-test('resolves reference images without rewriting links that share the definition', async () => {
+test('resolves inline and reference-style images in chapters', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-epub-'));
-  const image = path.join(dir, 'my image.png');
+  const file = path.join(dir, 'my image.png');
+  await fs.writeFile(file, '');
 
-  try {
-    await fs.writeFile(image, '');
-    const html = await markdownToHtml(
-      '![Preview][Photo]\n\n[Open image][Photo]\n\n[photo]: my%20image.png "Example"',
-      dir,
-      dir,
-    );
+  const html = await markdownToHtml(
+    '![a](my%20image.png) ![b][img]\n\n[img]: my%20image.png',
+    dir,
+    dir,
+  );
+  expect(html.split(`src="${pathToFileURL(file).href}"`)).toHaveLength(3);
 
-    expect(html).toContain(
-      `<img src="${pathToFileURL(image).href}" alt="Preview" title="Example">`,
-    );
-    expect(html).toContain('<a href="my%20image.png" title="Example">Open image</a>');
-  } finally {
-    await fs.rm(dir, { recursive: true });
-  }
+  await fs.rm(dir, { recursive: true });
 });

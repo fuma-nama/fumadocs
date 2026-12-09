@@ -1,15 +1,15 @@
 import type { Transformer } from 'unified';
+import type { Element, Root } from 'hast';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
-import type { Definition, Root, RootContent } from 'mdast';
 import { remark } from 'remark';
 import { resolveImageSrc } from './image-resolver';
 
 const processor = remark()
   .use(remarkGfm)
-  .use(remarkResolveImg)
   .use(remarkRehype, { allowDangerousHtml: true })
+  .use(rehypeEpub)
   .use(rehypeStringify, { allowDangerousHtml: true });
 
 declare module 'vfile' {
@@ -19,37 +19,27 @@ declare module 'vfile' {
   }
 }
 
-function remarkResolveImg(): Transformer<Root, Root> {
+/**
+ * Adapt chapters to the book on HTML, where inline and reference-style Markdown are the same element
+ */
+function rehypeEpub(): Transformer<Root, Root> {
   return (tree, file) => {
     const { pageDir, publicDir } = file.data;
     if (!pageDir || !publicDir) return;
 
-    const definitions = new Map<string, Definition>();
-    function collectDefinitions(node: Root | RootContent) {
-      if (node.type === 'definition' && !definitions.has(node.identifier)) {
-        definitions.set(node.identifier, node);
-      }
-      if ('children' in node) for (const child of node.children) collectDefinitions(child);
-    }
-    collectDefinitions(tree);
-
-    const visit = (parent: Root | RootContent) => {
-      if (!('children' in parent)) return;
+    const visit = (parent: Root | Element) => {
       for (let i = 0; i < parent.children.length; i++) {
-        let node = parent.children[i];
-        if (node.type === 'imageReference') {
-          const definition = definitions.get(node.identifier);
-          if (!definition) continue;
-          node = { type: 'image', url: definition.url, alt: node.alt, title: definition.title };
-        }
-        if (node.type !== 'image') {
-          visit(node);
+        const node = parent.children[i];
+        if (node.type !== 'element') continue;
+
+        if (node.tagName === 'img' && typeof node.properties.src === 'string') {
+          const resolved = resolveImageSrc(node.properties.src, pageDir, publicDir);
+          if (resolved) node.properties.src = resolved;
+          else parent.children.splice(i--, 1);
           continue;
         }
 
-        const resolved = resolveImageSrc(node.url, pageDir, publicDir);
-        if (resolved) parent.children[i] = { ...node, url: resolved };
-        else parent.children.splice(i--, 1);
+        visit(node);
       }
     };
     visit(tree);
