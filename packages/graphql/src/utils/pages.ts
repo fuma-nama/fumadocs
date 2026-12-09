@@ -238,7 +238,7 @@ export function schemaToPages(
 
     group.entries.push({
       ...entry,
-      path: path.join(groupInfo.path, fileName),
+      path: path.posix.join(groupInfo.path, fileName),
     } as OutputEntry);
   }
 
