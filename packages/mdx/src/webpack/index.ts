@@ -19,9 +19,6 @@ export interface WebpackLoaderOptions extends NextEvaluatorOptions {
    * whether the macro API (`fumadocs-mdx/macro`) is enabled
    */
   macro?: boolean;
-
-  /** of this package */
-  version?: string;
 }
 
 let configLoader: ConfigLoader | undefined;

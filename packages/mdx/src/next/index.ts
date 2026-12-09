@@ -7,7 +7,6 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
-import { version } from '../../package.json';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
@@ -39,8 +38,6 @@ export function createMDX(options: CreateMDXOptions = {}) {
       outDir: path.resolve(options.outDir ?? _Defaults.outDir),
       isDev,
       macro: macro !== undefined,
-      // Turbopack keeps the output of loaders between builds, and doesn't see that their package changed
-      version,
     });
     const turbopackLoaderOptions = onLoaderOptions('turbopack');
 

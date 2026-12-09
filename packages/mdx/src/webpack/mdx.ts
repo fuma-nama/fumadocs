@@ -9,6 +9,9 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function loader(s
   const options = this.getOptions();
   this.cacheable(true);
   this.addDependency(options.configPath);
+  // the output is kept between builds: compile again when the packages that made it are upgraded
+  this.addBuildDependency('fumadocs-mdx/package.json');
+  this.addBuildDependency('fumadocs-core/package.json');
 
   if (!instance) {
     instance = toWebpack(getMdxLoader(options));
