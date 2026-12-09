@@ -27,9 +27,9 @@ export function createStandaloneConfigLoader({
 
   async function load() {
     const started = Date.now();
-    const file = await readConfigFile(core).catch((error: Partial<Evaluated>) => {
+    const file = await readConfigFile(core).catch((error: Partial<Evaluated> | undefined) => {
       // the files that ran before it failed
-      if (error.inputs) inputs = stamp(error.inputs, started);
+      if (error?.inputs) inputs = stamp(error.inputs, started);
       throw error;
     });
     if (file) inputs = stamp(file.inputs, started);

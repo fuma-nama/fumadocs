@@ -62,7 +62,9 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
       );
       return { exports, inputs: Array.from(evaluation.inputs) };
     } catch (error) {
-      throw Object.assign(error as object, { inputs: Array.from(evaluation.inputs) });
+      if (error instanceof Error && Object.isExtensible(error))
+        Object.assign(error, { inputs: Array.from(evaluation.inputs) });
+      throw error;
     }
   };
 }

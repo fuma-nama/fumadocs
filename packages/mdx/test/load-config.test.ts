@@ -88,6 +88,8 @@ test('a config that fails loads again when one of the files that ran is fixed', 
   const configPath = path.join(dir, 'source.config.ts');
   const imported = path.join(dir, 'failing.ts');
   await fs.writeFile(imported, '');
+  const before = new Date(Date.now() - 2000);
+  await fs.utimes(imported, before, before);
   let failing = true;
   const core = createCore({
     environment: 'test',

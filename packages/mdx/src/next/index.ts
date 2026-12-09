@@ -8,7 +8,6 @@ import type {
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
 import { createRequire } from 'node:module';
-import { version } from '../../package.json';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
@@ -38,7 +37,9 @@ export function createMDX(options: CreateMDXOptions = {}) {
       outDir: path.resolve(options.outDir ?? _Defaults.outDir),
       isDev,
       macro: macro !== undefined,
-      versions: [version, require('fumadocs-core/package.json').version],
+      versions: ['fumadocs-mdx', 'fumadocs-core'].map(
+        (name) => require(`${name}/package.json`).version,
+      ),
     });
     const turbopackLoaderOptions = onLoaderOptions('turbopack');
 
