@@ -7,8 +7,7 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { version } from '../../package.json';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
@@ -26,28 +25,9 @@ export interface CreateMDXOptions extends Pick<CoreOptions, 'configPath' | 'outD
 
 const defaultPageExtensions = ['mdx', 'md', 'jsx', 'js', 'tsx', 'ts'];
 
-const lockfiles = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb'];
-
-/** the hash of the lockfile of the project, the nearest one from `dir` */
-function hashLockfile(dir: string): string | undefined {
-  for (const name of lockfiles) {
-    try {
-      return createHash('sha1')
-        .update(readFileSync(path.join(dir, name)))
-        .digest('hex');
-    } catch {
-      // not here
-    }
-  }
-
-  const parent = path.dirname(dir);
-  if (parent !== dir) return hashLockfile(parent);
-}
-
 export function createMDX(options: CreateMDXOptions = {}) {
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
-  const packages = hashLockfile(process.cwd());
 
   serveRuns();
 
@@ -59,8 +39,8 @@ export function createMDX(options: CreateMDXOptions = {}) {
       outDir: path.resolve(options.outDir ?? _Defaults.outDir),
       isDev,
       macro: macro !== undefined,
-      // Turbopack keeps the output of loaders between builds, the packages that made it are not inputs it sees
-      ...(packages && { packages }),
+      // Turbopack keeps the output of loaders between builds, and doesn't see that their package changed
+      version,
     });
     const turbopackLoaderOptions = onLoaderOptions('turbopack');
 

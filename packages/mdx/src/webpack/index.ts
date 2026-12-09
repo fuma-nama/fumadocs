@@ -20,8 +20,8 @@ export interface WebpackLoaderOptions extends NextEvaluatorOptions {
    */
   macro?: boolean;
 
-  /** changes with the installed packages */
-  packages?: string;
+  /** of this package */
+  version?: string;
 }
 
 let configLoader: ConfigLoader | undefined;
