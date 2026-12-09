@@ -31,7 +31,7 @@ export function toVirtualFiles<E extends Entry<E>, Data extends PageData>(
 
       files.push({
         type: 'page',
-        path: path.join(baseDir, entry.path),
+        path: PathUtils.slash(path.join(baseDir, entry.path)),
         data: toPage(entry as Exclude<E, { type: 'group' }>),
         // generated pages have no translations, share them with every language
         locale: '$',
@@ -80,7 +80,7 @@ export function toMetaFiles<E extends Entry<E>>(
     if (pages.length === 0) continue;
     files.push({
       type: 'meta',
-      path: path.join(baseDir, dir, 'meta.json'),
+      path: PathUtils.slash(path.join(baseDir, dir, 'meta.json')),
       data: { title: group?.info.title, description: group?.info.description, pages },
       locale: '$',
     });
