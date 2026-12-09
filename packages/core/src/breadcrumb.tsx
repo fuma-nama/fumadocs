@@ -77,7 +77,7 @@ export function getBreadcrumbItemsFromPath(
           items = [];
           if (includeRoot) {
             items.push({
-              name: tree.name,
+              name: item.name,
               url: typeof includeRoot === 'object' ? includeRoot.url : item.index?.url,
             });
           }

@@ -442,7 +442,7 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       if (value.startsWith('./') || value.startsWith('../')) {
         let decoded = value;
         try {
-          decoded = decodeURI(value);
+          decoded = decodeURIComponent(value);
         } catch {
           // keep malformed hrefs untouched so custom resolvers can still handle them
         }
