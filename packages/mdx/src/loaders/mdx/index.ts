@@ -31,11 +31,11 @@ const cacheEntry = z.object({
 
 type CacheEntry = z.infer<typeof cacheEntry>;
 
-/** the output of a file, with the modification times of the files it read */
+/** the run of a file for its source */
 interface Compiled {
   value: string;
-  deps: [string, number][];
-  out: LoaderOutput | null;
+  /** its output, with the modification times of the files it read */
+  result: Promise<{ out: LoaderOutput | null; deps: [string, number][] }>;
 }
 
 export function createMdxLoader({ getCore }: ConfigLoader): Loader {
@@ -129,29 +129,40 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       const value = await input.getSource();
       // the environments of a bundler, like the client and the server of Vite, load a file with the same input
       const key = `mdx:${input.filePath}:${JSON.stringify(input.query)}:${input.development}:${input.importsOnly}`;
-      const compiled = cache.get(key) as Compiled | undefined;
-      if (
-        compiled?.value === value &&
-        compiled.deps.every(([file, time]) => mtime(file) === time)
-      ) {
-        for (const [file] of compiled.deps) input.compiler.addDependency(file);
-        return compiled.out;
+      let compiled = cache.get(key) as Compiled | undefined;
+      const prev =
+        compiled?.value === value ? await compiled.result.catch(() => undefined) : undefined;
+      if (!prev || prev.deps.some(([file, time]) => mtime(file) !== time)) {
+        const latest = cache.get(key) as Compiled | undefined;
+        // they can load it at the same time too, and share the first new run
+        if (latest !== compiled && latest?.value === value) {
+          compiled = latest;
+        } else {
+          // saving a page recompiles it, like for inputs that plugins don't report
+          const deps = new Set<string>([input.filePath]);
+          const started = Date.now();
+          compiled = {
+            value,
+            result: Promise.resolve(
+              uncached.load({
+                ...input,
+                getSource: () => value,
+                compiler: {
+                  // as it reads them, for a run that fails
+                  addDependency(file) {
+                    deps.add(file);
+                    input.compiler.addDependency(file);
+                  },
+                },
+              }),
+            ).then((out) => ({ out, deps: stamp(deps, started) })),
+          };
+          cache.set(key, compiled);
+        }
       }
 
-      // saving a page recompiles it, like for inputs that plugins don't report
-      const deps = new Set<string>([input.filePath]);
-      const started = Date.now();
-      const out = await uncached.load({
-        ...input,
-        getSource: () => value,
-        compiler: {
-          addDependency(file) {
-            deps.add(file);
-            input.compiler.addDependency(file);
-          },
-        },
-      });
-      cache.set(key, { value, out, deps: stamp(deps, started) } satisfies Compiled);
+      const { out, deps } = await compiled!.result;
+      for (const [file] of deps) input.compiler.addDependency(file);
       return out;
     },
   };

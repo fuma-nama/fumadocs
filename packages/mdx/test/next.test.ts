@@ -21,4 +21,15 @@ describe('Next.js config', () => {
     // `foreign` is Turbopack's condition for code in node_modules
     expect(rule.condition).toMatchObject({ all: expect.arrayContaining([{ not: 'foreign' }]) });
   });
+
+  test('keeps the position of its Turbopack rules when the config has rules', () => {
+    const withMDX = createMDX();
+    const own = Object.keys(withMDX().turbopack?.rules ?? {});
+    const config = withMDX({
+      turbopack: { rules: { '*.svg': { loaders: ['svg'] }, '*.yaml': { loaders: ['yaml'] } } },
+    });
+
+    expect(Object.keys(config.turbopack?.rules ?? {})).toEqual([...own, '*.svg']);
+    expect(config.turbopack?.rules?.['*.yaml']).toMatchObject({ as: '*.js' });
+  });
 });
