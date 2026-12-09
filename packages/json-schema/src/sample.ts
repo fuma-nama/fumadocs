@@ -258,36 +258,24 @@ function sampleArray(
 ): unknown[] {
   if (typeof schema === 'boolean') return [];
   const depth = context?.depth ?? 1;
-  let arrayLength = Math.min(schema.maxItems ?? Number.POSITIVE_INFINITY, schema.minItems ?? 1);
-
-  const items = (schema.prefixItems ?? schema.items ?? schema.contains) as
-    | JsonSchema
-    | JsonSchema[]
-    | undefined;
-  if (Array.isArray(items)) {
-    arrayLength = Math.max(arrayLength, items.length);
-  }
-
-  const itemSchemaGetter = (i: number): JsonSchema => {
-    if (Array.isArray(items)) {
-      return items[i] ?? {};
-    } else {
-      return items ?? {};
-    }
-  };
-
-  // any values are allowed, distinct ones satisfy `uniqueItems` too
-  if (!items) return Array.from({ length: schema.minItems ?? 0 }, (_, i) => i);
+  const prefix = schema.prefixItems;
+  // the schema of items after the prefix
+  const rest = schema.items ?? schema.contains;
+  let length = Math.min(
+    schema.maxItems ?? Number.POSITIVE_INFINITY,
+    schema.minItems ?? (prefix?.length || rest ? 1 : 0),
+  );
+  if (prefix) length = Math.max(length, prefix.length);
 
   const res: unknown[] = [];
-
-  for (let i = 0; i < arrayLength; i++) {
-    const itemSchema = itemSchemaGetter(i);
-    const { value } = traverse(itemSchema, options, {
-      depth: depth + 1,
-      propertyName: context?.propertyName,
-    });
-    res.push(value);
+  for (let i = 0; i < length; i++) {
+    const item = prefix?.[i] ?? rest;
+    // any values are allowed, indexes are distinct from each other
+    if (item === undefined) res.push(i);
+    else
+      res.push(
+        traverse(item, options, { depth: depth + 1, propertyName: context?.propertyName }).value,
+      );
   }
   return res;
 }

@@ -85,10 +85,11 @@ export function useMeilisearch({
   tag,
   ...rest
 }: MeilisearchOptions & UseSearchOptions) {
-  const tags = JSON.stringify(tag || []);
+  // the key of the tags, an empty tag filters nothing
+  const tags = tag?.length ? JSON.stringify(tag) : undefined;
   const run = useCallback(
     (query: string) =>
-      searchMeilisearch({ client, indexName, locale, tag: JSON.parse(tags) }, query),
+      searchMeilisearch({ client, indexName, locale, tag: tags && JSON.parse(tags) }, query),
     [client, indexName, locale, tags],
   );
   return useSearch(run, rest);

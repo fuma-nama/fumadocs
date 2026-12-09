@@ -6,6 +6,7 @@ import type {
 } from '@/types';
 import { dereference, type JsonSchema } from '@fumadocs/json-schema';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
+import { codeBlock } from 'shared-api/utils/code-block';
 import { idToTitle } from 'shared-api/utils/id-to-title';
 import type { GeneratedPageProps } from './builder';
 import { dereferenceBundledDocument } from '../document/dereference';
@@ -112,7 +113,8 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
         ] as const) {
           if (!schema) continue;
           if (schema.schemaFormat !== undefined) {
-            out.push(`${label} (\`${schema.schemaFormat}\`):`, codeBlock(schema.schema));
+            // references are kept, resolved schemas can be recursive
+            out.push(`${label} (\`${schema.schemaFormat}\`):`, codeBlock(getRaw(schema.schema)));
           } else {
             types[typeName + label] = getRaw(schema.schema) as JsonSchema;
             if (label === 'Payload' && !reply)
@@ -123,7 +125,7 @@ export function toMarkdown(page: GeneratedPageProps, document: AsyncAPIObject): 
 
         const example = item.examples[0];
         if (example?.payload !== undefined)
-          out.push('Example payload:', codeBlock(example.payload));
+          out.push('Example payload:', codeBlock(getRaw(example.payload)));
       }
     }
 
@@ -183,16 +185,4 @@ function schemeList(schemes: (SecuritySchemeObject | ReferenceObject)[]): string
   }
 
   return out;
-}
-
-function codeBlock(value: unknown): string {
-  if (typeof value === 'string') {
-    // the fence outlasts backtick runs of the content, like fences in a Markdown payload
-    let fence = '```';
-    for (const [run] of value.matchAll(/`{3,}/g))
-      if (run.length >= fence.length) fence = `${run}\``;
-    return `${fence}\n${value}\n${fence}`;
-  }
-  // references are kept, resolved schemas can be recursive
-  return `\`\`\`json\n${JSON.stringify(getRaw(value), null, 2)}\n\`\`\``;
 }

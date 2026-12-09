@@ -9,7 +9,7 @@ export default defineConfig({
     './src/{components,auto-anchor}/**/*',
     // exported from `components/schema`
     '!./src/components/schema/client.tsx',
-    './src/utils/{document-cache,id-to-title,is-plain-object,url,use-query,use-server-store}.ts',
+    './src/utils/{code-block,document-cache,id-to-title,is-plain-object,url,use-query,use-server-store}.ts',
   ],
   unbundle: true,
   ignoreWatch: ['src/.translations/**'],

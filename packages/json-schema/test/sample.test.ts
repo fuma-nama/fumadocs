@@ -84,5 +84,20 @@ test.each<Partial<Record<'minimum' | 'exclusiveMinimum' | 'maximum' | 'exclusive
 
 test('sample minItems of an array without an item schema', () => {
   expect(sample({ type: 'array', minItems: 3, uniqueItems: true })).toEqual([0, 1, 2]);
+  expect(
+    sample({ type: 'array', prefixItems: [{ type: 'string' }], minItems: 3, uniqueItems: true }),
+  ).toEqual(['string', 1, 2]);
+  expect(sample({ type: 'array', prefixItems: [] })).toEqual([]);
+});
+
+test('sample the items after the prefix of a tuple', () => {
+  expect(
+    sample({
+      type: 'array',
+      prefixItems: [{ type: 'number' }],
+      items: { type: 'string' },
+      minItems: 3,
+    }),
+  ).toEqual([0, 'string', 'string']);
   expect(sample({ type: 'array' })).toEqual([]);
 });

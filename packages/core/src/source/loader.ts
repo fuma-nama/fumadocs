@@ -435,8 +435,8 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
       pageTrees = v;
     },
     getPageByHref(href, { dir = '', language = i18n?.defaultLanguage } = {}) {
-      const [beforeHash, hash] = href.split('#', 2);
-      const [value] = beforeHash.split('?', 1);
+      // the path, its query and its hash, which may contain `#` itself
+      const [, value, hash] = /^([^?#]*)[^#]*(?:#(.*))?$/s.exec(href)!;
       let target;
 
       if (value.startsWith('./') || value.startsWith('../')) {

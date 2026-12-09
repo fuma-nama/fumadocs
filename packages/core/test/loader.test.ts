@@ -315,6 +315,7 @@ test('Loader: resolve encoded relative file paths', () => {
     '/docs/guide/hello%20world?lang=tr%20TR#usage',
   );
   expect(result.getPageByHref('/docs/guide/hello%20world?tab=examples#usage')?.hash).toBe('usage');
+  expect(result.getPageByHref('/docs/guide/hello%20world#c#-basics')?.hash).toBe('c#-basics');
   expect(result.resolveHref('./C%23/why%3F.md?tab=examples#usage', current)).toBe(
     '/docs/guide/C%23/why%3F?tab=examples#usage',
   );
