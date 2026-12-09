@@ -14,6 +14,8 @@ import type {
 } from '@/types';
 import { dereference, type JsonSchema } from '@fumadocs/json-schema';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
+import { decodeUriFragment } from '@scalar/helpers/json/decode-uri-fragment';
+import { unescapeJsonPointerSegment } from '@scalar/helpers/json/unescape-json-pointer-segment';
 import { idToTitle } from 'shared-api/utils/id-to-title';
 import { applyTraits } from './traits';
 import { type ExampleMessageItem, getExampleMessages } from './get-example-messages';
@@ -185,24 +187,20 @@ function getMessages(
   if (messages) {
     for (let i = 0; i < messages.length; i++) {
       const value = messages[i];
-      // messages are referenced from the channel, like `#/channels/root/messages/hello`
-      add('$ref' in value ? decodePointer(getRefKey(value.$ref)) : String(i), value);
+      // messages are referenced from the channel, like `#/channels/root/messages/hello`,
+      // their keys are decoded like the magic proxy resolves the reference
+      add(
+        '$ref' in value
+          ? unescapeJsonPointerSegment(getRefKey(decodeUriFragment(value.$ref)))
+          : String(i),
+        value,
+      );
     }
   } else if (channel?.messages) {
     for (const key in channel.messages) add(key, channel.messages[key]);
   }
 
   return out;
-}
-
-function decodePointer(segment: string): string {
-  try {
-    segment = decodeURIComponent(segment);
-  } catch {
-    // Keep the original segment if the reference contains a literal percent sign.
-  }
-
-  return segment.replaceAll('~1', '/').replaceAll('~0', '~');
 }
 
 function getReply(

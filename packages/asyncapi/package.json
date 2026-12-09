@@ -49,6 +49,7 @@
     "@fumadocs/json-schema": "workspace:^",
     "@fumari/json-schema-ts": "^1.0.2",
     "@fumari/stf": "workspace:^",
+    "@scalar/helpers": "^0.21.1",
     "@scalar/json-magic": "^0.24.1",
     "chokidar": "^6.0.0",
     "class-variance-authority": "^0.7.1",

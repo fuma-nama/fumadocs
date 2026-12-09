@@ -3,6 +3,6 @@ packages:
   '@fumadocs/asyncapi': patch
 ---
 
-### Deduplicate channel messages with percent-encoded references
+### Decode percent-encoded message references
 
-The WebSocket playground uses the same message ID for a channel definition and an operation reference that percent-encodes the ID.
+- Messages referenced with a percent-encoded `$ref` are no longer listed twice in the WebSocket playground.
