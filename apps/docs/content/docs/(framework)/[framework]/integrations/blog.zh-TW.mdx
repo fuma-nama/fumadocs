@@ -1,6 +1,6 @@
 ---
 title: 部落格
-description: 新增部落格，支援作者、標籤與文章導覽。
+description: 新增具備作者、標籤與文章導覽功能的部落格。
 ---
 
 ## 安裝 [#installation]
@@ -101,7 +101,7 @@ npx @fumadocs/cli@latest add blog
 title: Hello World
 description: My first post.
 date: 2026-10-12 # 文章依日期排序，最新的排在最前面
-tags: [Announcement] # 每個標籤在 /blog/tags 下都有專屬頁面
+tags: [Announcement] # 每個標籤在 /blog/tags 下都有一個頁面
 authors: [fuma] # 填入 blogAuthors 的鍵，其他值會直接顯示為名稱
 image: /blog/hello-world.png # 文章卡片上的封面圖片
 ---
@@ -112,13 +112,13 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
 <show when={props.framework === 'next'}>
   <Callout title="遠端圖片">
     封面圖片與頭像會透過 `next/image` 算繪，因此請在
-    `images.remotePatterns` 中允許這些圖片的主機。
+    `images.remotePatterns` 中加入這些圖片的主機，允許載入。
   </Callout>
 </show>
 
 ## 路由 [#routes]
 
-請在您的[首頁版面配置](/docs/ui/layouts/home-layout)下新增部落格路由。`getPosts()` 會將部落格頁面轉換為文章，並附帶作者與標籤資訊。若要為文章提供訂閱摘要，請參閱 [RSS 摘要](/docs/guides/rss)。
+請在您的[首頁版面配置](/docs/ui/layouts/home-layout)下新增部落格路由。`getPosts()` 會將部落格頁面轉換為文章，並附上作者與標籤。若要為您的文章提供訂閱摘要，請參閱 [RSS 摘要](/docs/guides/rss)。
 
 ### 文章列表 [#post-list]
 
@@ -266,7 +266,7 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
 
 ### 文章頁面 [#post-page]
 
-`findPost()` 會回傳指定的文章，以及它的上一篇 (較新) 與下一篇 (較舊) 文章。`BlogPage` 的 `toc` prop 會加入附有分享按鈕的浮動目錄。
+`findPost()` 會回傳指定文章，以及它的上一篇 (較新) 與下一篇 (較舊) 文章。`BlogPage` 的 `toc` prop 會加入附有分享按鈕的浮動目錄。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/[slug]/page.tsx"
@@ -348,7 +348,7 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
 
   export default function Page({ loaderData }: Route.ComponentProps) {
     const { path, post, newer, older } = loaderData;
-    const page = blog.get(path)!;
+    const page = blog.client().get(path)!;
     const { toc } = use(page.load());
     const MDX = page.body;
 
@@ -410,8 +410,8 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
   export const Route = createFileRoute('/blog/$slug')({
     loader: async ({ params }) => {
       const data = await getPost({ data: params.slug });
-      // 在算繪前先載入內容，避免 `body` 進入 suspend 狀態
-      await blog.get(data.path)?.preload();
+      // 在算繪前先載入內容，避免 `body` 觸發 suspend
+      await blog.client().get(data.path)?.preload();
       return data;
     },
     component: Page,
@@ -419,7 +419,7 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
 
   function Page() {
     const { path, post, newer, older } = Route.useLoaderData();
-    const page = blog.get(path)!;
+    const page = blog.client().get(path)!;
     const { toc } = use(page.load());
     const MDX = page.body;
 
@@ -745,7 +745,7 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
   ```
 </show>
 
-`getTagPosts()` 會列出某個標籤底下的文章：
+`getTagPosts()` 會列出某個標籤下的所有文章：
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/[tag]/page.tsx"
@@ -774,7 +774,7 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
   }
   ```
 
-  使用 `output: 'export'` 時，若 `generateStaticParams()` 回傳空陣列，Next.js 會建置失敗，因此請等到有文章加上標籤後，再新增此路由。
+  使用 `output: 'export'` 時，若 `generateStaticParams()` 回傳空陣列，Next.js 會建置失敗，因此請等到至少有一篇文章設定標籤後，再加入此路由。
 </show>
 
 <show when={props.framework === 'react-router'}>
@@ -944,7 +944,7 @@ image: /blog/hello-world.png # 文章卡片上的封面圖片
 
 ## 國際化 [#internationalization]
 
-請將您的 i18n 設定傳入 `getBlogUrl`，此函式會用來建立各標籤的 URL：
+請將您的 i18n 設定傳入 `getBlogUrl`，此函式會用來建立標籤的 URL：
 
 ```ts title="lib/blog.ts"
 import { i18n } from '@/lib/i18n';

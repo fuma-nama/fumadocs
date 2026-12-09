@@ -1,6 +1,6 @@
 ---
 title: AsyncAPI
-description: 根據 AsyncAPI schema 產生文件。
+description: 為 AsyncAPI schema 產生文件。
 ---
 
 從 AsyncAPI 文件產生 API 參考頁面，並提供支援 WebSocket 與 Server-Sent Events 的互動測試區。請參閱[示範](/docs/asyncapi)。
@@ -11,7 +11,7 @@ description: 根據 AsyncAPI schema 產生文件。
 
 ## 設定 [#setup]
 
-請安裝必要的套件。
+請安裝所需的套件。
 
 ```npm
 npm i @fumadocs/asyncapi shiki
@@ -19,7 +19,7 @@ npm i @fumadocs/asyncapi shiki
 
 ### 產生樣式 [#generate-styles]
 
-請加入下面這一行：
+請加入下列這一行：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -31,14 +31,14 @@ npm i @fumadocs/asyncapi shiki
 
 ### 設定外掛 [#configure-plugin]
 
-建立 AsyncAPI 伺服器實例及 `<AsyncAPIPage />` 元件。
+建立 AsyncAPI 伺服器實例與 `<AsyncAPIPage />` 元件。
 
 ```ts tab="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
 // 注意：這是伺服器端 API
 export const asyncapi = createAsyncAPI({
-  // AsyncAPI schema，也可以指定外部 URL。
+  // AsyncAPI schema，也可以改為提供外部 URL。
   input: ['./asyncapi.yaml'],
 });
 ```
@@ -50,14 +50,14 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage();
 ```
 
-如需了解可用選項，請參閱 [`createAsyncAPI()`](/docs/integrations/asyncapi/server) 與 [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page)。
+如需了解各自的選項，請參閱 [`createAsyncAPI()`](/docs/integrations/asyncapi/server) 與 [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
-將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可產生頁面，且不會寫入任何檔案。
+將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，以便用戶端程式碼匯入。
+  `staticSource()` 會讀取檔案，因此 `source.ts` 只能在伺服器端使用。請將 `docs` 移至 `collections.ts`，供用戶端程式碼匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -80,7 +80,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：為頁面樹中的每個頁面項目加上訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -100,7 +100,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     dir: 'content/docs',
   });
 
-  // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
+  // 由於 `staticSource()` 會讀取檔案，現在只能在伺服器端使用 [!code ++]
   export const source = loader(
     // [!code ++:6]
     {
@@ -111,7 +111,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：為頁面樹中的每個頁面項目加上訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -139,7 +139,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     dir: 'content/docs',
   });
 
-  // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
+  // 由於 `staticSource()` 會讀取檔案，現在只能在伺服器端使用 [!code ++]
   export const source = loader(
     // [!code ++:6]
     {
@@ -150,7 +150,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：為頁面樹中的每個頁面項目加上訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -185,7 +185,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：為頁面樹中的每個頁面項目加上訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -209,16 +209,16 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息的方向
+      // [!code ++:2] 選用：為頁面樹中的每個頁面項目加上訊息的方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
   ```
 </show>
 
-`staticSource()` 預設會為每個 operation 產生一個頁面。如需自訂，請參閱[產生頁面](/docs/integrations/asyncapi/generate-files)。
+`staticSource()` 預設會為每個 operation 產生一個頁面。若要自訂，請參閱[產生頁面](/docs/integrations/asyncapi/generate-files)。
 
-**`source` 的頁面現在分為兩種類型：`docs` 與 `asyncapi`。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 的位置：
+**`source` 的頁面現在分為兩種類型：`docs` 與 `asyncapi`。** 請更新所有使用 `source` 的地方，例如為 LLM 回傳文字的位置：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -241,7 +241,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  將 AsyncAPI 頁面放在專屬的 island 中算繪，該 island 會以文件版面配置包裝 `<AsyncAPIPage />`：
+  將 AsyncAPI 頁面放在專屬的 island 中算繪，並在其中以文件版面配置包裹 `<AsyncAPIPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -342,7 +342,7 @@ export const docsLlms = llms(source, {
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });
@@ -488,7 +488,7 @@ export const docsLlms = llms(source, {
   ```
 </show>
 
-<Callout type="warn" title="請確認遷移已完成！">
+<Callout type="warn" title="請確認已完成遷移！">
   繼續之前，請先執行型別檢查：
 
   ```npm
@@ -496,4 +496,4 @@ export const docsLlms = llms(source, {
   ```
 </Callout>
 
-若您想改為將 MDX 檔案寫入內容目錄，請參閱 [MDX 檔案](/docs/integrations/asyncapi/generate-files#mdx-files)。
+若想改為將 MDX 檔案寫入內容目錄，請參閱 [MDX 檔案](/docs/integrations/asyncapi/generate-files#mdx-files)。
