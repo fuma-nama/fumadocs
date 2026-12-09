@@ -1,3 +1,22 @@
+## @fumadocs/json-schema@0.3.11
+
+### Keep declared fields in object examples
+
+- Examples with additional properties use names that do not overwrite declared fields.
+
+### Generate integers for fractional bounds
+
+- Integer examples stay within inclusive minimum and maximum bounds when a bound is fractional.
+
+### Keep sampled numbers within all bounds
+
+- Number samples satisfy every bound when a schema mixes inclusive and exclusive limits.
+
+### Honor `minItems` in array samples without an item schema
+
+- Example arrays without an item schema contain the minimum number of values.
+- Items after the `prefixItems` of a tuple follow its `items` schema.
+
 ## @fumadocs/json-schema@0.3.10
 
 ### Shared schemas in unions
