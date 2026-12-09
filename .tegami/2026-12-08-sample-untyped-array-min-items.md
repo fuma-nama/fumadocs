@@ -3,6 +3,6 @@ packages:
   '@fumadocs/json-schema': patch
 ---
 
-### Honor minItems in array samples without an item schema
+### Honor `minItems` in array samples without an item schema
 
-Example arrays now contain the requested minimum number of values even when their item type is unrestricted.
+- Example arrays without an item schema contain the minimum number of values.

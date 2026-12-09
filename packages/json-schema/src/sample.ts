@@ -264,10 +264,6 @@ function sampleArray(
     arrayLength = Math.max(arrayLength, items.length);
   }
 
-  if (items === undefined && schema.minItems !== undefined) {
-    return Array.from({ length: arrayLength }, (_, index) => index);
-  }
-
   const itemSchemaGetter = (i: number): JsonSchema => {
     if (Array.isArray(items)) {
       return items[i] ?? {};
@@ -276,8 +272,10 @@ function sampleArray(
     }
   };
 
+  // any values are allowed, distinct ones satisfy `uniqueItems` too
+  if (!items) return Array.from({ length: schema.minItems ?? 0 }, (_, i) => i);
+
   const res: unknown[] = [];
-  if (!items) return res;
 
   for (let i = 0; i < arrayLength; i++) {
     const itemSchema = itemSchemaGetter(i);
