@@ -5,7 +5,7 @@ import { mtime, stamp } from '@/loaders/mdx/code';
 export interface ConfigLoader {
   getCore(): Promise<Core>;
   /** the files that the config was loaded from, the output of a loader depends on them */
-  getInputs?: () => string[];
+  getInputs?(): string[];
 }
 
 export function createStandaloneConfigLoader({
@@ -27,8 +27,9 @@ export function createStandaloneConfigLoader({
 
   async function load() {
     const started = Date.now();
+    inputs = [[core.configPath, mtime(core.configPath)]];
     const file = await readConfigFile(core).catch((error: Partial<Evaluated> | undefined) => {
-      // the files that ran before it failed
+      // the files that ran before it failed, it is loaded again when one of them is fixed
       if (error?.inputs) inputs = stamp(error.inputs, started);
       throw error;
     });
@@ -38,15 +39,8 @@ export function createStandaloneConfigLoader({
 
   return {
     async getCore() {
-      if (!init || (mode === 'dev' && !inputs.every(([file, time]) => mtime(file) === time))) {
-        // until it loads: a config that is missing or fails is loaded again when one of these changes
-        inputs = Array.from(new Set([core.configPath, ...inputs.map(([file]) => file)]), (file) => [
-          file,
-          mtime(file),
-        ]);
+      if (!init || (mode === 'dev' && inputs.some(([file, time]) => mtime(file) !== time)))
         init = load();
-      }
-
       await init;
       return core;
     },

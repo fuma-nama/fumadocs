@@ -126,7 +126,7 @@ export function createMdxLoader({ getCore, getInputs }: ConfigLoader): Loader {
   return {
     async load(input) {
       const { cache } = await getCore().finally(() => {
-        // also of a config that failed
+        // also when the config failed, to run again when it is fixed
         for (const file of getInputs?.() ?? []) input.compiler.addDependency(file);
       });
       const value = await input.getSource();

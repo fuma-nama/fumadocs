@@ -129,15 +129,9 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
     specifier.startsWith('.') || path.isAbsolute(specifier)
       ? pathToFileURL(resolveFile(specifier, fileURLToPath(context.parentURL!))).href
       : nextResolve(specifier, context).url;
-  const isPackage = NodeModulesRegex.test(url);
-  // a package is an input by its version, `#` is an import of the app
-  const manifest =
-    isPackage && !specifier.startsWith('#') && module.findPackageJSON(specifier, context.parentURL);
-  if (manifest) evaluations.get(id)!.inputs.add(manifest);
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
-  if (!url.startsWith('file:') || isPackage || url.endsWith('.cjs'))
+  if (!url.startsWith('file:') || NodeModulesRegex.test(url) || url.endsWith('.cjs'))
     return { url, shortCircuit: true };
-
   return { url: withId(url, id), shortCircuit: true };
 };
 

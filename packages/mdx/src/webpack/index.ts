@@ -15,12 +15,6 @@ export interface WebpackLoaderOptions extends NextEvaluatorOptions {
    * whether the macro API (`fumadocs-mdx/macro`) is enabled
    */
   macro?: boolean;
-  /**
-   * of the packages that make the output: Turbopack keeps the output of a loader after an upgrade of the loader or of
-   * a package it imports, until its options change. Remove it when https://github.com/vercel/next.js/pull/102355 is
-   * in the Next.js versions we support.
-   */
-  versions?: string[];
 }
 
 let configLoader: ConfigLoader | undefined;

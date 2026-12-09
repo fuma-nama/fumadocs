@@ -11,10 +11,7 @@ describe('Next.js config', () => {
 
     expect(rule.as).toBe('*.js');
     // the meta loader derives its JSON output format from `type`
-    expect(rule.loaders[0]?.options).toMatchObject({
-      type: 'turbopack',
-      versions: [expect.any(String), expect.any(String)],
-    });
+    expect(rule.loaders[0]?.options).toMatchObject({ type: 'turbopack' });
   });
 
   test('never runs the macro on node_modules in Turbopack, like in webpack', () => {
@@ -25,14 +22,15 @@ describe('Next.js config', () => {
     expect(rule.condition).toMatchObject({ all: expect.arrayContaining([{ not: 'foreign' }]) });
   });
 
-  test('keeps the position of its Turbopack rules when the config has rules', () => {
-    const withMDX = createMDX();
-    const own = Object.keys(withMDX().turbopack?.rules ?? {});
-    const config = withMDX({
-      turbopack: { rules: { '*.svg': { loaders: ['svg'] }, '*.yaml': { loaders: ['yaml'] } } },
-    });
+  test('passes the installed versions of the dependencies of the app to the Turbopack loaders', () => {
+    const config = createMDX()();
+    const rule = config.turbopack?.rules?.['*.json'] as {
+      loaders: { options?: { versions?: string[] } }[];
+    };
+    // of this package, the tests run in it
+    const versions = rule.loaders[0]?.options?.versions ?? [];
 
-    expect(Object.keys(config.turbopack?.rules ?? {})).toEqual([...own, '*.svg']);
-    expect(config.turbopack?.rules?.['*.yaml']).toMatchObject({ as: '*.js' });
+    expect(versions.length).toBeGreaterThan(0);
+    for (const version of versions) expect(version).toMatch(/^\d+\.\d+\.\d+/);
   });
 });

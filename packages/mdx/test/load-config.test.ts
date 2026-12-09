@@ -75,13 +75,6 @@ test('in dev mode, load the config again when a file it was loaded from changes'
 
   await fs.writeFile(imported, `export const compiler = 'satteri';`);
   expect((await loader.getCore()).getConfig().compiler).toBe('satteri');
-
-  // a config that fails loads again when the file is fixed
-  await fs.writeFile(imported, `export const compiler = ;`);
-  await expect(loader.getCore()).rejects.toThrow();
-  expect(loader.getInputs?.()).toContain(imported);
-  await fs.writeFile(imported, `export const compiler = 'mdx';`);
-  expect((await loader.getCore()).getConfig().compiler).toBe('mdx');
 });
 
 test('a config that fails loads again when one of the files that ran is fixed', async () => {

@@ -43,7 +43,7 @@ export interface EvaluateOptions {
 
 export interface Evaluated {
   exports: Record<string, unknown>;
-  /** absolute paths of the modules it ran, and of the `package.json` of packages where known, for invalidation */
+  /** absolute paths of the modules it ran, for invalidation */
   inputs: string[];
 }
 

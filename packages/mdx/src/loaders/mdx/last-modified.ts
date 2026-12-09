@@ -27,16 +27,15 @@ function getGitTimestamps(cwd: string, dir: string): Promise<Map<string, Date>> 
 
   const promise = (async () => {
     const timestamps = new Map<string, Date>();
-    const git = (...args: string[]) => withEnvCopy(() => x('git', args, { nodeOptions: { cwd } }));
+    const git = (args: string[]) => withEnvCopy(() => x('git', args, { nodeOptions: { cwd } }));
     // `--name-only` paths are relative to the repository root, not `cwd`
-    const root = await git('rev-parse', '--show-toplevel');
+    const root = await git(['rev-parse', '--show-toplevel']);
     if (root.exitCode !== 0) return timestamps;
 
     // scope to the content dir: only its files are looked up, and an
     // unscoped log buffers the repo's entire history per process
-    const out = await git(
-      ...['-c', 'core.quotepath=off', 'log', '--format=commit:%aI', '--name-only', '--', dir],
-    );
+    const log = ['log', '--format=commit:%aI', '--name-only', '--', dir];
+    const out = await git(['-c', 'core.quotepath=off', ...log]);
     if (out.exitCode !== 0) return timestamps;
 
     // newest first: keep the first date seen for each file
