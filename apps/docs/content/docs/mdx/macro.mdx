@@ -50,9 +50,9 @@ const guides = defineDocs(options);
 
 ### Browser
 
-Client code, like a client component or the route component of React Router and TanStack Start, gets pages from `client()` of the collection. A page loads its content on demand:
+Client code, like a client component or the route component of React Router and TanStack Start, gets pages from `client()` of the collection. A page there is the compiled content of its file, loaded on demand:
 
-- `load()` returns the content with its frontmatter. The promise is cached, so it can be called during render.
+- `load()` returns the content, like its `toc`. The promise is cached, so it can be called during render.
 - `preload()` loads the content ahead, call it in your route loader.
 - `body` renders the content, and suspends until it is loaded.
 
@@ -66,11 +66,11 @@ export async function loader({ path }: { path: string }) {
   return { path };
 }
 
-export default function Page({ path }: { path: string }) {
+export default function Page({ path, title }: { path: string; title: string }) {
   const page = docs.client().getPage(path);
   if (!page) return <div>Not Found</div>;
 
-  const { toc, title } = use(page.load());
+  const { toc } = use(page.load());
   const MDX = page.body;
 
   return (
@@ -84,13 +84,12 @@ export default function Page({ path }: { path: string }) {
 
 Without preloading, wrap the page in a `<Suspense>` boundary. For a page of [path params](/docs/page-conventions#path-params), pass its params too: `docs.client().getPage(page.path, page.params)`.
 
-The rest of a collection is for the server, and its entries are empty in the browser. Find the page with `loader()` in a route loader or a server function, and pass its file path to client code.
+The frontmatter of pages, the meta files and the schemas of a collection stay on the server. Find the page with `loader()` in a route loader or a server function, and pass its file path and the data you render, like `page.data.title`, to client code.
 
 <Callout type="warn">
-  The browser runs the whole module you import `docs` from, including the
-  [schema](/docs/mdx/collections#schema) of the collection. When your `loader()` has server-only
-  sources, like `openapi.staticSource()`, define collections in another module, like
-  `lib/collections.ts`, and import them from there.
+  A client bundle has the module you import `docs` from, without what client code doesn't use, like
+  `loader()`. Server-only sources of `loader()`, like `openapi.staticSource()`, can't be left out:
+  define collections in another module, like `lib/collections.ts`, and import them from there.
 </Callout>
 
 ### Monorepos

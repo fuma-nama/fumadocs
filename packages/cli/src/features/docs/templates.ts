@@ -153,11 +153,19 @@ const providerProps = (input: TemplateInput) =>
   `${input.i18n ? ' i18n={i18nProvider(translations, lang)}' : ''}${input.providerProps}`;
 
 /** the docs page for React Router & TanStack Start, where MDX content is loaded lazily on client */
-const clientContent = `function Content({ path }: { path: string }) {
+const clientContent = `function Content({
+  path,
+  title,
+  description,
+}: {
+  path: string;
+  title: string;
+  description?: string;
+}) {
   const page = docs.client().getPage(path);
   if (!page) throw new Error(\`unknown page: \${path}\`);
 
-  const { toc, title, description } = use(page.load());
+  const { toc } = use(page.load());
   const MDX = page.body;
 
   return (
@@ -305,6 +313,8 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
+    title: page.data.title,
+    description: page.data.description,
     url: page.url,
     pageTree: await source.serializePageTree(source.getPageTree(${i18n ? 'params.lang' : ''})),
   };
@@ -313,11 +323,11 @@ export async function loader({ params }: Route.LoaderArgs) {
 ${clientContent.replace('<DocsPage toc={toc}>', '<DocsPage toc={toc}>\n      <title>{title}</title>\n      <meta name="description" content={description} />')}
 
 export default function Page({ loaderData${i18n ? ', params' : ''} }: Route.ComponentProps) {
-  const { path, pageTree } = useFumadocsLoader(loaderData);
+  const { pageTree, ...page } = useFumadocsLoader(loaderData);
 
   return (
     <DocsLayout {...baseOptions(${i18n ? 'params.lang' : ''})} tree={pageTree}>
-      <Content path={path} />
+      <Content {...page} />
     </DocsLayout>
   );
 }
@@ -413,17 +423,21 @@ const serverLoader = createServerFn({
     const page = source.getPage(slugs${i18n ? ', lang' : ''});
     if (!page) throw notFound();
 
-    return { path: page.path };
+    return {
+      path: page.path,
+      title: page.data.title,
+      description: page.data.description,
+    };
   });
 
 ${clientContent}
 
 function Page() {
-  const { path } = Route.useLoaderData();
+  const data = Route.useLoaderData();
 
   return (
     <Suspense>
-      <Content path={path} />
+      <Content {...data} />
     </Suspense>
   );
 }

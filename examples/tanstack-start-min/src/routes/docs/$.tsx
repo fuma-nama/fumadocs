@@ -25,14 +25,24 @@ const serverLoader = createServerFn({
 
     return {
       path: page.path,
+      title: page.data.title,
+      description: page.data.description,
     };
   });
 
-function Content({ path }: { path: string }) {
+function Content({
+  path,
+  title,
+  description,
+}: {
+  path: string;
+  title: string;
+  description?: string;
+}) {
   const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
-  const { toc, title, description } = use(page.load());
+  const { toc } = use(page.load());
   const MDX = page.body;
 
   return (
@@ -47,11 +57,11 @@ function Content({ path }: { path: string }) {
 }
 
 function Page() {
-  const { path } = Route.useLoaderData();
+  const data = Route.useLoaderData();
 
   return (
     <Suspense>
-      <Content path={path} />
+      <Content {...data} />
     </Suspense>
   );
 }

@@ -38,16 +38,28 @@ const loader = createServerFn({
 
     return {
       path: page.path,
+      title: page.data.title,
+      description: page.data.description,
       markdownUrl: `${page.url}.md`,
       imageUrl: getPageImageUrl(page).url,
     };
   });
 
-function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
+function Content({
+  path,
+  title,
+  description,
+  markdownUrl,
+}: {
+  path: string;
+  title: string;
+  description?: string;
+  markdownUrl: string;
+}) {
   const page = docs.client().getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
-  const { toc, title, description } = use(page.load());
+  const { toc } = use(page.load());
   const MDX = page.body;
 
   return (
@@ -69,11 +81,11 @@ function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
 }
 
 function Page() {
-  const { path, markdownUrl } = Route.useLoaderData();
+  const data = Route.useLoaderData();
 
   return (
     <Suspense>
-      <Content path={path} markdownUrl={markdownUrl} />
+      <Content {...data} />
     </Suspense>
   );
 }
