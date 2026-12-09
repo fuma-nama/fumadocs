@@ -303,7 +303,7 @@ export function extractCodeRegion(content: string, region: string): string | und
         }
 
         if (end[1] === region) depth = 0;
-        else if (end[1] === '') depth--;
+        else depth--;
         if (depth === 0) return dedent(extracted);
       }
     }

@@ -5,7 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
+import { buildStorage } from '@/build-storage';
 import { obsidian } from '@/index';
+import { getFileHref } from '@/utils/get-refs';
 import * as ObsidianComponents from '@/ui';
 
 const cwd = path.dirname(fileURLToPath(import.meta.url));
@@ -128,6 +131,31 @@ describe('obsidian source', () => {
     expect(html).toContain('<strong><a href="./note.md">the guide</a></strong>');
     expect(html).toContain('id="read-the-guide"');
     expect(html).toContain('href="#read-the-guide"');
+  });
+
+  test('encodes reserved characters in hrefs to vault notes', () => {
+    // virtual paths, Windows cannot create a file with a question mark in its name
+    const { files } = buildStorage([
+      { path: 'page.md', absolutePath: '/vault/page.md', content: '' },
+      { path: 'C%23/why?.md', absolutePath: '/vault/C%23/why?.md', content: '' },
+    ]);
+
+    expect(getFileHref(files.get('C%23/why?.md')!, files.get('page.md')!, 'Details')).toBe(
+      './C%2523/why%3F.md#details',
+    );
+  });
+
+  test('reads note embeds with a literal percent in the filename', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'C%23.md'), '## Details\n\nEmbedded note text');
+    await fs.writeFile(path.join(dir, 'page.md'), '![[C%23#Details]]');
+
+    const source = await obsidian({ dir, remarkPlugins: [remarkInclude] }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain('<p>Embedded note text</p>');
   });
 
   test('resolves wikilinks inside table cells', async () => {

@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { getUrlParts, resolveServerUrl } from '@/utils/server-url';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
-import { resolveMultiFormatSchema } from '@/utils/schema';
+import { resolveMultiFormatSchema, resolveOperation } from '@/utils/schema';
 import { getExampleMessages } from '@/utils/get-example-messages';
 import { generateTypeScriptDefinitions } from '@/utils/typescript';
 import { toMarkdown } from '@/utils/pages/to-markdown';
+import { toStaticData } from '@/utils/pages/to-static-data';
 import { fromSchema } from '@/utils/pages/builder';
 import { createAutoPreset } from '@/utils/pages/preset-auto';
 import { jsxString } from '@/utils/string-utils';
@@ -51,6 +52,23 @@ describe('getUrlParts', () => {
       '/messages',
     ]);
   });
+});
+
+test('a percent-encoded message reference has the key of message in its channel', () => {
+  const doc = createMagicProxy({
+    asyncapi: '3.0.0',
+    info: { title: 'Orders', version: '1.0.0' },
+    channels: { orders: { messages: { 'order/ready v2': {} } } },
+    operations: {
+      notify: {
+        action: 'send',
+        channel: { $ref: '#/channels/orders' },
+        messages: [{ $ref: '#/channels/orders/messages/order~1ready%20v2' }],
+      },
+    },
+  } satisfies AsyncAPIObject);
+
+  expect(resolveOperation(doc, 'notify')?.messages[0].id).toBe('order/ready v2');
 });
 
 describe('resolveMultiFormatSchema', () => {
@@ -229,6 +247,47 @@ describe('generateTypeScriptDefinitions', () => {
     });
     expect(code).toContain('PlanetCreatedPayload');
     expect(code).toContain('id: number');
+  });
+});
+
+test('search records include reply messages at their rendered anchors', () => {
+  const doc: AsyncAPIObject = {
+    asyncapi: '3.0.0',
+    info: { title: 'Billing', version: '1.0.0' },
+    channels: {
+      requests: { address: 'billing.requests', messages: { query: { title: 'Query' } } },
+      replies: {
+        address: 'billing.replies',
+        messages: {
+          InvoiceFound: { title: 'Invoice found', description: 'A reply containing the invoice.' },
+        },
+      },
+    },
+    operations: {
+      find: {
+        title: 'Find invoice',
+        action: 'receive',
+        channel: { $ref: '#/channels/requests' },
+        reply: { channel: { $ref: '#/channels/replies' } },
+      },
+    },
+  };
+  const { structuredData } = toStaticData(
+    { document: 'billing', showTitle: true, operations: [{ id: 'find', action: 'receive' }] },
+    doc,
+  );
+
+  expect(structuredData.headings).toContainEqual({
+    id: 'find-invoice.reply.invoicefound',
+    content: 'Invoice found',
+  });
+  expect(structuredData.contents).toContainEqual({
+    heading: 'find-invoice.reply.invoicefound',
+    content: 'A reply containing the invoice.',
+  });
+  expect(structuredData.headings).toContainEqual({
+    id: 'find-invoice.messages.query',
+    content: 'Query',
   });
 });
 
