@@ -46,7 +46,7 @@ import { createOpenAPIPage } from 'fumadocs-openapi/ui';
 export const OpenAPIPage = createOpenAPIPage();
 ```
 
-有關可用選項，請參閱 [`createOpenAPI()`](/docs/integrations/openapi/server) 與 [`createOpenAPIPage()`](/docs/integrations/openapi/api-page)。
+相關選項請參閱 [`createOpenAPI()`](/docs/integrations/openapi/server) 與 [`createOpenAPIPage()`](/docs/integrations/openapi/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
@@ -212,9 +212,9 @@ export const OpenAPIPage = createOpenAPIPage();
   ```
 </show>
 
-`staticSource()` 預設會為每個 operation 產生一個頁面。若要自訂這些頁面，請參閱[產生頁面](/docs/integrations/openapi/generate-files)。
+`staticSource()` 預設會為每個 operation 產生一個頁面。如需自訂這些頁面，請參閱[產生頁面](/docs/integrations/openapi/generate-files)。
 
-**`source` 的頁面現在分為兩種類型：`docs` 與 `openapi`。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 的位置：
+**`source` 的頁面現在分為 `docs` 與 `openapi` 兩種類型。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 之處：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -234,11 +234,11 @@ export const docsLlms = llms(source, {
 ```
 
 <show when={props.framework !== 'astro'}>
-  在您的文件頁面中使用 `<OpenAPIPage />` 算繪 OpenAPI 頁面：
+  在您的文件頁面中，使用 `<OpenAPIPage />` 算繪 OpenAPI 頁面：
 </show>
 
 <show when={props.framework === 'astro'}>
-  將 OpenAPI 頁面放在專屬的 island 中算繪，並在其中以文件版面配置包裹 `<OpenAPIPage />`：
+  在專屬的 island 中算繪 OpenAPI 頁面，並在其中以文件版面配置包裹 `<OpenAPIPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -329,7 +329,7 @@ export const docsLlms = llms(source, {
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });
@@ -475,7 +475,7 @@ export const docsLlms = llms(source, {
   ```
 </show>
 
-<Callout type="warn" title="請確認遷移已全部完成！">
+<Callout type="warn" title="請確認已完成遷移！">
   繼續之前，請先執行型別檢查：
 
   ```npm
