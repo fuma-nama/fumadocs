@@ -6,7 +6,11 @@ import { remark } from 'remark';
 import remarkMdx from 'remark-mdx';
 import remarkDirective from 'remark-directive';
 import { VFile } from 'vfile';
-import { extractCodeRegion, remarkInclude, type RemarkIncludeOptions } from '@/mdx-plugins/remark-include';
+import {
+  extractCodeRegion,
+  remarkInclude,
+  type RemarkIncludeOptions,
+} from '@/mdx-plugins/remark-include';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/remark-include');
 
