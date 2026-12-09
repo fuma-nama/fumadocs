@@ -1,16 +1,15 @@
 import type { Transformer } from 'unified';
+import type { Element, Root } from 'hast';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
-import type { Root, RootContent } from 'mdast';
 import { remark } from 'remark';
 import { resolveImageSrc } from './image-resolver';
 
 const processor = remark()
   .use(remarkGfm)
-  .use(remarkResolveImg)
-  .use(remarkStaticTasks)
   .use(remarkRehype, { allowDangerousHtml: true })
+  .use(rehypeEpub)
   .use(rehypeStringify, { allowDangerousHtml: true });
 
 declare module 'vfile' {
@@ -20,41 +19,33 @@ declare module 'vfile' {
   }
 }
 
-function remarkStaticTasks(): Transformer<Root> {
-  return (tree) => {
-    const visit = (node: Root | RootContent) => {
-      if ('children' in node) node.children.forEach(visit);
-      if (node.type !== 'listItem' || typeof node.checked !== 'boolean') return;
-
-      // The EPUB generator strips the checked state from HTML form controls.
-      const marker = { type: 'text' as const, value: node.checked ? '[x] ' : '[ ] ' };
-      const first = node.children[0];
-      if (first?.type === 'paragraph') first.children.unshift(marker);
-      else node.children.unshift({ type: 'paragraph', children: [marker] });
-      node.checked = null;
-    };
-
-    visit(tree);
-  };
-}
-
-function remarkResolveImg(): Transformer<Root, Root> {
+/**
+ * Adapt chapters to the book on HTML, where inline and reference-style Markdown are the same element
+ */
+function rehypeEpub(): Transformer<Root, Root> {
   return (tree, file) => {
     const { pageDir, publicDir } = file.data;
     if (!pageDir || !publicDir) return;
 
-    const visit = (parent: Root | RootContent) => {
-      if (!('children' in parent)) return;
+    const visit = (parent: Root | Element) => {
       for (let i = 0; i < parent.children.length; i++) {
         const node = parent.children[i];
-        if (node.type !== 'image') {
-          visit(node);
+        if (node.type !== 'element') continue;
+
+        if (node.tagName === 'img' && typeof node.properties.src === 'string') {
+          const resolved = resolveImageSrc(node.properties.src, pageDir, publicDir);
+          if (resolved) node.properties.src = resolved;
+          else parent.children.splice(i--, 1);
           continue;
         }
 
-        const resolved = resolveImageSrc(node.url, pageDir, publicDir);
-        if (resolved) node.url = resolved;
-        else parent.children.splice(i--, 1);
+        // the book's HTML drops the state of form controls, a task shows it as text
+        if (node.tagName === 'input' && node.properties.type === 'checkbox') {
+          parent.children[i] = { type: 'text', value: node.properties.checked ? '[x]' : '[ ]' };
+          continue;
+        }
+
+        visit(node);
       }
     };
     visit(tree);
