@@ -1,5 +1,8 @@
 ---
-'fumadocs-core': patch
+packages:
+  fumadocs-core: patch
 ---
 
-Quote Algolia tag filter values so tags containing spaces work with search.
+### Support Algolia tags with spaces
+
+- Algolia search quotes the tag filter, so tags like `Product Guides` filter results.
