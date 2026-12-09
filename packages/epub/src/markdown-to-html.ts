@@ -39,6 +39,12 @@ function rehypeEpub(): Transformer<Root, Root> {
           continue;
         }
 
+        // the book's HTML drops the state of form controls, a task shows it as text
+        if (node.tagName === 'input' && node.properties.type === 'checkbox') {
+          parent.children[i] = { type: 'text', value: node.properties.checked ? '[x]' : '[ ]' };
+          continue;
+        }
+
         visit(node);
       }
     };
