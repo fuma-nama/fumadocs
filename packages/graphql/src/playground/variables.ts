@@ -37,8 +37,8 @@ export function syncOperationVariables(
     return query;
   }
 
-  // other references of a variable need its declaration, and without a value the argument is
-  // left out anyway, so only the last reference is pruned
+  // without a value the argument is left out anyway, pruning only tidies the document: it keeps
+  // a variable with a default, which is its value, and one with other references, which need it
   const references = new Map<string, number>();
   if (prune) {
     visit(document, {
@@ -86,7 +86,6 @@ export function syncOperationVariables(
         continue;
       }
 
-      // A cleared form value falls back to any default written in the query.
       if (
         !prune ||
         !argNode ||
