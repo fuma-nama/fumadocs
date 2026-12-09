@@ -1,3 +1,25 @@
+## @fumadocs/graphql@0.5.7
+
+### Keep Markdown indentation in GraphQL example descriptions
+
+- Code blocks in GraphQL line-comment descriptions retain their indentation.
+
+### Report GraphQL examples that rely on a variable default
+
+- Loading examples fails with a clear error when only its default lets a nullable variable fill a non-null argument, instead of generating a query that servers reject.
+
+### Preserve shared GraphQL variables in the playground
+
+- Clearing an input keeps its variable declaration when another selection or fragment still uses it.
+
+### Keep GraphQL variable defaults in the playground
+
+- Clearing an input keeps its variable when the query gives it a default.
+
+### Consistent generated API paths on Windows
+
+- Generated API page and navigation metadata paths use forward slashes on every platform.
+
 ## @fumadocs/graphql@0.5.6
 
 ### Smaller API pages

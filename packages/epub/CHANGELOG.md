@@ -1,3 +1,29 @@
+## fumadocs-epub@1.2.8
+
+### Restore chapter heading links in EPUB exports
+
+- Same-chapter links jump to the same heading IDs used on the documentation site.
+
+### Fix EPUB links between chapters
+
+- Links to pages included in an EPUB now open their chapters inside the book.
+
+### Embed reference-style images in EPUB exports
+
+- Reference-style Markdown images are embedded like inline images.
+
+### Export EPUB chapters in the selected language
+
+When the language matches a configured source locale, the EPUB uses its localized chapters in navigation order.
+
+### Support localized EPUB download filenames
+
+The export route now returns a standards-compatible attachment header for Unicode filenames.
+
+### Preserve task completion in EPUB exports
+
+- EPUB chapters show which Markdown tasks are complete.
+
 ## fumadocs-epub@1.2.7
 
 ### Smaller installs
