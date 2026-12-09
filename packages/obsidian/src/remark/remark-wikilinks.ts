@@ -2,7 +2,7 @@ import type { Nodes, Paragraph, Parent, PhrasingContent, Root, RootContent } fro
 import type { Transformer } from 'unified';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
-import { getFileHref, getHeadingHash } from '@/utils/get-refs';
+import { getFileHref, getFilePath, getHeadingHash } from '@/utils/get-refs';
 import { ParsedFile } from '@/build-storage';
 import { VaultResolver } from '@/build-resolver';
 import { walk } from '@/utils/mdast-walk';
@@ -189,7 +189,8 @@ function resolveWikilink(
             children: [
               {
                 type: 'text',
-                value: getFileHref(ref, sourceFile, heading),
+                value:
+                  getFilePath(ref, sourceFile) + (heading ? `#${getHeadingHash(heading)}` : ''),
               },
             ],
           },

@@ -62,7 +62,7 @@ async function searchAlgolia(options: AlgoliaOptions, query: string): Promise<So
   if (query.trim().length === 0) return [];
 
   const filters: string[] = [];
-  if (tag) filters.push(`tag:${tag}`);
+  if (tag) filters.push(`tag:${JSON.stringify(tag)}`);
   if (locale) filters.push(`locale:${JSON.stringify(locale)}`);
 
   const result = onSearch
