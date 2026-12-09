@@ -54,7 +54,7 @@
     "vfile": "^6.0.3"
   },
   "peerDependencies": {
-    "fumadocs-core": "^16.19.3"
+    "fumadocs-core": "^16.8.0"
   },
   "engines": {
     "node": ">=18"
