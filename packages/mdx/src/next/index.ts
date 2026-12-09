@@ -6,14 +6,13 @@ import type {
   TurbopackOptions,
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
-import type { Server } from 'node:http';
 import * as path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
-import { runsAddress, serveRuns } from '@/next/runs';
+import { serveRuns } from '@/next/runs';
 import { createMacroMatcher, resolveMacroOptions, type MacroPluginOption } from '@/macro/options';
 
 export interface CreateMDXOptions extends Pick<CoreOptions, 'configPath' | 'outDir'> {
@@ -45,16 +44,12 @@ function hashLockfile(dir: string): string | undefined {
   if (parent !== dir) return hashLockfile(parent);
 }
 
-/** of this process, Next.js can load its config more than once */
-let runs: Server | undefined;
-
 export function createMDX(options: CreateMDXOptions = {}) {
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
   const packages = hashLockfile(process.cwd());
 
-  // for the loader processes of Turbopack
-  runs ??= serveRuns(runsAddress(process.pid));
+  serveRuns();
 
   return (nextConfig: NextConfig = {}): NextConfig => {
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({

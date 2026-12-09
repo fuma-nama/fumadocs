@@ -1,10 +1,5 @@
-import { rmSync } from 'node:fs';
-import { afterAll, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createMDX } from '@/next';
-import { runsAddress } from '@/next/runs';
-
-// a test worker ends without the exit of a process
-afterAll(() => rmSync(runsAddress(process.pid), { force: true }));
 
 describe('Next.js config', () => {
   test('emits queried JSON meta files as JavaScript in Turbopack', () => {

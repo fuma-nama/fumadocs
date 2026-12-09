@@ -17,13 +17,13 @@ interface Run {
 /**
  * Compile a file once for the processes of Turbopack, see `serveRuns()`.
  *
- * @param address - of the runs, loaders compile on their own when nothing answers
+ * @param runs - the URL of the runs, loaders compile on their own when nothing answers
  * @param env - from `trackEnv()`
  */
-export function share(loader: Loader, address: string, env: Set<string>): Loader {
+export function share(loader: Loader, runs: string, env: Set<string>): Loader {
   function request(method: 'GET' | 'PUT', key: string, body?: string): Promise<string> {
     return new Promise((resolve) => {
-      const req = http.request({ socketPath: address, path: key, method }, (res) => {
+      const req = http.request(runs + key, { method }, (res) => {
         let data = '';
         res.setEncoding('utf8');
         res.on('data', (chunk) => (data += chunk));
@@ -41,7 +41,7 @@ export function share(loader: Loader, address: string, env: Set<string>): Loader
       const { filePath, query, development, importsOnly, compiler } = input;
       const value = await input.getSource();
       const source = hash(value);
-      const key = `/${hash(JSON.stringify([filePath, query, development, importsOnly]))}`;
+      const key = hash(JSON.stringify([filePath, query, development, importsOnly]));
 
       const shared = await request('GET', key);
       if (shared) {
@@ -71,7 +71,8 @@ export function share(loader: Loader, address: string, env: Set<string>): Loader
         run = { source, out, deps: stamp(deps, started), env: Array.from(env) };
         return out;
       } finally {
-        await request('PUT', key, run && JSON.stringify(run));
+        // not awaited: an answer costs this process a turn on a machine where every core is busy
+        void request('PUT', key, run && JSON.stringify(run));
       }
     },
   };

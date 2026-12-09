@@ -2,23 +2,33 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import type { Loader, LoaderInput } from '@/loaders/adapter';
-import { runsAddress, serveRuns } from '@/next/runs';
+import { runsVariable, serveRuns } from '@/next/runs';
 import { share, trackEnv } from '@/webpack/share';
 
 const dirs: string[] = [];
-const address = runsAddress(process.pid);
-let server: ReturnType<typeof serveRuns> | undefined;
 afterEach(async () => {
-  server?.close();
-  server = undefined;
   await Promise.all(dirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
+/** the URL of the runs of this process */
+let runs: string;
+beforeAll(async () => {
+  serveRuns();
+  expect(process.env[runsVariable]).toBeUndefined();
+
+  vi.stubEnv('TURBOPACK', '1');
+  serveRuns();
+  runs = await vi.waitFor(() => {
+    const url = process.env[runsVariable];
+    if (!url) throw new Error('not listening');
+    return url;
+  });
+});
+
 /** two processes of a pool, with the file that their loader reads */
-async function pool(serve = true) {
-  if (serve) server = serveRuns(address);
+async function pool(url = runs) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-share-'));
   dirs.push(dir);
   const dep = path.join(dir, 'dep.txt');
@@ -30,7 +40,7 @@ async function pool(serve = true) {
     await sleep(20);
     return { code: `${await input.getSource()}:${await fs.readFile(dep, 'utf8')}` };
   });
-  const processes = [0, 1].map(() => share({ load }, address, new Set(['SHARED_VARIABLE'])));
+  const processes = [0, 1].map(() => share({ load }, url, new Set(['SHARED_VARIABLE'])));
   const run = async (loader: Loader, source = 'source') => {
     const deps: string[] = [];
     const input: LoaderInput = {
@@ -77,8 +87,7 @@ test('processes compile on their own when a run failed or nothing serves the run
   expect(failed.status).toBe('rejected');
   expect(compiled).toMatchObject({ value: { out: { code: 'source:one' } } });
 
-  server?.close();
-  const alone = await pool(false);
+  const alone = await pool('http://127.0.0.1:1/none/');
   await Promise.all(alone.processes.map((loader) => alone.run(loader)));
   expect(alone.load).toHaveBeenCalledTimes(2);
 });

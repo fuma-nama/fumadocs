@@ -1,11 +1,10 @@
-import { isMainThread } from 'node:worker_threads';
 import { createCore } from '@/core';
 import type { Loader } from '@/loaders/adapter';
 import { type ConfigLoader, createStandaloneConfigLoader } from '@/loaders/config';
 import { createMdxLoader } from '@/loaders/mdx';
 import { MacroCollector } from '@/macro/eval';
 import { createNextEvaluator, type NextEvaluatorOptions } from '@/next/evaluate';
-import { runsAddress } from '@/next/runs';
+import { runsVariable } from '@/next/runs';
 import { share, trackEnv } from '@/webpack/share';
 
 export interface WebpackLoaderOptions extends NextEvaluatorOptions {
@@ -63,6 +62,8 @@ export function getConfigLoader(options: WebpackLoaderOptions): ConfigLoader {
 
 /** The loader of content files, content compiles again when a module of the config file changes. */
 export function getMdxLoader(options: WebpackLoaderOptions): Loader {
+  // a read that Turbopack doesn't see: the URL changes on every build, the output of a loader doesn't depend on it
+  const runs = Object.getOwnPropertyDescriptor(process.env, runsVariable)?.value;
   // before the loader reads a variable
   const env = options.type === 'turbopack' ? trackEnv() : undefined;
   const mdx = createMdxLoader(getConfigLoader(options));
@@ -76,6 +77,5 @@ export function getMdxLoader(options: WebpackLoaderOptions): Loader {
     },
   };
 
-  // the bundler is the parent of the pool, or this process when the pool is of threads
-  return env ? share(loader, runsAddress(isMainThread ? process.ppid : process.pid), env) : loader;
+  return env && runs ? share(loader, runs, env) : loader;
 }
