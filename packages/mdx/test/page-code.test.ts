@@ -303,6 +303,15 @@ test('loader processes share the output of a page, with the files it read', asyn
 
   await fs.writeFile(file, 'Hello again');
   expect((await load('third')).out?.code).toContain('third');
+
+  // an output of an earlier build
+  const [entry] = await fs.readdir(path.join(dir, 'cache'));
+  const stored = path.join(dir, 'cache', entry);
+  await fs.writeFile(
+    stored,
+    (await fs.readFile(stored, 'utf-8')).replace(/"time":\d+/, '"time":0'),
+  );
+  expect((await load('fourth')).out?.code).toContain('fourth');
 });
 
 test('page props render the content and outputs of a page', async () => {

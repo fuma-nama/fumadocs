@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { LoaderDefinitionFunction } from 'webpack';
 import { createMdxLoader } from '@/loaders/mdx';
 import { toWebpack, type WebpackLoader } from '@/loaders/adapter';
@@ -11,7 +12,13 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function loader(s
   this.cacheable(true);
 
   if (!instance) {
-    instance = toWebpack(createMdxLoader(getConfigLoader(options), options.sharedDir));
+    instance = toWebpack(
+      createMdxLoader(
+        getConfigLoader(options),
+        // Turbopack compiles a file once per layer, in any of its loader processes
+        options.type === 'turbopack' ? path.join(options.outDir, 'cache') : undefined,
+      ),
+    );
   }
 
   void instance.call(this, source, callback);

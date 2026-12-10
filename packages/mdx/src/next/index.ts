@@ -8,7 +8,6 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
-import { rmSync } from 'node:fs';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
@@ -28,23 +27,17 @@ const defaultPageExtensions = ['mdx', 'md', 'jsx', 'js', 'tsx', 'ts'];
 export function createMDX(options: CreateMDXOptions = {}) {
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
-  const outDir = path.resolve(options.outDir ?? _Defaults.outDir);
-  // Turbopack compiles a file once per layer, in any of its loader processes: they share the output of a build here
-  const sharedDir = path.join(outDir, 'cache');
-  const clear = () => rmSync(sharedDir, { recursive: true, force: true });
-  clear();
-  process.once('exit', clear);
 
   return (nextConfig: NextConfig = {}): NextConfig => {
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({
       ...getEvaluatorOptions(nextConfig),
       type,
       configPath: path.resolve(options.configPath ?? _Defaults.configPath),
-      outDir,
+      outDir: path.resolve(options.outDir ?? _Defaults.outDir),
       isDev,
       macro: macro !== undefined,
     });
-    const turbopackLoaderOptions = { ...onLoaderOptions('turbopack'), sharedDir };
+    const turbopackLoaderOptions = onLoaderOptions('turbopack');
     /** a collection compiles to its client for the browser, see the macro loader */
     const macroRule = (browser: boolean): TurbopackRuleConfigItem => ({
       condition: {
