@@ -182,9 +182,7 @@ async function findHints(project: Project): Promise<string[]> {
   const homeFile = path.join(baseDir, 'components/home-page.tsx');
   const home = await fs.readFile(path.join(cwd, homeFile), 'utf-8').catch(() => '');
   if (/'Say (what|who)|'Name (the|another)|name: 'Product'/.test(home))
-    hints.push(
-      `\`${homeFile}\` still has its placeholder text, set the \`content\` at its top.`,
-    );
+    hints.push(`\`${homeFile}\` still has its placeholder text, set the \`content\` at its top.`);
 
   const rootFile = path.join(baseDir, project.info.rootFile);
   const root = await fs.readFile(path.join(cwd, rootFile), 'utf-8').catch(() => '');
