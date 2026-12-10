@@ -1,3 +1,9 @@
+## create-fumadocs-app@16.3.19
+
+### `docsClient` in templates
+
+- React Router and TanStack Start templates export `docsClient` from `lib/source.ts` for client code, and keep the collection private.
+
 ## create-fumadocs-app@16.3.18
 
 ### Smaller installs

@@ -1,3 +1,10 @@
+## fumadocs-openapi@12.6.14
+
+### Description under the title on API pages
+
+- The description of an operation follows its title, before the endpoint bar. It applies to pages that group several operations too.
+- Fixed the missing space between an operation title and the endpoint bar on grouped OpenAPI pages.
+
 ## fumadocs-openapi@12.6.13
 
 ### Consistent generated page paths on Windows
