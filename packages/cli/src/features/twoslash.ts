@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Feature } from '@/features';
-import { addConfigItem } from '@/codemod';
+import { addVitePlugin } from '@/codemod';
 import { docs, findCssEntry } from './docs';
 import {
   addMdxComponents,
@@ -57,7 +57,7 @@ export const twoslash: Feature = {
         ctx,
         configFile,
         (file) =>
-          addConfigItem(file, { name: 'typescript', call: "'typescript'" }, [
+          addVitePlugin(file, { name: 'typescript', call: "'typescript'" }, [
             'serverExternalPackages',
           ]),
         "Add `'typescript'` to `serverExternalPackages` of your Next.js config.",

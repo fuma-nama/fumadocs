@@ -9,7 +9,7 @@ import {
   addImport,
   addProxyMatcher,
   addReactRouterRoute,
-  addConfigItem,
+  addVitePlugin,
   type ConfigItem,
   find,
   formatImport,
@@ -239,7 +239,7 @@ export async function addMdxPlugin(ctx: FeatureContext, key: string[], plugin: M
     (file) => {
       const object =
         framework === 'astro' ? getAstroIntegrationOptions(file) : getConfigObject(file);
-      if (!object || !addConfigItem(file, plugin, target, object)) return false;
+      if (!object || !addVitePlugin(file, plugin, target, object)) return false;
       if (!file.s.hasChanged()) return;
       if (plugin.declaration)
         file.s.prependLeft(getDefaultExport(file)!.start!, `${plugin.declaration}\n\n`);

@@ -81,7 +81,7 @@ export interface ConfigItem {
  * @param path - property path to the array, e.g. `['vite', 'plugins']` for Waku, missing objects on it are created
  * @param object - the object `path` starts from, the options of the config by default
  */
-export function addConfigItem(
+export function addVitePlugin(
   file: SourceFile,
   plugin: ConfigItem,
   path: string[] = ['plugins'],

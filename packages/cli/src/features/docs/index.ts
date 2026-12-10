@@ -5,7 +5,7 @@ import type { I18nInfo, Project } from '@/project';
 import {
   addImport,
   addJsxAttribute,
-  addConfigItem,
+  addVitePlugin,
   findJsxElement,
   type SourceFile,
   wrapNextConfig,
@@ -160,7 +160,7 @@ function bundlerEdits({ framework, baseDir }: Project): ((file: SourceFile) => b
     return [
       // it adds the React and MDX integrations
       (file) =>
-        addConfigItem(
+        addVitePlugin(
           file,
           {
             name: 'fumadocs',
@@ -171,7 +171,7 @@ function bundlerEdits({ framework, baseDir }: Project): ((file: SourceFile) => b
           ['integrations'],
         ),
       (file) =>
-        addConfigItem(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
+        addVitePlugin(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
           'vite',
           'plugins',
         ]),
@@ -180,7 +180,7 @@ function bundlerEdits({ framework, baseDir }: Project): ((file: SourceFile) => b
 
   return [
     (file) =>
-      addConfigItem(
+      addVitePlugin(
         file,
         { name: 'fumadocsMdx', from: 'fumadocs-mdx/vite' },
         framework === 'waku' ? ['vite', 'plugins'] : ['plugins'],

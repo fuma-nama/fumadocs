@@ -8,7 +8,7 @@ import {
   formatRoute,
   reactRouterTypes,
 } from '@/project/route';
-import { addConfigItem } from '@/codemod';
+import { addVitePlugin } from '@/codemod';
 import { docs } from './docs';
 import {
   addPageUrl,
@@ -189,7 +189,7 @@ export const og: Feature<{ engine: Engine }> = {
     if (framework === 'react-router') await registerReactRouterRoutes(ctx, [route]);
     if (framework === 'next' && engine === 'takumi' && configFile) {
       await ctx.source(configFile, (file) => {
-        addConfigItem(file, { name: '@takumi-rs/core', call: "'@takumi-rs/core'" }, [
+        addVitePlugin(file, { name: '@takumi-rs/core', call: "'@takumi-rs/core'" }, [
           'serverExternalPackages',
         ]);
       });
