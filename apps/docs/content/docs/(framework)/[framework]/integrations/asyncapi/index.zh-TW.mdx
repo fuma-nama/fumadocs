@@ -19,7 +19,7 @@ npm i @fumadocs/asyncapi shiki
 
 ### 產生樣式 [#generate-styles]
 
-請加入下列這一行：
+請加入下面這一行：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -31,7 +31,7 @@ npm i @fumadocs/asyncapi shiki
 
 ### 設定外掛 [#configure-plugin]
 
-建立 AsyncAPI 伺服器實例與 `<AsyncAPIPage />` 元件。
+建立 AsyncAPI 伺服器實例及 `<AsyncAPIPage />` 元件。
 
 ```ts tab="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
@@ -54,10 +54,10 @@ export const AsyncAPIPage = createAsyncAPIPage();
 
 ### 產生頁面 [#generate-pages]
 
-將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
+將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)。它會直接產生頁面，而不會寫入任何檔案。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` 會讀取檔案，因此 `source.ts` 只能在伺服器端使用。請將 `docs` 移至 `collections.ts`，供用戶端程式碼匯入。
+  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 與 `docsClient` 移至 `collections.ts`，供用戶端程式碼匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -80,7 +80,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息的方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -96,11 +96,13 @@ export const AsyncAPIPage = createAsyncAPIPage();
   import { asyncapi } from '@/lib/asyncapi';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
 
-  // 由於 `staticSource()` 會讀取檔案，現在只能在伺服器端使用 [!code ++]
+  export const docsClient = docs.client(); // [!code --]
+
+  // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
   export const source = loader(
     // [!code ++:6]
     {
@@ -111,7 +113,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息的方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -123,6 +125,8 @@ export const AsyncAPIPage = createAsyncAPIPage();
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -135,11 +139,13 @@ export const AsyncAPIPage = createAsyncAPIPage();
   import { asyncapi } from '@/lib/asyncapi';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
 
-  // 由於 `staticSource()` 會讀取檔案，現在只能在伺服器端使用 [!code ++]
+  export const docsClient = docs.client(); // [!code --]
+
+  // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
   export const source = loader(
     // [!code ++:6]
     {
@@ -150,7 +156,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息的方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -162,6 +168,8 @@ export const AsyncAPIPage = createAsyncAPIPage();
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -185,7 +193,7 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息方向
+      // [!code ++:2] 選用：在頁面樹的每個頁面項目中加入訊息的方向
       plugins: [asyncapi.loaderPlugin()],
     },
   );
@@ -216,9 +224,9 @@ export const AsyncAPIPage = createAsyncAPIPage();
   ```
 </show>
 
-`staticSource()` 預設會為每個 operation 產生一個頁面。若要自訂，請參閱[產生頁面](/docs/integrations/asyncapi/generate-files)。
+`staticSource()` 預設會為每個 operation 產生一個頁面。若要自訂這些頁面，請參閱[產生頁面](/docs/integrations/asyncapi/generate-files)。
 
-**`source` 的頁面現在分為兩種類型：`docs` 與 `asyncapi`。** 請更新所有使用 `source` 的地方，例如為 LLM 回傳文字的位置：
+**`source` 的頁面現在分為兩種類型：`docs` 與 `asyncapi`。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 的地方：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -231,17 +239,17 @@ export const docsLlms = llms(source, {
       return `# ${page.data.title}\n\n${await page.data.getText('processed')}`;
     }
 
-    // 以下為您原本的流程……
+    // 以下為您原本的處理流程……
   },
 });
 ```
 
 <show when={props.framework !== 'astro'}>
-  在您的文件頁面中使用 `<AsyncAPIPage />` 算繪 AsyncAPI 頁面：
+  在您的文件頁面中，使用 `<AsyncAPIPage />` 算繪 AsyncAPI 頁面：
 </show>
 
 <show when={props.framework === 'astro'}>
-  將 AsyncAPI 頁面放在專屬的 island 中算繪，並在其中以文件版面配置包裹 `<AsyncAPIPage />`：
+  請在獨立的 island 中算繪 AsyncAPI 頁面，並在其中以文件版面配置包裹 `<AsyncAPIPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -272,9 +280,9 @@ export const docsLlms = llms(source, {
 
 <show when={props.framework === 'react-router'}>
   ```tsx title="app/routes/docs.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:3]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { AsyncAPIPage } from '@/components/api-page';
 
@@ -321,9 +329,9 @@ export const docsLlms = llms(source, {
 
 <show when={props.framework === 'tanstack-start'}>
   ```tsx title="src/routes/docs/$.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:4]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { AsyncAPIPage } from '@/components/api-page';
   import type { AsyncAPI } from '@fumadocs/asyncapi';
@@ -342,7 +350,7 @@ export const docsLlms = llms(source, {
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docsClient.getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });

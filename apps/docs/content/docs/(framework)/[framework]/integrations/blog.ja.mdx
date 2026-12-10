@@ -1,6 +1,6 @@
 ---
 title: ブログ
-description: 著者やタグ、記事間のナビゲーションを備えたブログを追加します。
+description: 著者、タグ、記事間のナビゲーションを備えたブログを追加します。
 ---
 
 ## インストール [#installation]
@@ -17,7 +17,7 @@ npx @fumadocs/cli@latest add blog
   import { loader } from 'fumadocs-core/source';
   import { type BlogAuthor, blogPageSchema } from './blog';
 
-  export const blog = defineCollections({
+  const blog = defineCollections({
     type: 'doc',
     dir: 'content/blog',
     schema: blogPageSchema,
@@ -92,33 +92,33 @@ npx @fumadocs/cli@latest add blog
   ```
 </show>
 
-## 記事を書く [#writing-posts]
+## 記事の作成 [#writing-posts]
 
-`content/blog` 配下の各ファイルが、それぞれ1つの記事になります:
+`content/blog` 配下の各ファイルがそれぞれ1件の記事になります。
 
 ```mdx title="content/blog/hello-world.mdx"
 ---
 title: Hello World
 description: My first post.
 date: 2026-10-12 # 投稿は日付の新しい順に並びます
-tags: [Announcement] # タグごとに /blog/tags 配下のページが作成されます
-authors: [fuma] # blogAuthors のキーを指定します。それ以外の値は名前として表示されます
+tags: [Announcement] # タグごとに /blog/tags 以下にページが作成されます
+authors: [fuma] # blogAuthors のキー。それ以外の値は名前として表示されます
 image: /blog/hello-world.png # 投稿カードのカバー画像
 ---
 ```
 
-投稿には下書き用のフィールドがないため、未完成の投稿は `content/blog` の外に置いてください。
+投稿には下書き用のフィールドがないため、執筆中の投稿は `content/blog` の外に置いてください。
 
 <show when={props.framework === 'next'}>
   <Callout title="リモート画像">
-    カバー画像とアバターは `next/image` でレンダリングされるため、それらの画像のホストを
+    カバー画像とアバターは `next/image` でレンダリングされるため、画像のホストを
     `images.remotePatterns` で許可してください。
   </Callout>
 </show>
 
 ## ルート [#routes]
 
-ブログのルートを [Home Layout](/docs/ui/layouts/home-layout) の配下に追加します。`getPosts()` は、ブログページを著者とタグ付きの投稿に変換します。投稿のフィードを用意する場合は、[RSS フィード](/docs/guides/rss)を参照してください。
+[Home Layout](/docs/ui/layouts/home-layout) の配下にブログのルートを追加します。`getPosts()` は、ブログページを著者とタグの情報を含む投稿に変換します。投稿のフィードを作成する方法については、[RSS フィード](/docs/guides/rss)を参照してください。
 
 ### 記事一覧 [#post-list]
 
@@ -266,7 +266,15 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ### 記事ページ [#post-page]
 
-`findPost()` は、記事とその前後にある新しい記事・古い記事を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が追加されます。
+`findPost()` は、記事とその前後の記事(新しい記事と古い記事)を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が追加されます。
+
+<show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
+  記事ページはコンテンツをブラウザ上でレンダリングします。そのため、コレクションの `client()` をエクスポートしてください。
+
+  ```ts title="lib/source.ts"
+  export const blogClient = blog.client();
+  ```
+</show>
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/[slug]/page.tsx"
@@ -322,7 +330,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
   import type { Route } from './+types/blog.post';
   import { HomeLayout } from 'fumadocs-ui/layouts/home';
   import { baseOptions } from '@/lib/layout.shared';
-  import { blog, blogAuthors, blogSource } from '@/lib/source';
+  import { blogAuthors, blogClient, blogSource } from '@/lib/source';
   import { findPost, getPosts } from '@/lib/blog';
   import { useMDXComponents } from '@/components/mdx';
   import {
@@ -348,7 +356,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
   export default function Page({ loaderData }: Route.ComponentProps) {
     const { path, post, newer, older } = loaderData;
-    const page = blog.client().get(path)!;
+    const page = blogClient.get(path)!;
     const { toc } = use(page.load());
     const MDX = page.body;
 
@@ -381,7 +389,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
   import { createServerFn } from '@tanstack/react-start';
   import { HomeLayout } from 'fumadocs-ui/layouts/home';
   import { baseOptions } from '@/lib/layout.shared';
-  import { blog, blogAuthors, blogSource } from '@/lib/source';
+  import { blogAuthors, blogClient, blogSource } from '@/lib/source';
   import { findPost, getPosts } from '@/lib/blog';
   import { useMDXComponents } from '@/components/mdx';
   import {
@@ -411,7 +419,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
     loader: async ({ params }) => {
       const data = await getPost({ data: params.slug });
       // `body` がサスペンドしないよう、レンダリング前にコンテンツを読み込む
-      await blog.client().get(data.path)?.preload();
+      await blogClient.get(data.path)?.preload();
       return data;
     },
     component: Page,
@@ -419,7 +427,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
   function Page() {
     const { path, post, newer, older } = Route.useLoaderData();
-    const page = blog.client().get(path)!;
+    const page = blogClient.get(path)!;
     const { toc } = use(page.load());
     const MDX = page.body;
 
@@ -591,7 +599,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ### タグページ [#tag-pages]
 
-`getTags()` はすべてのタグを返します。
+`getTags()` はすべてのタグの一覧を返します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/page.tsx"
@@ -745,7 +753,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
   ```
 </show>
 
-`getTagPosts()` は、指定したタグの投稿一覧を返します。
+`getTagPosts()` は、指定したタグが付いた投稿の一覧を返します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/[tag]/page.tsx"
@@ -774,7 +782,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
   }
   ```
 
-  `output: 'export'` を使用している場合、`generateStaticParams()` が空の配列を返すと Next.js のビルドが失敗します。そのため、このルートはタグ付きの投稿を作成してから追加してください。
+  `output: 'export'` を使用している場合、`generateStaticParams()` が空の配列を返すと Next.js のビルドが失敗します。このルートは、タグ付きの投稿を作成してから追加してください。
 </show>
 
 <show when={props.framework === 'react-router'}>
