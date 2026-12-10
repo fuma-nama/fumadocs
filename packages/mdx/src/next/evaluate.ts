@@ -10,7 +10,7 @@ import type * as ConfigShared from 'next/dist/server/config-shared';
 import type { NextConfigComplete } from 'next/dist/server/config-shared';
 import type { EvaluateOptions, Evaluator } from '@/core';
 import { NodeModulesRegex } from '@/macro/options';
-import { withEnvCopy } from '@/utils/env';
+import { copyEnv } from '@/utils/env';
 
 /** the options of the Next.js config that the compiler reads */
 export type NextEvaluatorOptions = Pick<NonNullable<NextConfig['typescript']>, 'tsconfigPath'> &
@@ -65,18 +65,18 @@ async function createCompiler(
   const swc: typeof Swc = require('next/dist/build/swc');
   const { default: loadJsConfig }: typeof JsConfig = require('next/dist/build/load-jsconfig');
   const { defaultConfig }: typeof ConfigShared = require('next/dist/server/config-shared');
-  const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([
-    swc.loadBindings(),
-    // it only reads these options, and starts the TypeScript CLI before its first `await`
-    withEnvCopy(() =>
-      loadJsConfig(root, {
-        typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
-        experimental: {
-          useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
-        },
-      } as NextConfigComplete),
-    ),
-  ]);
+  const env = process.env;
+  // Next.js starts the TypeScript CLI on `process.env`, before the first `await` of `loadJsConfig()`
+  process.env = copyEnv();
+  // it only reads these options
+  const loading = loadJsConfig(root, {
+    typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
+    experimental: {
+      useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
+    },
+  } as NextConfigComplete);
+  process.env = env;
+  const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([swc.loadBindings(), loading]);
   const paths = jsConfig?.compilerOptions.paths;
   const aliases = resolvedBaseUrl && paths ? { baseUrl: resolvedBaseUrl.baseUrl, paths } : {};
 

@@ -7,7 +7,7 @@ import { loadConfig } from '@/config/load-from-file';
 import { createCore } from '@/core';
 import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createStandaloneConfigLoader } from '@/loaders/config';
-import { withEnvCopy } from '@/utils/env';
+import { copyEnv } from '@/utils/env';
 import { toWebpack, type Loader } from '@/loaders/adapter';
 import type { LoaderContext } from 'webpack';
 
@@ -127,15 +127,19 @@ async function readEnv(fn: () => Promise<void>): Promise<Set<string | symbol>> {
   }
 }
 
-test('a process that starts in `withEnvCopy()` reads no variable of the environment', async () => {
+test('a process that starts on `copyEnv()` reads no variable of the environment', async () => {
   vi.stubEnv('FUMADOCS_TEST', 'value');
   const read = await readEnv(async () => {
-    const out = await withEnvCopy(() => x(process.execPath, ['-p', 'process.env.FUMADOCS_TEST']));
+    const out = await x(process.execPath, ['-p', 'process.env.FUMADOCS_TEST'], {
+      inheritEnv: false,
+      nodeOptions: { env: copyEnv() },
+    });
     expect(out.stdout.trim()).toBe('value');
   });
 
   vi.unstubAllEnvs();
-  expect(read.size).toBe(0);
+  // Node.js hands its coverage directory to every process
+  expect(Array.from(read)).toEqual(['NODE_V8_COVERAGE']);
 });
 
 test('a loader ends once the bundler resolved its imports, a failure is reported as an error', async () => {
