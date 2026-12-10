@@ -17,7 +17,7 @@ import type {
   ShikiTransformer,
   TransformerOptions,
 } from 'shiki';
-import type { MdxJsxFlowElement } from 'mdast-util-mdx';
+import type { MdxJsxAttribute, MdxJsxFlowElement } from 'mdast-util-mdx';
 import { valueToEstree } from 'estree-util-value-to-estree';
 import {
   type InlineCodeParser,
@@ -110,8 +110,8 @@ export interface RehypeCodeFromHighlighterOptions {
   icon?: IconOptions | false;
 
   /**
-   * Compile the tokens of a line into JSX elements, or into their HTML for MDX: compiled pages are smaller, but the
-   * `span` of MDX components no longer applies to tokens.
+   * Compile the tokens of a code block into JSX elements, or into the HTML of the block for MDX: compiled pages are
+   * smaller, but the `span` of MDX components no longer applies, and `code` gets the HTML instead of children.
    *
    * @defaultValue 'jsx'
    */
@@ -183,7 +183,7 @@ export function rehypeCodeFromHighlighter(
 
     return () => {
       const fragment = instance.codeToHast(code, codeOptions);
-      if (tokens === 'html') linesToHtml(fragment, styleAttributes);
+      if (tokens === 'html') codeToHtml(fragment, styleAttributes);
       cache?.set(cacheKey, fragment);
 
       if (parsed.structure === 'classic') return fragment;
@@ -255,49 +255,45 @@ export function rehypeCodeFromHighlighter(
   };
 }
 
-/** Lines of tokens as their HTML, React renders the same DOM. Other elements in code may be MDX components. */
-function linesToHtml(tree: Root, styleAttributes: Map<string, string>) {
-  walk<Nodes>(tree, (node) => {
+/** Code of tokens only as its HTML, React renders the same DOM. Other elements in code may be MDX components. */
+function codeToHtml(tree: Root, styleAttributes: Map<string, string>) {
+  walk<Nodes>(tree, (node, index, parent) => {
     if (node.type !== 'element' || node.tagName !== 'code') return;
+    const { class: className, ...rest } = node.properties;
+    const html =
+      Object.keys(rest).length === 0 ? toHtml(node.children, styleAttributes) : undefined;
+    if (html === undefined || !parent || index === undefined) return 'skip';
 
-    for (let i = 0; i < node.children.length; i++) {
-      const line = node.children[i];
-      if (line.type !== 'element') continue;
-      const { class: className, ...rest } = line.properties;
-      if (!className || Object.keys(rest).length > 0) continue;
-      const html = toHtml(line.children, styleAttributes);
-      if (html === undefined) continue;
-
-      node.children[i] = {
-        type: 'mdxJsxTextElement',
-        name: line.tagName,
-        attributes: [
-          {
-            type: 'mdxJsxAttribute',
-            name: 'className',
-            value: Array.isArray(className) ? className.join(' ') : String(className),
-          },
-          {
-            type: 'mdxJsxAttribute',
-            name: 'dangerouslySetInnerHTML',
-            value: {
-              type: 'mdxJsxAttributeValueExpression',
-              value: `{__html:${JSON.stringify(html)}}`,
-              data: {
-                estree: {
-                  type: 'Program',
-                  sourceType: 'module',
-                  body: [
-                    { type: 'ExpressionStatement', expression: valueToEstree({ __html: html }) },
-                  ],
-                },
-              },
+    const attributes: MdxJsxAttribute[] = [
+      {
+        type: 'mdxJsxAttribute',
+        name: 'dangerouslySetInnerHTML',
+        value: {
+          type: 'mdxJsxAttributeValueExpression',
+          value: `{__html:${JSON.stringify(html)}}`,
+          data: {
+            estree: {
+              type: 'Program',
+              sourceType: 'module',
+              body: [{ type: 'ExpressionStatement', expression: valueToEstree({ __html: html }) }],
             },
           },
-        ],
-        children: [],
-      };
+        },
+      },
+    ];
+    if (className) {
+      attributes.push({
+        type: 'mdxJsxAttribute',
+        name: 'className',
+        value: Array.isArray(className) ? className.join(' ') : String(className),
+      });
     }
+    parent.children[index] = {
+      type: 'mdxJsxTextElement',
+      name: node.tagName,
+      attributes,
+      children: [],
+    };
     return 'skip';
   });
 }

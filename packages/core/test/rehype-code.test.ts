@@ -203,18 +203,18 @@ describe('Rehype Code (MDX)', () => {
     return { code, html: renderToStaticMarkup(Content({})) };
   }
 
-  test('tokens as HTML render like tokens as JSX', async () => {
+  test('a code block as HTML renders like one as JSX', async () => {
     const jsx = await render({});
     const html = await render({ tokens: 'html' });
 
     expect(jsx.code).not.toContain('dangerouslySetInnerHTML');
-    expect(html.code).toContain('dangerouslySetInnerHTML');
+    expect(html.code.split('dangerouslySetInnerHTML')).toHaveLength(2);
     expect(html.code.length).toBeLessThan(jsx.code.length);
     expect(html.html).toContain('class="line highlighted"');
     expect(html.html).toBe(jsx.html);
   });
 
-  test('a line with other elements stays JSX', async () => {
+  test('a code block with other elements stays JSX', async () => {
     const transformers: ShikiTransformer[] = [
       {
         line(node, line) {
@@ -231,8 +231,15 @@ describe('Rehype Code (MDX)', () => {
     const jsx = await render({ transformers });
     const html = await render({ tokens: 'html', transformers });
 
-    expect(html.code).toContain('dangerouslySetInnerHTML');
+    expect(html.code).toBe(jsx.code);
     expect(html.html).toContain('<a href="/b">b</a>');
+  });
+
+  test('a code block as HTML keeps the class of its language', async () => {
+    const jsx = await render({ addLanguageClass: true });
+    const html = await render({ tokens: 'html', addLanguageClass: true });
+
+    expect(html.html).toContain('<code class="language-ts">');
     expect(html.html).toBe(jsx.html);
   });
 });

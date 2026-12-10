@@ -100,9 +100,9 @@ export default defineConfig({
 
 ### Tokens
 
-Fumadocs MDX compiles the tokens of each line into HTML, so pages are smaller and build faster.
+Fumadocs MDX compiles the tokens of a code block into HTML, so pages are smaller and build faster.
 
-To customize `span` with your MDX components, compile each token into an element instead:
+To customize `span`, or the children of `code`, with your MDX components, compile each token into an element instead:
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
