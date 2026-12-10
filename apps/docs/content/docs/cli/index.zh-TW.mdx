@@ -1,6 +1,6 @@
 ---
 title: 使用指南
-description: 可自動完成設定並安裝元件的 CLI 工具。
+description: 自動完成設定並安裝元件的 CLI 工具。
 ---
 
 ## 安裝 [#installation]
@@ -15,57 +15,76 @@ npx @fumadocs/cli
 
 ### 初始化 [#init]
 
-在既有的應用程式中設定 Fumadocs，支援 Next.js、React Router、TanStack Start、Waku 及 Astro。
+在現有的應用程式中設定 Fumadocs，支援 Next.js、React Router、TanStack Start、Waku 與 Astro。
 
 ```package-install
 npx @fumadocs/cli init
 ```
 
-為了避免與您的應用程式衝突，文件頁面會放在專屬的路由群組中 (例如 Next.js 上的 `app/(docs)`) ，並擁有各自的 provider 與版面配置；搜尋 API 等路由處理常式則依照[範例](https://github.com/fuma-nama/fumadocs/tree/dev/examples)建立。既有檔案只會做少量修改：
+為了避免與您的應用程式衝突，文件頁面會放在專屬的路由群組中 (例如 Next.js 上的 `app/(docs)`) ，並擁有各自的 provider 與版面配置；搜尋 API 等路由處理常式則依照[範例](https://github.com/fuma-nama/fumadocs/tree/dev/examples)的寫法。現有檔案只會做少量修改：
 
 * 在框架設定中加入 Fumadocs MDX 外掛。
 * 在全域 CSS 中加入 Fumadocs UI 樣式。
 * 在根版面配置的 `<html>` 元素上加入 `suppressHydrationWarning`，以支援主題切換。
 * 在 `.gitignore` 中加入 `.source`。
 
-傳入 `--i18n` 即可設定[國際化](/docs/internationalization)：文件路由會加上語系區段 (若路由器支援，預設語系可省略此區段) ，並新增 `lib/i18n.ts` 設定檔；在 Next.js 上還會加入僅作用於文件路由的代理伺服器。其他功能則沿用您專案的 i18n 設定。
+傳入 `--i18n` 即可設定[國際化](/docs/internationalization)：文件路由會加入語系區段 (若路由器支援，預設語系可省略此區段) ，並新增 `lib/i18n.ts` 設定檔；在 Next.js 上還會加入一個僅作用於文件路由的代理伺服器。其他功能則會沿用您專案的 i18n 設定。
 
 覆寫檔案前會先詢問您；傳入 `--yes` 可略過提示，傳入 `--no-install` 則只會將相依套件寫入 `package.json`。
 
 ### 功能 [#features]
 
-為您的專案設定功能後，系統會安裝所需的元件與路由，並將它們串接到您的應用程式中。
+在專案中設定某項功能後，系統會安裝所需的元件與路由，並將其串接到您的應用程式中。
 
 ```package-install
 npx @fumadocs/cli feature ai --provider openrouter
 ```
 
-| 功能         | 說明                                                                            |
-| ---------- | ----------------------------------------------------------------------------- |
-| `docs`     | 設定 Fumadocs，與 `init` 相同。                                                      |
-| `ai`       | [詢問 AI](/docs/integrations/llms#ask-ai) 對話方塊，`--provider`。                    |
-| `llms`     | [LLM 路由](/docs/integrations/llms)：`llms.txt`、`llms-full.txt` 以及各頁面的 Markdown。 |
-| `mcp`      | 用於搜尋與閱讀文件的 [MCP 伺服器](/docs/integrations/llms#mcp-server)。                     |
-| `webmcp`   | 供瀏覽器中 AI 代理使用的 [WebMCP](/docs/integrations/llms#webmcp) 工具 (實驗性功能) 。          |
-| `og`       | 使用 Takumi 或 next/og (僅限 Next.js) 產生 Open Graph 圖片，`--engine`。                 |
-| `search`   | 第三方[搜尋解決方案](/docs/search)，`--provider`。                                       |
-| `feedback` | 文件頁面上的[意見回饋](/docs/integrations/feedback)元件。                                  |
-| `epub`     | 用於[匯出 EPUB](/docs/guides/export-epub) 的路由。                                    |
-| `lint`     | 設定 ESLint (僅限 Next.js) 、Biome 或 Oxlint，`--linter`。                            |
+| 功能           | 說明                                                                           |
+| ------------ | ---------------------------------------------------------------------------- |
+| `docs`       | 設定 Fumadocs，與 `init` 相同。                                                     |
+| `home`       | 經過設計的首頁，搭配相襯的字體，`--template`。                                                |
+| `type-table` | 在 MDX 中根據 TypeScript 型別自動產生的[型別表格](/docs/markdown/typescript)。               |
+| `twoslash`   | 在 TypeScript 程式碼區塊中提供 [Twoslash](/docs/markdown/twoslash) 型別懸停提示。            |
+| `ai`         | [詢問 AI](/docs/integrations/llms#ask-ai) 搜尋對話方塊，`--provider`。                 |
+| `llms`       | [LLM 路由](/docs/integrations/llms)：`llms.txt`、`llms-full.txt` 及各頁面的 Markdown。 |
+| `mcp`        | 用於搜尋與閱讀文件的 [MCP 伺服器](/docs/integrations/llms#mcp-server)。                    |
+| `webmcp`     | 供瀏覽器中 AI 代理使用的 [WebMCP](/docs/integrations/llms#webmcp) 工具 (實驗性) 。           |
+| `og`         | 使用 Takumi 或 next/og (僅限 Next.js) 產生 Open Graph 圖片，`--engine`。                |
+| `search`     | 第三方[搜尋解決方案](/docs/search)，`--provider`。                                      |
+| `feedback`   | 文件頁面上的[意見回饋](/docs/integrations/feedback)元件。                                 |
+| `epub`       | 用於[匯出 EPUB](/docs/guides/export-epub) 的路由。                                   |
+| `lint`       | 設定 ESLint (僅限 Next.js) 、Biome 或 Oxlint，`--linter`。                           |
 
-功能會依您的專案設定自動調整：
+各項功能會依您的專案設定自動調整：
 
-* [Macro API](/docs/mdx/macro) 的 Fumadocs MDX 集合：其他內容來源無法使用 `llms`、`mcp` 和 `epub`。
+* [Macro API](/docs/mdx/macro) 的 Fumadocs MDX 集合：其他內容來源無法使用 `llms`、`mcp` 與 `epub`。
 * 文件的 `baseUrl`、`src/` 目錄、`next.config.ts`、i18n、靜態匯出與 SPA 模式。
-* 使用檔案式路由的 React Router：會改為輸出需要註冊的路由。
-* 使用 `@fumadocs/astro` 集合的 Astro：無法使用 `ai`，`mcp` 和 `epub` 則需要轉接器。
+* 使用檔案式路由的 React Router：改為輸出需要註冊的路由。
+* 使用 `@fumadocs/astro` 集合的 Astro：無法使用 `ai`，而 `mcp` 與 `epub` 需要轉接器。
 
-路由路徑會定義在 `lib/shared.ts` 的常數中。
+路由路徑會以常數的形式放在 `lib/shared.ts` 中。
 
-可用選項請參閱說明：
+請參閱說明以了解可用選項：
 
 ```package-install
 npx @fumadocs/cli feature -h
+```
+
+### AI 代理 [#agent]
+
+輸出供您的 AI 代理參考的指南，讓它建置文件網站，涵蓋頁面的規劃與撰寫、設計及功能。
+
+```package-install
+npx @fumadocs/cli agent
+```
+
+它也會讀取您的專案，並針對常見錯誤輸出提示，例如某個頁面未顯示在側邊欄中。
+
+安裝此 skill，讓您的 AI 代理能自行執行這個指令：
+
+```package-install
+npx skills add fuma-nama/fumadocs
 ```
 
 ### 元件 [#components]
@@ -82,31 +101,31 @@ npx @fumadocs/cli add
 npx @fumadocs/cli add banner files
 ```
 
-#### 背後的魔法是如何運作的？ [#how-the-magic-works]
+#### 背後的原理是什麼？ [#how-the-magic-works]
 
 CLI 會從 Fumadocs registry (`https://fumadocs.dev/registry`) 取得最新版本的元件。
-因此您安裝的元件一定是最新版本。
+因此您安裝的元件一定是最新的。
 
-此外，它也會自動轉換匯入路徑。
-請務必使用最新版本的 CLI。
+此外，它也會轉換匯入路徑。
+請務必使用最新版本的 CLI
 
-> 此設計深受 Shadcn UI 啟發。
+> 這項設計深受 Shadcn UI 啟發。
 
 ### 自訂 [#customize]
 
-以簡單的方式自訂 Fumadocs 版面配置。
+一種自訂 Fumadocs 版面配置的簡單方式。
 
 ```package-install
 npx @fumadocs/cli customize
 ```
 
-它會將版面配置安裝到 `layouts`，並將您路由檔案中的匯入改為指向該版面配置。
+它會將版面配置安裝到 `layouts`，並將路由檔案中的匯入改為指向該版面配置。
 
 ### Shadcn UI [#shadcn-ui]
 
-在含有 `components.json` 的專案中，CLI 會沿用 Shadcn UI 的別名，並且：
+在含有 `components.json` 的專案中，CLI 會沿用 Shadcn UI 的別名設定，並且：
 
-* 安裝 `shadcn` 預設組合，讓 Fumadocs UI 採用您的主題色彩。
+* 安裝 `shadcn` 預設組合，讓 Fumadocs UI 套用您的主題色彩。
 * 重複使用您 `ui` 目錄中的 `button`、`popover` 與 `collapsible`，因為它們與 Shadcn UI 的 API 相同。
 * 從您的 `utils` 別名匯入 `cn`。
 
@@ -114,7 +133,7 @@ npx @fumadocs/cli customize
 
 ### Tree [#tree]
 
-使用終端機中的 `tree` 指令，為 Fumadocs UI 的 `Files` 元件產生檔案樹。
+透過終端機中的 `tree` 指令，為 Fumadocs UI 的 `Files` 元件產生檔案樹。
 
 ```package-install
 npx @fumadocs/cli tree ./my-dir ./output.tsx
@@ -126,7 +145,7 @@ npx @fumadocs/cli tree ./my-dir ./output.tsx
 npx @fumadocs/cli tree ./my-dir ./output.mdx
 ```
 
-如需更多詳細資訊，請參閱說明：
+詳細資訊請參閱說明：
 
 ```package-install
 npx @fumadocs/cli tree -h
