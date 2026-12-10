@@ -19,7 +19,7 @@ import {
   typeTableToMarkdown,
   typeTableToStructuredData,
 } from 'fumadocs-typescript';
-import { replaceSource } from './stringifier';
+import { replaceNode } from './stringifier';
 import { jsxToSource } from './utils';
 
 export type { RemarkAutoTypeTableOptions } from 'fumadocs-typescript';
@@ -212,25 +212,12 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
         });
       }
 
-      const parent = ctx.parent(node);
-      const index = ctx.indexOf(node);
-      if (!parent || index === undefined) return;
-
-      replaceSource(ctx, node, () => {
+      replaceNode(ctx, node, children, () => {
         let markdown = '';
         for (const doc of output)
           markdown += `${markdown ? '\n\n' : ''}${typeTableToMarkdown(doc)}`;
         return markdown;
       });
-
-      if (children.length === 0) {
-        ctx.removeNode(node);
-      } else if (children.length === 1) {
-        ctx.replaceNode(node, children[0]!);
-      } else {
-        ctx.replaceNode(node, children[0]!);
-        ctx.insertChildAt(parent, index + 1, children.slice(1));
-      }
     },
   });
 }

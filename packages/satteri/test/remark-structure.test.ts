@@ -4,6 +4,7 @@ import { compileMdx } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import type { StructuredData, StructureOptions } from '@/remark-structure';
 import { remarkInclude } from '@/remark-include';
+import { replaceSource } from '@/stringifier';
 
 async function compile(source: string, remarkStructureOptions?: StructureOptions) {
   const options = await applySatteriPreset({ rehypeCodeOptions: false, remarkStructureOptions })(
@@ -66,6 +67,40 @@ describe('remark-structure', () => {
         content: 'See the docs with `code` and <Kept type="x">text</Kept> plus **flat**.',
       },
     ]);
+  });
+
+  it('flattens links whose URL a plugin edited', async () => {
+    const source = 'See [the docs](/docs "Docs") here.\n';
+    const options = await applySatteriPreset({ rehypeCodeOptions: false })('bundler');
+    options.mdastPlugins = [
+      {
+        name: 'edit-url',
+        options: { position: true },
+        link(node, ctx) {
+          const start = source.indexOf(node.url);
+          const position = { start: { offset: start }, end: { offset: start + node.url.length } };
+          replaceSource(ctx, { position }, '/next/docs');
+        },
+      },
+      ...(options.mdastPlugins ?? []),
+    ];
+    const result = await compileMdx({ source, filePath: '/test.mdx', options });
+
+    expect(result.data?.structuredData?.contents).toEqual([
+      { heading: undefined, content: 'See the docs here.' },
+    ]);
+  });
+
+  it('keeps content apart at line breaks', async () => {
+    const data = await compile(
+      '| Syntax | Description |\n| - | - |\n| `[Text](url)`<br/>`external:[Text](url)` | links<br />external links |\n',
+    );
+
+    expect(data.contents[0].content).toMatchInlineSnapshot(`
+      "| Syntax                               | Description          |
+      | ------------------------------------ | -------------------- |
+      | \`[Text](url)\` \`external:[Text](url)\` | links external links |"
+    `);
   });
 
   it('records included content in its blockquote', async () => {

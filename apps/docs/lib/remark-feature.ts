@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Code } from 'mdast';
-import { defineMdastPlugin, type MdastVisitorContext, type MdxJsxFlowElement } from 'satteri';
+import { defineMdastPlugin, type MdxJsxFlowElement } from 'satteri';
 import {
   addImport,
   addNextRewrites,
@@ -27,25 +27,9 @@ import {
 } from '@fumadocs/cli/features/search';
 import { sourceRef } from '@fumadocs/cli/features/utils';
 import type {} from '@fumadocs/satteri/remark-show';
+import { type Replacement, replaceNode } from '@fumadocs/satteri/stringifier';
 import { type Framework, frameworks } from './framework';
 import { inFramework } from './remark-framework-links';
-
-/** the Markdown of a source range, a function renders code like expressions of `props` */
-type Replacement =
-  | string
-  | ((s: { expression: (code: string, fallback: string) => string }) => string);
-
-declare module 'satteri' {
-  interface DataMap {
-    /** Markdown source edits read by `remark-llms` */
-    _sourceEdits?: {
-      start: number;
-      end: number;
-      /** a function to render code, an expression of `props` in pages that read them */
-      text: Replacement;
-    }[];
-  }
-}
 
 /** the docs show the setup of a Fumadocs MDX source */
 const src = sourceRef(false);
@@ -316,6 +300,7 @@ export function remarkFeature() {
       let nodes: (Code | MdxJsxFlowElement)[] = codes;
       /** the Markdown of the code blocks */
       let markdown = '';
+      let text: Replacement;
 
       if (group && inFramework(ctx)) {
         // the files of each framework in a branch, the page shows those of its framework
@@ -334,7 +319,7 @@ export function remarkFeature() {
           markdown += (markdown ? '\n\n' : '') + byFramework[framework];
         }
         const code = `${JSON.stringify(byFramework)}[props.framework] ?? ""`;
-        edit(ctx, node, (s) => s.expression(code, markdown));
+        text = (s) => s.expression(code, markdown);
       } else if (group) {
         for (const file of group)
           codes.push(
@@ -344,7 +329,7 @@ export function remarkFeature() {
               file.value,
             ),
           );
-        edit(ctx, node, toMarkdown(codes));
+        text = toMarkdown(codes);
       } else {
         const value = files[key];
         if (value === undefined) throw new Error(`unknown feature file: ${key}`);
@@ -355,20 +340,12 @@ export function remarkFeature() {
             meta.push(`${attr.name}="${attr.value}"`);
         }
         codes.push(toCode(key, meta.join(' '), value));
-        edit(ctx, node, toMarkdown(codes));
+        text = toMarkdown(codes);
       }
 
-      ctx.replaceNode(node, nodes);
+      replaceNode(ctx, node, nodes, text);
     },
   });
-}
-
-/** replace the Markdown of a node, for `remark-llms` */
-function edit(ctx: MdastVisitorContext, node: MdxJsxFlowElement, text: Replacement) {
-  const start = node.position?.start.offset;
-  const end = node.position?.end.offset;
-  if (start !== undefined && end !== undefined)
-    (ctx.data._sourceEdits ??= []).push({ start, end, text });
 }
 
 function toMarkdown(codes: Code[]): string {

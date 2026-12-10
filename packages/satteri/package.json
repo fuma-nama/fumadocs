@@ -46,6 +46,7 @@
     "./remark-steps": "./dist/remark-steps.js",
     "./remark-structure": "./dist/remark-structure.js",
     "./remark-ts2js": "./dist/remark-ts2js.js",
+    "./stringifier": "./dist/stringifier.js",
     "./package.json": "./package.json"
   },
   "publishConfig": {

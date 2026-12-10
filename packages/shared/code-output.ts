@@ -171,7 +171,8 @@ export function createCodeOutput<N extends CodeNode>({
     // Markdown has the source of other elements, search their content, as an HTML tag when kept
     else if (target === 'search')
       s.replace(node, (s) => {
-        if (!kept || !(keep || isStatic)) return s.inner(node);
+        // a line break keeps its content apart, as records are on one line
+        if (!kept || !(keep || isStatic)) return node.name === 'br' ? ' ' : s.inner(node);
         const attributes: Record<string, unknown> = {};
         for (const attr of node.attributes as JsxAttributes)
           if (attr.type === 'mdxJsxAttribute')

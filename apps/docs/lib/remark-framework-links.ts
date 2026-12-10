@@ -7,7 +7,7 @@ import type {
   MdxJsxFlowElement,
   MdxJsxTextElement,
 } from 'satteri';
-import type {} from '@/lib/remark-feature';
+import { replaceSource } from '@fumadocs/satteri/stringifier';
 import { defaultFramework } from './framework.ts';
 
 /** the top-level pages and folders of `[framework]`, links to them omit the framework segment */
@@ -39,14 +39,15 @@ export function remarkFrameworkLinks(): MdastPluginDefinition {
   /** the URL at an offset of the source, for the Markdown of the page */
   function edit(ctx: MdastVisitorContext, at: number, url: string, resolved: string) {
     if (!ctx.source.startsWith(url, at)) return;
-    (ctx.data._sourceEdits ??= []).push({
-      start: at,
-      end: at + url.length,
-      text: inFramework(ctx)
+    const position = { start: { offset: at }, end: { offset: at + url.length } };
+    replaceSource(
+      ctx,
+      { position },
+      inFramework(ctx)
         ? (s) =>
             s.expression(`"/docs/" + props.framework + ${JSON.stringify(url.slice(5))}`, resolved)
         : resolved,
-    });
+    );
   }
 
   function element(node: MdxJsxFlowElement | MdxJsxTextElement, ctx: MdastVisitorContext) {

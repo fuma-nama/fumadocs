@@ -36,6 +36,7 @@ export default defineConfig({
     'src/rehype-toc.ts',
     'src/rehype-code.ts',
     'src/remark-llms.ts',
+    'src/stringifier.ts',
   ],
   exports: true,
   deps: {

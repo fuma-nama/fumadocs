@@ -269,18 +269,24 @@ export function createStringifier(
     inner(node) {
       const range = s.range(node);
       if (!range || !('children' in node)) return '';
-      const first = edge(node.children, false);
-      const last = edge(node.children, true);
+      const { children } = node;
+      const first = edge(children, false);
+      const last = edge(children, true);
       let start = (first && lift(first, range)?.start) ?? range.end;
       let end = (last && lift(last, range)?.end) ?? range.start;
-      // children replaced by plugins are in it through their edits
-      const list = getEdits();
-      for (let i = search(list, range.start + 1); i < list.length; i++) {
-        const edit = list[i];
-        if (edit.start >= range.end) break;
-        if (edit.end > range.end) continue;
-        start = Math.min(start, edit.start);
-        end = Math.max(end, edit.end);
+      // a first or last child replaced by a plugin has no position, its edit gives its place. Other edits outside the
+      // children are of the node's own syntax, like the URL of a link
+      const before = children.length > 0 && !edge([children[0]], false);
+      const after = children.length > 0 && !edge([children[children.length - 1]], true);
+      if (before || after) {
+        const list = getEdits();
+        for (let i = search(list, range.start + 1); i < list.length; i++) {
+          const edit = list[i];
+          if (edit.start >= range.end) break;
+          if (edit.end > range.end) continue;
+          if (before) start = Math.min(start, edit.start);
+          if (after) end = Math.max(end, edit.end);
+        }
       }
       return end > start ? s.slice(start, end) : '';
     },
