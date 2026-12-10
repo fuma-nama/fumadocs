@@ -5,7 +5,7 @@ description: コードのシンタックスハイライター
 
 Fumadocs で使用されているシンタックスハイライター [`@shikijs/rehype`](https://shiki.style/packages/rehype) のラッパーです。
 
-生の `<pre />` コードブロックを、シンタックスハイライトが適用されたコードブロックに変換します。
+未加工の `<pre />` コードブロックを、ハイライトされたコードブロックに変換します。
 
 ````md tab="Input"
 ```ts
@@ -25,7 +25,7 @@ console.log('Hello World');
 
 ## 使い方 [#usage]
 
-Rehype Code は rehype プラグインで、Fumadocs MDX ではデフォルトで有効になっています。オプションは `rehypeCodeOptions` で指定します。
+Rehype Code は rehype プラグインで、Fumadocs MDX ではデフォルトで有効になっています。オプションは `rehypeCodeOptions` で渡します。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -59,9 +59,9 @@ export default defineConfig({
 
 ### ハイライター [#highlighter]
 
-このプラグインは Shiki を使用します。`rehypeCodeFromHighlighter` を使うと、代わりに Highlights などの別の[ハイライター](/docs/headless/utils/shiki)を、Shiki 以外のオプションとともに指定できます。プラグインのトランスフォーマーを使ってハイライターを作成する関数を渡してください。
+このプラグインは Shiki を使用します。`rehypeCodeFromHighlighter` は、Shiki の代わりに Highlights などの別の[ハイライター](/docs/headless/utils/shiki)を受け取り、Shiki 以外のオプションを指定できます。プラグインのトランスフォーマーを使ってハイライターを作成する関数を渡してください。
 
-デフォルトのプラグインを無効にして、これを追加します：
+デフォルトのプラグインを無効にして、こちらを追加します。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -98,9 +98,39 @@ export default defineConfig({
 });
 ```
 
+### トークン [#tokens]
+
+Fumadocs MDX はコードブロックのトークンを HTML にコンパイルするため、ページのサイズが小さくなり、ビルドも高速になります。
+
+`span` や `code` の子要素を独自の MDX コンポーネントでカスタマイズしたい場合は、代わりに各トークンを要素としてコンパイルしてください：
+
+```ts tab="unified" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      tokens: 'jsx',
+    },
+  },
+});
+```
+
+```ts tab="Sätteri" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+
+export default defineConfig({
+  satteriOptions: {
+    rehypeCodeOptions: {
+      tokens: 'jsx',
+    },
+  },
+});
+```
+
 ### Meta [#meta]
 
-meta 文字列から `title` を解析し、`pre` 要素に属性として追加します。
+meta 文字列の `title` を解析し、`pre` 要素に属性として追加します。
 
 ````mdx tab="Input"
 ```js title="Title"
@@ -112,7 +142,7 @@ console.log('Hello');
 <pre title="Title">...</pre>
 ```
 
-`filterMetaString` オプションを使用すると、meta 文字列を処理する前にフィルタリングできます。
+`filterMetaString` オプションを使用すると、処理前に meta 文字列をフィルタリングできます。
 
 ### インラインコード [#inline-code]
 
@@ -131,12 +161,12 @@ const rehypeCodeOptions: RehypeCodeOptions = {
 これはハイライトされたインラインコードです： `console.log("hello world"){:js}`.
 ```
 
-次はハイライトされたインラインコードの例です：`console.log("hello world"){:js}`。
+これはハイライトされたインラインコードです：`console.log("hello world"){:js}`。
 
 ### アイコン [#icon]
 
 このプラグインは、言語のメタ文字列に応じて `icon` 属性を自動的に追加します。
-この属性は HTML 文字列なので、React の `dangerouslySetInnerHTML` を使ってレンダリングできます。
+値は HTML 文字列なので、React の `dangerouslySetInnerHTML` を使ってレンダリングできます。
 
 ````md tab="Input"
 ```ts
@@ -152,7 +182,7 @@ console.log('This should shows the logo of TypeScript');
 
 ### 未対応の言語 [#unknown-languages]
 
-Shiki がサポートしていない言語のコードブロックがあると、ビルドが失敗します。代わりに別の言語としてハイライトするには、次のように `fallbackLanguage` を設定します。
+Shiki がサポートしていない言語を指定したコードブロックがあると、ビルドが失敗します。そうしたコードブロックを別の言語としてハイライトするには、`fallbackLanguage` を設定します。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -180,4 +210,4 @@ export default defineConfig({
 
 ### その他のオプション [#more-options]
 
-これらのオプションは [Shiki](https://shiki.style) から継承されています。その他のオプションについては、Shiki のドキュメントを参照してください。
+オプションは [Shiki](https://shiki.style) から継承されています。その他のオプションについては、Shiki のドキュメントを参照してください。
