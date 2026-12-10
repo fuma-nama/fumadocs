@@ -32,6 +32,15 @@ export function deserializePageTree(serialized: SerializedPageTree): PageTree.Ro
         />
       );
     }
+    if ('description' in item && typeof item.description === 'string') {
+      item.description = (
+        <span
+          dangerouslySetInnerHTML={{
+            __html: item.description,
+          }}
+        />
+      );
+    }
     return item;
   });
 }

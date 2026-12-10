@@ -553,6 +553,9 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
             if (node.name) {
               node.name = renderToString(node.name);
             }
+            if ('description' in node && node.description) {
+              node.description = renderToString(node.description);
+            }
             if ('children' in node) {
               node.children = [...node.children];
             }

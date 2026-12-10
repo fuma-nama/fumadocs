@@ -113,7 +113,9 @@ export function cached<T>(watch: boolean, run: (deps: Dependencies) => Promise<T
   return async (compiler: CompilerOptions): Promise<T> => {
     if (!last || (watch && (last.failed || last.deps.changed()))) {
       const deps = new Dependencies();
-      last = { deps, result: run(deps) };
+      const start = () => run(deps);
+      // after the run it replaces: runs that write to one place, like the config of the core, end in order
+      last = { deps, result: last ? last.result.then(start, start) : start() };
     }
     const current = last;
     try {

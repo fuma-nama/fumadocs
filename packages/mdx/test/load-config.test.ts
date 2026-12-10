@@ -103,6 +103,7 @@ test('in dev mode, a config that failed loads again: the fix may be a new file',
   });
   const load = () => loader.getCore({ addDependency() {} });
 
+  await fs.rm(path.join(dir, 'late.ts'), { force: true });
   await expect(load()).rejects.toThrow('./late');
   await fs.writeFile(path.join(dir, 'late.ts'), `export default { compiler: 'mdx' };`);
   expect((await load()).getConfig().compiler).toBe('mdx');

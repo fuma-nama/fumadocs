@@ -308,6 +308,7 @@ test('a page of the build cache reports the files it read', async () => {
 
   await fs.writeFile(file, 'Hello again');
   expect((await load('third')).out?.code).toContain('third');
+  await fs.rm(dir, { recursive: true });
 });
 
 test('page props render the content and outputs of a page', async () => {

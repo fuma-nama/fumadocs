@@ -56,13 +56,12 @@ async function compile(
   let after: (() => Promise<void>) | undefined;
   const { experimentalBuildCache = false } = core.getConfig();
   if (!isDevelopment && !importsOnly && experimentalBuildCache && only === 'all') {
-    const cacheDir = experimentalBuildCache;
-    // macro ids contain path separators, keep the key a valid file name
-    const scope = (macroId ?? 'global').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const cacheKey = `${scope}_${generateCacheHash(filePath)}`;
-
+    const cacheFile = path.join(
+      experimentalBuildCache,
+      generateCacheHash(`${macroId}:${filePath}`),
+    );
     const cached = await fs
-      .readFile(path.join(cacheDir, cacheKey), 'utf-8')
+      .readFile(cacheFile, 'utf-8')
       .then((content) => cacheEntry.parse(JSON.parse(content)))
       .catch(() => null);
 
@@ -73,9 +72,9 @@ async function compile(
       return cached.out;
     }
     after = async () => {
-      await fs.mkdir(cacheDir, { recursive: true });
+      await fs.mkdir(experimentalBuildCache, { recursive: true });
       await fs.writeFile(
-        path.join(cacheDir, cacheKey),
+        cacheFile,
         JSON.stringify({
           out,
           hash: generateCacheHash(value),
@@ -129,7 +128,8 @@ async function compile(
     map: compiled.map,
   };
 
-  await after?.();
+  // a page that compiled loads, also when its output can't be stored
+  await after?.().catch(() => {});
   return out;
 }
 

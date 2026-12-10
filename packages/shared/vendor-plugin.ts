@@ -34,14 +34,18 @@ export function vendorPlugin(): TsdownPlugin {
       }
 
       for (const [name, dir] of packages) {
-        const license = (await readdir(dir)).find((file) => /^licen[cs]e/i.test(file));
-        if (!license) throw new Error(`no license file in ${dir}`);
-
-        this.emitFile({
-          type: 'asset',
-          fileName: `vendor/${name}/LICENSE`,
-          source: await readFile(path.join(dir, license)),
-        });
+        let licensed = false;
+        for (const file of await readdir(dir)) {
+          // with the notices of the code that the package adapted
+          if (!/^(licen[cs]e|notice|third-party-notices)/i.test(file)) continue;
+          licensed = true;
+          this.emitFile({
+            type: 'asset',
+            fileName: `vendor/${name}/${file}`,
+            source: await readFile(path.join(dir, file)),
+          });
+        }
+        if (!licensed) throw new Error(`no license file in ${dir}`);
       }
     },
   };

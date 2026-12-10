@@ -9,7 +9,7 @@ import {
   StaticSource,
   type VirtualFile,
 } from '@/source';
-import type { ReactElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { removeUndefined } from '@/utils/remove-undefined';
 import { lucideIconsPlugin } from '@/source/plugins/lucide-icons';
 import { slugsFromData } from '@/source/plugins/slugs';
@@ -859,6 +859,16 @@ test('Loader: Serialize data', async () => {
   const json = JSON.stringify(serialized);
   expect(typeof deserializePageTree(serialized).children[0].name).toBe('object');
   expect(JSON.stringify(serialized), 'serialized tree unchanged').toBe(json);
+
+  const described = deserializePageTree(
+    await result.serializePageTree({
+      ...result.pageTree,
+      description: createElement('em', null, 'Details'),
+    }),
+  );
+  expect(described.description).toMatchObject({
+    props: { dangerouslySetInnerHTML: { __html: '<em>Details</em>' } },
+  });
 });
 
 test('Loader: configureStatic is called with the loader output', () => {

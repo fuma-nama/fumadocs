@@ -133,19 +133,19 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
 
   const { compiler } = evaluations.get(id)!;
   const parent = fileURLToPath(context.parentURL!);
+  const isPath = specifier.startsWith('.') || path.isAbsolute(specifier);
   let url: string;
   try {
-    url =
-      specifier.startsWith('.') || path.isAbsolute(specifier)
-        ? pathToFileURL(resolveFile(specifier, parent)).href
-        : nextResolve(specifier, context).url;
+    url = isPath
+      ? pathToFileURL(resolveFile(specifier, parent)).href
+      : nextResolve(specifier, context).url;
   } catch (error) {
     compiler?.addUnresolved?.(path.dirname(parent), specifier);
     throw error;
   }
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
   if (url.startsWith('file:')) {
-    if (NodeModulesRegex.test(url)) addPackage(specifier, context.parentURL);
+    if (NodeModulesRegex.test(url)) addPackage(isPath ? url : specifier, context.parentURL);
     else if (url.endsWith('.cjs')) compiler?.addDependency(fileURLToPath(url));
     else url = withId(url, id);
   }

@@ -203,9 +203,11 @@ export default function mdx(
         if (forcedConfig) return;
 
         // also handle `add`, the config file is optional and may be created later
-        const onChange = async (file: string) => {
+        const onChange = (file: string) => {
           file = path.resolve(file);
-          if (file === core.configPath || configFiles.has(file)) await reload();
+          if (file !== core.configPath && !configFiles.has(file)) return;
+          // the last config stays, the next change of these files loads it again
+          reload().catch((error: Error) => server.config.logger.error(error.message, { error }));
         };
 
         server.watcher.on('change', onChange);
