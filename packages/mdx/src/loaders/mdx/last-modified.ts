@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { x } from 'tinyexec';
 import type { DocCollectionItem } from '@/macro/eval';
+import { copyEnv } from '@/utils/env';
 
 // content dir -> file -> time
 const cache = new Map<string, Promise<Map<string, Date>>>();
@@ -26,8 +27,9 @@ function getGitTimestamps(cwd: string, dir: string): Promise<Map<string, Date>> 
 
   const promise = (async () => {
     const timestamps = new Map<string, Date>();
+    const options = { inheritEnv: false, nodeOptions: { cwd, env: copyEnv() } };
     // `--name-only` paths are relative to the repository root, not `cwd`
-    const root = await x('git', ['rev-parse', '--show-toplevel'], { nodeOptions: { cwd } });
+    const root = await x('git', ['rev-parse', '--show-toplevel'], options);
     if (root.exitCode !== 0) return timestamps;
 
     // scope to the content dir: only its files are looked up, and an
@@ -35,9 +37,7 @@ function getGitTimestamps(cwd: string, dir: string): Promise<Map<string, Date>> 
     const out = await x(
       'git',
       ['-c', 'core.quotepath=off', 'log', '--format=commit:%aI', '--name-only', '--', dir],
-      {
-        nodeOptions: { cwd },
-      },
+      options,
     );
     if (out.exitCode !== 0) return timestamps;
 

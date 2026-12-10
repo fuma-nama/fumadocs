@@ -121,6 +121,7 @@ export function applySatteriPreset(
         rehypeCodeOptions !== false &&
           rehypeCode({
             tab: false,
+            tokens: 'html',
             ...rehypeCodeOptions,
           }),
         ...plugins,

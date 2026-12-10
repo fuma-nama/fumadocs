@@ -17,7 +17,8 @@ import type {
   ShikiTransformer,
   TransformerOptions,
 } from 'shiki';
-import type { MdxJsxFlowElement } from 'mdast-util-mdx';
+import type { MdxJsxAttribute, MdxJsxFlowElement } from 'mdast-util-mdx';
+import { valueToEstree } from 'estree-util-value-to-estree';
 import {
   type InlineCodeParser,
   InlineCodeParsers,
@@ -27,8 +28,9 @@ import {
 import type { CodeBlockIcon, IconOptions } from './transformer-icon';
 import { transformerIcon } from './transformer-icon';
 import { parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
-import { walk } from './utils';
+import { toAttributeValue, walk } from './utils';
 import type { Awaitable } from '@/types';
+import { toHtml } from '@/utils/hast-to-html';
 import type { Highlighter, HighlightCodeOptions } from '@/highlight';
 import { createShikiHighlighter, type ShikiFactory } from '@/highlight/shiki';
 import { defaultThemes } from '@/highlight/utils';
@@ -106,6 +108,14 @@ export interface RehypeCodeFromHighlighterOptions {
    * Add icon to code blocks, when the highlighter is a function
    */
   icon?: IconOptions | false;
+
+  /**
+   * Compile the tokens of a code block into JSX elements, or into the HTML of the block for MDX: compiled pages are
+   * smaller, but the `span` of MDX components no longer applies, and `code` gets the HTML instead of children.
+   *
+   * @defaultValue 'jsx'
+   */
+  tokens?: 'jsx' | 'html';
 }
 
 /**
@@ -124,6 +134,7 @@ export function rehypeCodeFromHighlighter(
     cache,
     onError,
     icon,
+    tokens,
   } = { defaultLanguage: 'plaintext', parseMetaString: parseMeta, ...options };
   // transformers of the highlighter created here, their `_fd_prepare` hooks run before highlighting
   const transformers: ShikiTransformer[] = [];
@@ -132,6 +143,7 @@ export function rehypeCodeFromHighlighter(
     if (icon !== false) transformers.push(transformerIcon(icon));
   }
   const instance = typeof highlighter === 'function' ? highlighter({ transformers }) : highlighter;
+  const styleAttributes = new Map<string, string>();
 
   /**
    * Run the `_fd_prepare` hooks of the code block, the returned function highlights it.
@@ -171,6 +183,7 @@ export function rehypeCodeFromHighlighter(
 
     return () => {
       const fragment = instance.codeToHast(code, codeOptions);
+      if (tokens === 'html') tokensToHtml(fragment, styleAttributes);
       cache?.set(cacheKey, fragment);
 
       if (parsed.structure === 'classic') return fragment;
@@ -240,6 +253,42 @@ export function rehypeCodeFromHighlighter(
       }
     }
   };
+}
+
+/** Code of tokens only as its HTML, React renders the same DOM. Other elements in code may be MDX components. */
+function tokensToHtml(tree: Root, styleAttributes: Map<string, string>) {
+  walk<Nodes>(tree, (node, index, parent) => {
+    if (node.type !== 'element' || node.tagName !== 'code') return;
+    const { class: className, ...rest } = node.properties;
+    const html =
+      Object.keys(rest).length === 0 ? toHtml(node.children, styleAttributes) : undefined;
+    if (html === undefined || !parent || index === undefined) return 'skip';
+
+    const attributes: MdxJsxAttribute[] = [
+      {
+        type: 'mdxJsxAttribute',
+        name: 'dangerouslySetInnerHTML',
+        value: toAttributeValue(
+          `{__html:${JSON.stringify(html)}}`,
+          valueToEstree({ __html: html }),
+        ),
+      },
+    ];
+    if (className) {
+      attributes.push({
+        type: 'mdxJsxAttribute',
+        name: 'className',
+        value: Array.isArray(className) ? className.join(' ') : String(className),
+      });
+    }
+    parent.children[index] = {
+      type: 'mdxJsxTextElement',
+      name: 'code',
+      attributes,
+      children: [],
+    };
+    return 'skip';
+  });
 }
 
 function defaultTransformers(): ShikiTransformer[] {
@@ -393,6 +442,7 @@ export function createRehypeCode<
       inline,
       cache,
       onError,
+      tokens,
       ...shikiOptions
     } = options;
     const [{ isSpecialLang }] = await Promise.all([
@@ -444,6 +494,7 @@ export function createRehypeCode<
         inline,
         cache,
         onError,
+        tokens,
       },
     );
   }

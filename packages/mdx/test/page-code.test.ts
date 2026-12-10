@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { expect, test } from 'vitest';
 import { createElement, isValidElement, type FC } from 'react';
 import { z } from 'zod';
+import type { VFile } from 'vfile';
 import { loader } from 'fumadocs-core/source';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { applyMdxPreset } from '@/config';
@@ -28,7 +29,7 @@ async function coreOf(dir: string, collection: Omit<DocCollectionItem, 'name' | 
   await core.init({ config: {} });
   const item: DocCollectionItem = { name: 'docs', cwd: dir, ...collection };
   core.macro = {
-    resolve: async () => ({ collection: item, inputs: [] }),
+    resolve: async () => item,
   } as never as MacroCollector;
   return { core, runs: () => runs };
 }
@@ -60,7 +61,7 @@ async function run(evaluate: Evaluator, filePath: string, code: string) {
   const out = `${filePath}.out.mjs`;
   await fs.writeFile(out, code);
   try {
-    return (await evaluate(out)).exports as Record<string, any>;
+    return (await evaluate(out)) as Record<string, any>;
   } finally {
     await fs.rm(out);
   }
@@ -271,6 +272,45 @@ test('a compile of the previous config is not cached after the config changes', 
   expect(await compile('after')).toContain('after');
 });
 
+test('a page of the build cache reports the files it read', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
+  const file = path.join(dir, 'index.mdx');
+  const partial = path.join(dir, 'partial.md');
+  await fs.writeFile(file, 'Hello');
+  const plugin = (marker: string) => () => (tree: { children: unknown[] }, vfile: VFile) => {
+    vfile.data._compiler?.addDependency(partial);
+    tree.children.push({ type: 'text', value: marker });
+  };
+  // a process has its own core
+  const load = async (marker: string) => {
+    const core = createCore({ environment: 'webpack', outDir: dir });
+    await core.init({
+      config: {
+        experimentalBuildCache: path.join(dir, 'cache'),
+        mdxOptions: { remarkPlugins: [plugin(marker)] },
+      },
+    });
+    const files: string[] = [];
+    const out = await createMdxLoader({ getCore: async () => core }).load({
+      filePath: file,
+      query: {},
+      getSource: () => fs.readFile(file, 'utf-8'),
+      development: false,
+      compiler: { addDependency: (dependency) => files.push(dependency) },
+    });
+    return { out, files };
+  };
+
+  const first = await load('first');
+  expect(first.out?.code).toContain('first');
+  expect(first.files).toEqual([file, partial]);
+  expect(await load('second')).toEqual(first);
+
+  await fs.writeFile(file, 'Hello again');
+  expect((await load('third')).out?.code).toContain('third');
+  await fs.rm(dir, { recursive: true });
+});
+
 test('page props render the content and outputs of a page', async () => {
   const { asMarkdown, jsxComponents } = await import('fumadocs-core/server');
   type Props = { framework: string; name?: string; components?: Record<string, FC> };
@@ -448,7 +488,10 @@ test('a run reads the modules whose values Rolldown inlines', async () => {
   await fs.writeFile(path.join(dir, 'value.ts'), 'export const value = 1;');
   await fs.writeFile(entry, "import { value } from './value';\nexport const data = { value };");
 
-  const { exports, inputs } = await createRolldownEvaluator(dir)(entry);
+  const inputs: string[] = [];
+  const exports = await createRolldownEvaluator(dir)(entry, {
+    compiler: { addDependency: (file) => inputs.push(file) },
+  });
   expect(exports.data).toEqual({ value: 1 });
   expect(inputs).toContain(path.join(await fs.realpath(dir), 'value.ts'));
   await fs.rm(dir, { recursive: true });

@@ -8,6 +8,7 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
+import { rmSync } from 'node:fs';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
@@ -29,6 +30,12 @@ export function createMDX(options: CreateMDXOptions = {}) {
   const macro = resolveMacroOptions(options.macro);
 
   return (nextConfig: NextConfig = {}): NextConfig => {
+    // Turbopack compiles a file once per layer, in any of its loader processes: they share the outputs of this build
+    const sharedDir = path.resolve(nextConfig.distDir ?? '.next', 'fumadocs-mdx');
+    const clear = () => rmSync(sharedDir, { recursive: true, force: true });
+    clear();
+    process.once('exit', clear);
+
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({
       ...getEvaluatorOptions(nextConfig),
       type,
@@ -37,7 +44,7 @@ export function createMDX(options: CreateMDXOptions = {}) {
       isDev,
       macro: macro !== undefined,
     });
-    const turbopackLoaderOptions = onLoaderOptions('turbopack');
+    const turbopackLoaderOptions = { ...onLoaderOptions('turbopack'), sharedDir };
     /** a collection compiles to its client for the browser, see the macro loader */
     const macroRule = (browser: boolean): TurbopackRuleConfigItem => ({
       condition: {

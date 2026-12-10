@@ -37,7 +37,8 @@ const evaluate: Evaluator = async (entry, options) => {
   const token = randomUUID();
   pendingEvals.set(token, options);
   try {
-    return { exports: await import(`${entry}?${EvalQueryKey}=${token}`), inputs: [entry] };
+    options?.compiler?.addDependency(entry);
+    return await import(`${entry}?${EvalQueryKey}=${token}`);
   } finally {
     pendingEvals.delete(token);
   }

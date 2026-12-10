@@ -22,28 +22,25 @@ import type { PluginApi } from '@vitejs/plugin-rsc';
  * on Vite 8
  */
 function createViteEvaluator(root: string, resolve: UserConfig['resolve']): Evaluator {
-  return async (entry, { transform } = {}) => {
-    const inputs = new Set<string>([entry]);
+  return async (entry, { transform, compiler } = {}) => {
+    compiler?.addDependency(entry);
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(entry, {
       root,
       resolve: { tsconfigPaths: true, ...resolve },
-      plugins: [
+      plugins: transform && [
         {
           name: 'fumadocs-mdx:evaluate',
           transform: {
             order: 'pre',
-            handler(code, id) {
-              const [file] = id.split('?', 2);
-              inputs.add(file);
-              return transform?.(code, file) ?? undefined;
-            },
+            handler: (code, id) => transform(code, id.split('?', 2)[0]) ?? undefined,
           },
         },
       ],
     });
-    for (const file of dependencies) inputs.add(path.resolve(root, file));
+    // the modules that the runner ran, without the entry
+    for (const file of dependencies) compiler?.addDependency(path.resolve(root, file));
 
-    return { exports: module, inputs: Array.from(inputs) };
+    return module;
   };
 }
 
@@ -79,13 +76,15 @@ export default function mdx(
 ): Plugin[] {
   const { updateViteConfig = true, globalOptions } = pluginOptions;
   let core: Core;
-  // the config file is optional, Vite fails to resolve watched files that aren't on disk
-  let watchConfig = false;
+  /** the files the config was loaded from, none without a config file */
+  let configFiles = new Set<string>();
   async function reload() {
-    const file = forcedConfig ? undefined : await readConfigFile(core);
-    watchConfig = file !== undefined;
-    const config = buildConfig(forcedConfig ? await forcedConfig : (file ?? {}));
-    await core.init({ config: { ...config, ...globalOptions } });
+    const files = new Set<string>();
+    const loaded = forcedConfig
+      ? await forcedConfig
+      : await readConfigFile(core, { compiler: { addDependency: (file) => files.add(file) } });
+    await core.init({ config: { ...buildConfig(loaded ?? {}), ...globalOptions } });
+    configFiles = files;
   }
   let rsc: PluginApi | undefined;
   const metaPlugin: Plugin = {
@@ -144,7 +143,7 @@ export default function mdx(
             // The format of `value` becomes JavaScript, which will break the MDX compiler.
             // We have to ignore them.
             if (id.includes('virtual:vite-rsc')) return null;
-            if (watchConfig) this.addWatchFile(core.configPath);
+            for (const file of configFiles) this.addWatchFile(file);
             return mdxLoader.transform.call(this, code, id);
           },
         };
@@ -204,8 +203,11 @@ export default function mdx(
         if (forcedConfig) return;
 
         // also handle `add`, the config file is optional and may be created later
-        const onChange = async (file: string) => {
-          if (path.resolve(file) === core.configPath) await reload();
+        const onChange = (file: string) => {
+          file = path.resolve(file);
+          if (file !== core.configPath && !configFiles.has(file)) return;
+          // the last config stays, the next change of these files loads it again
+          reload().catch((error: Error) => server.config.logger.error(error.message, { error }));
         };
 
         server.watcher.on('change', onChange);

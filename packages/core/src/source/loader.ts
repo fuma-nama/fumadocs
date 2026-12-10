@@ -207,7 +207,7 @@ export interface LoaderOutput<Config extends LoaderConfig = LoaderConfig> {
   ) => (Record<TSlug, string[]> & Record<TLang, string>)[];
 
   /**
-   * serialize page tree for non-RSC environments, each page tree is serialized once
+   * serialize page tree for non-RSC environments, as text. Each page tree is serialized once
    */
   serializePageTree: (tree: PageTree.Root) => Promise<SerializedPageTree>;
 }
@@ -543,20 +543,26 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
 
       out = {
         $fumadocs_loader: 'page-tree',
-        data: visit(tree, (node) => {
-          node = { ...node };
-          if ('icon' in node && node.icon) {
-            node.icon = renderToString(node.icon);
-          }
-          if (node.name) {
-            node.name = renderToString(node.name);
-          }
-          if ('children' in node) {
-            node.children = [...node.children];
-          }
+        // as text: a framework sends a string as it is, and an object property by property, on every page
+        data: JSON.stringify(
+          visit(tree, (node) => {
+            node = { ...node };
+            if ('icon' in node && node.icon) {
+              node.icon = renderToString(node.icon);
+            }
+            if (node.name) {
+              node.name = renderToString(node.name);
+            }
+            if ('description' in node && node.description) {
+              node.description = renderToString(node.description);
+            }
+            if ('children' in node) {
+              node.children = [...node.children];
+            }
 
-          return node;
-        }),
+            return node;
+          }),
+        ),
       };
       serializedTrees.set(tree, out);
       return out;
