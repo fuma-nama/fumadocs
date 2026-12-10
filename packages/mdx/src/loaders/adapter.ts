@@ -166,7 +166,10 @@ export function toWebpack(loader: Loader): WebpackLoader {
     } catch (error) {
       void process.env[BuildEnv];
       if (!(error instanceof Error)) throw error;
-      callback(error);
+      // reported instead of failing: Turbopack ends the process of a loader that fails, and the next file pays for a
+      // new one with its config
+      this.emitError(error);
+      callback(undefined, `throw new Error(${JSON.stringify(error.message)});`);
     }
   };
 }

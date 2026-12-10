@@ -119,20 +119,25 @@ test('a process that starts in `withEnvCopy()` reads no variable of the environm
   expect(read.size).toBe(0);
 });
 
-test('a loader that fails reads the variable of the build', async () => {
+test('a loader that fails reports the error and reads the variable of the build', async () => {
+  const context: Partial<LoaderContext<unknown>> = {
+    resourcePath: 'page.mdx',
+    resourceQuery: '',
+    emitError: vi.fn(),
+  };
+  const callback = vi.fn();
   const run = (load: Loader['load']) =>
-    readEnv(() =>
-      toWebpack({ load }).call(
-        { resourcePath: 'page.mdx', resourceQuery: '' } as LoaderContext<unknown>,
-        '',
-        () => {},
-      ),
-    );
+    readEnv(() => toWebpack({ load }).call(context as LoaderContext<unknown>, 'source', callback));
 
   expect([...(await run(() => null))]).toEqual([]);
+  expect(callback).toHaveBeenLastCalledWith(undefined, 'source');
+
+  const error = new Error('failed');
   expect([
     ...(await run(() => {
-      throw new Error('failed');
+      throw error;
     })),
   ]).toEqual([BuildEnv]);
+  expect(context.emitError).toHaveBeenCalledExactlyOnceWith(error);
+  expect(callback).toHaveBeenLastCalledWith(undefined, 'throw new Error("failed");');
 });
