@@ -533,7 +533,7 @@ export const Route = createFileRoute('/{-$lang}/docs/$')({
     const data = await serverLoader({
       data: { slugs: params._splat?.split('/') ?? [], lang: params.lang },
     });
-    await docs.client().getPage(data.path)?.preload();
+    await docsClient.getPage(data.path)?.preload();
     return data;
   },
 });

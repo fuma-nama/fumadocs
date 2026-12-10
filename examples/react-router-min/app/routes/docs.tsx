@@ -1,7 +1,7 @@
 import type { Route } from './+types/docs';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-import { docs, source } from '@/lib/source';
+import { docsClient, source } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { useMDXComponents } from '@/components/mdx';
@@ -30,7 +30,7 @@ function Content({
   title: string;
   description?: string;
 }) {
-  const page = docs.client().getPage(path);
+  const page = docsClient.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   // content is loaded lazily, call `page.preload()` in your loader to avoid suspending

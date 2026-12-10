@@ -2,9 +2,11 @@ import { llms, loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { docsRoute } from './shared';
 
-export const docs = defineDocs({
+const docs = defineDocs({
   dir: 'content/docs',
 });
+
+export const docsClient = docs.client();
 
 export const source = loader({
   source: docs.toFumadocsSource(),

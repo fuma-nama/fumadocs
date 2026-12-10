@@ -18,7 +18,7 @@ import { defineCollections } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 import { type BlogAuthor, blogPageSchema } from './blog';
 
-export const blog = defineCollections({
+const blog = defineCollections({
   type: 'doc',
   dir: 'content/blog',
   schema: blogPageSchema,
@@ -284,6 +284,16 @@ export function BlogPosts({ posts, ...props }: ProviderProps & { posts: BlogPost
 
 `findPost()` returns a post with its newer and older posts. The `toc` prop of `BlogPage` adds a floating table of contents with a share button.
 
+<show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
+
+The post page renders its content in the browser. Export the `client()` of the collection for it:
+
+```ts title="lib/source.ts"
+export const blogClient = blog.client();
+```
+
+</show>
+
 <show when={props.framework === 'next'}>
 
 ```tsx title="app/(home)/blog/[slug]/page.tsx"
@@ -341,7 +351,7 @@ import { use } from 'react';
 import type { Route } from './+types/blog.post';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
-import { blog, blogAuthors, blogSource } from '@/lib/source';
+import { blogAuthors, blogClient, blogSource } from '@/lib/source';
 import { findPost, getPosts } from '@/lib/blog';
 import { useMDXComponents } from '@/components/mdx';
 import {
@@ -367,7 +377,7 @@ export function loader({ params }: Route.LoaderArgs) {
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, post, newer, older } = loaderData;
-  const page = blog.client().get(path)!;
+  const page = blogClient.get(path)!;
   const { toc } = use(page.load());
   const MDX = page.body;
 
@@ -402,7 +412,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { baseOptions } from '@/lib/layout.shared';
-import { blog, blogAuthors, blogSource } from '@/lib/source';
+import { blogAuthors, blogClient, blogSource } from '@/lib/source';
 import { findPost, getPosts } from '@/lib/blog';
 import { useMDXComponents } from '@/components/mdx';
 import {
@@ -432,7 +442,7 @@ export const Route = createFileRoute('/blog/$slug')({
   loader: async ({ params }) => {
     const data = await getPost({ data: params.slug });
     // load the content before rendering, so `body` doesn't suspend
-    await blog.client().get(data.path)?.preload();
+    await blogClient.get(data.path)?.preload();
     return data;
   },
   component: Page,
@@ -440,7 +450,7 @@ export const Route = createFileRoute('/blog/$slug')({
 
 function Page() {
   const { path, post, newer, older } = Route.useLoaderData();
-  const page = blog.client().get(path)!;
+  const page = blogClient.get(path)!;
   const { toc } = use(page.load());
   const MDX = page.body;
 

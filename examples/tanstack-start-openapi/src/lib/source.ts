@@ -3,7 +3,7 @@ import { docs } from './collections';
 import { docsRoute } from './shared';
 import { openapi } from './openapi';
 
-// server-only: `staticSource()` reads files, client code imports `docs` from `./collections`
+// server-only: `staticSource()` reads files, client code imports `docsClient` from `./collections`
 export const source = loader(
   {
     docs: docs.toFumadocsSource(),
