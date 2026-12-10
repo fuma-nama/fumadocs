@@ -3,17 +3,17 @@ title: Macro API
 description: 使用 fumadocs-mdx/macro 在您的應用程式中定義集合。
 ---
 
-`fumadocs-mdx/macro` 可在您應用程式的模組中定義集合。打包工具外掛會將每次呼叫編譯成內容檔案的匯入，不會產生額外的檔案。
+`fumadocs-mdx/macro` 讓您在應用程式的模組中定義集合。打包工具外掛會將每次呼叫編譯為內容檔案的匯入，不會產生任何額外檔案。
 
 ## 使用方式 [#usage]
 
-定義一個集合，並將它傳給 `loader()`：
+定義一個集合，並將它傳入 `loader()`：
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
-export const docs = defineDocs({
+const docs = defineDocs({
   dir: 'content/docs',
 });
 
@@ -23,16 +23,16 @@ export const source = loader({
 });
 ```
 
-關於 `defineDocs()` 與 `defineCollections()` 的選項，請參閱[集合](/docs/mdx/collections)。適用於所有集合的選項 (例如 MDX 外掛) 則應放在[全域設定](/docs/mdx/global)中。
+關於 `defineDocs()` 與 `defineCollections()` 的選項，請參閱[集合](/docs/mdx/collections)。套用至所有集合的選項 (例如 MDX 外掛) 則應寫在[全域設定](/docs/mdx/global)中。
 
 ### 限制 [#constraints]
 
 打包工具外掛會以靜態方式讀取巨集呼叫：
 
-* 請將每個呼叫指派給頂層的 `const`，因為集合是透過變數名稱來識別的。
-* 請以行內方式撰寫選項，包括 `defineDocs()` 的 `docs` 與 `meta` 物件。
+* 請將每個呼叫指派給頂層的 `const`，因為集合是以變數名稱來識別。
+* 請以內嵌方式撰寫選項，包括 `defineDocs()` 的 `docs` 與 `meta` 物件。
 * `dir`、`files` 與 `async` 必須是字面值。動態邏輯請放在 `schema` 或 `mdxOptions` 等選項中。
-* 請從 `fumadocs-mdx/macro` 以具名方式匯入這些函式，不支援透過重新匯出的方式使用。
+* 請從 `fumadocs-mdx/macro` 以具名方式匯入這些函式，目前不支援透過重新匯出的方式使用。
 
 ```ts
 // ✓
@@ -43,30 +43,36 @@ export function create() {
   return defineDocs({ dir: 'content/docs' });
 }
 
-// ✗ 透過變數傳入選項
+// ✗ 透過變數傳入選項（未內嵌撰寫）
 const options = { dir: 'content/docs' };
 const guides = defineDocs(options);
 ```
 
 ### 瀏覽器 [#browser]
 
-用戶端元件可以匯入集合，並透過其 `client()` 算繪頁面的 `body`。`body` 會暫停 (suspend) ，直到內容載入完成為止，因此請在您的路由載入器中預先載入：
+用戶端元件會透過集合的 `client()` 算繪頁面。請將它匯出，供用戶端元件使用：
+
+```ts title="lib/source.ts"
+export const docsClient = docs.client();
+```
+
+頁面的 `body` 在內容載入完成前會處於暫停 (suspend) 狀態，因此請在您的路由載入器中預先載入：
 
 ```tsx
 import { use } from 'react';
-import { docs } from '@/lib/source';
+import { docsClient } from '@/lib/source';
 
 // 在您的路由載入器中（React Router、TanStack Start）
 export async function loader({ path }: { path: string }) {
-  await docs.client().getPage(path)?.preload();
+  await docsClient.getPage(path)?.preload();
   return { path };
 }
 
 export default function Page({ path }: { path: string }) {
-  const page = docs.client().getPage(path);
+  const page = docsClient.getPage(path);
   if (!page) return <div>Not Found</div>;
 
-  // 此 promise 已被快取，因此可在算繪期間呼叫
+  // 這個 promise 已被快取，因此可以在算繪期間呼叫
   const { toc } = use(page.load());
   const MDX = page.body;
 
@@ -80,17 +86,17 @@ export default function Page({ path }: { path: string }) {
 
 `client()` 只包含頁面的內容。其他資料 (例如 `page.data.title`) 請從您的路由載入器回傳。
 
-若未預先載入，請用 `<Suspense>` 邊界包住頁面。若是使用[路徑參數](/docs/page-conventions#path-params)的頁面，也請一併傳入其參數：`docs.client().getPage(page.path, page.params)`。
+若未預先載入，請將頁面包在 `<Suspense>` 邊界中。若頁面使用[路徑參數](/docs/page-conventions#path-params)，也請一併傳入其參數：`docsClient.getPage(page.path, page.params)`。
 
 <Callout type="warn">
-  瀏覽器會執行您匯入 `docs` 的那個模組的全部內容。若您的 `loader()` 含有僅限伺服器使用的
-  來源 (例如 `openapi.staticSource()`) ，請將集合定義在另一個模組中 (例如
-  `lib/collections.ts`) ，再從該模組匯入。
+  瀏覽器會執行您匯入 `docsClient` 的那個模組的全部內容。若您的 `loader()` 含有
+  僅限伺服器的來源 (例如 `openapi.staticSource()`) ，請在另一個模組 (例如 `lib/collections.ts`) 中
+  定義集合及其用戶端，再從該模組匯入。
 </Callout>
 
 ### Monorepo [#monorepos]
 
-若要在多個應用程式之間共用集合，請在 workspace 套件中定義這些集合。`dir` 的路徑是相對於匯入該集合的應用程式，因此每個應用程式都會載入各自的內容。
+若要在多個應用程式之間共用集合，請在工作區套件中定義這些集合。`dir` 是相對於匯入該集合的應用程式而言，因此每個應用程式都會載入各自的內容。
 
 ```ts tab="packages/content/index.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -115,7 +121,7 @@ export const blogSource = loader({
 
 ## 設定 [#configuration]
 
-`node_modules` 以外的所有 JS 與 TS 模組都能使用 Macro API。若要限定僅部分模組可使用，請將 `macro` 選項傳給外掛；若要停用，則傳入 `false`。使用 React Router 與 TanStack Start 時，請改為傳給 Vite 外掛。
+`node_modules` 以外的所有 JS 與 TS 模組都能使用 Macro API。若要僅限部分模組使用，請將 `macro` 傳給外掛；若要停用，則傳入 `false`。使用 React Router 與 TanStack Start 時，請改為傳給 Vite 外掛。
 
 ```js tab="Next.js" title="next.config.mjs"
 import { createMDX } from 'fumadocs-mdx/next';

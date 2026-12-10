@@ -28,14 +28,14 @@ export const i18n = defineI18n({
 const sharedConstants = `export const docsRoute = '/docs';
 `;
 
-const source = (i18n: boolean) => `import { loader } from 'fumadocs-core/source';
+const source = (i18n: boolean, client: boolean) => `import { loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { docsRoute } from './shared';
 ${i18n ? "import { i18n } from '@/lib/i18n';\n" : ''}
-export const docs = defineDocs({
+const docs = defineDocs({
   dir: 'content/docs',
 });
-
+${client ? '\nexport const docsClient = docs.client();\n' : ''}
 export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),${i18n ? '\n  i18n,' : ''}
@@ -121,11 +121,11 @@ ${i18n ? '  const { locale } = useI18n();\n' : ''}  const search = useStaticSear
 }
 `;
 
-function shared(input: TemplateInput): Record<string, string> {
+function shared(input: TemplateInput, client = false): Record<string, string> {
   const i18n = input.i18n !== null;
   return {
     'lib/shared.ts': sharedConstants,
-    'lib/source.ts': source(i18n),
+    'lib/source.ts': source(i18n, client),
     'lib/layout.shared.tsx': layoutShared(input.i18n),
     'components/mdx.tsx': mdx,
     ...(input.static ? { 'components/search.tsx': search(i18n) } : {}),
@@ -162,7 +162,7 @@ const clientContent = `function Content({
   title: string;
   description?: string;
 }) {
-  const page = docs.client().getPage(path);
+  const page = docsClient.getPage(path);
   if (!page) throw new Error(\`unknown page: \${path}\`);
 
   const { toc } = use(page.load());
@@ -286,7 +286,7 @@ export async function generateMetadata(props: PageProps<'${route}/docs/[[...slug
   'react-router': (input) => {
     const i18n = input.i18n !== null;
     return {
-      ...shared(input),
+      ...shared(input, true),
       'routes/docs/layout.tsx': `import { Outlet${i18n ? ', useParams' : ''} } from 'react-router';
 ${providerImports(input)}${i18n ? i18nImport : ''}
 export default function Layout() {
@@ -300,7 +300,7 @@ ${i18n ? '  const { lang = i18n.defaultLanguage } = useParams();\n\n' : ''}  ret
       'routes/docs/page.tsx': `import type { Route } from './+types/page';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
-import { docs, source } from '@/lib/source';
+import { docsClient, source } from '@/lib/source';
 import { baseOptions } from '@/lib/layout.shared';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { useMDXComponents } from '@/components/mdx';
@@ -349,7 +349,7 @@ export async function loader(${input.static ? '' : '{ request }: Route.LoaderArg
     const seg = localeSegment('tanstack-start', input.i18n);
     const i18n = input.i18n !== null;
     return {
-      ...shared(input),
+      ...shared(input, true),
       'routes/_docs.tsx': `import { createFileRoute, Outlet${i18n ? ', useParams' : ''} } from '@tanstack/react-router';
 ${providerImports(input)}${i18n ? i18nImport : ''}
 export const Route = createFileRoute('/_docs')({
@@ -397,7 +397,7 @@ ${i18n ? '  const { lang } = Route.useParams();\n' : ''}  const { pageTree } = u
 `,
       [`routes/_docs/${seg}docs/$.tsx`]: `import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { docs, source } from '@/lib/source';
+import { docsClient, source } from '@/lib/source';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
@@ -410,7 +410,7 @@ export const Route = createFileRoute('/_docs/${seg}docs/$')({
         slugs: params._splat?.split('/') ?? [],${i18n ? '\n        lang: params.lang,' : ''}
       },
     });
-    await docs.client().getPage(data.path)?.preload();
+    await docsClient.getPage(data.path)?.preload();
     return data;
   },
 });

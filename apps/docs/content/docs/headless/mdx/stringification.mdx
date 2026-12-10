@@ -22,7 +22,7 @@ For example, [Remark Image](/docs/headless/mdx/remark-image) turns `![alt](/imag
 
 A plugin replacing authored content records the Markdown of its node with `replaceSource()`:
 
-```ts title="remark-note.ts"
+```ts tab="unified" title="remark-note.ts"
 import type { Root } from 'mdast';
 import type { VFile } from 'vfile';
 import { visit } from 'unist-util-visit';
@@ -40,9 +40,28 @@ export function remarkNote() {
 }
 ```
 
+```ts tab="Sätteri" title="remark-note.ts"
+import { defineMdastPlugin } from 'satteri';
+import { replaceSource } from '@fumadocs/satteri/stringifier';
+
+export function remarkNote() {
+  return defineMdastPlugin({
+    name: 'remark-note',
+    mdxJsxFlowElement(node, ctx) {
+      if (node.name !== 'Note') return;
+
+      replaceSource(ctx, node, (s) => `**Note:**\n\n${s.inner(node)}`);
+      // transform the node for rendering...
+    },
+  });
+}
+```
+
 - A string replaces the node, along with the edits inside it.
 - A function runs after every plugin. `s.stringify(node)` and `s.inner(node)` (its children) give their Markdown, with the edits inside.
 - When a node is edited more than once, the last edit wins.
+
+On Sätteri, the helpers on this page are in `@fumadocs/satteri/stringifier` and take the visitor context `ctx` in place of `file`.
 
 To edit one output only, pass its namespace as the last argument: `search` for the records of Remark Structure, `markdown` for Remark LLMs.
 
@@ -66,6 +85,24 @@ const url: Expression = { type: 'Identifier', name: 'image' };
 replaceSource(file, node, (s) => `![alt](${s.expression(url, './image.png')})`);
 ```
 
+### Replacing Nodes
+
+On Sätteri, a plugin replacing an authored node with generated nodes uses `replaceNode()` instead of `ctx.replaceNode()`. The generated nodes take the place of the authored node, so `s.inner()` of their parent covers them:
+
+```ts
+import { replaceNode } from '@fumadocs/satteri/stringifier';
+
+// in a `code` visitor: a Mermaid code block becomes a `<Mermaid>` element
+replaceNode(ctx, node, {
+  type: 'mdxJsxFlowElement',
+  name: 'Mermaid',
+  attributes: [{ type: 'mdxJsxAttribute', name: 'chart', value: node.value }],
+  children: [],
+});
+```
+
+Their Markdown is the authored source of the node. To replace it, pass the Markdown as the last argument, like with `replaceSource()`.
+
 ## Embedded Content
 
 Nodes parsed from another source, like an [included file](/docs/mdx/include), have positions in that source. Embed them with `embedSource()` to stringify them like your own content:
@@ -78,5 +115,3 @@ embedSource(file, node, otherSource, otherTree.children);
 ```
 
 Other nodes parsed from a string must not keep their `position`, because it doesn't point into your document.
-
-The helpers on this page are for unified plugins. On Sätteri, Remark LLMs and Remark Structure output Markdown the same way, with no public API to edit it.

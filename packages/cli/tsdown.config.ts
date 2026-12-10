@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
@@ -13,6 +14,15 @@ export default defineConfig({
   fixedExtension: false,
   target: 'node22',
   copy: 'schema.json',
+  plugins: [
+    {
+      name: 'raw',
+      async load(id) {
+        if (id.endsWith('?raw'))
+          return `export default ${JSON.stringify(await fs.readFile(id.slice(0, -4), 'utf-8'))}`;
+      },
+    },
+  ],
   deps: {
     onlyBundle: [
       'fuma-cli',

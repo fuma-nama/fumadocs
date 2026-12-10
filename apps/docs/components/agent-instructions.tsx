@@ -1,29 +1,32 @@
 import { asMarkdown } from 'fumadocs-core/server';
-import { defaultFramework, type Framework, frameworks } from '@/lib/framework';
-import { agentsLoader } from '@/lib/source';
-import { CopyButton } from './agent-instructions.client';
+import { createServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
+import { type Framework, frameworkName } from '@/lib/framework';
+import { contentHighlighter } from '@/lib/highlighter';
 
-export async function AgentInstructions({ framework }: { framework?: Framework }) {
-  const page = agentsLoader.getPage(['setup'], {
-    // a page without a framework has the instructions of the default one, which link those of every framework
-    props: framework ? { framework } : { framework: defaultFramework, frameworks },
-  });
-  const instructions = await page!.data.getText('processed');
-  if (asMarkdown()) return instructions;
+const ServerCodeBlock = createServerCodeBlock({ highlighter: contentHighlighter });
 
-  return (
-    <div className="p-3 border rounded-xl bg-fd-card text-fd-card-foreground my-4! text-sm not-prose">
-      <p className="font-medium">Using an AI agent?</p>
-      <p className="mt-1 mb-4 text-fd-muted-foreground">
-        Copy the instructions into your agent (Claude Code, Cursor, Codex, etc.) to set up a new
-        docs site, or to add Fumadocs to an existing app. For other tasks, give it{' '}
-        <a href="/llms.txt" className="font-medium text-fd-foreground underline">
-          fumadocs.dev/llms.txt
-        </a>
-        , which lists every docs page as Markdown.
+export function AgentInstructions({ framework }: { framework?: Framework }) {
+  if (asMarkdown())
+    return (
+      <p>
+        AI agents: to set up Fumadocs{framework && ` on ${frameworkName(framework)}`}, run{' '}
+        <code>npx @fumadocs/cli@latest agent</code> in the folder of the project, or in an empty
+        folder for a new site. Follow the guides it prints instead of the steps of this page.
       </p>
+    );
 
-      <CopyButton text={instructions} />
+  // the anatomy of a package-install block, with the caption in place of its tabs
+  return (
+    <div className="not-prose my-4 rounded-xl border bg-fd-card text-sm">
+      <p className="px-4 py-2.25 text-fd-muted-foreground">
+        <span className="font-medium text-fd-foreground">Using an AI agent?</span> Install the
+        skill, then ask your agent to set up Fumadocs.
+      </p>
+      <ServerCodeBlock
+        lang="bash"
+        code="npx skills add fuma-nama/fumadocs"
+        codeblock={{ className: '-mx-px -mb-px rounded-none rounded-b-xl bg-fd-secondary' }}
+      />
     </div>
   );
 }

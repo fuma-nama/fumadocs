@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/satteri",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Fumadocs plugins and presets for Sätteri",
   "keywords": [
     "Docs",
@@ -46,6 +46,7 @@
     "./remark-steps": "./dist/remark-steps.js",
     "./remark-structure": "./dist/remark-structure.js",
     "./remark-ts2js": "./dist/remark-ts2js.js",
+    "./stringifier": "./dist/stringifier.js",
     "./package.json": "./package.json"
   },
   "publishConfig": {

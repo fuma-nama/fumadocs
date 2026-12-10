@@ -1,6 +1,6 @@
 import type { MarkdownTarget } from 'fumadocs-core/server';
 import type { HeadingIds } from '../../shared/heading-id';
-import type { MdastVisitorContext } from 'satteri';
+import type { MdastNode, MdastTarget, MdastVisitorContext } from 'satteri';
 
 /**
  * The Markdown of a node. A string covers the edits inside the node made before it and blocks those made after, a
@@ -53,7 +53,10 @@ declare module 'satteri' {
 export interface PositionedNode {
   type?: string;
   position?: { start: { offset?: number }; end: { offset?: number } };
-  /** embedded nodes carry their position in the output in `data`, see {@link embedSource} */
+  /**
+   * embedded nodes carry their position in the output in `data`, see {@link embedSource}. Generated nodes carry the
+   * range of the authored node they replace as `place`, see {@link replaceNode}
+   */
   data?: unknown;
 }
 
@@ -61,7 +64,7 @@ interface ParentNode extends PositionedNode {
   children?: readonly ParentNode[];
 }
 
-export function offsets(node: PositionedNode): Range | undefined {
+function offsets(node: PositionedNode): Range | undefined {
   // embedded nodes keep the position in their own source, `data` has the one in the output
   const position = (node.data as PositionedNode | undefined)?.position ?? node.position;
   const start = position?.start.offset;
@@ -90,6 +93,23 @@ export function replaceSource(
       owner: undefined,
       namespace,
     });
+}
+
+/**
+ * Replace an authored node with generated nodes, like `ctx.replaceNode()`. They take its place in the output, so
+ * `s.inner()` of their parent covers them. The Markdown of the node is `text`, its source by default.
+ */
+export function replaceNode(
+  ctx: MdastVisitorContext,
+  node: Readonly<MdastTarget>,
+  replacement: MdastNode | MdastNode[],
+  text?: Replacement,
+): void {
+  const place = offsets(node);
+  const nodes: PositionedNode[] = Array.isArray(replacement) ? replacement : [replacement];
+  if (place) for (const item of nodes) item.data = { ...(item.data as object), place };
+  if (text !== undefined) replaceSource(ctx, node, text);
+  ctx.replaceNode(node, replacement);
 }
 
 /**
@@ -150,7 +170,7 @@ export interface Stringifier {
   slice: (start: number, end: number) => string;
   /** a node as Markdown, empty without a position */
   stringify: (node: PositionedNode) => string;
-  /** the children of a node as Markdown, empty without positions */
+  /** the children of a node as Markdown, empty without positions or places, see {@link replaceNode} */
   inner: (node: ParentNode) => string;
   /** whether `range` is output inside `outer`, embedded sources are output in place of the node they replace */
   within: (range: Range, outer: Range) => boolean;
@@ -290,17 +310,8 @@ export function createStringifier(
       if (!range) return '';
       const first = edge(node.children, false);
       const last = edge(node.children, true);
-      let start = (first && lift(first, range)?.start) ?? range.end;
-      let end = (last && lift(last, range)?.end) ?? range.start;
-      // children replaced by plugins are in it through their edits
-      const list = getEdits();
-      for (let i = search(list, range.start + 1); i < list.length; i++) {
-        const edit = list[i];
-        if (edit.start >= range.end) break;
-        if (edit.end > range.end) continue;
-        start = Math.min(start, edit.start);
-        end = Math.max(end, edit.end);
-      }
+      const start = (first && lift(first, range)?.start) ?? range.end;
+      const end = (last && lift(last, range)?.end) ?? range.start;
       return end > start ? s.slice(start, end) : '';
     },
     within: (range, outer) => lift(range, outer) !== undefined,
@@ -320,11 +331,14 @@ export function createStringifier(
   return s;
 }
 
-/** the first or last node with a position, looking into the children of nodes without one */
+/** the first or last node with a position or place, looking into the children of nodes without one */
 function edge(nodes: readonly ParentNode[] = [], last: boolean): Range | undefined {
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[last ? nodes.length - 1 - i : i];
-    const range = offsets(node) ?? edge(node.children, last);
+    const range =
+      offsets(node) ??
+      (node.data as { place?: Range } | undefined)?.place ??
+      edge(node.children, last);
     if (range) return range;
   }
 }

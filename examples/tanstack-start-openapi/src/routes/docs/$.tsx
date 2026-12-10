@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { docs } from '@/lib/collections';
+import { docsClient } from '@/lib/collections';
 import { source } from '@/lib/source';
 import {
   DocsBody,
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/docs/$')({
     const data = await serverLoader({ data: slugs });
 
     if (data.type === 'docs') {
-      await docs.client().getPage(data.path)?.preload();
+      await docsClient.getPage(data.path)?.preload();
     }
     return data;
   },
@@ -64,7 +64,7 @@ function Content({
   description?: string;
   markdownUrl: string;
 }) {
-  const page = docs.client().getPage(path);
+  const page = docsClient.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   const { toc } = use(page.load());

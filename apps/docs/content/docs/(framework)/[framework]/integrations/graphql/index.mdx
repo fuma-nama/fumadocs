@@ -61,7 +61,7 @@ Pass `staticSource()` to your [`loader()`](/docs/headless/source-api/source). It
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
 
-`staticSource()` reads files, so `source.ts` becomes server-only. Move `docs` into `collections.ts` for client code to import.
+`staticSource()` reads files, so `source.ts` becomes server-only. Move `docs` and `docsClient` into `collections.ts` for client code to import.
 
 </show>
 
@@ -104,9 +104,11 @@ import { docs } from '@/lib/collections';
 import { graphql } from '@/lib/graphql';
 
 // [!code --:3]
-export const docs = defineDocs({
+const docs = defineDocs({
   dir: 'content/docs',
 });
+
+export const docsClient = docs.client(); // [!code --]
 
 // server-only now, as `staticSource()` reads files [!code ++]
 export const source = loader(
@@ -131,6 +133,8 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 export const docs = defineDocs({
   dir: 'content/docs',
 });
+
+export const docsClient = docs.client();
 ```
 
 </show>
@@ -145,9 +149,11 @@ import { docs } from '@/lib/collections';
 import { graphql } from '@/lib/graphql';
 
 // [!code --:3]
-export const docs = defineDocs({
+const docs = defineDocs({
   dir: 'content/docs',
 });
+
+export const docsClient = docs.client(); // [!code --]
 
 // server-only now, as `staticSource()` reads files [!code ++]
 export const source = loader(
@@ -172,6 +178,8 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 export const docs = defineDocs({
   dir: 'content/docs',
 });
+
+export const docsClient = docs.client();
 ```
 
 </show>
@@ -278,9 +286,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 <show when={props.framework === 'react-router'}>
 
 ```tsx title="app/routes/docs.tsx"
-import { docs, source } from '@/lib/source'; // [!code --]
+import { docsClient, source } from '@/lib/source'; // [!code --]
 // [!code ++:3]
-import { docs } from '@/lib/collections';
+import { docsClient } from '@/lib/collections';
 import { source } from '@/lib/source';
 import { GraphQLPage } from '@/components/api-page';
 
@@ -329,9 +337,9 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 <show when={props.framework === 'tanstack-start'}>
 
 ```tsx title="src/routes/docs/$.tsx"
-import { docs, source } from '@/lib/source'; // [!code --]
+import { docsClient, source } from '@/lib/source'; // [!code --]
 // [!code ++:4]
-import { docs } from '@/lib/collections';
+import { docsClient } from '@/lib/collections';
 import { source } from '@/lib/source';
 import { GraphQLPage } from '@/components/api-page';
 import type { OperationExample } from '@fumadocs/graphql';
@@ -350,7 +358,7 @@ export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
     const data = await serverLoader({ data: slugs });
-    if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
+    if (data.type === 'docs') await docsClient.getPage(data.path)?.preload(); // [!code highlight]
     return data;
   },
 });

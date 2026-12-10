@@ -1,3 +1,10 @@
+## @fumadocs/asyncapi@0.6.10
+
+### Description under the title on API pages
+
+- The description of an operation follows its title, before the endpoint bar. It applies to pages that group several operations too.
+- Fixed the missing space between an operation title and the endpoint bar on grouped OpenAPI pages.
+
 ## @fumadocs/asyncapi@0.6.9
 
 ### Correct AMQP virtual hosts in code samples

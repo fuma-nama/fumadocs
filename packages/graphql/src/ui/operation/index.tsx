@@ -115,11 +115,11 @@ function OperationContent({
   } else {
     content = (
       <div className="flex flex-col gap-x-6 gap-y-4 @4xl:flex-row @4xl:items-start">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 prose-no-margin">
           {slots.header}
+          <div className="my-6 empty:hidden">{slots.description}</div>
           {slots.deprecated}
           {slots.playground}
-          <div className="my-6 empty:hidden">{slots.description}</div>
           {slots.arguments}
           {slots.returns}
         </div>

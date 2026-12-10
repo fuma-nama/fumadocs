@@ -1,7 +1,25 @@
-import { source } from '@/lib/source';
+import { type Page, source } from '@/lib/source';
 import { flexsearchFromSource } from 'fumadocs-core/search/flexsearch';
+import { findPath } from 'fumadocs-core/page-tree';
 import { getSection } from '@/lib/source/navigation';
 import { frameworks, isFramework } from '@/lib/framework';
+
+/**
+ * The folders and separators above a page, like the default breadcrumbs without the root: only docs are indexed, so
+ * every page would start with it.
+ */
+function getBreadcrumbs(page: Page): string[] {
+  const path = findPath(
+    source.getPageTree(page.locale).children,
+    (node) => node.type === 'page' && node.url === page.url,
+  );
+  const breadcrumbs: string[] = [];
+  for (const node of path ?? []) {
+    if (node.type !== 'page' && typeof node.name === 'string' && node.name)
+      breadcrumbs.push(node.name);
+  }
+  return breadcrumbs;
+}
 
 /**
  * Pages are tagged with their frameworks, by themselves (`next`) and with their section (`ui/next`): the search dialog
@@ -28,6 +46,7 @@ export const search = flexsearchFromSource(source, {
           ? await page.data.structuredData()
           : page.data.structuredData,
       tag: tags,
+      breadcrumbs: getBreadcrumbs(page),
     };
   },
 });

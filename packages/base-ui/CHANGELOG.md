@@ -1,3 +1,9 @@
+## @fumadocs/base-ui@16.20.4
+
+### Center the copy button of one-line code blocks
+
+- The copy button of a code block without a title lines up with its first line, as in `fumadocs-ui`.
+
 ## @fumadocs/base-ui@16.20.3
 
 ### Smaller installs

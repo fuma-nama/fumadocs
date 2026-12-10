@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Feature } from '@/features';
 import type { Framework, I18nInfo } from '@/project';
@@ -7,7 +8,7 @@ import {
   formatRoute,
   reactRouterTypes,
 } from '@/project/route';
-import { addElements, getConfigObject, getProperty } from '@/codemod';
+import { addVitePlugin } from '@/codemod';
 import { docs } from './docs';
 import {
   addPageUrl,
@@ -137,6 +138,12 @@ export const og: Feature<{ engine: Engine }> = {
   title: 'OG Image',
   description: 'generate Open Graph images for docs pages',
   requires: [docs],
+  async detect({ cwd, baseDir }) {
+    const content = await fs
+      .readFile(path.join(cwd, baseDir, 'lib/shared.ts'), 'utf-8')
+      .catch(() => '');
+    return /export function getPageImageUrl\b/.test(content);
+  },
   options: {
     engine: {
       message: 'Choose an image engine',
@@ -182,9 +189,9 @@ export const og: Feature<{ engine: Engine }> = {
     if (framework === 'react-router') await registerReactRouterRoutes(ctx, [route]);
     if (framework === 'next' && engine === 'takumi' && configFile) {
       await ctx.source(configFile, (file) => {
-        const config = getConfigObject(file);
-        if (config && !getProperty(config, 'serverExternalPackages'))
-          addElements(file, config, ["serverExternalPackages: ['@takumi-rs/core']"]);
+        addVitePlugin(file, { name: '@takumi-rs/core', call: "'@takumi-rs/core'" }, [
+          'serverExternalPackages',
+        ]);
       });
     }
     // routes under `[lang]` need the i18n middleware to resolve the locale

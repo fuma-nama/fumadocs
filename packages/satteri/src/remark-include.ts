@@ -6,7 +6,7 @@ import { defineMdastPlugin, markdownToMdast, mdxToMdast } from 'satteri';
 import type { MdastNode, MdastPluginDefinition, MdastVisitorContext, Features } from 'satteri';
 import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { extractCodeRegion } from 'fumadocs-core/mdx-plugins/remark-include';
-import { embedSource, replaceSource } from '@/stringifier';
+import { embedSource, replaceNode } from '@/stringifier';
 import { flattenNode } from '@/utils';
 import { headingIdRegex } from '../../shared/heading-id';
 import type { Code, Heading, RootContent } from 'mdast';
@@ -105,8 +105,7 @@ async function include(
 
   if (isCodeInclude(targetPath, attributes)) {
     const code = await readCodeInclude(targetPath, section, attributes, state);
-    replaceSource(ctx, target, toCodeFence(code));
-    ctx.replaceNode(target as never, code);
+    replaceNode(ctx, target as never, code, toCodeFence(code));
     return;
   }
 

@@ -1,3 +1,16 @@
+## @fumadocs/cli@1.10.2
+
+### Guides for AI agents
+
+- `fumadocs agent` prints guides for AI agents to plan and write the pages, apply the brand of a product, and configure features.
+- It reads the project and prints hints on common mistakes, like a page that `meta.json` hides from the sidebar.
+- `fumadocs feature home` adds a designed home page in an art style (Minimal, Y2K, Plotter), with typefaces to match.
+- `fumadocs feature type-table` and `fumadocs feature twoslash` set up generated type tables and Twoslash.
+
+### `docsClient` in templates
+
+- React Router and TanStack Start templates export `docsClient` from `lib/source.ts` for client code, and keep the collection private.
+
 ## @fumadocs/cli@1.10.1
 
 ### Install integration components by name

@@ -745,6 +745,21 @@ test('Remark LLMs: nested replacements', async () => {
   ).toBe('# Inner [#inner]\n\n<Item />\n');
 });
 
+test('Stringifier: edits of the syntax of a node are not its children', () => {
+  const file = new VFile('See [the docs](/docs "Docs").\n');
+  const tree = remark().parse(file);
+  let link: Nodes | undefined;
+  walk<Nodes>(tree, (node) => {
+    if (node.type === 'link') link = node;
+  });
+  const s = createStringifier(file);
+  const start = String(file.value).indexOf('/docs');
+  s.edit(start, start + 5, '/next/docs');
+
+  expect(s.inner(link!)).toBe('the docs');
+  expect(s.stringify(tree)).toBe('See [the docs](/next/docs "Docs").\n');
+});
+
 test('Remark LLMs: replaced headings', async () => {
   const stringify = async (text: (heading: Heading) => Replacement) => {
     const result = await remark()

@@ -1,0 +1,32 @@
+/* One grotesque with a width axis and one mono with a width axis, each used at two widths. */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/martian-mono/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', sans-serif;
+  --font-mono: 'Martian Mono Variable', monospace;
+  /* the style's spot colour until the site sets its brand's: the hot pink of late-90s print */
+  --color-fd-primary: hsl(328 100% 43%);
+  --color-fd-primary-foreground: hsl(0 0% 100%);
+}
+
+.dark {
+  --color-fd-primary: hsl(328 100% 64%);
+  --color-fd-primary-foreground: hsl(0 0% 6%);
+}
+
+/* Martian Mono is wide: code takes its narrowest width, the home page's readouts their normal one. */
+code,
+pre,
+kbd {
+  font-stretch: 75%;
+}
+
+/* Titles take Archivo's extended width, as on the home page. */
+#nd-page > h1 {
+  font-stretch: 125%;
+}
+
+.prose :is(h2, h3) {
+  font-stretch: 112.5%;
+}

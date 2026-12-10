@@ -8,7 +8,7 @@ import type {
   RemarkMdxFilesOptions,
   ToMdxOptions,
 } from 'fumadocs-core/mdx-plugins/remark-mdx-files';
-import { replaceSource } from './stringifier';
+import { replaceNode } from './stringifier';
 
 export type { RemarkMdxFilesOptions } from 'fumadocs-core/mdx-plugins/remark-mdx-files';
 
@@ -107,8 +107,7 @@ export function remarkMdxFiles({
       if (!fileTree) return;
 
       // the element is generated, its Markdown is the authored code block
-      replaceSource(ctx, node, (s) => s.stringify(node));
-      ctx.replaceNode(node, toMdx(fileTree, { defaultOpenAll: true }));
+      replaceNode(ctx, node, toMdx(fileTree, { defaultOpenAll: true }));
     },
     async mdxJsxFlowElement(node, ctx) {
       if (node.name !== 'auto-files') return;
@@ -140,10 +139,11 @@ export function remarkMdxFiles({
       const cwd = props.dir ? path.join(baseDir, props.dir) : baseDir;
       const files = await glob(props.patterns, { cwd });
 
-      replaceSource(ctx, node, `\`\`\`\n${files.join('\n')}\n\`\`\``);
-      ctx.replaceNode(
+      replaceNode(
+        ctx,
         node,
         toMdx(buildFileTreeFromGlob(cwd, files), { defaultOpenAll: props.defaultOpenAll ?? false }),
+        `\`\`\`\n${files.join('\n')}\n\`\`\``,
       );
     },
   });
