@@ -8,12 +8,9 @@ import type {
   TurbopackRuleConfigItem,
 } from 'next/dist/server/config-shared';
 import * as path from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
-import { findPackageJSON } from 'node:module';
 import { _Defaults, type CoreOptions } from '@/core';
 import { mdxLoaderGlob, metaLoaderFileGlob, metaLoaderQueryGlob } from '@/loaders';
 import { getEvaluatorOptions } from '@/next/evaluate';
-import { BuildEnv } from '@/utils/env';
 import { createMacroMatcher, resolveMacroOptions, type MacroPluginOption } from '@/macro/options';
 
 export interface CreateMDXOptions extends Pick<CoreOptions, 'configPath' | 'outDir'> {
@@ -30,7 +27,6 @@ const defaultPageExtensions = ['mdx', 'md', 'jsx', 'js', 'tsx', 'ts'];
 export function createMDX(options: CreateMDXOptions = {}) {
   const isDev = process.env.NODE_ENV === 'development';
   const macro = resolveMacroOptions(options.macro);
-  process.env[BuildEnv] = String(Date.now());
 
   return (nextConfig: NextConfig = {}): NextConfig => {
     const onLoaderOptions = (type: WebpackLoaderOptions['type']): WebpackLoaderOptions => ({
@@ -41,10 +37,7 @@ export function createMDX(options: CreateMDXOptions = {}) {
       isDev,
       macro: macro !== undefined,
     });
-    const turbopackLoaderOptions = {
-      ...onLoaderOptions('turbopack'),
-      versions: installedVersions(),
-    };
+    const turbopackLoaderOptions = onLoaderOptions('turbopack');
     /** a collection compiles to its client for the browser, see the macro loader */
     const macroRule = (browser: boolean): TurbopackRuleConfigItem => ({
       condition: {
@@ -187,26 +180,4 @@ export function createMDX(options: CreateMDXOptions = {}) {
       },
     };
   };
-}
-
-/**
- * The installed versions of the dependencies of the app, like Fumadocs and the plugins of `source.config.ts`.
- *
- * Turbopack keeps the output of a loader when the packages that made it are upgraded, and compiles again when the
- * options of the loader change.
- */
-function installedVersions(): string[] {
-  const app = path.resolve('package.json');
-  const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
-  const versions: string[] = [];
-  const { dependencies, devDependencies } = existsSync(app) ? read(app) : {};
-
-  for (const name in { ...dependencies, ...devDependencies }) {
-    try {
-      versions.push(read(findPackageJSON(name, app)!).version);
-    } catch {
-      // not installed, like `devDependencies` in production
-    }
-  }
-  return versions;
 }

@@ -8,7 +8,6 @@ import type { Environment, TransformResult } from 'vite';
 import { parse } from 'node:querystring';
 import type { LoaderContext } from 'webpack';
 import { readFileSync } from 'node:fs';
-import { BuildEnv } from '@/utils/env';
 
 export interface LoaderInput extends Pick<BuildMDXOptions, 'importsOnly'> {
   development: boolean;
@@ -142,34 +141,42 @@ export type WebpackLoader = (
  */
 export function toWebpack(loader: Loader): WebpackLoader {
   return async function (source, callback) {
+    const resolving: Promise<void>[] = [];
+    let result: LoaderOutput | null;
     try {
-      const result = await loader.load({
+      result = await loader.load({
         filePath: this.resourcePath,
         query: parse(this.resourceQuery.slice(1)),
         getSource() {
           return source;
         },
         development: this.mode === 'development',
-        compiler: this,
+        compiler: {
+          addDependency: (file) => this.addDependency(file),
+          addUnresolved: (context, request) => {
+            resolving.push(new Promise((done) => this.resolve(context, request, () => done())));
+          },
+        },
       });
-
-      if (result === null) {
-        callback(undefined, source);
-      } else {
-        // without a map, the bundler maps the code to itself and keeps another copy of it
-        callback(
-          undefined,
-          result.code,
-          (result.map ?? { version: 3, sources: [], names: [], mappings: '' }) as string,
-        );
-      }
     } catch (error) {
-      void process.env[BuildEnv];
       if (!(error instanceof Error)) throw error;
       // reported instead of failing: Turbopack ends the process of a loader that fails, and the next file pays for a
       // new one with its config
       this.emitError(error);
-      callback(undefined, `throw new Error(${JSON.stringify(error.message)});`);
+      result = { code: `throw new Error(${JSON.stringify(error.message)});` };
+    }
+
+    // the output depends on an import once the bundler tried to resolve it
+    await Promise.all(resolving);
+    if (result === null) {
+      callback(undefined, source);
+    } else {
+      // without a map, the bundler maps the code to itself and keeps another copy of it
+      callback(
+        undefined,
+        result.code,
+        (result.map ?? { version: 3, sources: [], names: [], mappings: '' }) as string,
+      );
     }
   };
 }

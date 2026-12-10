@@ -28,8 +28,11 @@ export interface BuildMDXOptions {
 
 export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'isDevelopment'>;
 
+/** what a run tells the bundler, which runs it again when one of them changes */
 export interface CompilerOptions {
   addDependency: (file: string) => void;
+  /** an import that didn't resolve: the bundler resolves it, to depend on the paths its resolver looked at */
+  addUnresolved?: (context: string, request: string) => void;
 }
 
 /** the exports of a compiled page, its content and runtime outputs read the params of a page as props */

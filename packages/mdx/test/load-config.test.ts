@@ -7,7 +7,7 @@ import { loadConfig } from '@/config/load-from-file';
 import { createCore } from '@/core';
 import { createRolldownEvaluator } from '@/rolldown/evaluate';
 import { createStandaloneConfigLoader } from '@/loaders/config';
-import { BuildEnv, withEnvCopy } from '@/utils/env';
+import { withEnvCopy } from '@/utils/env';
 import { toWebpack, type Loader } from '@/loaders/adapter';
 import type { LoaderContext } from 'webpack';
 
@@ -89,6 +89,25 @@ test('in dev mode, the config loads again when a file it ran changes', async () 
   expect((await load()).getConfig().compiler).toBe('satteri');
 });
 
+test('in dev mode, a config that failed loads again: the fix may be a new file', async () => {
+  const configPath = path.join(dir, 'late.config.ts');
+  await fs.writeFile(configPath, `export { default } from './late';`);
+  const loader = createStandaloneConfigLoader({
+    mode: 'dev',
+    core: createCore({
+      environment: 'test',
+      configPath,
+      outDir: path.join(dir, '.out-late'),
+      evaluate: createRolldownEvaluator(dir),
+    }),
+  });
+  const load = () => loader.getCore({ addDependency() {} });
+
+  await expect(load()).rejects.toThrow('./late');
+  await fs.writeFile(path.join(dir, 'late.ts'), `export default { compiler: 'mdx' };`);
+  expect((await load()).getConfig().compiler).toBe('mdx');
+});
+
 /** the variables read during `fn`, tracked like Turbopack does in its loader processes */
 async function readEnv(fn: () => Promise<void>): Promise<Set<string | symbol>> {
   const env = process.env;
@@ -119,25 +138,40 @@ test('a process that starts in `withEnvCopy()` reads no variable of the environm
   expect(read.size).toBe(0);
 });
 
-test('a loader that fails reports the error and reads the variable of the build', async () => {
+test('a loader ends once the bundler resolved its imports, a failure is reported as an error', async () => {
+  const emitError = vi.fn();
+  const callback = vi.fn();
   const context: Partial<LoaderContext<unknown>> = {
     resourcePath: 'page.mdx',
     resourceQuery: '',
-    emitError: vi.fn(),
+    emitError,
+    resolve: vi.fn((_context, _request, resolved) => {
+      setTimeout(() => {
+        expect(callback).toHaveBeenCalledOnce();
+        resolved(new Error('not found'));
+      });
+    }),
   };
-  const callback = vi.fn();
   const run = (load: Loader['load']) =>
-    readEnv(() => toWebpack({ load }).call(context as LoaderContext<unknown>, 'source', callback));
+    toWebpack({ load }).call(context as LoaderContext<unknown>, 'source', callback);
 
-  expect([...(await run(() => null))]).toEqual([]);
+  await run(() => null);
   expect(callback).toHaveBeenLastCalledWith(undefined, 'source');
 
   const error = new Error('failed');
-  expect([
-    ...(await run(() => {
-      throw error;
-    })),
-  ]).toEqual([BuildEnv]);
-  expect(context.emitError).toHaveBeenCalledExactlyOnceWith(error);
-  expect(callback).toHaveBeenLastCalledWith(undefined, 'throw new Error("failed");');
+  await run(({ compiler }) => {
+    compiler.addUnresolved?.('/app', './missing');
+    throw error;
+  });
+  expect(context.resolve).toHaveBeenCalledExactlyOnceWith(
+    '/app',
+    './missing',
+    expect.any(Function),
+  );
+  expect(emitError).toHaveBeenCalledExactlyOnceWith(error);
+  expect(callback).toHaveBeenLastCalledWith(
+    undefined,
+    'throw new Error("failed");',
+    expect.anything(),
+  );
 });

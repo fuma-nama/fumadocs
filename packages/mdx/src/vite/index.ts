@@ -27,20 +27,17 @@ function createViteEvaluator(root: string, resolve: UserConfig['resolve']): Eval
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(entry, {
       root,
       resolve: { tsconfigPaths: true, ...resolve },
-      plugins: [
+      plugins: transform && [
         {
           name: 'fumadocs-mdx:evaluate',
           transform: {
             order: 'pre',
-            handler(code, id) {
-              const [file] = id.split('?', 2);
-              compiler?.addDependency(file);
-              return transform?.(code, file) ?? undefined;
-            },
+            handler: (code, id) => transform(code, id.split('?', 2)[0]) ?? undefined,
           },
         },
       ],
     });
+    // the modules that the runner ran, without the entry
     for (const file of dependencies) compiler?.addDependency(path.resolve(root, file));
 
     return module;
@@ -79,13 +76,16 @@ export default function mdx(
 ): Plugin[] {
   const { updateViteConfig = true, globalOptions } = pluginOptions;
   let core: Core;
-  // the config file is optional, Vite fails to resolve watched files that aren't on disk
-  let watchConfig = false;
+  /** the files the config was loaded from, none without a config file */
+  let configFiles = new Set<string>();
   async function reload() {
-    const file = forcedConfig ? undefined : await readConfigFile(core);
-    watchConfig = file !== undefined;
+    const files = new Set<string>();
+    const file = forcedConfig
+      ? undefined
+      : await readConfigFile(core, { compiler: { addDependency: (file) => files.add(file) } });
     const config = buildConfig(forcedConfig ? await forcedConfig : (file ?? {}));
     await core.init({ config: { ...config, ...globalOptions } });
+    configFiles = files;
   }
   let rsc: PluginApi | undefined;
   const metaPlugin: Plugin = {
@@ -144,7 +144,7 @@ export default function mdx(
             // The format of `value` becomes JavaScript, which will break the MDX compiler.
             // We have to ignore them.
             if (id.includes('virtual:vite-rsc')) return null;
-            if (watchConfig) this.addWatchFile(core.configPath);
+            for (const file of configFiles) this.addWatchFile(file);
             return mdxLoader.transform.call(this, code, id);
           },
         };
@@ -205,7 +205,8 @@ export default function mdx(
 
         // also handle `add`, the config file is optional and may be created later
         const onChange = async (file: string) => {
-          if (path.resolve(file) === core.configPath) await reload();
+          file = path.resolve(file);
+          if (file === core.configPath || configFiles.has(file)) await reload();
         };
 
         server.watcher.on('change', onChange);

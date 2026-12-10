@@ -114,13 +114,30 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
   const id = idOf(context.parentURL);
   if (!id) return nextResolve(specifier, context);
 
-  const url =
-    specifier.startsWith('.') || path.isAbsolute(specifier)
-      ? pathToFileURL(resolveFile(specifier, fileURLToPath(context.parentURL!))).href
-      : nextResolve(specifier, context).url;
+  const { compiler } = evaluations.get(id)!;
+  const parent = fileURLToPath(context.parentURL!);
+  let url: string;
+  try {
+    url =
+      specifier.startsWith('.') || path.isAbsolute(specifier)
+        ? pathToFileURL(resolveFile(specifier, parent)).href
+        : nextResolve(specifier, context).url;
+  } catch (error) {
+    compiler?.addUnresolved?.(path.dirname(parent), specifier);
+    throw error;
+  }
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
-  if (!url.startsWith('file:') || NodeModulesRegex.test(url) || url.endsWith('.cjs'))
+  if (!url.startsWith('file:')) return { url, shortCircuit: true };
+  if (NodeModulesRegex.test(url)) {
+    // the manifest stands for the package, like in the snapshots of webpack: an upgrade changes it
+    const manifest = module.findPackageJSON(specifier, context.parentURL);
+    if (manifest) compiler?.addDependency(manifest);
     return { url, shortCircuit: true };
+  }
+  if (url.endsWith('.cjs')) {
+    compiler?.addDependency(fileURLToPath(url));
+    return { url, shortCircuit: true };
+  }
   return { url: withId(url, id), shortCircuit: true };
 };
 

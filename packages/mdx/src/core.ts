@@ -41,7 +41,7 @@ export type PluginOption = Awaitable<Plugin | PluginOption[] | false | undefined
 export interface EvaluateOptions {
   /** transform the code of a module in the graph, `null` keeps it */
   transform?: (code: string, file: string) => string | null;
-  /** depends on the modules that run, also when one of them fails */
+  /** told the files the run depends on, also when it fails */
   compiler?: CompilerOptions;
 }
 
@@ -57,18 +57,23 @@ export type Evaluator = (
 ) => Promise<Record<string, unknown>>;
 
 /**
- * The files that a run reads, by absolute path. A file modified after the run started may have been read before the
+ * What a run reported, by absolute path. A file modified after the run started may have been read before the
  * change, so it counts as changed.
  */
 export class Dependencies implements CompilerOptions {
   private readonly started = Date.now();
   /** file -> modification time */
   private readonly times = new Map<string, number>();
+  private readonly unresolved: { context: string; request: string }[] = [];
 
   addDependency(file: string): void {
     if (this.times.has(file)) return;
     const time = mtime(file);
     this.times.set(file, time < this.started ? time : NaN);
+  }
+
+  addUnresolved(context: string, request: string): void {
+    this.unresolved.push({ context, request });
   }
 
   changed(): boolean {
@@ -78,6 +83,7 @@ export class Dependencies implements CompilerOptions {
 
   addTo(compiler: CompilerOptions): void {
     for (const file of this.times.keys()) compiler.addDependency(file);
+    for (const { context, request } of this.unresolved) compiler.addUnresolved?.(context, request);
   }
 }
 
@@ -86,23 +92,26 @@ function mtime(file: string): number {
 }
 
 /**
- * Share a run between its callers, each depends on the files it read. With `watch`, it runs again once one of the
- * files changed, also after it failed.
+ * Share a run between its callers, each tells its bundler what the run reported. With `watch`, it runs again once one
+ * of the files changed, or after it failed: what fixes a failure may be none of them, like the file of an import that
+ * didn't resolve.
  */
 export function cached<T>(watch: boolean, run: (deps: Dependencies) => Promise<T>) {
-  let deps: Dependencies | undefined;
-  let result: Promise<T>;
+  let last: { deps: Dependencies; result: Promise<T>; failed?: true } | undefined;
 
   return async (compiler: CompilerOptions): Promise<T> => {
-    if (!deps || (watch && deps.changed())) {
-      deps = new Dependencies();
-      result = run(deps);
+    if (!last || (watch && (last.failed || last.deps.changed()))) {
+      const deps = new Dependencies();
+      last = { deps, result: run(deps) };
     }
-    const current = deps;
+    const current = last;
     try {
-      return await result;
+      return await current.result;
+    } catch (error) {
+      current.failed = true;
+      throw error;
     } finally {
-      current.addTo(compiler);
+      current.deps.addTo(compiler);
     }
   };
 }
