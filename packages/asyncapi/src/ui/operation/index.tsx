@@ -73,10 +73,10 @@ function OperationContent({ showTitle, showDescription, anchor }: Omit<PageOpera
     content = (
       <div>
         <div className="flex flex-col gap-x-6 gap-y-4 @4xl:flex-row @4xl:items-start">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 prose-no-margin">
             {slots.header}
-            {slots.connection}
             {slots.description}
+            {slots.connection}
             {slots.authSchemes}
             {slots.parameters}
           </div>

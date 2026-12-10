@@ -71,6 +71,8 @@ export interface SourceInfo {
   async: boolean;
   /** `getText('processed')` works, unless the collection sets `includeProcessedMarkdown: false` */
   processedMarkdown: boolean;
+  /** content compiles with Sätteri: `@fumadocs/astro`, or `compiler: 'satteri'` of Fumadocs MDX */
+  satteri: boolean;
   /** base URL of docs pages */
   baseUrl: string;
   /** content directory */
@@ -214,6 +216,7 @@ async function detectSource(
     // pages of Fumadocs MDX and Astro collections load their data on demand, unless `async: false`
     async: collections !== null && !/async:\s*false/.test(content),
     processedMarkdown: !/includeProcessedMarkdown:\s*false/.test(content),
+    satteri: astro || /compiler:\s*['"]satteri['"]/.test(content),
     baseUrl: baseUrl ?? '/docs',
     dir: /dir:\s*['"]([^'"]*)['"]/.exec(content)?.[1] ?? 'content/docs',
   };

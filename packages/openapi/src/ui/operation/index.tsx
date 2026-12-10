@@ -79,7 +79,7 @@ function OperationContent({
 
   if (showTitle) {
     headNode = (
-      <div className="flex gap-2 items-center justify-between">
+      <div className="mb-4 flex gap-2 items-center justify-between">
         <Heading id={title} depth={headingLevel} className="my-0!">
           {title}
         </Heading>
@@ -263,10 +263,10 @@ function OperationContent({
 
     return (
       <div className="flex flex-col gap-x-6 gap-y-4 @4xl:flex-row @4xl:items-start">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 prose-no-margin">
           {slots.header}
-          {slots.apiPlayground}
           {slots.description}
+          {slots.apiPlayground}
           {slots.authSchemes}
           {slots.parameters}
           {slots.body}

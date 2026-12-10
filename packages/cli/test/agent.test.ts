@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { agent } from '@/commands/agent';
+
+const cwd = process.cwd();
+const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+/** the output of `fumadocs agent` in a project with `files` */
+async function run(files: Record<string, string>, guide?: string) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+  for (const [file, content] of Object.entries(files)) {
+    await fs.mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+    await fs.writeFile(path.join(dir, file), content);
+  }
+  process.chdir(dir);
+  await agent(guide);
+  return { dir, output: log.mock.calls.join('\n') };
+}
+
+const app = {
+  'package.json': JSON.stringify({ dependencies: { next: '16.0.0' } }),
+  'app/layout.tsx': '',
+  'lib/source.ts': 'export const source = loader({ source: docs.toFumadocsSource() });',
+};
+
+beforeEach(() => log.mockClear());
+afterEach(() => process.chdir(cwd));
+
+test('agent: setup guide without a site, nothing written', async () => {
+  const { dir, output } = await run({});
+  expect(output).toContain('create-fumadocs-app');
+  expect(await fs.readdir(dir)).toEqual([]);
+});
+
+test('agent: guide with project facts', async () => {
+  const { dir, output } = await run({
+    ...app,
+    'app/layout.tsx': "export const metadata = { metadataBase: new URL('https://acme.dev') };",
+    'content/docs/index.mdx': '---\ntitle: Acme\n---\n',
+  });
+  expect(output).toContain('agent plan');
+  expect(output).toContain('- Framework: next');
+  expect(output).not.toContain('## Hints');
+  expect(await fs.readdir(dir)).not.toContain('cli.json');
+});
+
+test('agent: features of the project', async () => {
+  const { output } = await run(app, 'features');
+  expect(output).toContain('feature og --engine <takumi|next-og>');
+  expect(output).toContain('"llms" is unavailable');
+});
+
+test('agent: design guide lists the art styles', async () => {
+  const { output } = await run({ ...app, 'pnpm-lock.yaml': '' }, 'design');
+  expect(output).toContain('| ----- |\n| `minimal` | calm and exact');
+  expect(output).toContain('pnpm run build\n');
+  expect(output).not.toMatch(/\{[a-z-]+\}/);
+});
+
+test('agent: unknown guide', async () => {
+  await expect(agent('nope')).rejects.toThrow('available: plan, write, design, features');
+});
+
+test('agent: hints', async () => {
+  const { output } = await run({
+    ...app,
+    'lib/shared.ts': `export const appName = 'My App';\nexport const gitConfig = { user: 'fuma-nama' };`,
+    'components/home-page.tsx':
+      "const content = { title: 'Say what your product is for in one line.' };",
+    'app/layout.tsx': "import { Inter } from 'next/font/google';\nimport './global.css';",
+    'app/global.css': "@import 'tailwindcss';",
+    'styles/theme.css': '',
+    'content/docs/index.mdx': '---\ntitle: Hello World\n---\n\nWelcome',
+    'content/docs/install.mdx': '---\ntitle: Install\n---\n\n# Install\n',
+    'content/docs/usage.mdx':
+      '---\ntitle: Usage\n---\n\n## Basics\n\nThe README notes that retries are on.\n\n' +
+      'word '.repeat(41),
+    'content/docs/usage.cn.mdx': '---\ntitle: Usage\n---\n',
+    'content/docs/meta.json': JSON.stringify({
+      pages: [
+        'index',
+        'install',
+        'guides',
+        '[language]',
+        '[GitHub](https://github.com)',
+        'missing',
+      ],
+    }),
+    'content/docs/guides/index.mdx': '---\ntitle: Guides\n---\n',
+    'content/docs/guides/auth.mdx':
+      '---\ntitle: Auth\n---\n\n| Option | Type | Default |\n| --- | --- | --- |\n| `key` | `string` | |\n',
+    'content/docs/guides/meta.json': JSON.stringify({ pages: ['index', '---Label---', '...'] }),
+    'content/docs/api/meta.json': JSON.stringify({ root: true, pages: ['index', '!internal'] }),
+    'content/docs/api/index.mdx': '---\ntitle: API\n---\n',
+    'content/docs/[language]/index.mdx': '---\ntitle: SDK\n---\n' + '\n## Install\n'.repeat(8),
+    'content/docs/api/internal.mdx': '---\ntitle: Internal\n---\n',
+  });
+
+  expect(output.slice(output.indexOf('## Hints'))).toMatchInlineSnapshot(`
+    "## Hints
+
+    - \`lib/shared.ts\` still names the site "My App".
+    - \`gitConfig\` in \`lib/shared.ts\` still points to the repository of Fumadocs: the navbar links to it, and so do the links to edit a page.
+    - \`components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
+    - \`app/layout.tsx\` sets no \`metadataBase\`, so the Open Graph images of pages get a localhost URL outside Vercel. Set it to the URL of the site, read from an environment variable when the URL is not known yet.
+    - \`app/layout.tsx\` loads a font, while \`styles/theme.css\` sets the typefaces of the site. Remove the font from \`app/layout.tsx\`.
+    - \`app/global.css\` doesn't import \`styles/theme.css\`, so the typefaces of the site are not applied. Import it after the other imports.
+    - Still a sample page of the template: \`content/docs/index.mdx\`.
+    - Starts with a \`# \` heading, while a page already renders its \`title\`: \`content/docs/install.mdx\`.
+    - Tells the reader where a fact comes from, like "the schema says": \`content/docs/usage.mdx\`. State the fact itself, and leave out what the sources don't say.
+    - Has a hand-written table with a column of types: \`content/docs/guides/auth.mdx\`. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`npx @fumadocs/cli@latest feature type-table\`.
+    - Is a flat list of 8 or more \`##\` sections: \`content/docs/[language]/index.mdx\`. Group the parts of a topic under its \`##\` heading with \`###\`, like the options of a reference page.
+    - Has a paragraph of over 40 words: \`content/docs/usage.mdx\`. Keep the point the reader needs there, and move or delete the rest.
+    - \`content/docs/meta.json\` lists \`missing\` in \`pages\`, but its folder has no page or folder of that name. Write it, or remove it from \`pages\` and from the links to it, unless a tool generates it.
+    - \`content/docs/meta.json\` sets \`pages\` without \`api\`, \`usage\`, so they are hidden from the sidebar. List them, or add \`"..."\` to include the rest.
+    - \`content/docs/guides/meta.json\` lists \`index\` in \`pages\`, so the index page is a separate item inside the folder. Remove it from \`pages\` to open the page by clicking the folder instead."
+  `);
+});

@@ -169,10 +169,32 @@ export function lineIndent(code: string, index: number): string {
   return /^[ \t]*/.exec(code.slice(start, index))![0];
 }
 
-export function addImport(
-  file: SourceFile,
-  declaration: { from: string; default?: string; named?: string[] },
-) {
+export interface ImportSpec {
+  from: string;
+  default?: string;
+  /** `import * as name` */
+  namespace?: string;
+  named?: string[];
+}
+
+export function formatImport(declaration: ImportSpec): string {
+  const parts: string[] = [];
+  if (declaration.default) parts.push(declaration.default);
+  if (declaration.namespace) parts.push(`* as ${declaration.namespace}`);
+  if (declaration.named?.length) parts.push(`{ ${declaration.named.join(', ')} }`);
+  return `import ${parts.join(', ')} from '${declaration.from}';`;
+}
+
+/** the local name of the default import from `from` */
+export function getDefaultImport(file: SourceFile, from: string): string | undefined {
+  for (const node of file.program.body) {
+    if (node.type !== 'ImportDeclaration' || node.source.value !== from) continue;
+    for (const spec of node.specifiers)
+      if (spec.type === 'ImportDefaultSpecifier') return spec.local.name;
+  }
+}
+
+export function addImport(file: SourceFile, declaration: ImportSpec) {
   const { s, program } = file;
   const existing = program.body.find(
     (node): node is ImportDeclaration =>
@@ -181,7 +203,7 @@ export function addImport(
       node.source.value === declaration.from,
   );
 
-  if (existing && !declaration.default && declaration.named) {
+  if (existing && !declaration.default && !declaration.namespace && declaration.named) {
     const imported = new Set<string>();
     let last: Node | undefined;
     for (const spec of existing.specifiers) {
@@ -195,10 +217,7 @@ export function addImport(
     if (last) return;
   }
 
-  const parts: string[] = [];
-  if (declaration.default) parts.push(declaration.default);
-  if (declaration.named?.length) parts.push(`{ ${declaration.named.join(', ')} }`);
-  const statement = `import ${parts.join(', ')} from '${declaration.from}';`;
+  const statement = formatImport(declaration);
 
   const last = program.body.findLast((node) => node.type === 'ImportDeclaration');
   if (last) s.appendLeft(last.end!, `\n${statement}`);
@@ -217,14 +236,20 @@ function getElements<C extends Container>(container: C): ElementOf<C>[] {
 
 /**
  * Append items to an array or object literal, following its formatting
+ *
+ * @param after - the element to insert after, the last one by default
  */
-export function addElements(file: SourceFile, container: Container, items: string[]) {
+export function addElements<C extends Container>(
+  file: SourceFile,
+  container: C,
+  items: string[],
+  after: ElementOf<C> | undefined = getElements(container).at(-1),
+) {
   if (items.length === 0) return;
   const { code, s } = file;
-  const last = getElements(container).at(-1);
   const multiline = code.slice(container.start!, container.end!).includes('\n');
 
-  if (!last) {
+  if (!after) {
     let inner = items.join(', ');
     // e.g. `defineConfig({})`, properties go on their own lines
     if (container.type === 'ObjectExpression') {
@@ -238,13 +263,13 @@ export function addElements(file: SourceFile, container: Container, items: strin
   }
 
   if (!multiline) {
-    s.appendLeft(last.end!, items.map((item) => `, ${item}`).join(''));
+    s.appendLeft(after.end!, items.map((item) => `, ${item}`).join(''));
     return;
   }
 
-  const indent = lineIndent(code, last.start!);
+  const indent = lineIndent(code, after.start!);
   s.appendLeft(
-    last.end!,
+    after.end!,
     items.map((item) => `,\n${indent}${item.replaceAll('\n', `\n${indent}`)}`).join(''),
   );
 }

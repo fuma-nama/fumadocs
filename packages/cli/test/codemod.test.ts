@@ -282,7 +282,9 @@ test('add vite plugin: create missing objects', () => {
 
     export default defineConfig({
       integrations: [react()],
-      vite: { plugins: [tailwindcss()] },
+      vite: {
+        plugins: [tailwindcss()],
+      },
     });
     "
   `);

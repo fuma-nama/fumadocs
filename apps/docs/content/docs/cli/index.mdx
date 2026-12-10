@@ -40,18 +40,21 @@ Configure a feature on your project, it installs the needed components & routes,
 npx @fumadocs/cli feature ai --provider openrouter
 ```
 
-| Feature    | Description                                                                                |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `docs`     | Set up Fumadocs, same as `init`.                                                           |
-| `ai`       | [Ask AI](/docs/integrations/llms#ask-ai) dialog, `--provider`.                             |
-| `llms`     | [LLM routes](/docs/integrations/llms): `llms.txt`, `llms-full.txt` and per-page Markdown.  |
-| `mcp`      | [MCP server](/docs/integrations/llms#mcp-server) to search and read the docs.              |
-| `webmcp`   | [WebMCP](/docs/integrations/llms#webmcp) tools for AI agents in the browser, experimental. |
-| `og`       | Open Graph image generation with Takumi or next/og (Next.js only), `--engine`.             |
-| `search`   | 3rd party [search solution](/docs/search), `--provider`.                                   |
-| `feedback` | [Feedback](/docs/integrations/feedback) component on docs pages.                           |
-| `epub`     | Route to [export EPUB](/docs/guides/export-epub).                                          |
-| `lint`     | Configure ESLint (Next.js only), Biome or Oxlint, `--linter`.                              |
+| Feature      | Description                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `docs`       | Set up Fumadocs, same as `init`.                                                           |
+| `home`       | A designed home page with matching typefaces, `--template`.                                |
+| `type-table` | [Auto type tables](/docs/markdown/typescript) from TypeScript types in MDX.                |
+| `twoslash`   | [Twoslash](/docs/markdown/twoslash) type hovers in TypeScript code blocks.                 |
+| `ai`         | [Ask AI](/docs/integrations/llms#ask-ai) dialog, `--provider`.                             |
+| `llms`       | [LLM routes](/docs/integrations/llms): `llms.txt`, `llms-full.txt` and per-page Markdown.  |
+| `mcp`        | [MCP server](/docs/integrations/llms#mcp-server) to search and read the docs.              |
+| `webmcp`     | [WebMCP](/docs/integrations/llms#webmcp) tools for AI agents in the browser, experimental. |
+| `og`         | Open Graph image generation with Takumi or next/og (Next.js only), `--engine`.             |
+| `search`     | 3rd party [search solution](/docs/search), `--provider`.                                   |
+| `feedback`   | [Feedback](/docs/integrations/feedback) component on docs pages.                           |
+| `epub`       | Route to [export EPUB](/docs/guides/export-epub).                                          |
+| `lint`       | Configure ESLint (Next.js only), Biome or Oxlint, `--linter`.                              |
 
 Features adapt to your setup:
 
@@ -66,6 +69,22 @@ See help for the available options:
 
 ```package-install
 npx @fumadocs/cli feature -h
+```
+
+### Agent
+
+Print guides for your AI agent to build the docs site: planning and writing the pages, design and features.
+
+```package-install
+npx @fumadocs/cli agent
+```
+
+It also reads your project and prints hints on common mistakes, like a page hidden from the sidebar.
+
+Install the skill to let your agent run the command on its own:
+
+```package-install
+npx skills add fuma-nama/fumadocs
 ```
 
 ### Components

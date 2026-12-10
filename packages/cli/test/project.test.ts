@@ -10,6 +10,8 @@ import { ai } from '@/features/ai';
 import { epub } from '@/features/epub';
 import { llms } from '@/features/llms';
 import { mcp } from '@/features/mcp';
+import { typeTable } from '@/features/type-table';
+import { twoslash } from '@/features/twoslash';
 
 async function project(files: Record<string, string>) {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
@@ -63,6 +65,7 @@ export const source = loader({ baseUrl: '/', source: docs.toFumadocsSource() });
     collections: 'lib/source.ts',
     async: true,
     processedMarkdown: true,
+    satteri: false,
     baseUrl: '/',
     dir: 'docs',
   });
@@ -131,6 +134,7 @@ export const source = loader({
     collections: 'astro.config.mjs',
     async: true,
     processedMarkdown: true,
+    satteri: true,
     baseUrl: '/guide',
     dir: 'content/guide',
   });
@@ -257,4 +261,258 @@ test('detects Fumapress sites, and only UI is for them', async () => {
 
   const astro = await project({ 'press.config.tsx': '', 'astro.config.mjs': '' });
   expect(astro).toMatchObject({ framework: 'astro', fumapress: true });
+});
+
+const mdx = `import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    ...components,
+  } satisfies MDXComponents;
+}
+`;
+
+const css = `@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+
+html {
+  scrollbar-gutter: stable;
+}
+`;
+
+const macroSource = `import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({ dir: 'content/docs' });
+export const source = loader({ baseUrl: '/docs', source: docs.toFumadocsSource() });
+`;
+
+/** the files of a docs site on each framework, as the `docs` feature writes them */
+const sites: Record<string, Record<string, string>> = {
+  next: {
+    'package.json': pkg,
+    'next.config.mjs': `import { createMDX } from 'fumadocs-mdx/next';
+
+const config = {
+  reactStrictMode: true,
+};
+
+export default createMDX()(config);
+`,
+    'app/layout.tsx': `import './global.css';\n`,
+    'app/global.css': css,
+    'components/mdx.tsx': mdx,
+    'lib/source.ts': macroSource,
+  },
+  'react-router': {
+    'package.json': JSON.stringify({ dependencies: { 'react-router': '8.5.1' } }),
+    'vite.config.ts': `export default defineConfig({ plugins: [fumadocsMdx(), reactRouter()] });\n`,
+    'app/root.tsx': `import './app.css';\n`,
+    'app/app.css': css,
+    'app/components/mdx.tsx': mdx,
+    'app/lib/source.ts': macroSource,
+  },
+  'tanstack-start': {
+    'package.json': JSON.stringify({ dependencies: { '@tanstack/react-start': '2.0.0' } }),
+    'vite.config.ts': `export default defineConfig({ plugins: [fumadocsMdx(), tanstackStart()] });\n`,
+    'src/routes/__root.tsx': `import appCss from '@/styles/app.css?url';\n`,
+    'src/styles/app.css': css,
+    'src/components/mdx.tsx': mdx,
+    'src/lib/source.ts': macroSource,
+  },
+  waku: {
+    'package.json': JSON.stringify({ dependencies: { waku: '1.0.0' } }),
+    'waku.config.ts': `export default defineConfig({ vite: { plugins: [fumadocsMdx()] } });\n`,
+    'src/pages/_root.tsx': `import '../styles/globals.css';\n`,
+    'src/styles/globals.css': css,
+    'src/components/mdx.tsx': mdx,
+    'src/lib/source.ts': macroSource,
+  },
+  astro: {
+    'package.json': JSON.stringify({ dependencies: { astro: '7.4.2' } }),
+    'astro.config.mjs': `import { defineConfig } from 'astro/config';
+import fumadocs from '@fumadocs/astro';
+
+export default defineConfig({
+  integrations: [
+    fumadocs({
+      components: './src/components/mdx.tsx',
+    }),
+  ],
+});
+`,
+    'src/layouts/Layout.astro': `---\nimport '../styles/global.css';\n---\n`,
+    'src/styles/global.css': css,
+    'src/components/mdx.tsx': mdx,
+    'src/lib/source.ts': `import { toFumadocsSource } from '@fumadocs/astro/source';
+export const source = loader({ baseUrl: '/docs', source: toFumadocsSource([], []) });`,
+  },
+};
+
+/** the content of every file in the project */
+async function snapshot(app: Project) {
+  const out: Record<string, string> = {};
+  const entries = await fs.readdir(app.cwd, { recursive: true, withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    out[path.relative(app.cwd, file)] = await fs.readFile(file, 'utf-8');
+  }
+  return out;
+}
+
+/** the files that differ from `before` */
+function changes(before: Record<string, string>, after: Record<string, string>) {
+  const out: Record<string, string> = {};
+  for (const [file, content] of Object.entries(after))
+    if (before[file] !== content) out[file] = content;
+  return out;
+}
+
+for (const [framework, files] of Object.entries(sites)) {
+  test(`type-table & twoslash: ${framework}`, async () => {
+    const app = await project(files);
+    expect(app.framework).toBe(framework);
+    const before = await snapshot(app);
+    expect(await typeTable.detect!(app)).toBe(false);
+    expect(await twoslash.detect!(app)).toBe(false);
+
+    const notes = [
+      ...(await run(typeTable, {}, app)).notes,
+      ...(await run(twoslash, {}, app)).notes,
+    ];
+    const after = await snapshot(app);
+    expect(await typeTable.detect!(app)).toBe(true);
+    expect(await twoslash.detect!(app)).toBe(true);
+    // only usage notes, every step is applied
+    expect(notes).toHaveLength(2);
+    await expect(changes(before, after)).toMatchFileSnapshot(
+      `fixtures/mdx-tooling/${framework}.output.txt`,
+    );
+
+    await run(typeTable, {}, app);
+    await run(twoslash, {}, app);
+    expect(await snapshot(app)).toEqual(after);
+  });
+}
+
+test('type-table & twoslash: Sätteri collections in `source.config.ts`', async () => {
+  const app = await project({
+    ...nextDocs,
+    'source.config.ts': `import { defineDocs } from 'fumadocs-mdx/config';
+
+export const docs = defineDocs({ dir: 'content/docs', docs: { compiler: 'satteri' } });
+`,
+  });
+  expect(app.source.satteri).toBe(true);
+  await run(typeTable, {}, app);
+  await run(twoslash, {}, app);
+  expect(await read(app, 'source.config.ts')).toMatchInlineSnapshot(`
+    "import { defineDocs, defineConfig } from 'fumadocs-mdx/config';
+    import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
+    import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
+    import { transformerTwoslash } from 'fumadocs-twoslash';
+    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
+    import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+
+    export const docs = defineDocs({ dir: 'content/docs', docs: { compiler: 'satteri' } });
+
+    const generator = createGenerator({
+      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
+    });
+
+    export default defineConfig({
+      satteriOptions: {
+        mdastPlugins: [remarkAutoTypeTable({ generator })],
+        rehypeCodeOptions: {
+          transformers: [
+            ...(rehypeCodeDefaultOptions.transformers ?? []),
+            transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) }),
+          ],
+        },
+      },
+    });
+    "
+  `);
+});
+
+test('type-table & twoslash: merge into existing MDX options', async () => {
+  const app = await project({
+    ...nextDocs,
+    'source.config.ts': `import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+import remarkMath from 'remark-math';
+
+export const docs = defineDocs({ dir: 'content/docs' });
+
+export default defineConfig({
+  mdxOptions: {
+    remarkPlugins: [remarkMath],
+    rehypeCodeOptions: {
+      themes: { light: 'github-light', dark: 'github-dark' },
+      transformers: [transformerA()],
+    },
+  },
+});
+`,
+  });
+  await run(typeTable, {}, app);
+  await run(twoslash, {}, app);
+  expect(await read(app, 'source.config.ts')).toMatchInlineSnapshot(`
+    "import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
+    import remarkMath from 'remark-math';
+    import { remarkAutoTypeTable, createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
+    import { transformerTwoslash } from 'fumadocs-twoslash';
+    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
+
+    export const docs = defineDocs({ dir: 'content/docs' });
+
+    const generator = createGenerator({
+      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
+    });
+
+    export default defineConfig({
+      mdxOptions: {
+        remarkPlugins: [remarkMath, [remarkAutoTypeTable, { generator }]],
+        rehypeCodeOptions: {
+          themes: { light: 'github-light', dark: 'github-dark' },
+          transformers: [transformerA(), transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })],
+        },
+      },
+    });
+    "
+  `);
+});
+
+test('type-table & twoslash: leave MDX options it cannot edit to the user', async () => {
+  const config = `import { defineConfig } from 'fumadocs-mdx/config';
+
+export default defineConfig({
+  mdxOptions: async () => ({ remarkPlugins: [] }),
+});
+`;
+  const app = await project({ ...nextDocs, 'source.config.ts': config });
+  const { notes } = await run(typeTable, {}, app);
+  expect(await read(app, 'source.config.ts')).toBe(config);
+  expect(notes[0]).toMatchInlineSnapshot(`
+    "Add \`[remarkAutoTypeTable, { generator }]\` to \`mdxOptions.remarkPlugins\` of \`defineConfig()\` in source.config.ts:
+    import { remarkAutoTypeTable, createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
+
+    const generator = createGenerator({
+      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
+    });"
+  `);
+  expect((await run(twoslash, {}, app)).notes[0]).toMatchInlineSnapshot(`
+    "Add \`transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })\` to \`mdxOptions.rehypeCodeOptions.transformers\` of \`defineConfig()\` in source.config.ts, after \`...(rehypeCodeDefaultOptions.transformers ?? [])\`:
+    import { transformerTwoslash } from 'fumadocs-twoslash';
+    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
+    import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';"
+  `);
+
+  const other = await project({
+    'package.json': pkg,
+    'app/layout.tsx': '',
+    'lib/source.ts': `export const source = loader({ baseUrl: '/docs', source: createMDXSource(allDocs, allMetas) });`,
+  });
+  await expect(run(typeTable, {}, other)).rejects.toThrow('requires Fumadocs MDX');
 });
