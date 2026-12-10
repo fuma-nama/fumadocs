@@ -1,184 +1,74 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Correct AMQP virtual hosts in code samples\n\n- JavaScript and Python examples connect to the virtual host specified by the channel binding when the server URL already has a path.\n"
-    filename: 2026-12-08-asyncapi-amqp-vhost.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  fumadocs-mdx:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n  \"@fumadocs/mdx-remote\":\n    type: patch\n  \"@fumadocs/content-collections\":\n    type: patch\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Smaller highlighted code in MDX\n\n- MDX pages compile the tokens of code blocks into HTML, so pages are smaller and build faster: about 45% less build time on a 300-page site.\n- The `span` of MDX components no longer applies to tokens, and `code` gets the HTML of a code block instead of children. Set `rehypeCodeOptions: { tokens: 'jsx' }` to keep them.\n- `rehypeCode()` of `fumadocs-core` accepts the `tokens` option, and Sätteri uses it instead of its own.\n- Deprecated `HighlightCompileOptions` of `@fumadocs/satteri/rehype-code`, use `RehypeCodeFromHighlighterOptions`.\n"
+    filename: 2026-12-10-rehype-code-tokens.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Preserve every message type in Markdown exports\n\n- Markdown exports retain both payload schemas when two message names share the same suffix.\n"
-    filename: 2026-12-08-asyncapi-markdown-message-types.md
+  - content: "---\npackages:\n  create-fumadocs-app:\n    type: patch\n  fumadocs-preview:\n    type: patch\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Smaller installs\n\n- Templates no longer install `lucide-react`. Install it to use its icons or `lucideIconsPlugin()`.\n- React Router and TanStack Start templates no longer install unused devtools.\n- Fumadocs UI no longer installs `@ramka/react`.\n- `fumadocs-preview` is 1.2 MB smaller.\n"
+    filename: 2026-12-10-smaller-installs.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Preserve code fences in Markdown examples\n\n- AsyncAPI Markdown exports keep example payloads containing backtick fences in a single code block.\n"
-    filename: 2026-12-08-asyncapi-markdown-payload-fences.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Smaller page trees\n\n- Pages send a smaller page tree to the client on Next.js.\n- `serializePageTree()` returns the tree as a string, which is faster to prerender. Pass it to `deserializePageTree()` or `useFumadocsLoader()` as before.\n- Serialized page trees keep a `description` that is a React element.\n"
+    filename: 2026-12-10-page-tree-size.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Decode percent-encoded message references\n\n- Messages referenced with a percent-encoded `$ref` are no longer listed twice in the WebSocket playground.\n"
-    filename: 2026-12-08-asyncapi-message-ref-encoding.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Frontmatter of `client()` pages\n\n- Pages of `client()` no longer run frontmatter in code or carry the frontmatter of their file.\n"
+    filename: 2026-12-10-macro-client-frontmatter.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Include AsyncAPI reply messages in search\n\n- Search records include reply message titles and descriptions and link to the reply itself.\n"
-    filename: 2026-12-08-asyncapi-search-reply-messages.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Faster Next.js rebuilds with Turbopack\n\n- A rebuild without content changes compiles no content, about 10 seconds from 36 on a 300-page site.\n- Content compiles again after you upgrade a package that `source.config.ts` or a collection imports, like Fumadocs MDX or a Markdown plugin, or one of the packages it depends on.\n- Content compiles again after you edit a file that `source.config.ts` or a collection imports, without a restart of `next dev`.\n- A config that fails to load is reported in seconds on a large site, it took minutes.\n- A config with a missing import loads once the file or package exists, without a restart of `next dev`.\n"
+    filename: 2026-12-10-turbopack-rebuilds.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Preserve the WebSocket endpoint path\n\n- The playground and WebSocket code samples preserve a trailing slash in the server endpoint when there is no separate channel path.\n"
-    filename: 2026-12-08-asyncapi-websocket-endpoint-slash.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Pages compile once on Turbopack\n\n- Production builds on Turbopack compile a page once for its page and its route handlers, like search and `llms.txt`: about 10% less build time on a 300-page site.\n"
+    filename: 2026-12-10-turbopack-shared-compiles.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Consistent generated page paths on Windows\n\n- Grouped AsyncAPI pages use the same relative paths on Windows and Unix.\n"
-    filename: 2026-12-08-asyncapi-windows-page-paths.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/graphql\":\n    type: patch\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Consistent generated API paths on Windows\n\n- Generated API page and navigation metadata paths use forward slashes on every platform.\n"
-    filename: 2026-12-09-portable-api-source-paths.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Install integration components by name\n\n- `fumadocs add` installs components of other registries as `<registry>/<name>`, like `openapi/page` in the docs.\n- The component list of `fumadocs add` covers every registry, including AsyncAPI, GraphQL and Story, under those names.\n- An unknown component name is reported with the available ones.\n"
-    filename: 2026-12-09-cli-registry-names.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: minor\n  \"@fumadocs/cli\":\n    type: patch\n  create-fumadocs-app:\n    type: patch\n---\n\n### `client()` of Macro API collections\n\n- Client code renders pages from `docs.client()`, which only loads their compiled content.\n- Refactored collections in client code to import the content of pages only: read frontmatter and meta files on the server.\n- Deprecated `preload()` and `body` on the entries of a collection, in favour of `client()`.\n- Fixed the `node:fs/promises` warning of Vite when client code imports a collection.\n- React Router and TanStack Start templates use `docs.client()`.\n"
-    filename: 2026-12-09-macro-client.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Name the root breadcrumb after its root folder\n\n- With `includeRoot`, the root item of `getBreadcrumbItems()` and `useBreadcrumb()` uses the name of the root folder the page is in, instead of the name of the page tree passed in.\n"
-    filename: 2026-12-08-breadcrumb-root-folder-name.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Include code regions that contain named nested regions\n\n- `<include>` no longer fails to find a `#region` when it holds nested regions with named `#endregion` markers and is closed by an unnamed `#endregion`.\n"
-    filename: 2026-12-08-include-nested-named-regions.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Titles of localized pages\n\n- Fix untitled localized pages taking their locale into the title named after their file, like `Getting started.fr`.\n"
-    filename: 2026-12-08-localized-page-titles.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Resolve relative links to files with reserved characters in their names\n\n- Relative Markdown links with percent-encoded `#`, `?` and other reserved characters, like `./C%23.md`, resolve to their pages.\n- Obsidian links to notes with `%` or `?` in their file names resolve to their pages.\n"
-    filename: 2026-12-08-relative-file-link-reserved.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Support Algolia tags with spaces\n\n- Algolia search quotes the tag filter, so tags like `Product Guides` filter results.\n"
-    filename: 2026-12-09-algolia-tag-filter-literals.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Keep the whole hash of page links\n\n- `getPageByHref()` returns the whole hash of links to custom heading IDs containing `#`, like `[#c#]`.\n"
-    filename: 2026-12-09-core-href-hash.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Keep commas in search tags\n\n- `useMeilisearch()`, `useStaticSearch()` and `useFlexsearchStatic()` filter by a tag containing a comma, like `Ops,EMEA`, instead of splitting it into two tags.\n"
-    filename: 2026-12-09-search-literal-tags.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Keep Markdown indentation in GraphQL example descriptions\n\n- Code blocks in GraphQL line-comment descriptions retain their indentation.\n"
-    filename: 2026-12-08-graphql-example-markdown-indentation.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Report GraphQL examples that rely on a variable default\n\n- Loading examples fails with a clear error when only its default lets a nullable variable fill a non-null argument, instead of generating a query that servers reject.\n"
-    filename: 2026-12-08-graphql-required-variable-defaults.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Preserve shared GraphQL variables in the playground\n\n- Clearing an input keeps its variable declaration when another selection or fragment still uses it.\n"
-    filename: 2026-12-08-graphql-shared-playground-variables.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Keep GraphQL variable defaults in the playground\n\n- Clearing an input keeps its variable when the query gives it a default.\n"
-    filename: 2026-12-09-graphql-playground-variable-default.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Restore chapter heading links in EPUB exports\n\n- Same-chapter links jump to the same heading IDs used on the documentation site.\n"
-    filename: 2026-12-08-epub-chapter-heading-anchors.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Fix EPUB links between chapters\n\n- Links to pages included in an EPUB now open their chapters inside the book.\n"
-    filename: 2026-12-08-epub-cross-chapter-links.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Embed reference-style images in EPUB exports\n\n- Reference-style Markdown images are embedded like inline images.\n"
-    filename: 2026-12-08-epub-reference-images.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Export EPUB chapters in the selected language\n\nWhen the language matches a configured source locale, the EPUB uses its localized chapters in navigation order.\n"
-    filename: 2026-12-08-epub-select-source-language.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Support localized EPUB download filenames\n\nThe export route now returns a standards-compatible attachment header for Unicode filenames.\n"
-    filename: 2026-12-08-epub-utf8-download-filename.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Preserve task completion in EPUB exports\n\n- EPUB chapters show which Markdown tasks are complete.\n"
-    filename: 2026-12-09-epub-preserve-task-list-state.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Keep declared fields in object examples\n\n- Examples with additional properties use names that do not overwrite declared fields.\n"
-    filename: 2026-12-08-json-schema-extra-example-fields.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Generate integers for fractional bounds\n\n- Integer examples stay within inclusive minimum and maximum bounds when a bound is fractional.\n"
-    filename: 2026-12-08-json-schema-integer-sample-bounds.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Keep sampled numbers within all bounds\n\n- Number samples satisfy every bound when a schema mixes inclusive and exclusive limits.\n"
-    filename: 2026-12-08-json-schema-sample-mixed-number-bounds.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Honor `minItems` in array samples without an item schema\n\n- Example arrays without an item schema contain the minimum number of values.\n- Items after the `prefixItems` of a tuple follow its `items` schema.\n"
-    filename: 2026-12-08-sample-untyped-array-min-items.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Accept TypeScript assertions on static macro options\n\n- Literal macro options can use `as` and `satisfies` without failing during bundling.\n"
-    filename: 2026-12-08-mdx-static-macro-assertions.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Preserve hashes in linked Obsidian headings\n\n- Markdown links resolve to the complete heading when its text contains `#`, such as `C# API`.\n"
-    filename: 2026-12-08-obsidian-hashes-in-heading-links.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Consistent generated page paths on Windows\n\n- Grouped OpenAPI pages use the same relative paths on Windows and Unix.\n"
-    filename: 2026-12-09-openapi-posix-page-paths.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Reload the config when its imports change on Vite\n\n- The dev server reloads `source.config.ts` after you edit a file that it imports.\n- A config that fails to reload is reported, and the dev server keeps running.\n"
+    filename: 2026-12-10-vite-config-imports.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
-  - id: npm:@fumadocs/astro
+  - changelogIds:
+      - 2026-12-10-rehype-code-tokens.md
+    id: npm:@fumadocs/astro
+    updated: true
+  - id: npm:@fumadocs/asyncapi
     updated: false
   - changelogIds:
-      - 2026-12-08-asyncapi-amqp-vhost.md
-      - 2026-12-08-asyncapi-markdown-message-types.md
-      - 2026-12-08-asyncapi-markdown-payload-fences.md
-      - 2026-12-08-asyncapi-message-ref-encoding.md
-      - 2026-12-08-asyncapi-search-reply-messages.md
-      - 2026-12-08-asyncapi-websocket-endpoint-slash.md
-      - 2026-12-08-asyncapi-windows-page-paths.md
-      - 2026-12-09-portable-api-source-paths.md
-    id: npm:@fumadocs/asyncapi
+      - 2026-12-10-smaller-installs.md
+    id: npm:@fumadocs/base-ui
     updated: true
   - id: npm:@fumadocs/basehub
     updated: false
-  - id: npm:@fumadocs/base-ui
-    updated: true
   - id: npm:@fumadocs/changelog
     updated: false
-  - changelogIds:
-      - 2026-12-09-cli-registry-names.md
-      - 2026-12-09-macro-client.md
-    id: npm:@fumadocs/cli
-    updated: true
+  - id: npm:@fumadocs/cli
+    updated: false
   - id: npm:@fumadocs/content
     updated: false
-  - id: npm:@fumadocs/content-collections
-    updated: false
   - changelogIds:
-      - 2026-12-08-breadcrumb-root-folder-name.md
-      - 2026-12-08-include-nested-named-regions.md
-      - 2026-12-08-localized-page-titles.md
-      - 2026-12-08-relative-file-link-reserved.md
-      - 2026-12-09-algolia-tag-filter-literals.md
-      - 2026-12-09-core-href-hash.md
-      - 2026-12-09-search-literal-tags.md
+      - 2026-12-10-rehype-code-tokens.md
+    id: npm:@fumadocs/content-collections
+    updated: true
+  - changelogIds:
+      - 2026-12-10-page-tree-size.md
+      - 2026-12-10-rehype-code-tokens.md
     id: npm:fumadocs-core
     updated: true
   - changelogIds:
-      - 2026-12-09-macro-client.md
+      - 2026-12-10-smaller-installs.md
     id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-docgen
     updated: false
-  - changelogIds:
-      - 2026-12-08-graphql-example-markdown-indentation.md
-      - 2026-12-08-graphql-required-variable-defaults.md
-      - 2026-12-08-graphql-shared-playground-variables.md
-      - 2026-12-09-graphql-playground-variable-default.md
-      - 2026-12-09-portable-api-source-paths.md
-    id: npm:@fumadocs/graphql
-    updated: true
-  - changelogIds:
-      - 2026-12-08-epub-chapter-heading-anchors.md
-      - 2026-12-08-epub-cross-chapter-links.md
-      - 2026-12-08-epub-reference-images.md
-      - 2026-12-08-epub-select-source-language.md
-      - 2026-12-08-epub-utf8-download-filename.md
-      - 2026-12-09-epub-preserve-task-list-state.md
-    id: npm:fumadocs-epub
-    updated: true
+  - id: npm:fumadocs-epub
+    updated: false
   - id: npm:@fumari/image-size
     updated: false
-  - changelogIds:
-      - 2026-12-08-json-schema-extra-example-fields.md
-      - 2026-12-08-json-schema-integer-sample-bounds.md
-      - 2026-12-08-json-schema-sample-mixed-number-bounds.md
-      - 2026-12-08-sample-untyped-array-min-items.md
-    id: npm:@fumadocs/json-schema
-    updated: true
-  - id: npm:@fumadocs/linear
+  - id: npm:@fumadocs/graphql
+    updated: false
+  - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/language
+    updated: false
+  - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-content
     updated: false
@@ -186,43 +76,49 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - id: npm:@fumadocs/mdx-remote
-    updated: false
-  - id: npm:@fumadocs/notion
-    updated: false
   - changelogIds:
-      - 2026-12-08-mdx-static-macro-assertions.md
-      - 2026-12-09-macro-client.md
+      - 2026-12-10-macro-client-frontmatter.md
+      - 2026-12-10-rehype-code-tokens.md
+      - 2026-12-10-turbopack-rebuilds.md
+      - 2026-12-10-turbopack-shared-compiles.md
+      - 2026-12-10-vite-config-imports.md
     id: npm:fumadocs-mdx
     updated: true
   - changelogIds:
-      - 2026-12-08-obsidian-hashes-in-heading-links.md
-      - 2026-12-08-relative-file-link-reserved.md
-    id: npm:fumadocs-obsidian
+      - 2026-12-10-rehype-code-tokens.md
+    id: npm:@fumadocs/mdx-remote
     updated: true
+  - id: npm:@fumadocs/notion
+    updated: false
+  - id: npm:fumadocs-obsidian
+    updated: false
+  - id: npm:fumadocs-openapi
+    updated: false
   - id: npm:@fumadocs/openapi-standalone
     updated: false
-  - changelogIds:
-      - 2026-12-09-openapi-posix-page-paths.md
-    id: npm:fumadocs-openapi
-    updated: true
   - id: npm:@fumari/oxc-wasm
     updated: false
-  - id: npm:fumadocs-preview
-    updated: false
+  - changelogIds:
+      - 2026-12-10-smaller-installs.md
+    id: npm:fumadocs-preview
+    updated: true
   - id: npm:fumadocs-python
     updated: false
-  - id: npm:fumadocs-ui
+  - changelogIds:
+      - 2026-12-10-smaller-installs.md
+    id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/sanity
     updated: false
-  - id: npm:@fumadocs/satteri
-    updated: false
-  - id: npm:shared-api
+  - changelogIds:
+      - 2026-12-10-rehype-code-tokens.md
+    id: npm:@fumadocs/satteri
     updated: true
-  - id: npm:@fumadocs/story
+  - id: npm:shared-api
     updated: false
   - id: npm:@fumari/stf
+    updated: false
+  - id: npm:@fumadocs/story
     updated: false
   - id: npm:@fumadocs/tailwind
     updated: false
@@ -236,8 +132,8 @@ npm:packages:
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/asyncapi
-  - id: npm:@fumadocs/basehub
   - id: npm:@fumadocs/base-ui
+  - id: npm:@fumadocs/basehub
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
@@ -246,21 +142,21 @@ npm:packages:
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-docgen
-  - id: npm:@fumadocs/graphql
   - id: npm:fumadocs-epub
   - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/graphql
   - id: npm:@fumadocs/json-schema
-  - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/language
+  - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
+  - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
-  - id: npm:fumadocs-mdx
   - id: npm:fumadocs-obsidian
-  - id: npm:@fumadocs/openapi-standalone
   - id: npm:fumadocs-openapi
+  - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
@@ -268,41 +164,41 @@ npm:packages:
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
-  - id: npm:@fumadocs/story
   - id: npm:@fumari/stf
+  - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
   - id: npm:docs
   - id: npm:example-asyncapi
-  - id: npm:example-astro-i18n
-  - id: npm:example-astro
-  - id: npm:example-astro-min
   - id: npm:example-base-ui
-  - id: npm:example-content-collections
   - id: npm:example-graphql
   - id: npm:example-i18n
-  - id: npm:example-marble-cms
   - id: npm:example-next
-  - id: npm:example-next-local-html
-  - id: npm:example-next-local-md
   - id: npm:example-next-min
   - id: npm:example-next-static
   - id: npm:example-openapi
-  - id: npm:example-obsidian
   - id: npm:example-react-router
-  - id: npm:example-python
   - id: npm:example-react-router-i18n
   - id: npm:example-react-router-min
-  - id: npm:example-react-router-spa
   - id: npm:example-react-router-rsc
+  - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start
   - id: npm:example-tanstack-start-i18n
-  - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
   - id: npm:example-tanstack-start-openapi
-  - id: npm:example-tanstack-start-story
   - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-story
   - id: npm:example-waku
   - id: npm:example-waku-i18n
+  - id: npm:example-astro
+  - id: npm:example-astro-i18n
+  - id: npm:example-astro-min
+  - id: npm:example-content-collections
+  - id: npm:example-marble-cms
+  - id: npm:example-next-local-html
+  - id: npm:example-next-local-md
+  - id: npm:example-obsidian
+  - id: npm:example-python
+  - id: npm:example-tanstack-start-local-md
