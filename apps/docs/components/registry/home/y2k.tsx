@@ -1,4 +1,10 @@
 import Link from 'fumadocs-core/link';
+import {
+  CodeBlockTab,
+  CodeBlockTabs,
+  CodeBlockTabsList,
+  CodeBlockTabsTrigger,
+} from 'fumadocs-ui/components/codeblock';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 
 // The text of the home page. Change it for your product, the design works as it is.
@@ -23,7 +29,7 @@ export const content = {
     },
     { title: 'Name another part', description: 'Say what the reader gets from it.', href: '/docs' },
   ],
-  // optional: the product at work in code, each example is a code block with its title. Leave empty when the product has no code
+  // optional: the product at work in code, one short example per tab. Leave empty when the product has no code
   examples: [] as { title: string; lang: string; code: string }[],
 };
 
@@ -85,6 +91,9 @@ const glyphs: Record<string, { w: number; d: string }> = {
 const advance = (char: string) => (glyphs[char]?.w ?? Infinity) + 1 + tracking;
 const measure = (text: string) => [...text].reduce((sum, char) => sum + advance(char), -tracking);
 
+/** the frame of a code block in tabs. The code block of the UI package doesn't detect tabs that the CLI copied into the project */
+const inTabs = '-mx-px rounded-none bg-fd-secondary last:rounded-b-xl';
+
 /**
  * The name in the constructed lowercase, broken at spaces into lines of at most `lineMax` pens, or
  * `undefined` when it has a character the alphabet lacks.
@@ -144,6 +153,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 export function HomePage() {
   const { name, title, description, links, examples } = content;
+  const [firstExample] = examples;
   const said = name.trim().replace(/[.!?]+$/, '');
   const letters = said ? lettering(said) : undefined;
   // how far the last line's baseline sits below the first's, where the cursor runs out
@@ -252,19 +262,26 @@ export function HomePage() {
           </ul>
         </nav>
 
-        {examples.length > 0 && (
-          <section
-            aria-label="Examples"
-            className="mt-12 flex min-w-0 flex-col gap-4 px-4 md:col-start-1 md:px-0"
-          >
-            {examples.map((example) => (
-              <DynamicCodeBlock
-                key={example.title}
-                lang={example.lang}
-                code={example.code}
-                codeblock={{ title: example.title, className: 'my-0' }}
-              />
-            ))}
+        {firstExample && (
+          <section aria-label="Examples" className="mt-12 min-w-0 px-4 md:col-start-1 md:px-0">
+            <CodeBlockTabs defaultValue={firstExample.title}>
+              <CodeBlockTabsList>
+                {examples.map((example) => (
+                  <CodeBlockTabsTrigger key={example.title} value={example.title}>
+                    {example.title}
+                  </CodeBlockTabsTrigger>
+                ))}
+              </CodeBlockTabsList>
+              {examples.map((example) => (
+                <CodeBlockTab key={example.title} value={example.title}>
+                  <DynamicCodeBlock
+                    lang={example.lang}
+                    code={example.code}
+                    codeblock={{ className: inTabs }}
+                  />
+                </CodeBlockTab>
+              ))}
+            </CodeBlockTabs>
           </section>
         )}
       </div>
