@@ -85,6 +85,11 @@ export class Dependencies implements CompilerOptions {
     for (const file of this.times.keys()) compiler.addDependency(file);
     for (const { context, request } of this.unresolved) compiler.addUnresolved?.(context, request);
   }
+
+  /** what it reports, for another process to report with the stored result of the run */
+  toJSON() {
+    return { files: Array.from(this.times.keys()), unresolved: this.unresolved };
+  }
 }
 
 function mtime(file: string): number {

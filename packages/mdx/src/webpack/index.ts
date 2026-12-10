@@ -10,6 +10,8 @@ export interface WebpackLoaderOptions extends NextEvaluatorOptions {
   /** absolute path */
   outDir: string;
   isDev: boolean;
+  /** absolute path, where loader processes share compiled files during a build */
+  sharedDir?: string;
 
   /**
    * whether the macro API (`fumadocs-mdx/macro`) is enabled

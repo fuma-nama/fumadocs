@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { expect, test } from 'vitest';
 import { createElement, isValidElement, type FC } from 'react';
 import { z } from 'zod';
+import type { VFile } from 'vfile';
 import { loader } from 'fumadocs-core/source';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { applyMdxPreset } from '@/config';
@@ -269,6 +270,39 @@ test('a compile of the previous config is not cached after the config changes', 
     ).code;
   expect(await compile('before')).toContain('before');
   expect(await compile('after')).toContain('after');
+});
+
+test('loader processes share the output of a page, with the files it read', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
+  const file = path.join(dir, 'index.mdx');
+  const partial = path.join(dir, 'partial.md');
+  await fs.writeFile(file, 'Hello');
+  const plugin = (marker: string) => () => (tree: { children: unknown[] }, vfile: VFile) => {
+    vfile.data._compiler?.addDependency(partial);
+    tree.children.push({ type: 'text', value: marker });
+  };
+  // a process has its own core
+  const load = async (marker: string) => {
+    const core = createCore({ environment: 'webpack', outDir: dir });
+    await core.init({ config: { mdxOptions: { remarkPlugins: [plugin(marker)] } } });
+    const files: string[] = [];
+    const out = await createMdxLoader({ getCore: async () => core }, path.join(dir, 'cache')).load({
+      filePath: file,
+      query: {},
+      getSource: () => fs.readFile(file, 'utf-8'),
+      development: false,
+      compiler: { addDependency: (dependency) => files.push(dependency) },
+    });
+    return { out, files };
+  };
+
+  const first = await load('first');
+  expect(first.out?.code).toContain('first');
+  expect(first.files).toEqual([file, partial]);
+  expect(await load('second')).toEqual(first);
+
+  await fs.writeFile(file, 'Hello again');
+  expect((await load('third')).out?.code).toContain('third');
 });
 
 test('page props render the content and outputs of a page', async () => {

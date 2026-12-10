@@ -18,9 +18,16 @@ const querySchema = z.looseObject({
 });
 
 const cacheEntry = z.object({
-  code: z.string(),
-  map: z.any().optional(),
-  hash: z.string().optional(),
+  out: z.object({
+    code: z.string(),
+    map: z.any().optional(),
+    moduleType: z.literal(['js', 'json']).optional(),
+  }),
+  hash: z.string(),
+  deps: z.object({
+    files: z.array(z.string()),
+    unresolved: z.array(z.object({ context: z.string(), request: z.string() })),
+  }),
 });
 
 type CacheEntry = z.infer<typeof cacheEntry>;
@@ -32,18 +39,23 @@ interface Compiled {
   out: LoaderOutput;
 }
 
+interface CompileInput extends LoaderInput {
+  compiler: Dependencies;
+}
+
 async function compile(
   core: Core,
-  { getSource, development: isDevelopment, query, compiler, filePath, importsOnly }: LoaderInput,
+  { getSource, development: isDevelopment, query, compiler, filePath, importsOnly }: CompileInput,
+  /** where the processes of a build share their outputs */
+  sharedDir: string | undefined,
 ): Promise<LoaderOutput> {
   const value = await getSource();
   const matter = frontmatter(value);
   const { only, macro_id: macroId } = querySchema.parse(query);
 
   let after: (() => Promise<void>) | undefined;
-  const { experimentalBuildCache = false } = core.getConfig();
-  if (!isDevelopment && !importsOnly && experimentalBuildCache && only === 'all') {
-    const cacheDir = experimentalBuildCache;
+  const cacheDir = core.getConfig().experimentalBuildCache ?? sharedDir;
+  if (!isDevelopment && !importsOnly && cacheDir && only === 'all') {
     // macro ids contain path separators, keep the key a valid file name
     const scope = (macroId ?? 'global').replace(/[^a-zA-Z0-9_-]/g, '_');
     const cacheKey = `${scope}_${generateCacheHash(filePath)}`;
@@ -53,14 +65,20 @@ async function compile(
       .then((content) => cacheEntry.parse(JSON.parse(content)))
       .catch(() => null);
 
-    if (cached && cached.hash === generateCacheHash(value)) return cached;
+    if (cached && cached.hash === generateCacheHash(value)) {
+      for (const file of cached.deps.files) compiler.addDependency(file);
+      for (const { context, request } of cached.deps.unresolved)
+        compiler.addUnresolved(context, request);
+      return cached.out;
+    }
     after = async () => {
       await fs.mkdir(cacheDir, { recursive: true });
       await fs.writeFile(
         path.join(cacheDir, cacheKey),
         JSON.stringify({
-          ...out,
+          out,
           hash: generateCacheHash(value),
+          deps: compiler.toJSON(),
         } satisfies CacheEntry),
       );
     };
@@ -113,7 +131,14 @@ async function compile(
   return out;
 }
 
-export function createMdxLoader({ getCore }: ConfigLoader): Loader {
+export function createMdxLoader(
+  { getCore }: ConfigLoader,
+  /**
+   * Directory for the processes of a build to share their outputs, when the bundler loads a file in several of them.
+   * The integration empties it for each build.
+   */
+  sharedDir?: string,
+): Loader {
   return {
     async load(input) {
       const core = await getCore(input.compiler);
@@ -132,7 +157,11 @@ export function createMdxLoader({ getCore }: ConfigLoader): Loader {
       // saving a page recompiles it, like for inputs that plugins don't report
       deps.addDependency(input.filePath);
       try {
-        const out = await compile(core, { ...input, getSource: () => value, compiler: deps });
+        const out = await compile(
+          core,
+          { ...input, getSource: () => value, compiler: deps },
+          sharedDir,
+        );
         cache.set(key, { value, out, deps } satisfies Compiled);
         return out;
       } finally {

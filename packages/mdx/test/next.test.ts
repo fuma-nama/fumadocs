@@ -1,3 +1,6 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { createMDX } from '@/next';
 
@@ -43,5 +46,19 @@ describe('Next.js config', () => {
       loaders: { options: Record<string, unknown> }[];
     };
     expect(mdx.loaders[0]?.options).not.toHaveProperty('browser');
+  });
+
+  test('a build starts without the files that Turbopack loaders shared before', () => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'next-'));
+    const sharedDir = path.join(outDir, 'cache');
+    fs.mkdirSync(sharedDir);
+    fs.writeFileSync(path.join(sharedDir, 'page'), '');
+
+    const config = createMDX({ outDir })();
+    const mdx = config.turbopack?.rules?.['*.{md,mdx}'] as {
+      loaders: { options: Record<string, unknown> }[];
+    };
+    expect(mdx.loaders[0]?.options).toMatchObject({ sharedDir });
+    expect(fs.existsSync(sharedDir)).toBe(false);
   });
 });

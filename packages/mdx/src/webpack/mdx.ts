@@ -11,7 +11,7 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function loader(s
   this.cacheable(true);
 
   if (!instance) {
-    instance = toWebpack(createMdxLoader(getConfigLoader(options)));
+    instance = toWebpack(createMdxLoader(getConfigLoader(options), options.sharedDir));
   }
 
   void instance.call(this, source, callback);
