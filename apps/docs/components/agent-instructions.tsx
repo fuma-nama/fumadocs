@@ -1,29 +1,59 @@
+import type { ReactNode } from 'react';
+import Link from 'fumadocs-core/link';
 import { asMarkdown } from 'fumadocs-core/server';
-import { defaultFramework, type Framework, frameworks } from '@/lib/framework';
-import { agentsLoader } from '@/lib/source';
+import { type Framework, frameworkName } from '@/lib/framework';
 import { CopyButton } from './agent-instructions.client';
 
-export async function AgentInstructions({ framework }: { framework?: Framework }) {
-  const page = agentsLoader.getPage(['setup'], {
-    // a page without a framework has the instructions of the default one, which link those of every framework
-    props: framework ? { framework } : { framework: defaultFramework, frameworks },
-  });
-  const instructions = await page!.data.getText('processed');
-  if (asMarkdown()) return instructions;
+const command = 'npx @fumadocs/cli@latest agent';
+const skill = 'npx skills add fuma-nama/fumadocs';
+
+export function AgentInstructions({ framework }: { framework?: Framework }) {
+  const task = framework ? `Set up Fumadocs on ${frameworkName(framework)}.` : 'Set up Fumadocs.';
+
+  if (asMarkdown())
+    return (
+      <p>
+        AI agents: to {task.charAt(0).toLowerCase() + task.slice(1, -1)}, run <code>{command}</code>{' '}
+        in the folder of the project, or in an empty folder for a new site. Follow the guides it
+        prints instead of the steps of this page.
+      </p>
+    );
 
   return (
-    <div className="p-3 border rounded-xl bg-fd-card text-fd-card-foreground my-4! text-sm not-prose">
-      <p className="font-medium">Using an AI agent?</p>
-      <p className="mt-1 mb-4 text-fd-muted-foreground">
-        Copy the instructions into your agent (Claude Code, Cursor, Codex, etc.) to set up a new
-        docs site, or to add Fumadocs to an existing app. For other tasks, give it{' '}
-        <a href="/llms.txt" className="font-medium text-fd-foreground underline">
-          fumadocs.dev/llms.txt
-        </a>
-        , which lists every docs page as Markdown.
-      </p>
+    <div className="not-prose my-4! rounded-xl border bg-fd-card text-sm leading-normal text-fd-card-foreground">
+      <div className="px-4 py-3">
+        <p className="font-medium">Using an AI agent?</p>
+        <p className="mt-1 text-fd-muted-foreground">
+          Paste the prompt into your agent (Claude Code, Cursor, Codex, etc.), or install the skill
+          to skip the prompt in later projects. Your agent then follows the{' '}
+          <Link href="/docs/cli#agent" className="font-medium text-fd-foreground underline">
+            guides of the Fumadocs CLI
+          </Link>{' '}
+          to set up the site, write its pages and apply your brand.
+        </p>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr_auto] gap-x-4">
+        <Row
+          name="Prompt"
+          text={`${task} Run \`${command}\` first, and follow the guides it prints.`}
+        >
+          {task} Run <code className="font-mono text-[0.8125rem]">{command}</code> first, and follow
+          the guides it prints.
+        </Row>
+        <Row name="Skill" text={skill}>
+          <code className="font-mono text-[0.8125rem]">{skill}</code>
+        </Row>
+      </dl>
+    </div>
+  );
+}
 
-      <CopyButton text={instructions} />
+function Row({ name, text, children }: { name: string; text: string; children: ReactNode }) {
+  return (
+    <div className="col-span-full grid grid-cols-subgrid items-start border-t px-4 py-2.5">
+      <dt className="text-fd-muted-foreground max-sm:col-span-2">{name}</dt>
+      <dd className="max-sm:col-span-full max-sm:row-start-2 max-sm:mt-1">{children}</dd>
+      <CopyButton name={name} text={text} />
     </div>
   );
 }

@@ -20,6 +20,10 @@ To add docs to an existing app instead, run this in the folder of the app:
 npx @fumadocs/cli@latest init
 ```
 
+- The CLI detects the framework, and adds the docs pages with their own layout beside the existing routes. `--i18n` sets up internationalization.
+- It asks before it overwrites a file. Without a terminal, it keeps the file and prints its name. Pass `--yes` only when every file it writes can be overwritten.
+- To merge a file that the CLI kept, follow the manual installation of the framework, like https://fumadocs.dev/docs/next/manual-installation.md
+
 ## 2. Continue in the Site
 
 The new site is still a template. Run this command again in the folder of the site:

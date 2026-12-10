@@ -14,12 +14,12 @@ When the product has no brand, write its name as text and pick one accent color.
 
 ## Name and Logo
 
-| File                    | Change                                                                                                                                                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/shared.ts`         | `appName`, and `gitConfig`: the repository that the navbar links to                                                                                                    |
-| The docs page file      | Its "edit on GitHub" link is `content/docs/` in that repository. Add the folder of the site when it is in a sub folder, or remove the link when the docs are not in it |
-| `lib/layout.shared.tsx` | `nav.title` takes JSX: the logo as an inline SVG of about 20px before the name, or alone when it spells the name. One color logos use `fill="currentColor"`            |
-| The favicon             | The mark of the logo, square, at the place the project facts below name                                                                                                |
+| File                    | Change                                                                                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lib/shared.ts`         | `appName`, and `gitConfig`: the repository that the navbar links to                                                                                                                                          |
+| The docs page file      | Its `githubUrl` prop is the "edit on GitHub" link, to `content/docs/` in that repository. Add the folder of the site when it is in a sub folder, or delete the prop when the docs are not in that repository |
+| `lib/layout.shared.tsx` | `nav.title` takes JSX: the logo as an inline SVG of about 20px before the name, or alone when it spells the name. One color logos use `fill="currentColor"`                                                  |
+| The favicon             | The mark of the logo, square, at the place the project facts below name                                                                                                                                      |
 
 Links in the navbar and other layout options: https://fumadocs.dev/docs/ui/layouts/links.md
 

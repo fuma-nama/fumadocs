@@ -199,15 +199,6 @@ const blog = defineCollections({
   },
 });
 
-const agents = defineCollections({
-  type: 'doc',
-  compiler: 'satteri',
-  dir: 'content/agents',
-  postprocess: {
-    includeProcessedMarkdown: { headingIds: false },
-  },
-});
-
 export const source = loader(
   {
     docs: docs.toFumadocsSource(),
@@ -295,11 +286,6 @@ function transformerEscape(): ShikiTransformer {
 
 export const blogLoader = loader(blog.toFumadocsSource(), {
   baseUrl: '/blog',
-});
-
-/** the instructions for AI agents, docs pages render their Markdown for a framework */
-export const agentsLoader = loader(agents.toFumadocsSource(), {
-  baseUrl: '/',
 });
 
 export const blogAuthors: Record<string, BlogAuthor> = {
