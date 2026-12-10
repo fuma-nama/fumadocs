@@ -272,7 +272,7 @@ test('a compile of the previous config is not cached after the config changes', 
   expect(await compile('after')).toContain('after');
 });
 
-test('loader processes share the output of a page, with the files it read', async () => {
+test('a page of the build cache reports the files it read', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
   const file = path.join(dir, 'index.mdx');
   const partial = path.join(dir, 'partial.md');
@@ -284,9 +284,14 @@ test('loader processes share the output of a page, with the files it read', asyn
   // a process has its own core
   const load = async (marker: string) => {
     const core = createCore({ environment: 'webpack', outDir: dir });
-    await core.init({ config: { mdxOptions: { remarkPlugins: [plugin(marker)] } } });
+    await core.init({
+      config: {
+        experimentalBuildCache: path.join(dir, 'cache'),
+        mdxOptions: { remarkPlugins: [plugin(marker)] },
+      },
+    });
     const files: string[] = [];
-    const out = await createMdxLoader({ getCore: async () => core }, path.join(dir, 'cache')).load({
+    const out = await createMdxLoader({ getCore: async () => core }).load({
       filePath: file,
       query: {},
       getSource: () => fs.readFile(file, 'utf-8'),
@@ -303,15 +308,6 @@ test('loader processes share the output of a page, with the files it read', asyn
 
   await fs.writeFile(file, 'Hello again');
   expect((await load('third')).out?.code).toContain('third');
-
-  // an output of an earlier build
-  const [entry] = await fs.readdir(path.join(dir, 'cache'));
-  const stored = path.join(dir, 'cache', entry);
-  await fs.writeFile(
-    stored,
-    (await fs.readFile(stored, 'utf-8')).replace(/"time":\d+/, '"time":0'),
-  );
-  expect((await load('fourth')).out?.code).toContain('fourth');
 });
 
 test('page props render the content and outputs of a page', async () => {
