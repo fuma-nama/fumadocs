@@ -1,6 +1,9 @@
 import { asMarkdown } from 'fumadocs-core/server';
+import { createServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
 import { type Framework, frameworkName } from '@/lib/framework';
-import { CopyCommand } from './agent-instructions.client';
+import { contentHighlighter } from '@/lib/highlighter';
+
+const ServerCodeBlock = createServerCodeBlock({ highlighter: contentHighlighter });
 
 export function AgentInstructions({ framework }: { framework?: Framework }) {
   if (asMarkdown())
@@ -12,15 +15,18 @@ export function AgentInstructions({ framework }: { framework?: Framework }) {
       </p>
     );
 
+  // the anatomy of a package-install block, with the caption in place of its tabs
   return (
-    <div className="not-prose my-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-fd-card p-4 text-sm text-fd-card-foreground">
-      <div className="min-w-56 flex-1">
-        <p className="mb-1 font-medium">Using an AI agent?</p>
-        <p className="text-fd-muted-foreground">
-          Install the skill, then ask it to set up Fumadocs.
-        </p>
-      </div>
-      <CopyCommand command="npx skills add fuma-nama/fumadocs" />
+    <div className="not-prose my-4 rounded-xl border bg-fd-card text-sm">
+      <p className="px-4 py-2.25 text-fd-muted-foreground">
+        <span className="font-medium text-fd-foreground">Using an AI agent?</span> Install the
+        skill, then ask your agent to set up Fumadocs.
+      </p>
+      <ServerCodeBlock
+        lang="bash"
+        code="npx skills add fuma-nama/fumadocs"
+        codeblock={{ className: '-mx-px -mb-px rounded-none rounded-b-xl bg-fd-secondary' }}
+      />
     </div>
   );
 }

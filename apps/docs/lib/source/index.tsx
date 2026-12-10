@@ -10,7 +10,7 @@ import {
   createGenerator,
   RemarkAutoTypeTableOptions,
 } from 'fumadocs-typescript';
-import { apiHighlighter } from '../highlighter';
+import { apiHighlighter, contentHighlighter } from '../highlighter';
 import type { ShikiTransformer } from 'shiki';
 import type { ElementContent } from 'hast';
 import { remarkSteps } from '@fumadocs/satteri/remark-steps';
@@ -19,11 +19,8 @@ import { remarkTs2js } from '@fumadocs/satteri/remark-ts2js';
 import { remarkFeature } from '@/lib/remark-feature';
 import { type BlogAuthor, blogPageSchema } from '@/lib/blog';
 import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
-import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import { rehypeCodeFromHighlighter } from '@fumadocs/satteri/rehype-code';
 import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins/rehype-code.core';
-import catppuccinLatte from '@pierre/highlights/themes/catppuccin-latte';
-import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
 import { transformerTwoslash } from 'fumadocs-twoslash';
 import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
 import type { MdastPluginDefinition } from 'satteri';
@@ -37,9 +34,6 @@ const typeTableGenerator = createGenerator({
 });
 
 const isLint = process.env.LINT === '1';
-const contentHighlighter = createHighlights({
-  themes: { light: catppuccinLatte, dark: catppuccinMocha },
-});
 
 declare module 'satteri' {
   interface DataMap {
