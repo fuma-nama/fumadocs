@@ -3,17 +3,17 @@ title: Macro API
 description: fumadocs-mdx/macro を使って、アプリ内でコレクションを定義します。
 ---
 
-`fumadocs-mdx/macro` を使うと、アプリのモジュール内でコレクションを定義できます。バンドラープラグインが各呼び出しをコンテンツファイルのインポートにコンパイルするため、ファイルを生成する必要はありません。
+`fumadocs-mdx/macro` を使うと、アプリのモジュール内でコレクションを定義できます。バンドラープラグインが各呼び出しをコンテンツファイルのインポートにコンパイルするため、ファイルは生成されません。
 
 ## 使い方 [#usage]
 
-コレクションを定義して、`loader()` に渡します。
+コレクションを定義し、`loader()` に渡します。
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { loader } from 'fumadocs-core/source';
 
-export const docs = defineDocs({
+const docs = defineDocs({
   dir: 'content/docs',
 });
 
@@ -27,10 +27,10 @@ export const source = loader({
 
 ### 制約 [#constraints]
 
-バンドラープラグインは Macro の呼び出しを静的に解析します。
+バンドラープラグインは Macro の呼び出しを静的に読み取ります。
 
 * コレクションは変数名で識別されるため、各呼び出しはトップレベルの `const` に代入してください。
-* オプションは、`defineDocs()` の `docs` オブジェクトと `meta` オブジェクトも含めてインラインで記述してください。
+* `defineDocs()` の `docs` オブジェクトや `meta` オブジェクトも含め、オプションはインラインで記述してください。
 * `dir`、`files`、`async` にはリテラルを指定する必要があります。動的なロジックは `schema` や `mdxOptions` などのオプションに記述してください。
 * 関数は `fumadocs-mdx/macro` から名前付きでインポートしてください。再エクスポートには対応していません。
 
@@ -50,20 +50,26 @@ const guides = defineDocs(options);
 
 ### ブラウザ [#browser]
 
-クライアントコンポーネントでコレクションをインポートし、その `client()` を使ってページの `body` をレンダリングできます。`body` はコンテンツが読み込まれるまでサスペンドするため、ルートローダーでプリロードしてください:
+クライアントコンポーネントは、コレクションの `client()` を使ってページをレンダリングします。クライアントコンポーネントから使えるよう、これをエクスポートしてください。
+
+```ts title="lib/source.ts"
+export const docsClient = docs.client();
+```
+
+ページの `body` はコンテンツが読み込まれるまでサスペンドするため、ルートローダーでプリロードしておいてください。
 
 ```tsx
 import { use } from 'react';
-import { docs } from '@/lib/source';
+import { docsClient } from '@/lib/source';
 
 // ルートローダー内（React Router、TanStack Start）
 export async function loader({ path }: { path: string }) {
-  await docs.client().getPage(path)?.preload();
+  await docsClient.getPage(path)?.preload();
   return { path };
 }
 
 export default function Page({ path }: { path: string }) {
-  const page = docs.client().getPage(path);
+  const page = docsClient.getPage(path);
   if (!page) return <div>Not Found</div>;
 
   // Promise はキャッシュされるため、レンダリング中に呼び出せます
@@ -80,17 +86,17 @@ export default function Page({ path }: { path: string }) {
 
 `client()` が持つのはページのコンテンツのみです。`page.data.title` などのその他のデータは、ルートローダーから返してください。
 
-プリロードしない場合は、ページを `<Suspense>` バウンダリーでラップしてください。[パスパラメーター](/docs/page-conventions#path-params)を持つページでは、params も渡します：`docs.client().getPage(page.path, page.params)`
+プリロードしない場合は、ページを `<Suspense>` バウンダリでラップしてください。[パスパラメーター](/docs/page-conventions#path-params)を持つページでは、その params も渡します：`docsClient.getPage(page.path, page.params)`。
 
 <Callout type="warn">
-  ブラウザーは、`docs` のインポート元のモジュール全体を実行します。`loader()` に
-  `openapi.staticSource()` のようなサーバー専用のソースが含まれる場合は、コレクションを
-  `lib/collections.ts` などの別のモジュールで定義し、そこからインポートしてください。
+  `docsClient` のインポート元のモジュールは、ブラウザでモジュール全体が実行されます。`loader()` に
+  `openapi.staticSource()` のようなサーバー専用のソースが含まれる場合は、コレクションとそのクライアントを
+  `lib/collections.ts` などの別モジュールで定義し、そこからインポートしてください。
 </Callout>
 
 ### モノレポ [#monorepos]
 
-複数のアプリ間でコレクションを共有するには、ワークスペースパッケージ内でコレクションを定義します。`dir` はコレクションをインポートするアプリからの相対パスとして解決されるため、各アプリはそれぞれ自身のコンテンツを読み込みます。
+アプリ間でコレクションを共有するには、ワークスペースパッケージ内でコレクションを定義します。`dir` はコレクションをインポートするアプリを基準とした相対パスになるため、各アプリはそれぞれ自身のコンテンツを読み込みます。
 
 ```ts tab="packages/content/index.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -115,14 +121,14 @@ export const blogSource = loader({
 
 ## 設定 [#configuration]
 
-`node_modules` 以外のすべての JS および TS モジュールで Macro API を使用できます。特定のモジュールに限定するにはプラグインに `macro` を、無効にするには `false` を渡してください。React Router と TanStack Start では、Vite プラグインに渡します。
+`node_modules` 以外にあるすべての JS および TS モジュールで Macro API を使用できます。対象を一部のモジュールに限定するにはプラグインに `macro` を渡し、無効化するには `false` を渡します。React Router と TanStack Start では、Vite プラグインに渡してください。
 
 ```js tab="Next.js" title="next.config.mjs"
 import { createMDX } from 'fumadocs-mdx/next';
 
 const withMDX = createMDX({
   macro: {
-    // プロジェクトルートからの相対パスによる glob パターン
+    // プロジェクトルートからの相対パスで指定する glob パターン
     include: ['lib/**/*.ts', 'lib/**/*.tsx'],
   },
 });

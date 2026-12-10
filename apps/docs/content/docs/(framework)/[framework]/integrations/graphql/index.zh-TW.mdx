@@ -53,14 +53,14 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-各項選項請參閱 [`createGraphQL()`](/docs/integrations/graphql/server) 與 [`createGraphQLPage()`](/docs/integrations/graphql/api-page)。
+各自的選項請參閱 [`createGraphQL()`](/docs/integrations/graphql/server) 與 [`createGraphQLPage()`](/docs/integrations/graphql/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
-將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
+將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可產生頁面，而不會寫入任何檔案。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，讓用戶端程式碼可以匯入。
+  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 與 `docsClient` 移至 `collections.ts`，供用戶端程式碼匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -99,9 +99,11 @@ export const GraphQLPage = createGraphQLPage({
   import { graphql } from '@/lib/graphql';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client(); // [!code --]
 
   // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
   export const source = loader(
@@ -126,6 +128,8 @@ export const GraphQLPage = createGraphQLPage({
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -138,9 +142,11 @@ export const GraphQLPage = createGraphQLPage({
   import { graphql } from '@/lib/graphql';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client(); // [!code --]
 
   // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
   export const source = loader(
@@ -165,6 +171,8 @@ export const GraphQLPage = createGraphQLPage({
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -219,16 +227,16 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-`staticSource()` 會為每個 operation 產生一個頁面，並依種類分組到資料夾中 (例如 `queries/`) 。具名型別的頁面則需[另行啟用](/docs/integrations/graphql/server#includeoperations--includetypes)。
+`staticSource()` 會為每個 operation 產生一個頁面，並依種類分組到不同資料夾 (例如 `queries/`) 。具名型別的頁面則需[自行啟用](/docs/integrations/graphql/server#includeoperations--includetypes)。
 
-**`source` 的頁面現在有 `docs` 與 `graphql` 兩種類型。** 請更新所有用到 `source` 的地方。
+**`source` 的頁面現在分為兩種類型：`docs` 與 `graphql`。** 請一併更新所有使用 `source` 的地方。
 
 <show when={props.framework !== 'astro'}>
-  請在您的文件頁面中使用 `<GraphQLPage />` 算繪 GraphQL 頁面：
+  請在文件頁面中使用 `<GraphQLPage />` 算繪 GraphQL 頁面：
 </show>
 
 <show when={props.framework === 'astro'}>
-  請在專屬的 island 中算繪 GraphQL 頁面，並在其中以文件版面配置包裹 `<GraphQLPage />`：
+  請在專屬的 island 中算繪 GraphQL 頁面，並以文件版面配置包裝 `<GraphQLPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -259,9 +267,9 @@ export const GraphQLPage = createGraphQLPage({
 
 <show when={props.framework === 'react-router'}>
   ```tsx title="app/routes/docs.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:3]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { GraphQLPage } from '@/components/api-page';
 
@@ -308,15 +316,15 @@ export const GraphQLPage = createGraphQLPage({
 
 <show when={props.framework === 'tanstack-start'}>
   ```tsx title="src/routes/docs/$.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:4]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { GraphQLPage } from '@/components/api-page';
   import type { OperationExample } from '@fumadocs/graphql';
 
   // [!code ++:7]
-  // server function 結果的型別層級檢查無法驗證 operation 的範例，
+  // server function 回傳結果的型別層級檢查無法驗證 operation 的範例，
   // 因此需將其註冊為可序列化（若無法解析 `@tanstack/router-core`，請先安裝）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
@@ -329,7 +337,7 @@ export const GraphQLPage = createGraphQLPage({
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docsClient.getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });
@@ -475,7 +483,7 @@ export const GraphQLPage = createGraphQLPage({
   ```
 </show>
 
-<Callout type="warn" title="請確認已完成遷移！">
+<Callout type="warn" title="請確認遷移已全部完成！">
   繼續之前，請先執行型別檢查：
 
   ```npm

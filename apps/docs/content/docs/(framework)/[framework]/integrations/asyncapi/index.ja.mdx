@@ -17,7 +17,7 @@ AsyncAPI ドキュメントから API リファレンスページを生成しま
 npm i @fumadocs/asyncapi shiki
 ```
 
-### スタイルを生成する [#generate-styles]
+### スタイルの生成 [#generate-styles]
 
 次の行を追加します。
 
@@ -36,9 +36,9 @@ AsyncAPI サーバーインスタンスと `<AsyncAPIPage />` コンポーネン
 ```ts tab="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
-// 注意: これはサーバーサイドの API です
+// 注: これはサーバーサイドの API です
 export const asyncapi = createAsyncAPI({
-  // AsyncAPI スキーマ(外部 URL も指定できます)
+  // AsyncAPI スキーマ (外部 URL も指定できます)
   input: ['./asyncapi.yaml'],
 });
 ```
@@ -50,14 +50,14 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage();
 ```
 
-各オプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) および [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
+各オプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
 
 ### ページを生成する [#generate-pages]
 
-[`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。ファイルを書き出すことなくページを生成できます。
+[`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。ファイルを書き出すことなくページが生成されます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるように、`docs` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるよう、`docs` と `docsClient` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -96,9 +96,11 @@ export const AsyncAPIPage = createAsyncAPIPage();
   import { asyncapi } from '@/lib/asyncapi';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client(); // [!code --]
 
   // `staticSource()` がファイルを読み込むため、サーバー専用になりました [!code ++]
   export const source = loader(
@@ -123,6 +125,8 @@ export const AsyncAPIPage = createAsyncAPIPage();
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -135,9 +139,11 @@ export const AsyncAPIPage = createAsyncAPIPage();
   import { asyncapi } from '@/lib/asyncapi';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client(); // [!code --]
 
   // `staticSource()` がファイルを読み込むため、サーバー専用になりました [!code ++]
   export const source = loader(
@@ -162,6 +168,8 @@ export const AsyncAPIPage = createAsyncAPIPage();
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -216,9 +224,9 @@ export const AsyncAPIPage = createAsyncAPIPage();
   ```
 </show>
 
-`staticSource()` は、デフォルトでオペレーションごとに 1 ページを生成します。カスタマイズする場合は [ページの生成](/docs/integrations/asyncapi/generate-files) を参照してください。
+`staticSource()` は、デフォルトでオペレーションごとに1ページを生成します。生成されるページをカスタマイズするには、[ページの生成](/docs/integrations/asyncapi/generate-files)を参照してください。
 
-**`source` のページは、`docs` と `asyncapi` の 2 種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
+**`source` のページは、`docs` と `asyncapi` の2種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -237,11 +245,11 @@ export const docsLlms = llms(source, {
 ```
 
 <show when={props.framework !== 'astro'}>
-  ドキュメントページで `<AsyncAPIPage />` を使用して、AsyncAPI ページをレンダリングします。
+  docs ページで `<AsyncAPIPage />` を使い、AsyncAPI ページをレンダリングします:
 </show>
 
 <show when={props.framework === 'astro'}>
-  AsyncAPI ページは、`<AsyncAPIPage />` を Docs レイアウトでラップした専用のアイランドでレンダリングします。
+  AsyncAPI ページは専用のアイランドでレンダリングします。このアイランドでは `<AsyncAPIPage />` を Docs レイアウトでラップします:
 </show>
 
 <show when={props.framework === 'next'}>
@@ -272,9 +280,9 @@ export const docsLlms = llms(source, {
 
 <show when={props.framework === 'react-router'}>
   ```tsx title="app/routes/docs.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:3]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { AsyncAPIPage } from '@/components/api-page';
 
@@ -321,9 +329,9 @@ export const docsLlms = llms(source, {
 
 <show when={props.framework === 'tanstack-start'}>
   ```tsx title="src/routes/docs/$.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:4]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { AsyncAPIPage } from '@/components/api-page';
   import type { AsyncAPI } from '@fumadocs/asyncapi';
@@ -342,7 +350,7 @@ export const docsLlms = llms(source, {
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docsClient.getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });
@@ -488,8 +496,8 @@ export const docsLlms = llms(source, {
   ```
 </show>
 
-<Callout type="warn" title="移行が完了していることを確認してください！">
-  次に進む前に、型チェックを実行してください。
+<Callout type="warn" title="移行が完了していることを必ず確認してください！">
+  先に進む前に、型チェックを実行してください。
 
   ```npm
   npm run types:check

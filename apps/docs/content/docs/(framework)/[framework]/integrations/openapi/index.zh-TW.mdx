@@ -3,7 +3,7 @@ title: OpenAPI
 description: 根據 OpenAPI schema 產生文件。
 ---
 
-從 OpenAPI 文件產生 API 參考頁面，並附有可傳送請求的互動測試區。請參閱[示範](/docs/openapi)。
+從 OpenAPI 文件產生 API 參考頁面，並提供可傳送請求的互動測試區。請參閱[示範](/docs/openapi)。
 
 ## 設定 [#setup]
 
@@ -46,14 +46,14 @@ import { createOpenAPIPage } from 'fumadocs-openapi/ui';
 export const OpenAPIPage = createOpenAPIPage();
 ```
 
-相關選項請參閱 [`createOpenAPI()`](/docs/integrations/openapi/server) 與 [`createOpenAPIPage()`](/docs/integrations/openapi/api-page)。
+如需了解可用選項，請參閱 [`createOpenAPI()`](/docs/integrations/openapi/server) 與 [`createOpenAPIPage()`](/docs/integrations/openapi/api-page)。
 
 ### 產生頁面 [#generate-pages]
 
 將 `staticSource()` 傳入您的 [`loader()`](/docs/headless/source-api/source)，即可在不寫入檔案的情況下產生頁面。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 移至 `collections.ts`，以便用戶端程式碼匯入。
+  由於 `staticSource()` 會讀取檔案，`source.ts` 將變成僅限伺服器端使用。請將 `docs` 與 `docsClient` 移至 `collections.ts`，供用戶端程式碼匯入。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -92,9 +92,11 @@ export const OpenAPIPage = createOpenAPIPage();
   import { openapi } from '@/lib/openapi';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client(); // [!code --]
 
   // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
   export const source = loader(
@@ -119,6 +121,8 @@ export const OpenAPIPage = createOpenAPIPage();
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -131,9 +135,11 @@ export const OpenAPIPage = createOpenAPIPage();
   import { openapi } from '@/lib/openapi';
 
   // [!code --:3]
-  export const docs = defineDocs({
+  const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client(); // [!code --]
 
   // 由於 `staticSource()` 會讀取檔案，現在僅限伺服器端使用 [!code ++]
   export const source = loader(
@@ -158,6 +164,8 @@ export const OpenAPIPage = createOpenAPIPage();
   export const docs = defineDocs({
     dir: 'content/docs',
   });
+
+  export const docsClient = docs.client();
   ```
 </show>
 
@@ -212,9 +220,9 @@ export const OpenAPIPage = createOpenAPIPage();
   ```
 </show>
 
-`staticSource()` 預設會為每個 operation 產生一個頁面。如需自訂這些頁面，請參閱[產生頁面](/docs/integrations/openapi/generate-files)。
+`staticSource()` 預設會為每個 operation 產生一個頁面。如需自訂，請參閱[產生頁面](/docs/integrations/openapi/generate-files)。
 
-**`source` 的頁面現在分為 `docs` 與 `openapi` 兩種類型。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 之處：
+**`source` 的頁面現在分為 `docs` 與 `openapi` 兩種類型。** 請更新所有使用 `source` 的地方，例如回傳文字給 LLM 的地方：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -228,7 +236,7 @@ export const docsLlms = llms(source, {
       return JSON.stringify(page.data.getSchema().bundled, null, 2);
     }
 
-    // 以下為您原本的流程……
+    // 以下為您原本的流程...
   },
 });
 ```
@@ -238,7 +246,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  在專屬的 island 中算繪 OpenAPI 頁面，並在其中以文件版面配置包裹 `<OpenAPIPage />`：
+  將 OpenAPI 頁面放在獨立的 island 中算繪，並在其中以文件版面配置包裹 `<OpenAPIPage />`：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -269,9 +277,9 @@ export const docsLlms = llms(source, {
 
 <show when={props.framework === 'react-router'}>
   ```tsx title="app/routes/docs.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:3]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { OpenAPIPage } from '@/components/api-page';
 
@@ -318,9 +326,9 @@ export const docsLlms = llms(source, {
 
 <show when={props.framework === 'tanstack-start'}>
   ```tsx title="src/routes/docs/$.tsx"
-  import { docs, source } from '@/lib/source'; // [!code --]
+  import { docsClient, source } from '@/lib/source'; // [!code --]
   // [!code ++:3]
-  import { docs } from '@/lib/collections';
+  import { docsClient } from '@/lib/collections';
   import { source } from '@/lib/source';
   import { OpenAPIPage } from '@/components/api-page';
 
@@ -329,7 +337,7 @@ export const docsLlms = llms(source, {
     loader: async ({ params }) => {
       const slugs = params._splat?.split('/') ?? [];
       const data = await serverLoader({ data: slugs });
-      if (data.type === 'docs') await docs.client().getPage(data.path)?.preload(); // [!code highlight]
+      if (data.type === 'docs') await docsClient.getPage(data.path)?.preload(); // [!code highlight]
       return data;
     },
   });
