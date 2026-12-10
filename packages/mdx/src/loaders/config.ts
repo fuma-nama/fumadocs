@@ -1,6 +1,5 @@
 import { loadConfig } from '@/config/load-from-file';
-import { cached, type Core } from '@/core';
-import type { CompilerOptions } from '@/loaders/mdx/build';
+import { cached, type CompilerOptions, type Core } from '@/core';
 
 export interface ConfigLoader {
   /** the core with its config, `compiler` depends on the files the config was loaded from */

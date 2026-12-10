@@ -97,9 +97,11 @@ function fill(node: object, expressions: Expression[]) {
   }
 }
 
-/** the value of a JSX attribute from code */
-export function toAttributeValue(code: string) {
-  const estree = parse(code);
+/** the value of a JSX attribute from code, a given expression of the code skips the parser */
+export function toAttributeValue(code: string, expression?: Expression) {
+  const estree: Program = expression
+    ? { type: 'Program', sourceType: 'module', body: [{ type: 'ExpressionStatement', expression }] }
+    : parse(code);
   return { type: 'mdxJsxAttributeValueExpression' as const, value: code, data: { estree } };
 }
 

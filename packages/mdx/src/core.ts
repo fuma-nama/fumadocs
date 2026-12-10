@@ -2,7 +2,6 @@ import path from 'node:path';
 import { statSync } from 'node:fs';
 import type { VFile } from 'vfile';
 import type { GlobalConfig } from '@/config/define';
-import type { CompilerOptions } from '@/loaders/mdx/build';
 // type-only: `@/macro/eval` pulls in build-time deps
 import type { DocCollectionItem, MacroCollector } from './macro/eval';
 
@@ -37,6 +36,13 @@ export interface Plugin {
 }
 
 export type PluginOption = Awaitable<Plugin | PluginOption[] | false | undefined>;
+
+/** what a run tells the bundler, which runs it again when one of them changes */
+export interface CompilerOptions {
+  addDependency: (file: string) => void;
+  /** an import that didn't resolve: the bundler resolves it, to depend on the paths its resolver looked at */
+  addUnresolved?: (context: string, request: string) => void;
+}
 
 export interface EvaluateOptions {
   /** transform the code of a module in the graph, `null` keeps it */

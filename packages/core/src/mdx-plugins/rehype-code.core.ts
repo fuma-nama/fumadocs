@@ -28,7 +28,7 @@ import {
 import type { CodeBlockIcon, IconOptions } from './transformer-icon';
 import { transformerIcon } from './transformer-icon';
 import { parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
-import { walk } from './utils';
+import { toAttributeValue, walk } from './utils';
 import type { Awaitable } from '@/types';
 import { toHtml } from '@/utils/hast-to-html';
 import type { Highlighter, HighlightCodeOptions } from '@/highlight';
@@ -183,7 +183,7 @@ export function rehypeCodeFromHighlighter(
 
     return () => {
       const fragment = instance.codeToHast(code, codeOptions);
-      if (tokens === 'html') codeToHtml(fragment, styleAttributes);
+      if (tokens === 'html') tokensToHtml(fragment, styleAttributes);
       cache?.set(cacheKey, fragment);
 
       if (parsed.structure === 'classic') return fragment;
@@ -256,7 +256,7 @@ export function rehypeCodeFromHighlighter(
 }
 
 /** Code of tokens only as its HTML, React renders the same DOM. Other elements in code may be MDX components. */
-function codeToHtml(tree: Root, styleAttributes: Map<string, string>) {
+function tokensToHtml(tree: Root, styleAttributes: Map<string, string>) {
   walk<Nodes>(tree, (node, index, parent) => {
     if (node.type !== 'element' || node.tagName !== 'code') return;
     const { class: className, ...rest } = node.properties;
@@ -268,17 +268,10 @@ function codeToHtml(tree: Root, styleAttributes: Map<string, string>) {
       {
         type: 'mdxJsxAttribute',
         name: 'dangerouslySetInnerHTML',
-        value: {
-          type: 'mdxJsxAttributeValueExpression',
-          value: `{__html:${JSON.stringify(html)}}`,
-          data: {
-            estree: {
-              type: 'Program',
-              sourceType: 'module',
-              body: [{ type: 'ExpressionStatement', expression: valueToEstree({ __html: html }) }],
-            },
-          },
-        },
+        value: toAttributeValue(
+          `{__html:${JSON.stringify(html)}}`,
+          valueToEstree({ __html: html }),
+        ),
       },
     ];
     if (className) {
@@ -290,7 +283,7 @@ function codeToHtml(tree: Root, styleAttributes: Map<string, string>) {
     }
     parent.children[index] = {
       type: 'mdxJsxTextElement',
-      name: node.tagName,
+      name: 'code',
       attributes,
       children: [],
     };

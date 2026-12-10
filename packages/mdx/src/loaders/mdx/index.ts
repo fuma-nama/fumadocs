@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import type { ConfigLoader } from '@/loaders/config';
-import { Dependencies, type Core } from '@/core';
+import { cached, type CompilerOptions, type Core, type Dependencies } from '@/core';
 import { isDynamicPath } from 'fumadocs-core/source';
 import { compileCode, frontmatterCode, frontmatterValue, valueCode } from '@/loaders/mdx/code';
 import { resolveLastModified } from '@/loaders/mdx/last-modified';
@@ -32,23 +32,25 @@ const cacheEntry = z.object({
 
 type CacheEntry = z.infer<typeof cacheEntry>;
 
-/** the output of a file, with the files it read */
+/** the compile of a source, shared by its loads */
 interface Compiled {
   value: string;
-  deps: Dependencies;
-  out: LoaderOutput;
-}
-
-interface CompileInput extends LoaderInput {
-  compiler: Dependencies;
+  load: (compiler: CompilerOptions) => Promise<LoaderOutput>;
 }
 
 async function compile(
   core: Core,
-  { getSource, development: isDevelopment, query, compiler, filePath, importsOnly }: CompileInput,
+  {
+    development: isDevelopment,
+    query,
+    filePath,
+    importsOnly,
+  }: Omit<LoaderInput, 'compiler' | 'getSource'>,
+  value: string,
+  compiler: Dependencies,
 ): Promise<LoaderOutput> {
-  const value = await getSource();
-  const matter = frontmatter(value);
+  // saving a page recompiles it, like for inputs that plugins don't report
+  compiler.addDependency(filePath);
   const { only, macro_id: macroId } = querySchema.parse(query);
 
   let after: (() => Promise<void>) | undefined;
@@ -87,6 +89,7 @@ async function compile(
   if (core.macro && macroId !== undefined)
     docCollection = await core.macro.resolve(macroId, compiler);
 
+  const matter = frontmatter(value);
   // ensure the line number is correct in errors
   const source = '\n'.repeat(countLines(matter.matter)) + matter.content;
   const code = await frontmatterCode(core, docCollection, { filePath, source, isDevelopment });
@@ -132,29 +135,20 @@ async function compile(
 
 export function createMdxLoader({ getCore }: ConfigLoader): Loader {
   return {
-    async load(input) {
-      const core = await getCore(input.compiler);
+    // `file` without the bundler's context: the shared compile outlives the load
+    async load({ compiler, getSource, ...file }) {
+      const core = await getCore(compiler);
       // the store of this config, a later config has a new one
       const { cache } = core;
-      const value = await input.getSource();
+      const value = await getSource();
       // the environments of a bundler, like the client and the server of Vite, load a file with the same input
-      const key = `mdx:${input.filePath}:${JSON.stringify(input.query)}:${input.development}:${input.importsOnly}`;
-      const compiled = cache.get(key) as Compiled | undefined;
-      if (compiled?.value === value && !compiled.deps.changed()) {
-        compiled.deps.addTo(input.compiler);
-        return compiled.out;
+      const key = `mdx:${file.filePath}:${JSON.stringify(file.query)}:${file.development}:${file.importsOnly}`;
+      let compiled = cache.get(key) as Compiled | undefined;
+      if (compiled?.value !== value) {
+        compiled = { value, load: cached(true, (deps) => compile(core, file, value, deps)) };
+        cache.set(key, compiled);
       }
-
-      const deps = new Dependencies();
-      // saving a page recompiles it, like for inputs that plugins don't report
-      deps.addDependency(input.filePath);
-      try {
-        const out = await compile(core, { ...input, getSource: () => value, compiler: deps });
-        cache.set(key, { value, out, deps } satisfies Compiled);
-        return out;
-      } finally {
-        deps.addTo(input.compiler);
-      }
+      return compiled.load(compiler);
     },
   };
 }

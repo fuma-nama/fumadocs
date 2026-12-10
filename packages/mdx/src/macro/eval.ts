@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { parseMacroId, transformMacroConfigModule } from './transform';
 import { slash } from '@/utils/codegen';
 import { cached, type Evaluator } from '@/core';
-import type { CompilerOptions } from '@/loaders/mdx/build';
+import type { CompilerOptions } from '@/core';
 import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 import type {
   DefineDocCollectionsOptions,

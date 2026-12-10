@@ -3,7 +3,7 @@ import type { ExtractedReference } from './remark-postprocess';
 import type { TOCItemType } from 'fumadocs-core/toc';
 import type { FC } from 'react';
 import type { MDXProps } from 'mdx/types';
-import type { Core } from '@/core';
+import type { CompilerOptions, Core } from '@/core';
 import type { DocCollectionItem } from '@/macro/eval';
 import type { StructuredRecords } from '../../../../shared/structured-data';
 import type { Root } from 'mdast';
@@ -27,13 +27,6 @@ export interface BuildMDXOptions {
 }
 
 export type ParseMDXOptions = Pick<BuildMDXOptions, 'source' | 'isDevelopment'>;
-
-/** what a run tells the bundler, which runs it again when one of them changes */
-export interface CompilerOptions {
-  addDependency: (file: string) => void;
-  /** an import that didn't resolve: the bundler resolves it, to depend on the paths its resolver looked at */
-  addUnresolved?: (context: string, request: string) => void;
-}
 
 /** the exports of a compiled page, its content and runtime outputs read the params of a page as props */
 export interface CompiledMDXProperties<Frontmatter = Record<string, unknown>> {

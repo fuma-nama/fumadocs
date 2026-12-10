@@ -127,18 +127,15 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
     throw error;
   }
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
-  if (!url.startsWith('file:')) return { url, shortCircuit: true };
-  if (NodeModulesRegex.test(url)) {
-    // the manifest stands for the package, like in the snapshots of webpack: an upgrade changes it
-    const manifest = module.findPackageJSON(specifier, context.parentURL);
-    if (manifest) compiler?.addDependency(manifest);
-    return { url, shortCircuit: true };
+  if (url.startsWith('file:')) {
+    if (NodeModulesRegex.test(url)) {
+      // the manifest stands for the package, like in the snapshots of webpack: an upgrade changes it
+      const manifest = module.findPackageJSON(specifier, context.parentURL);
+      if (manifest) compiler?.addDependency(manifest);
+    } else if (url.endsWith('.cjs')) compiler?.addDependency(fileURLToPath(url));
+    else url = withId(url, id);
   }
-  if (url.endsWith('.cjs')) {
-    compiler?.addDependency(fileURLToPath(url));
-    return { url, shortCircuit: true };
-  }
-  return { url: withId(url, id), shortCircuit: true };
+  return { url, shortCircuit: true };
 };
 
 const load: module.LoadHookSync = (url, context, nextLoad) => {

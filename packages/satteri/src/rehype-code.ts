@@ -13,6 +13,9 @@ import { highlightPlugin } from './utils';
 export type { RehypeCodeOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
 export type { RehypeCodeFromHighlighterOptions } from 'fumadocs-core/mdx-plugins/rehype-code.core';
 
+/** @deprecated use `RehypeCodeFromHighlighterOptions` */
+export type HighlightCompileOptions = Pick<RehypeCodeFromHighlighterOptions, 'tokens'>;
+
 export function rehypeCode(options: Partial<RehypeCodeOptions> = {}) {
   return highlightPlugin(
     'rehype-code',

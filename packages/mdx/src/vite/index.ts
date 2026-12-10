@@ -80,11 +80,10 @@ export default function mdx(
   let configFiles = new Set<string>();
   async function reload() {
     const files = new Set<string>();
-    const file = forcedConfig
-      ? undefined
+    const loaded = forcedConfig
+      ? await forcedConfig
       : await readConfigFile(core, { compiler: { addDependency: (file) => files.add(file) } });
-    const config = buildConfig(forcedConfig ? await forcedConfig : (file ?? {}));
-    await core.init({ config: { ...config, ...globalOptions } });
+    await core.init({ config: { ...buildConfig(loaded ?? {}), ...globalOptions } });
     configFiles = files;
   }
   let rsc: PluginApi | undefined;

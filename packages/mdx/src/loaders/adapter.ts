@@ -1,4 +1,5 @@
-import type { BuildMDXOptions, CompilerOptions } from '@/loaders/mdx/build';
+import type { BuildMDXOptions } from '@/loaders/mdx/build';
+import type { CompilerOptions } from '@/core';
 import type { LoadFnOutput, LoadHook } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
