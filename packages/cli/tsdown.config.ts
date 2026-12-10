@@ -13,6 +13,7 @@ export default defineConfig({
   fixedExtension: false,
   target: 'node22',
   copy: 'schema.json',
+  loader: { '.md': 'text' },
   deps: {
     onlyBundle: [
       'fuma-cli',

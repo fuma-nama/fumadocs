@@ -321,7 +321,12 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   console.log(styleText('cyan', path.posix.join(options.src ? 'src' : appDir, 'lib/shared.ts')));
 
   console.log(styleText('bold', '\nYou can now open the project and start writing documents'));
-  console.log(styleText('dim', 'AGENTS.md links the Fumadocs docs for AI agents'));
+  console.log(
+    styleText(
+      'dim',
+      'AI agents: run `npx @fumadocs/cli@latest agent` in the project for the guides to build out the site',
+    ),
+  );
 
   process.exit(0);
 }

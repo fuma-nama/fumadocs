@@ -15,7 +15,7 @@ import {
   parseSourceFile,
   prependJsxChildren,
 } from '@/codemod/shared';
-import { addVitePlugin, wrapNextConfig } from '@/codemod/config';
+import { addConfigItem, wrapNextConfig } from '@/codemod/config';
 
 async function createSourceFile(templatePath: string) {
   const content = await fs.readFile(path.join(__dirname, templatePath), 'utf-8');
@@ -169,7 +169,7 @@ export default defineConfig({
 });
 `,
   );
-  expect(addVitePlugin(file, { name: 'fumadocsMdx', from: 'fumadocs-mdx/vite' })).toBe(true);
+  expect(addConfigItem(file, { name: 'fumadocsMdx', from: 'fumadocs-mdx/vite' })).toBe(true);
   expect(file.s.toString()).toMatchInlineSnapshot(`
     "import { defineConfig } from 'vite';
     import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -190,7 +190,7 @@ test('add vite plugin: nested path & skip existing', () => {
 `,
   );
   expect(
-    addVitePlugin(file, { name: 'fumadocsMdx', from: 'fumadocs-mdx/vite' }, ['vite', 'plugins']),
+    addConfigItem(file, { name: 'fumadocsMdx', from: 'fumadocs-mdx/vite' }, ['vite', 'plugins']),
   ).toBe(true);
   expect(file.s.hasChanged()).toBe(false);
 });
@@ -218,9 +218,9 @@ export default defineConfig({
       call: "fumadocs({ components: './src/components/mdx.tsx' })",
     },
   ])
-    expect(addVitePlugin(file, { ...plugin, default: true }, ['integrations'])).toBe(true);
+    expect(addConfigItem(file, { ...plugin, default: true }, ['integrations'])).toBe(true);
   expect(
-    addVitePlugin(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
+    addConfigItem(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
       'vite',
       'plugins',
     ]),
@@ -250,7 +250,7 @@ export default defineConfig({});
 `,
   );
   expect(
-    addVitePlugin(file, { name: 'react', from: '@astrojs/react', default: true }, ['integrations']),
+    addConfigItem(file, { name: 'react', from: '@astrojs/react', default: true }, ['integrations']),
   ).toBe(true);
   expect(file.s.toString()).toMatchInlineSnapshot(`
     "import { defineConfig } from 'astro/config';
@@ -272,7 +272,7 @@ test('add vite plugin: create missing objects', () => {
 `,
   );
   expect(
-    addVitePlugin(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
+    addConfigItem(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
       'vite',
       'plugins',
     ]),
@@ -282,7 +282,9 @@ test('add vite plugin: create missing objects', () => {
 
     export default defineConfig({
       integrations: [react()],
-      vite: { plugins: [tailwindcss()] },
+      vite: {
+        plugins: [tailwindcss()],
+      },
     });
     "
   `);

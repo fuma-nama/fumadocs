@@ -60,7 +60,9 @@ export function createUIRegistry({
       'components/toc/**': { type: 'components', target: '<dir>/toc/*' },
       'components/ui/*': { type: 'ui' },
       'components/*.css': { type: 'css' },
-      'components/{banner,callout,card,codeblock,files,github-info,heading,image-zoom,inline-toc,steps,type-table}.tsx':
+      // `dynamic-codeblock` and `codeblock.rsc` stay in the package, and render inside the tabs of its code block
+      'components/codeblock.tsx': { type: 'components', preserve: true },
+      'components/{banner,callout,card,files,github-info,heading,image-zoom,inline-toc,steps,type-table}.tsx':
         { type: 'components' },
       'utils/{cn,merge-refs,urls,hotkey}.ts': { type: 'lib' },
       'layouts/shared/page-actions.tsx': {

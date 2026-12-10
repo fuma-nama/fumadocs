@@ -11,6 +11,8 @@
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.170.0",
     "cn": "^0.5.2",

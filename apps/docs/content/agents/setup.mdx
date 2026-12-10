@@ -83,10 +83,15 @@ To set up by hand, or to merge a file that the CLI kept, follow {`https://fumado
 
 Both commands print the next steps. Start the dev server and open the docs, at `/docs` unless the output names another path.
 
-For the tasks that follow, read the docs page of the task first:
+Next, run this in the folder of the site:
 
-- Writing pages: {`https://fumadocs.dev/docs/${props.framework}/markdown.md`}
-- Organizing pages and folders: {`https://fumadocs.dev/docs/${props.framework}/page-conventions.md`}
+```bash
+npx @fumadocs/cli@latest agent
+```
+
+It prints the guides to plan and write the pages, apply the brand of the product and configure features.
+
+For other tasks, read the docs page of the task first:
+
 - Customizing the UI: {`https://fumadocs.dev/docs/${props.framework}/guides/customize-ui.md`}
-- Changing the theme and colors: https://fumadocs.dev/docs/ui/theme.md
 - Other tasks: https://fumadocs.dev/llms.txt lists every docs page.

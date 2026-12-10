@@ -1,11 +1,26 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { ObjectExpression } from '@babel/types';
 import type { Project } from '@/project';
 import type { FormattedRoute } from '@/project/route';
 import type { FeatureContext, PackageJson } from '@/features';
-import { addImport, addProxyMatcher, addReactRouterRoute } from '@/codemod';
+import {
+  addElements,
+  addImport,
+  addProxyMatcher,
+  addReactRouterRoute,
+  addConfigItem,
+  type ConfigItem,
+  find,
+  formatImport,
+  getAstroIntegrationOptions,
+  getConfigObject,
+  getDefaultExport,
+  getDefaultImport,
+  type ImportSpec,
+  type SourceFile,
+} from '@/codemod';
 import { exists } from '@/utils/fs';
-import type { SourceFile } from '@/codemod';
 
 /** the shallowest `.ts`/`.tsx` file under `dir` whose content includes `needle`, relative to `cwd` */
 export async function findSource(
@@ -160,5 +175,107 @@ export async function extendNextProxy(ctx: FeatureContext, patterns: string[]) {
     await findNextProxy(ctx.project),
     (file) => addProxyMatcher(file, patterns),
     `Add ${patterns.map((p) => `\`${p}\``).join(', ')} to the matcher of your i18n middleware.`,
+  );
+}
+
+/** features adding MDX plugins edit the config of Fumadocs MDX or `@fumadocs/astro` */
+export function requiresMdxConfig({ source }: Project): true | string {
+  return (
+    source.collections !== null ||
+    'requires Fumadocs MDX or `@fumadocs/astro`, other content sources take MDX plugins in their own compile options'
+  );
+}
+
+/** the MDX options of docs: the options of `fumadocs()` in the Astro config, or the global config of Fumadocs MDX */
+function mdxOptions({ framework, configFile, source }: Project) {
+  if (framework === 'astro')
+    return { file: configFile ?? 'astro.config.mjs', path: [], owner: '`fumadocs()`' };
+  return {
+    file: 'source.config.ts',
+    path: [source.satteri ? 'satteriOptions' : 'mdxOptions'],
+    owner: '`defineConfig()`',
+  };
+}
+
+/** whether the MDX options include `code` */
+export async function mdxOptionsInclude(project: Project, code: string) {
+  const content = await fs
+    .readFile(path.join(project.cwd, mdxOptions(project).file), 'utf-8')
+    .catch(() => '');
+  return content.includes(code);
+}
+
+export interface MdxPlugin extends ConfigItem {
+  /** imports of the added code, unused ones are skipped */
+  imports: ImportSpec[];
+  /** a declaration before the config that the plugin uses */
+  declaration?: string;
+}
+
+/**
+ * Add a plugin to an array of the MDX options, or tell the user
+ *
+ * @param key - property path to the array in the MDX options
+ */
+export async function addMdxPlugin(ctx: FeatureContext, key: string[], plugin: MdxPlugin) {
+  const { framework } = ctx.project;
+  const options = mdxOptions(ctx.project);
+  const target = [...options.path, ...key];
+  if (framework !== 'astro') {
+    // the global config is optional, e.g. with the collections of the macro API
+    if (!(await exists(path.join(ctx.project.cwd, options.file))))
+      await ctx.write(options.file, '');
+    await ctx.source(options.file, (file) => {
+      if (getDefaultExport(file)) return;
+      file.s.append(`${file.code.trim() ? '\n' : ''}export default defineConfig({});\n`);
+      addImport(file, { from: 'fumadocs-mdx/config', named: ['defineConfig'] });
+    });
+  }
+
+  const setup = plugin.imports.map(formatImport).join('\n');
+  await editOrNote(
+    ctx,
+    options.file,
+    (file) => {
+      const object =
+        framework === 'astro' ? getAstroIntegrationOptions(file) : getConfigObject(file);
+      if (!object || !addConfigItem(file, plugin, target, object)) return false;
+      if (!file.s.hasChanged()) return;
+      if (plugin.declaration)
+        file.s.prependLeft(getDefaultExport(file)!.start!, `${plugin.declaration}\n\n`);
+      const code = file.s.toString();
+      for (const spec of plugin.imports) {
+        const names = [spec.default, spec.namespace, ...(spec.named ?? [])];
+        if (names.some((name) => name && code.includes(name))) addImport(file, spec);
+      }
+    },
+    `Add \`${plugin.call}\` to \`${target.join('.')}\` of ${options.owner} in ${options.file}${plugin.init ? `, after \`${plugin.init}\`` : ''}:\n${setup}${plugin.declaration ? `\n\n${plugin.declaration}` : ''}`,
+  );
+}
+
+/** add MDX components after the defaults of Fumadocs UI in `components/mdx.tsx`, or tell the user */
+export async function addMdxComponents(ctx: FeatureContext, items: string[], spec: ImportSpec) {
+  const file = path.join(ctx.project.baseDir, 'components/mdx.tsx');
+  await editOrNote(
+    ctx,
+    file,
+    (source) => {
+      if (source.code.includes(`'${spec.from}'`)) return;
+      const defaults = getDefaultImport(source, 'fumadocs-ui/mdx');
+      let spread: ObjectExpression['properties'][number] | undefined;
+      const components = find(source.program, 'ObjectExpression', ({ properties }) => {
+        spread = properties.find(
+          (item) =>
+            item.type === 'SpreadElement' &&
+            item.argument.type === 'Identifier' &&
+            item.argument.name === defaults,
+        );
+        return spread !== undefined;
+      });
+      if (!components) return false;
+      addElements(source, components, items, spread);
+      addImport(source, spec);
+    },
+    `Add ${items.map((item) => `\`${item}\``).join(', ')} to your MDX components in ${file}:\n${formatImport(spec)}`,
   );
 }

@@ -9,6 +9,8 @@
     "types:check": "react-router typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@react-router/node": "^8.5.3",
     "cn": "^0.5.2",
     "fumadocs-core": "workspace:*",

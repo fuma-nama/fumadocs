@@ -5,7 +5,7 @@ import type { I18nInfo, Project } from '@/project';
 import {
   addImport,
   addJsxAttribute,
-  addVitePlugin,
+  addConfigItem,
   findJsxElement,
   type SourceFile,
   wrapNextConfig,
@@ -160,7 +160,7 @@ function bundlerEdits({ framework, baseDir }: Project): ((file: SourceFile) => b
     return [
       // it adds the React and MDX integrations
       (file) =>
-        addVitePlugin(
+        addConfigItem(
           file,
           {
             name: 'fumadocs',
@@ -171,7 +171,7 @@ function bundlerEdits({ framework, baseDir }: Project): ((file: SourceFile) => b
           ['integrations'],
         ),
       (file) =>
-        addVitePlugin(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
+        addConfigItem(file, { name: 'tailwindcss', from: '@tailwindcss/vite', default: true }, [
           'vite',
           'plugins',
         ]),
@@ -180,7 +180,7 @@ function bundlerEdits({ framework, baseDir }: Project): ((file: SourceFile) => b
 
   return [
     (file) =>
-      addVitePlugin(
+      addConfigItem(
         file,
         { name: 'fumadocsMdx', from: 'fumadocs-mdx/vite' },
         framework === 'waku' ? ['vite', 'plugins'] : ['plugins'],
@@ -235,7 +235,7 @@ async function configureCollections(ctx: FeatureContext) {
 }
 
 /** resolve the global CSS file imported by the root file */
-async function findCssEntry({ cwd, baseDir, info }: Project): Promise<string | undefined> {
+export async function findCssEntry({ cwd, baseDir, info }: Project): Promise<string | undefined> {
   const rootFile = path.join(baseDir, info.rootFile);
   const content = await fs.readFile(path.join(cwd, rootFile), 'utf-8').catch(() => '');
   const match = /import\s+(?:\w+\s+from\s+)?['"]([^'"]+\.css)(?:\?url)?['"]/.exec(content);

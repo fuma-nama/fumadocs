@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fumadocs/astro": "workspace:*",
     "astro": "^7.4.14",
     "fumadocs-core": "workspace:*",
