@@ -35,8 +35,10 @@ interface Evaluation extends EvaluateOptions {
 const require = module.createRequire(import.meta.url);
 const QueryKey = 'fumadocs-eval';
 const evaluations = new Map<string, Evaluation>();
-/** of the packages that ran. A manifest stands for its package, like in the snapshots of webpack: an upgrade changes it */
+/** of the packages that ran, a manifest stands for its package like in the snapshots of webpack: an upgrade changes it */
 const manifests = new Set<string>();
+/** a request by the name of a package: not a path, a URL or an entry of `imports` */
+const PackageRequest = /^[@\w][^:\\]*$/;
 let registered = false;
 
 /**
@@ -113,8 +115,12 @@ function idOf(url: string | undefined): string | undefined {
 }
 
 /** Node.js runs a package once, for every evaluation that imports it or a package that does: they all depend on it */
-function addPackage(specifier: string, parentURL: string | undefined) {
-  const manifest = module.findPackageJSON(specifier, parentURL);
+function addPackage(specifier: string, parentURL: string | undefined, url: string) {
+  // by its name: a package manager links the name to another directory on an upgrade, `url` stays in the old one
+  const manifest = module.findPackageJSON(
+    PackageRequest.test(specifier) ? specifier : url,
+    parentURL,
+  );
   if (!manifest || manifests.has(manifest)) return;
   manifests.add(manifest);
   for (const { compiler } of evaluations.values()) compiler?.addDependency(manifest);
@@ -125,27 +131,27 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
   const id = idOf(context.parentURL);
   if (!id) {
     const out = nextResolve(specifier, context);
-    // a package that a package imports
-    if (/^[@\w]/.test(specifier) && NodeModulesRegex.test(out.url))
-      addPackage(specifier, context.parentURL);
+    // a package that a package imports: it imports its own files by relative paths
+    if (!specifier.startsWith('.') && NodeModulesRegex.test(out.url))
+      addPackage(specifier, context.parentURL, out.url);
     return out;
   }
 
   const { compiler } = evaluations.get(id)!;
   const parent = fileURLToPath(context.parentURL!);
-  const isPath = specifier.startsWith('.') || path.isAbsolute(specifier);
   let url: string;
   try {
-    url = isPath
-      ? pathToFileURL(resolveFile(specifier, parent)).href
-      : nextResolve(specifier, context).url;
+    url =
+      specifier.startsWith('.') || path.isAbsolute(specifier)
+        ? pathToFileURL(resolveFile(specifier, parent)).href
+        : nextResolve(specifier, context).url;
   } catch (error) {
     compiler?.addUnresolved?.(path.dirname(parent), specifier);
     throw error;
   }
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
   if (url.startsWith('file:')) {
-    if (NodeModulesRegex.test(url)) addPackage(isPath ? url : specifier, context.parentURL);
+    if (NodeModulesRegex.test(url)) addPackage(specifier, context.parentURL, url);
     else if (url.endsWith('.cjs')) compiler?.addDependency(fileURLToPath(url));
     else url = withId(url, id);
   }
