@@ -14,11 +14,9 @@ export function createRolldownEvaluator(outDir: string): Evaluator {
   // the aliases of an explicit tsconfig apply to every module, `true` leaves out the files it doesn't include, like MDX
   const tsconfig = existsSync('tsconfig.json') ? path.resolve('tsconfig.json') : true;
 
-  return async (entry, { transform } = {}) => {
+  return async (entry, { transform, compiler } = {}) => {
     const { build } = await import('rolldown');
     const file = path.join(outDir, `evaluate-${randomUUID()}.mjs`);
-    // the modules it loads, the output leaves out the ones whose values it inlines
-    const inputs = new Set<string>();
     await build({
       input: entry,
       platform: 'node',
@@ -41,7 +39,8 @@ export function createRolldownEvaluator(outDir: string): Evaluator {
           },
           transform(code, id) {
             const [file] = id.split('?', 2);
-            if (path.isAbsolute(file)) inputs.add(file);
+            // the modules it loads, the output leaves out the ones whose values it inlines
+            if (path.isAbsolute(file)) compiler?.addDependency(file);
             return transform?.(code, file) ?? undefined;
           },
         },
@@ -49,8 +48,7 @@ export function createRolldownEvaluator(outDir: string): Evaluator {
     });
 
     try {
-      const exports = await import(/* turbopackIgnore: true */ pathToFileURL(file).href);
-      return { exports, inputs: Array.from(inputs) };
+      return await import(/* turbopackIgnore: true */ pathToFileURL(file).href);
     } finally {
       await fs.rm(file, { force: true });
     }

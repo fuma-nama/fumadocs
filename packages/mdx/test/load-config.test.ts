@@ -1,10 +1,15 @@
 import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { x } from 'tinyexec';
 import { loadConfig } from '@/config/load-from-file';
 import { createCore } from '@/core';
 import { createRolldownEvaluator } from '@/rolldown/evaluate';
+import { createStandaloneConfigLoader } from '@/loaders/config';
+import { BuildEnv, withEnvCopy } from '@/utils/env';
+import { toWebpack, type Loader } from '@/loaders/adapter';
+import type { LoaderContext } from 'webpack';
 
 const baseDir = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.join(baseDir, 'fixtures/load-config');
@@ -43,4 +48,91 @@ test('fallback to empty config when file is missing', async () => {
   });
 
   expect(await loadConfig(core)).toEqual({});
+});
+
+test('in dev mode, the config loads again when a file it ran changes', async () => {
+  const configPath = path.join(dir, 'imports.config.ts');
+  const imported = path.join(dir, 'compiler.ts');
+  // modified before the run that reads it, not during
+  const write = async (file: string, code: string) => {
+    await fs.writeFile(file, code);
+    const time = new Date(Date.now() - 2000);
+    await fs.utimes(file, time, time);
+  };
+  await write(imported, `export const compiler = 'mdx';`);
+  await write(configPath, `import { compiler } from './compiler';\nexport default { compiler };`);
+  let runs = 0;
+  const evaluate = createRolldownEvaluator(dir);
+  const loader = createStandaloneConfigLoader({
+    mode: 'dev',
+    core: createCore({
+      environment: 'test',
+      configPath,
+      outDir: path.join(dir, '.out-imports'),
+      evaluate: (...args) => (runs++, evaluate(...args)),
+    }),
+  });
+  const files = new Set<string>();
+  const load = () => loader.getCore({ addDependency: (file) => files.add(file) });
+
+  expect((await load()).getConfig().compiler).toBe('mdx');
+  expect(files).toContain(imported);
+  await load();
+  expect(runs).toBe(1);
+
+  await fs.writeFile(imported, '');
+  files.clear();
+  await expect(load()).rejects.toThrow('Missing export');
+  expect(files).toContain(imported);
+
+  await fs.writeFile(imported, `export const compiler = 'satteri';`);
+  expect((await load()).getConfig().compiler).toBe('satteri');
+});
+
+/** the variables read during `fn`, tracked like Turbopack does in its loader processes */
+async function readEnv(fn: () => Promise<void>): Promise<Set<string | symbol>> {
+  const env = process.env;
+  const read = new Set<string | symbol>();
+  process.env = new Proxy(env, {
+    get(target, name) {
+      read.add(name);
+      return Reflect.get(target, name);
+    },
+  });
+
+  try {
+    await fn();
+    return read;
+  } finally {
+    process.env = env;
+  }
+}
+
+test('a process that starts in `withEnvCopy()` reads no variable of the environment', async () => {
+  vi.stubEnv('FUMADOCS_TEST', 'value');
+  const read = await readEnv(async () => {
+    const out = await withEnvCopy(() => x(process.execPath, ['-p', 'process.env.FUMADOCS_TEST']));
+    expect(out.stdout.trim()).toBe('value');
+  });
+
+  vi.unstubAllEnvs();
+  expect(read.size).toBe(0);
+});
+
+test('a loader that fails reads the variable of the build', async () => {
+  const run = (load: Loader['load']) =>
+    readEnv(() =>
+      toWebpack({ load }).call(
+        { resourcePath: 'page.mdx', resourceQuery: '' } as LoaderContext<unknown>,
+        '',
+        () => {},
+      ),
+    );
+
+  expect([...(await run(() => null))]).toEqual([]);
+  expect([
+    ...(await run(() => {
+      throw new Error('failed');
+    })),
+  ]).toEqual([BuildEnv]);
 });

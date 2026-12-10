@@ -22,8 +22,8 @@ import type { PluginApi } from '@vitejs/plugin-rsc';
  * on Vite 8
  */
 function createViteEvaluator(root: string, resolve: UserConfig['resolve']): Evaluator {
-  return async (entry, { transform } = {}) => {
-    const inputs = new Set<string>([entry]);
+  return async (entry, { transform, compiler } = {}) => {
+    compiler?.addDependency(entry);
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(entry, {
       root,
       resolve: { tsconfigPaths: true, ...resolve },
@@ -34,16 +34,16 @@ function createViteEvaluator(root: string, resolve: UserConfig['resolve']): Eval
             order: 'pre',
             handler(code, id) {
               const [file] = id.split('?', 2);
-              inputs.add(file);
+              compiler?.addDependency(file);
               return transform?.(code, file) ?? undefined;
             },
           },
         },
       ],
     });
-    for (const file of dependencies) inputs.add(path.resolve(root, file));
+    for (const file of dependencies) compiler?.addDependency(path.resolve(root, file));
 
-    return { exports: module, inputs: Array.from(inputs) };
+    return module;
   };
 }
 

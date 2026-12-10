@@ -28,7 +28,7 @@ async function coreOf(dir: string, collection: Omit<DocCollectionItem, 'name' | 
   await core.init({ config: {} });
   const item: DocCollectionItem = { name: 'docs', cwd: dir, ...collection };
   core.macro = {
-    resolve: async () => ({ collection: item, inputs: [] }),
+    resolve: async () => item,
   } as never as MacroCollector;
   return { core, runs: () => runs };
 }
@@ -60,7 +60,7 @@ async function run(evaluate: Evaluator, filePath: string, code: string) {
   const out = `${filePath}.out.mjs`;
   await fs.writeFile(out, code);
   try {
-    return (await evaluate(out)).exports as Record<string, any>;
+    return (await evaluate(out)) as Record<string, any>;
   } finally {
     await fs.rm(out);
   }
@@ -448,7 +448,10 @@ test('a run reads the modules whose values Rolldown inlines', async () => {
   await fs.writeFile(path.join(dir, 'value.ts'), 'export const value = 1;');
   await fs.writeFile(entry, "import { value } from './value';\nexport const data = { value };");
 
-  const { exports, inputs } = await createRolldownEvaluator(dir)(entry);
+  const inputs: string[] = [];
+  const exports = await createRolldownEvaluator(dir)(entry, {
+    compiler: { addDependency: (file) => inputs.push(file) },
+  });
   expect(exports.data).toEqual({ value: 1 });
   expect(inputs).toContain(path.join(await fs.realpath(dir), 'value.ts'));
   await fs.rm(dir, { recursive: true });

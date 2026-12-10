@@ -2,8 +2,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseMacroId, transformMacroConfigModule } from './transform';
 import { slash } from '@/utils/codegen';
-import type { Evaluator } from '@/core';
-import { mtime, stamp } from '@/loaders/mdx/code';
+import { cached, type Evaluator } from '@/core';
+import type { CompilerOptions } from '@/loaders/mdx/build';
 import type { PostprocessOptions } from '@/loaders/mdx/remark-postprocess';
 import type {
   DefineDocCollectionsOptions,
@@ -35,26 +35,8 @@ type MacroRegistration =
       options: DefineDocCollectionsOptions | DefineMetaCollectionsOptions;
     };
 
-interface MacroModule {
-  /**
-   * the doc collections declared by the module, keyed by macro id
-   */
-  collections: Map<string, DocCollectionItem>;
-
-  /**
-   * absolute paths of modules involved in the evaluation, with their modification times
-   */
-  inputs: [string, number][];
-}
-
-export interface ResolvedMacroCollection {
-  collection: DocCollectionItem;
-
-  /**
-   * absolute paths of modules involved, add them as dependencies for invalidation
-   */
-  inputs: string[];
-}
+/** the doc collections declared by a module, keyed by macro id */
+type MacroModule = Map<string, DocCollectionItem>;
 
 /**
  * Collects macro collections declared across the app, keyed by macro id
@@ -73,7 +55,7 @@ export class MacroCollector {
   /**
    * evaluated modules keyed by absolute path
    */
-  private readonly modules = new Map<string, Promise<MacroModule>>();
+  private readonly modules = new Map<string, (compiler: CompilerOptions) => Promise<MacroModule>>();
 
   constructor({ root, isDev, evaluate }: MacroCollectorOptions) {
     this.root = root;
@@ -82,48 +64,34 @@ export class MacroCollector {
   }
 
   /**
-   * Resolve a macro collection from the `macro_id` query of a content file.
+   * Resolve a macro collection from the `macro_id` query of a content file, `compiler` depends on the modules that
+   * declare it.
    */
-  async resolve(id: string): Promise<ResolvedMacroCollection> {
+  async resolve(id: string, compiler: CompilerOptions): Promise<DocCollectionItem> {
     const parsed = parseMacroId(id);
     if (!parsed) {
       throw new Error(`[MDX] invalid macro id "${id}".`);
     }
 
     const { cfg, name } = parsed;
-    const mod = await this.load(path.resolve(this.root, cfg));
-    const collection = mod.collections.get(id);
+    const abs = path.resolve(this.root, cfg);
+    let load = this.modules.get(abs);
+    if (!load) {
+      load = cached(this.isDev, (deps) => this.collect(abs, deps));
+      this.modules.set(abs, load);
+    }
+
+    const collection = (await load(compiler)).get(id);
     if (!collection) {
       throw new Error(
         `[MDX] cannot find macro collection \`${name}\` in "${cfg}", make sure it is declared as a top-level \`const\`.`,
       );
     }
 
-    return { collection, inputs: Array.from(mod.inputs, ([file]) => file) };
+    return collection;
   }
 
-  private async load(abs: string): Promise<MacroModule> {
-    const cached = this.modules.get(abs);
-
-    if (cached) {
-      if (!this.isDev) return await cached;
-
-      const prev = await cached.catch(() => undefined);
-      if (prev && prev.inputs.every(([file, time]) => mtime(file) === time)) return prev;
-
-      if (this.modules.get(abs) !== cached) return await this.load(abs);
-    }
-
-    const result = this.collect(abs);
-    this.modules.set(abs, result);
-    result.catch(() => {
-      if (this.modules.get(abs) === result) this.modules.delete(abs);
-    });
-
-    return await result;
-  }
-
-  private async collect(abs: string): Promise<MacroModule> {
+  private async collect(abs: string, compiler: CompilerOptions): Promise<MacroModule> {
     const registerKey = `fumadocs-mdx:macro:${randomUUID()}`;
     const key = Symbol.for(registerKey);
     const registrations = new Map<string, MacroRegistration>();
@@ -137,20 +105,17 @@ export class MacroCollector {
       return {};
     };
 
-    const started = Date.now();
-    let inputs: string[];
     try {
-      inputs = (
-        await this.evaluate(abs, {
-          transform: (code, file) =>
-            transformMacroConfigModule({
-              code,
-              file,
-              cfg: slash(path.relative(this.root, file)),
-              registerKey,
-            }),
-        })
-      ).inputs;
+      await this.evaluate(abs, {
+        compiler,
+        transform: (code, file) =>
+          transformMacroConfigModule({
+            code,
+            file,
+            cfg: slash(path.relative(this.root, file)),
+            registerKey,
+          }),
+      });
     } finally {
       delete (globalThis as Record<symbol, unknown>)[key];
     }
@@ -179,9 +144,6 @@ export class MacroCollector {
       });
     }
 
-    return {
-      collections,
-      inputs: stamp(inputs, started),
-    };
+    return collections;
   }
 }

@@ -8,6 +8,7 @@ import type { Environment, TransformResult } from 'vite';
 import { parse } from 'node:querystring';
 import type { LoaderContext } from 'webpack';
 import { readFileSync } from 'node:fs';
+import { BuildEnv } from '@/utils/env';
 
 export interface LoaderInput extends Pick<BuildMDXOptions, 'importsOnly'> {
   development: boolean;
@@ -163,6 +164,7 @@ export function toWebpack(loader: Loader): WebpackLoader {
         );
       }
     } catch (error) {
+      void process.env[BuildEnv];
       if (!(error instanceof Error)) throw error;
       callback(error);
     }

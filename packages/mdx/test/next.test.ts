@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createMDX } from '@/next';
+import zod from 'zod/package.json' with { type: 'json' };
 
 describe('Next.js config', () => {
   test('emits queried JSON meta files as JavaScript in Turbopack', () => {
@@ -12,6 +13,18 @@ describe('Next.js config', () => {
     expect(rule.as).toBe('*.js');
     // the meta loader derives its JSON output format from `type`
     expect(rule.loaders[0]?.options).toMatchObject({ type: 'turbopack' });
+  });
+
+  test('passes the installed versions of the dependencies of the app to the loaders of Turbopack', () => {
+    const config = createMDX()();
+    const rule = config.turbopack?.rules?.['*.{md,mdx}'] as unknown as {
+      loaders: { options: { versions: string[] } }[];
+    };
+    // of this package, the tests run in it
+    const { versions } = rule.loaders[0].options;
+
+    expect(versions).toContain(zod.version);
+    for (const version of versions) expect(version).toMatch(/^\d+\.\d+\.\d+/);
   });
 
   test('never runs the macro on node_modules in Turbopack, like in webpack', () => {

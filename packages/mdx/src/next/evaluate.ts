@@ -10,6 +10,7 @@ import type * as ConfigShared from 'next/dist/server/config-shared';
 import type { NextConfigComplete } from 'next/dist/server/config-shared';
 import type { EvaluateOptions, Evaluator } from '@/core';
 import { NodeModulesRegex } from '@/macro/options';
+import { withEnvCopy } from '@/utils/env';
 
 /** the options of the Next.js config that the compiler reads */
 export type NextEvaluatorOptions = Pick<NonNullable<NextConfig['typescript']>, 'tsconfigPath'> &
@@ -29,7 +30,6 @@ export function getEvaluatorOptions({
 
 interface Evaluation extends EvaluateOptions {
   compile: (code: string, file: string) => string;
-  inputs: Set<string>;
 }
 
 const require = module.createRequire(import.meta.url);
@@ -52,11 +52,9 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
     }
 
     const id = randomUUID();
-    const evaluation: Evaluation = { ...evaluateOptions, compile, inputs: new Set() };
     // kept for the `import()` of its modules that run later, like in an async `mdxOptions`: Node.js keeps the modules too
-    evaluations.set(id, evaluation);
-    const exports = await import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
-    return { exports, inputs: Array.from(evaluation.inputs) };
+    evaluations.set(id, { ...evaluateOptions, compile });
+    return import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
   };
 }
 
@@ -69,13 +67,15 @@ async function createCompiler(
   const { defaultConfig }: typeof ConfigShared = require('next/dist/server/config-shared');
   const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([
     swc.loadBindings(),
-    // it only reads these options
-    loadJsConfig(root, {
-      typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
-      experimental: {
-        useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
-      },
-    } as NextConfigComplete),
+    // it only reads these options, and starts the TypeScript CLI before its first `await`
+    withEnvCopy(() =>
+      loadJsConfig(root, {
+        typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
+        experimental: {
+          useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
+        },
+      } as NextConfigComplete),
+    ),
   ]);
   const paths = jsConfig?.compilerOptions.paths;
   const aliases = resolvedBaseUrl && paths ? { baseUrl: resolvedBaseUrl.baseUrl, paths } : {};
@@ -130,7 +130,7 @@ const load: module.LoadHookSync = (url, context, nextLoad) => {
 
   const evaluation = evaluations.get(id)!;
   const file = fileURLToPath(url);
-  evaluation.inputs.add(file);
+  evaluation.compiler?.addDependency(file);
   let code = readFileSync(file, 'utf-8');
   if (file.endsWith('.json')) code = `export default ${code}`;
   else code = evaluation.compile(evaluation.transform?.(code, file) ?? code, file);

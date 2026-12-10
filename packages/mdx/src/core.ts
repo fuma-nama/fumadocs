@@ -1,6 +1,8 @@
 import path from 'node:path';
+import { statSync } from 'node:fs';
 import type { VFile } from 'vfile';
 import type { GlobalConfig } from '@/config/define';
+import type { CompilerOptions } from '@/loaders/mdx/build';
 // type-only: `@/macro/eval` pulls in build-time deps
 import type { DocCollectionItem, MacroCollector } from './macro/eval';
 
@@ -39,19 +41,71 @@ export type PluginOption = Awaitable<Plugin | PluginOption[] | false | undefined
 export interface EvaluateOptions {
   /** transform the code of a module in the graph, `null` keeps it */
   transform?: (code: string, file: string) => string | null;
-}
-
-export interface Evaluated {
-  exports: Record<string, unknown>;
-  /** absolute paths of the modules it ran, for invalidation */
-  inputs: string[];
+  /** depends on the modules that run, also when one of them fails */
+  compiler?: CompilerOptions;
 }
 
 /**
  * Run a module with the modules it imports, by the bundler of the integration: TypeScript, JSX and the aliases of
  * the app work like in its code. Packages in `node_modules` run on the runtime as they are.
+ *
+ * @returns the exports of the module
  */
-export type Evaluator = (entry: string, options?: EvaluateOptions) => Promise<Evaluated>;
+export type Evaluator = (
+  entry: string,
+  options?: EvaluateOptions,
+) => Promise<Record<string, unknown>>;
+
+/**
+ * The files that a run reads, by absolute path. A file modified after the run started may have been read before the
+ * change, so it counts as changed.
+ */
+export class Dependencies implements CompilerOptions {
+  private readonly started = Date.now();
+  /** file -> modification time */
+  private readonly times = new Map<string, number>();
+
+  addDependency(file: string): void {
+    if (this.times.has(file)) return;
+    const time = mtime(file);
+    this.times.set(file, time < this.started ? time : NaN);
+  }
+
+  changed(): boolean {
+    for (const [file, time] of this.times) if (mtime(file) !== time) return true;
+    return false;
+  }
+
+  addTo(compiler: CompilerOptions): void {
+    for (const file of this.times.keys()) compiler.addDependency(file);
+  }
+}
+
+function mtime(file: string): number {
+  return statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? -1;
+}
+
+/**
+ * Share a run between its callers, each depends on the files it read. With `watch`, it runs again once one of the
+ * files changed, also after it failed.
+ */
+export function cached<T>(watch: boolean, run: (deps: Dependencies) => Promise<T>) {
+  let deps: Dependencies | undefined;
+  let result: Promise<T>;
+
+  return async (compiler: CompilerOptions): Promise<T> => {
+    if (!deps || (watch && deps.changed())) {
+      deps = new Dependencies();
+      result = run(deps);
+    }
+    const current = deps;
+    try {
+      return await result;
+    } finally {
+      current.addTo(compiler);
+    }
+  };
+}
 
 export interface CoreOptions {
   root?: string;
@@ -136,7 +190,7 @@ export function createCore(options: CoreOptions) {
     getConfig(): GlobalConfig {
       return config;
     },
-    evaluate(entry: string, evaluateOptions?: EvaluateOptions): Promise<Evaluated> {
+    evaluate(entry: string, evaluateOptions?: EvaluateOptions): Promise<Record<string, unknown>> {
       if (!options.evaluate)
         throw new Error(`the ${options.environment} integration cannot run code like ${entry}`);
       return options.evaluate(entry, evaluateOptions);

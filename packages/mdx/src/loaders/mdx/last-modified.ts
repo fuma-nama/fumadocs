@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { x } from 'tinyexec';
 import type { DocCollectionItem } from '@/macro/eval';
+import { withEnvCopy } from '@/utils/env';
 
 // content dir -> file -> time
 const cache = new Map<string, Promise<Map<string, Date>>>();
@@ -26,19 +27,15 @@ function getGitTimestamps(cwd: string, dir: string): Promise<Map<string, Date>> 
 
   const promise = (async () => {
     const timestamps = new Map<string, Date>();
+    const git = (args: string[]) => withEnvCopy(() => x('git', args, { nodeOptions: { cwd } }));
     // `--name-only` paths are relative to the repository root, not `cwd`
-    const root = await x('git', ['rev-parse', '--show-toplevel'], { nodeOptions: { cwd } });
+    const root = await git(['rev-parse', '--show-toplevel']);
     if (root.exitCode !== 0) return timestamps;
 
     // scope to the content dir: only its files are looked up, and an
     // unscoped log buffers the repo's entire history per process
-    const out = await x(
-      'git',
-      ['-c', 'core.quotepath=off', 'log', '--format=commit:%aI', '--name-only', '--', dir],
-      {
-        nodeOptions: { cwd },
-      },
-    );
+    const quotepath = ['-c', 'core.quotepath=off'];
+    const out = await git([...quotepath, 'log', '--format=commit:%aI', '--name-only', '--', dir]);
     if (out.exitCode !== 0) return timestamps;
 
     // newest first: keep the first date seen for each file

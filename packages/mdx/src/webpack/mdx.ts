@@ -9,7 +9,6 @@ const loader: LoaderDefinitionFunction<WebpackLoaderOptions> = function loader(s
   const callback = this.async();
   const options = this.getOptions();
   this.cacheable(true);
-  this.addDependency(options.configPath);
 
   if (!instance) {
     instance = toWebpack(createMdxLoader(getConfigLoader(options)));

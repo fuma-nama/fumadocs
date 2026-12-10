@@ -377,6 +377,7 @@ describe('options', () => {
 });
 
 describe('config evaluation', () => {
+  const compiler = { addDependency: () => undefined };
   const collector = new MacroCollector({
     root,
     isDev: false,
@@ -385,7 +386,10 @@ describe('config evaluation', () => {
   const cfg = 'test/fixtures/macro/source.ts';
 
   test('defineDocs collection', async () => {
-    const { collection, inputs } = await collector.resolve(`${cfg}#docs`);
+    const inputs: string[] = [];
+    const collection = await collector.resolve(`${cfg}#docs`, {
+      addDependency: (file) => inputs.push(file),
+    });
 
     expect(inputs).toContain(sourceFile);
     expect(collection.dir).toBe(path.join(root, 'test/fixtures/generate-index-docs'));
@@ -395,19 +399,19 @@ describe('config evaluation', () => {
   });
 
   test('defineCollections (doc)', async () => {
-    const { collection } = await collector.resolve(`${cfg}#blog`);
+    const collection = await collector.resolve(`${cfg}#blog`, compiler);
 
     expect(collection.postprocess.extractLinkReferences).toBe(true);
   });
 
   test('meta collections compile without their collection', async () => {
-    await expect(collector.resolve(`${cfg}#metaOnly`)).rejects.toThrowError(
+    await expect(collector.resolve(`${cfg}#metaOnly`, compiler)).rejects.toThrowError(
       /cannot find macro collection `metaOnly`/,
     );
   });
 
   test('does not evaluate consumers of macro results', async () => {
-    const { collection } = await collector.resolve('test/fixtures/macro/consumer.ts#docs');
+    const collection = await collector.resolve('test/fixtures/macro/consumer.ts#docs', compiler);
 
     if (typeof collection.mdxOptions !== 'function') throw new Error('expected a function');
 
@@ -486,16 +490,16 @@ export const other = defineDocs({ dir: '${dir}' });`,
 
     const resolveAll = () =>
       Promise.all([
-        dev.resolve(`${cfg}#docs`),
-        dev.resolve(`${cfg}#other`),
-        dev.resolve(`${cfg}#docs`),
-        dev.resolve(`${cfg}#other`),
+        dev.resolve(`${cfg}#docs`, compiler),
+        dev.resolve(`${cfg}#other`, compiler),
+        dev.resolve(`${cfg}#docs`, compiler),
+        dev.resolve(`${cfg}#other`, compiler),
       ]);
 
     try {
       const first = await resolveAll();
       expect(evaluations).toBe(1);
-      expect(first[0].collection.dir).toBe(path.join(root, 'test/fixtures/generate-index-docs'));
+      expect(first[0].dir).toBe(path.join(root, 'test/fixtures/generate-index-docs'));
 
       // cached: an unchanged module is not re-evaluated
       await resolveAll();
@@ -506,7 +510,7 @@ export const other = defineDocs({ dir: '${dir}' });`,
       // stale: re-evaluated exactly once, not once per concurrent resolve
       const second = await resolveAll();
       expect(evaluations).toBe(2);
-      expect(second[0].collection.dir).toBe(path.join(root, 'test/fixtures/generate-index'));
+      expect(second[0].dir).toBe(path.join(root, 'test/fixtures/generate-index'));
     } finally {
       await fs.rm(file, { force: true });
     }
@@ -537,7 +541,7 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
       isDev: false,
       evaluate: createRolldownEvaluator(outDir),
     });
-    const { collection } = await appCollector.resolve('../content/index.ts#docs');
+    const collection = await appCollector.resolve('../content/index.ts#docs', compiler);
 
     // `dir` is relative to the app that loads the collection
     expect(collection.dir).toBe(path.join(app, 'content/docs'));
@@ -545,11 +549,11 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { mdxOptions: { form
   });
 
   test('reject ids without a collection name', async () => {
-    await expect(() => collector.resolve(cfg)).rejects.toThrowError(/invalid macro id/);
+    await expect(() => collector.resolve(cfg, compiler)).rejects.toThrowError(/invalid macro id/);
   });
 
   test('reject unknown collection names', async () => {
-    await expect(() => collector.resolve(`${cfg}#missing`)).rejects.toThrowError(
+    await expect(() => collector.resolve(`${cfg}#missing`, compiler)).rejects.toThrowError(
       /cannot find macro collection `missing`/,
     );
   });
@@ -627,7 +631,7 @@ describe('lastModified collection option', () => {
       postprocess: {},
       ...options,
     };
-    core.macro = { resolve: async () => ({ collection, inputs: [] }) } as unknown as MacroCollector;
+    core.macro = { resolve: async () => collection } as unknown as MacroCollector;
 
     const result = await createMdxLoader({ getCore: async () => core }).load({
       filePath,
