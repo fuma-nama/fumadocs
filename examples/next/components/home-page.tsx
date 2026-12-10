@@ -1,11 +1,5 @@
 import Link from 'fumadocs-core/link';
 import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
-import {
-  CodeBlockTab,
-  CodeBlockTabs,
-  CodeBlockTabsList,
-  CodeBlockTabsTrigger,
-} from 'fumadocs-ui/components/codeblock';
 import type { ComponentProps, CSSProperties } from 'react';
 
 // The text of the home page. Change it for your product, the design works as it is.
@@ -34,7 +28,7 @@ export const content = {
       href: '/docs',
     },
   ],
-  // optional: the product at work in code, one short example per tab. Leave empty when the product has no code
+  // optional: the product at work in code, each example is a code block with its title. Leave empty when the product has no code
   examples: [] as { title: string; lang: string; code: string }[],
 };
 
@@ -46,7 +40,6 @@ const arrow = (
 
 export function HomePage() {
   const { links, examples } = content;
-  const [firstExample] = examples;
   const glyph = initial(content.name);
   // the letter stands on the last column of the links, five and six links take two rows of three
   const columns = Math.max((links.length <= 4 ? links.length : Math.ceil(links.length / 2)) - 1, 1);
@@ -114,31 +107,17 @@ export function HomePage() {
         ))}
       </nav>
 
-      {firstExample && (
+      {examples.length > 0 && (
         <section aria-label="Examples" className={`${grid} pt-6`}>
-          <div className="col-span-full min-w-0 min-[56rem]:col-[1/-2]">
-            {examples.length === 1 ? (
+          <div className="col-span-full flex min-w-0 flex-col gap-4 min-[56rem]:col-[1/-2]">
+            {examples.map((example) => (
               <ServerCodeBlock
-                lang={firstExample.lang}
-                code={firstExample.code}
-                codeblock={{ title: firstExample.title }}
+                key={example.title}
+                lang={example.lang}
+                code={example.code}
+                codeblock={{ title: example.title, className: 'my-0' }}
               />
-            ) : (
-              <CodeBlockTabs defaultValue={firstExample.title}>
-                <CodeBlockTabsList>
-                  {examples.map((example) => (
-                    <CodeBlockTabsTrigger key={example.title} value={example.title}>
-                      {example.title}
-                    </CodeBlockTabsTrigger>
-                  ))}
-                </CodeBlockTabsList>
-                {examples.map((example) => (
-                  <CodeBlockTab key={example.title} value={example.title}>
-                    <ServerCodeBlock lang={example.lang} code={example.code} />
-                  </CodeBlockTab>
-                ))}
-              </CodeBlockTabs>
-            )}
+            ))}
           </div>
         </section>
       )}

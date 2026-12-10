@@ -1,10 +1,4 @@
 import Link from 'fumadocs-core/link';
-import {
-  CodeBlockTab,
-  CodeBlockTabs,
-  CodeBlockTabsList,
-  CodeBlockTabsTrigger,
-} from 'fumadocs-ui/components/codeblock';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 
 // The text of the home page. Change it for your product, the design works as it is.
@@ -38,7 +32,7 @@ export const content = {
       href: '/docs',
     },
   ],
-  // optional: the product at work in code, one short example per tab. Leave empty when the product has no code
+  // optional: the product at work in code, each example is a code block with its title. Leave empty when the product has no code
   examples: [] as { title: string; lang: string; code: string }[],
 };
 
@@ -188,43 +182,6 @@ function Drawing() {
   );
 }
 
-function Examples() {
-  const { examples } = content;
-  const [first] = examples;
-  if (!first) return null;
-  const block = 'my-0 rounded-none border-fd-border shadow-none';
-
-  if (examples.length === 1) {
-    return (
-      <DynamicCodeBlock
-        lang={first.lang}
-        code={first.code}
-        codeblock={{ title: first.title, className: `${block} border` }}
-      />
-    );
-  }
-
-  return (
-    <CodeBlockTabs
-      defaultValue={first.title}
-      className={`${block} bg-transparent [&_figure]:rounded-none!`}
-    >
-      <CodeBlockTabsList>
-        {examples.map((example) => (
-          <CodeBlockTabsTrigger key={example.title} value={example.title}>
-            {example.title}
-          </CodeBlockTabsTrigger>
-        ))}
-      </CodeBlockTabsList>
-      {examples.map((example) => (
-        <CodeBlockTab key={example.title} value={example.title}>
-          <DynamicCodeBlock lang={example.lang} code={example.code} />
-        </CodeBlockTab>
-      ))}
-    </CodeBlockTabs>
-  );
-}
-
 export function HomePage() {
   const { links } = content;
   const [first] = links;
@@ -275,8 +232,18 @@ export function HomePage() {
 
       {content.examples.length > 0 && (
         <section aria-label="Examples" className={grid}>
-          <div className="col-span-full min-w-0 lg:col-span-1">
-            <Examples />
+          <div className="col-span-full flex min-w-0 flex-col gap-4 lg:col-span-1">
+            {content.examples.map((example) => (
+              <DynamicCodeBlock
+                key={example.title}
+                lang={example.lang}
+                code={example.code}
+                codeblock={{
+                  title: example.title,
+                  className: 'my-0 rounded-none border border-fd-border shadow-none',
+                }}
+              />
+            ))}
           </div>
         </section>
       )}
