@@ -15,13 +15,17 @@ interface DocArgs {
   entries: Record<string, unknown>;
 }
 
-function createPage(file: unknown, params?: Params): MacroClientDoc {
+/**
+ * @param entry - a page of code written before `client()`: it reads frontmatter from the page, as written in the
+ * file, schemas run on the server
+ */
+function createPage(file: unknown, params: Params | undefined, entry: boolean): MacroClientDoc {
   let loading: ReturnType<typeof track<DocData>> | undefined;
 
   function read(exports: Exports): DocData {
     const data = toDocData(exports, params);
+    if (!entry) return data;
     const { _frontmatterCode: code, ...frontmatter } = exports.frontmatter;
-    // code written before `client()` reads frontmatter from the page: as written in the file, schemas run on the server
     Object.defineProperties(
       page,
       Object.getOwnPropertyDescriptors(merge(frontmatter, code?.(params ?? {}), data, page)),
@@ -48,7 +52,7 @@ function createPage(file: unknown, params?: Params): MacroClientDoc {
 }
 
 /** the pages of a collection by path, the same page for the same params: it renders what was preloaded */
-function createClient({ entries }: DocArgs) {
+function createClient({ entries }: DocArgs, entry = false) {
   const pages = new Map<string, MacroClientDoc>();
 
   return (path: string, params?: Params): MacroClientDoc | undefined => {
@@ -59,7 +63,7 @@ function createClient({ entries }: DocArgs) {
       // the paths of a Vite glob import start with `./`
       const file = Object.hasOwn(entries, path) ? entries[path] : entries[`./${path}`];
       if (file === undefined) return;
-      pages.set(key, (page = createPage(file, params)));
+      pages.set(key, (page = createPage(file, params, entry)));
     }
     return page;
   };
@@ -74,12 +78,19 @@ function getMeta(): never {
 
 export function doc(args: DocArgs) {
   const client: MacroClientDocCollection = { get: createClient(args) };
-  return { ...client, client: () => client, entries: [], toFumadocsSource };
+  return { get: createClient(args, true), client: () => client, entries: [], toFumadocsSource };
 }
 
 export function docs(args: DocArgs) {
   const client: MacroClientDocsCollection = { getPage: createClient(args) };
-  return { ...client, client: () => client, docs: [], meta: [], getMeta, toFumadocsSource };
+  return {
+    getPage: createClient(args, true),
+    client: () => client,
+    docs: [],
+    meta: [],
+    getMeta,
+    toFumadocsSource,
+  };
 }
 
 export function meta() {

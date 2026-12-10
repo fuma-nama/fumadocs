@@ -862,6 +862,24 @@ describe('runtime', () => {
     expect(page.load()).toMatchObject({ status: 'fulfilled', value: { toc: [] } });
   });
 
+  test('client pages leave frontmatter to the server', async () => {
+    const exports = {
+      ...compiled,
+      frontmatter: {
+        ...compiled.frontmatter,
+        _frontmatterCode() {
+          throw new Error('frontmatter executed');
+        },
+      },
+    };
+
+    for (const entries of [{ 'index.mdx': exports }, { 'index.mdx': async () => exports }]) {
+      const page = browserRuntime.docs({ entries }).client().getPage('index.mdx')!;
+      await page.load();
+      expect(page).not.toHaveProperty('title');
+    }
+  });
+
   test('a page that fails to load', async () => {
     const { client } = browserRuntime.doc({
       entries: {
@@ -890,7 +908,7 @@ describe('runtime', () => {
     const entry = collection.getPage('index.mdx') as unknown as NonNullable<
       ReturnType<typeof fixture.blog.get>
     > & { title?: string };
-    expect(entry).toBe(collection.client().getPage('index.mdx'));
+    expect(entry).not.toBe(collection.client().getPage('index.mdx'));
     expect(entry.title).toBeUndefined();
     await entry.preload();
     expect(entry.title).toBe('Hello');
