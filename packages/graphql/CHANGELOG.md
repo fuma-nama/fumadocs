@@ -1,3 +1,10 @@
+## @fumadocs/graphql@0.5.8
+
+### Description under the title on API pages
+
+- The description of an operation follows its title, before the endpoint bar. It applies to pages that group several operations too.
+- Fixed the missing space between an operation title and the endpoint bar on grouped OpenAPI pages.
+
 ## @fumadocs/graphql@0.5.7
 
 ### Keep Markdown indentation in GraphQL example descriptions
