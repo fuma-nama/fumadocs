@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import type { Element, Nodes, Root } from 'hast';
-import { rehypeCode } from '@/mdx-plugins';
+import type { ShikiTransformer } from 'shiki';
+import { rehypeCode, type RehypeCodeOptions } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
 import { createHighlights } from '@/highlight/highlights';
@@ -177,5 +178,61 @@ describe('Rehype Code (custom highlighter)', () => {
     });
     // the code block with an error isn't highlighted
     expect(prepared).toEqual([true, undefined]);
+  });
+});
+
+describe('Rehype Code (MDX)', () => {
+  const source = [
+    '```ts title="a.ts"',
+    'const a = "<b>&amp;</b>" + \'x\' && 1 < 2; // [!code highlight]',
+    'let b = `${a}`;',
+    '```',
+  ].join('\n');
+
+  async function render(options: Partial<RehypeCodeOptions>) {
+    const { compile, run } = await import('@mdx-js/mdx');
+    const runtime = await import('react/jsx-runtime');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const code = String(
+      await compile(source, {
+        outputFormat: 'function-body',
+        rehypePlugins: [[rehypeCode, options]],
+      }),
+    );
+    const { default: Content } = await run(code, { ...runtime, baseUrl: import.meta.url });
+    return { code, html: renderToStaticMarkup(Content({})) };
+  }
+
+  test('tokens as HTML render like tokens as JSX', async () => {
+    const jsx = await render({});
+    const html = await render({ tokens: 'html' });
+
+    expect(jsx.code).not.toContain('dangerouslySetInnerHTML');
+    expect(html.code).toContain('dangerouslySetInnerHTML');
+    expect(html.code.length).toBeLessThan(jsx.code.length);
+    expect(html.html).toContain('class="line highlighted"');
+    expect(html.html).toBe(jsx.html);
+  });
+
+  test('a line with other elements stays JSX', async () => {
+    const transformers: ShikiTransformer[] = [
+      {
+        line(node, line) {
+          if (line !== 2) return;
+          node.children.push({
+            type: 'element',
+            tagName: 'a',
+            properties: { href: '/b' },
+            children: [{ type: 'text', value: 'b' }],
+          });
+        },
+      },
+    ];
+    const jsx = await render({ transformers });
+    const html = await render({ tokens: 'html', transformers });
+
+    expect(html.code).toContain('dangerouslySetInnerHTML');
+    expect(html.html).toContain('<a href="/b">b</a>');
+    expect(html.html).toBe(jsx.html);
   });
 });

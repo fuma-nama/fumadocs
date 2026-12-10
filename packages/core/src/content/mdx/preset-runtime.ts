@@ -68,7 +68,10 @@ export async function mdxPreset(options: MDXRuntimePresetOptions = {}): Promise<
   const rehypePlugins = await resolvePlugins(
     (v) => [
       rehypeCodeOptions !== false &&
-        import('@/mdx-plugins/rehype-code').then((mod) => [mod.rehypeCode, rehypeCodeOptions]),
+        import('@/mdx-plugins/rehype-code').then((mod) => [
+          mod.rehypeCode,
+          { tokens: 'html', ...rehypeCodeOptions },
+        ]),
       ...v,
       import('@/mdx-plugins/rehype-toc').then((mod) => mod.rehypeToc),
     ],
