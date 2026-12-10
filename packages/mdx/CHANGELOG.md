@@ -1,3 +1,33 @@
+## fumadocs-mdx@16.1.1
+
+### Frontmatter of `client()` pages
+
+- Pages of `client()` no longer run frontmatter in code or carry the frontmatter of their file.
+
+### Smaller highlighted code in MDX
+
+- MDX pages compile the tokens of code blocks into HTML, so pages are smaller and build faster: about 45% less build time on a 300-page site.
+- The `span` of MDX components no longer applies to tokens, and `code` gets the HTML of a code block instead of children. Set `rehypeCodeOptions: { tokens: 'jsx' }` to keep them.
+- `rehypeCode()` of `fumadocs-core` accepts the `tokens` option, and Sätteri uses it instead of its own.
+- Deprecated `HighlightCompileOptions` of `@fumadocs/satteri/rehype-code`, use `RehypeCodeFromHighlighterOptions`.
+
+### Faster Next.js rebuilds with Turbopack
+
+- A rebuild without content changes compiles no content, about 10 seconds from 36 on a 300-page site.
+- Content compiles again after you upgrade a package that `source.config.ts` or a collection imports, like Fumadocs MDX or a Markdown plugin, or one of the packages it depends on.
+- Content compiles again after you edit a file that `source.config.ts` or a collection imports, without a restart of `next dev`.
+- A config that fails to load is reported in seconds on a large site, it took minutes.
+- A config with a missing import loads once the file or package exists, without a restart of `next dev`.
+
+### Pages compile once on Turbopack
+
+- Production builds on Turbopack compile a page once for its page and its route handlers, like search and `llms.txt`: about 10% less build time on a 300-page site.
+
+### Reload the config when its imports change on Vite
+
+- The dev server reloads `source.config.ts` after you edit a file that it imports.
+- A config that fails to reload is reported, and the dev server keeps running.
+
 ## fumadocs-mdx@16.1.0
 
 ### Accept TypeScript assertions on static macro options

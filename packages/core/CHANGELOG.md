@@ -1,3 +1,18 @@
+## fumadocs-core@16.20.3
+
+### Smaller page trees
+
+- Pages send a smaller page tree to the client on Next.js.
+- `serializePageTree()` returns the tree as a string, which is faster to prerender. Pass it to `deserializePageTree()` or `useFumadocsLoader()` as before.
+- Serialized page trees keep a `description` that is a React element.
+
+### Smaller highlighted code in MDX
+
+- MDX pages compile the tokens of code blocks into HTML, so pages are smaller and build faster: about 45% less build time on a 300-page site.
+- The `span` of MDX components no longer applies to tokens, and `code` gets the HTML of a code block instead of children. Set `rehypeCodeOptions: { tokens: 'jsx' }` to keep them.
+- `rehypeCode()` of `fumadocs-core` accepts the `tokens` option, and Sätteri uses it instead of its own.
+- Deprecated `HighlightCompileOptions` of `@fumadocs/satteri/rehype-code`, use `RehypeCodeFromHighlighterOptions`.
+
 ## fumadocs-core@16.20.2
 
 ### Name the root breadcrumb after its root folder
