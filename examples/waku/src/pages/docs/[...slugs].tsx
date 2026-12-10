@@ -21,8 +21,6 @@ export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
   const markdownUrl = `/llms.mdx${page.url}.md`;
   return (
     <DocsPage toc={toc}>
-      <title>{page.data.title}</title>
-      <meta name="description" content={page.data.description} />
       <meta property="og:image" content={getPageImageUrl(page).url} />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>

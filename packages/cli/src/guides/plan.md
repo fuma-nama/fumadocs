@@ -57,7 +57,7 @@ Most products need one flat set of pages. Use another structure only when the pr
 | Keeps older versions that people still use                                                                    | A folder per version with `"root": "version"`. https://fumadocs.dev/docs/{framework}/navigation.md                                              |
 | Is read in several human languages, and the user asked for translations                                       | Internationalization. https://fumadocs.dev/docs/{framework}/internationalization.md                                                             |
 
-A `[language]` folder needs no change to the routes of the app. Its meta file lists the values, and `root` makes the switcher:
+Its meta file lists the values, and `root` makes the switcher:
 
 ```ts title="content/docs/[language]/meta.ts"
 const names = { node: 'Node.js', python: 'Python' };
@@ -96,7 +96,7 @@ pip install acme-sdk
 </show>
 ````
 
-The pages are `/docs/node` and `/docs/python`.
+The pages are `/docs/node` and `/docs/python`. On React Router and TanStack Start, the docs route passes the params too: its loader returns `params: page.params`, and the page calls `docsClient.getPage(path, params)`.
 
 ## Create the Structure
 

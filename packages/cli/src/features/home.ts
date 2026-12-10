@@ -71,8 +71,8 @@ export const home: Feature<{ template: keyof typeof templates }> = {
     if (!rendered)
       ctx.note(
         framework === 'astro'
-          ? `Render \`<HomePage />\` from \`${file}\` on your home page, inside the React island of your home layout.`
-          : `Render \`<HomePage />\` from \`${file}\` on your home page.`,
+          ? `Replace the content of your home page with \`<HomePage />\` from \`${file}\`, inside the React island of your home layout.`
+          : `Replace the content of your home page with \`<HomePage />\` from \`${file}\`.`,
       );
     const entry = await findCssEntry(ctx.project);
     const imported =

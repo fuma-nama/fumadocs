@@ -103,7 +103,7 @@ test('agent: hints', async () => {
 
     - \`lib/shared.ts\` still names the site "My App".
     - \`gitConfig\` in \`lib/shared.ts\` still points to the repository of Fumadocs: the navbar links to it, and so do the links to edit a page.
-    - \`components/home-page.tsx\` still has the placeholder text of the template, set the \`content\` at its top.
+    - \`components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
     - \`app/layout.tsx\` sets no \`metadataBase\`, so the Open Graph images of pages get a localhost URL outside Vercel. Set it to the URL of the site, read from an environment variable when the URL is not known yet.
     - \`app/layout.tsx\` loads a font, while \`styles/theme.css\` sets the typefaces of the site. Remove the font from \`app/layout.tsx\`.
     - \`app/global.css\` doesn't import \`styles/theme.css\`, so the typefaces of the site are not applied. Import it after the other imports.

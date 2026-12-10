@@ -22,7 +22,6 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
-    params: page.params,
     title: page.data.title,
     description: page.data.description,
     markdownUrl: `/llms.mdx${page.url}.md`,
@@ -33,13 +32,18 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 function Content({
   path,
-  params,
   title,
   description,
   markdownUrl,
   imagePath,
-}: Omit<Route.ComponentProps['loaderData'], 'pageTree'>) {
-  const page = docsClient.getPage(path, params);
+}: {
+  path: string;
+  title: string;
+  description?: string;
+  markdownUrl: string;
+  imagePath: string;
+}) {
+  const page = docsClient.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   // content is loaded lazily, call `page.preload()` in your loader to avoid suspending

@@ -43,7 +43,7 @@ npx @fumadocs/cli feature ai --provider openrouter
 | Feature      | Description                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------ |
 | `docs`       | Set up Fumadocs, same as `init`.                                                           |
-| `home`       | A home page designed in another art style, `--template`.                                   |
+| `home`       | A designed home page with matching typefaces, `--template`.                                |
 | `type-table` | [Auto type tables](/docs/markdown/typescript) from TypeScript types in MDX.                |
 | `twoslash`   | [Twoslash](/docs/markdown/twoslash) type hovers in TypeScript code blocks.                 |
 | `ai`         | [Ask AI](/docs/integrations/llms#ask-ai) dialog, `--provider`.                             |
@@ -73,17 +73,15 @@ npx @fumadocs/cli feature -h
 
 ### Agent
 
-Print a guide for your AI agent to build out the docs site.
+Print guides for your AI agent to build the docs site: planning and writing the pages, design and features.
 
 ```package-install
 npx @fumadocs/cli agent
 ```
 
-Without an argument, it prints an overview of the work. `agent plan`, `agent write`, `agent design` and `agent features` print the guide of each step: planning the pages, writing them, applying your brand and configuring features. In a folder without a Fumadocs site, it prints how to create one instead.
+It also reads your project and prints hints on common mistakes, like a page hidden from the sidebar.
 
-The command only reads your project. Every output ends with what it found, like the framework and content directory, and hints on common mistakes, like a page that `meta.json` hides from the sidebar. Fumapress sites are not supported.
-
-Install the skill so your agent knows to run the command:
+Install the skill to let your agent run the command on its own:
 
 ```package-install
 npx skills add fuma-nama/fumadocs

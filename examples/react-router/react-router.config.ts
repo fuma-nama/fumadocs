@@ -1,7 +1,9 @@
 import type { Config } from '@react-router/dev/config';
-import { fumadocsMdx } from 'fumadocs-mdx/vite';
-import { runnerImport } from 'vite';
+import { glob } from 'node:fs/promises';
+import { createGetUrl, getSlugs } from 'fumadocs-core/source';
 import { getPageImageUrl } from './app/lib/shared';
+
+const getUrl = createGetUrl('/docs');
 
 export default {
   ssr: true,
@@ -13,13 +15,12 @@ export default {
       if (!excluded.includes(path)) paths.push(path);
     }
 
-    const { source } = (
-      await runnerImport<typeof import('./app/lib/source')>('./app/lib/source.ts', {
-        plugins: [fumadocsMdx()],
-        resolve: { tsconfigPaths: true },
-      })
-    ).module;
-    for (const page of source.getPages()) paths.push(page.url, getPageImageUrl(page).url);
+    for await (const entry of glob('**/*.{md,mdx}', { cwd: 'content/docs' })) {
+      const slugs = getSlugs(entry);
+
+      paths.push(getUrl(slugs));
+      paths.push(getPageImageUrl({ slugs }).url);
+    }
 
     return paths;
   },

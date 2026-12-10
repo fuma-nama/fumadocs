@@ -18,17 +18,11 @@ export const Route = createFileRoute('/docs/$')({
   loader: async ({ params }) => {
     const slugs = params._splat?.split('/') ?? [];
     const data = await serverLoader({ data: slugs });
-    await docsClient.getPage(data.path, data.params)?.preload();
+    await docsClient.getPage(data.path)?.preload();
     return data;
   },
   head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: loaderData.title },
-          { name: 'description', content: loaderData.description },
-          { property: 'og:image', content: loaderData.imageUrl },
-        ]
-      : [],
+    meta: loaderData ? [{ property: 'og:image', content: loaderData.imageUrl }] : [],
   }),
 });
 
@@ -42,7 +36,6 @@ const serverLoader = createServerFn({
 
     return {
       path: page.path,
-      params: page.params,
       title: page.data.title,
       description: page.data.description,
       markdownUrl: `${page.url}.md`,
@@ -52,12 +45,16 @@ const serverLoader = createServerFn({
 
 function Content({
   path,
-  params,
   title,
   description,
   markdownUrl,
-}: ReturnType<typeof Route.useLoaderData>) {
-  const page = docsClient.getPage(path, params);
+}: {
+  path: string;
+  title: string;
+  description?: string;
+  markdownUrl: string;
+}) {
+  const page = docsClient.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
 
   const { toc } = use(page.load());

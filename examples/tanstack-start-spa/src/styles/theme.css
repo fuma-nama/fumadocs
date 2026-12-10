@@ -1,7 +1,0 @@
-@import '@fontsource-variable/ibm-plex-sans';
-@import '@fontsource/ibm-plex-mono/400.css';
-
-@theme {
-  --font-sans: 'IBM Plex Sans Variable', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
-}

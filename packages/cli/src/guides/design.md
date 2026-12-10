@@ -25,7 +25,7 @@ Links in the navbar and other layout options: https://fumadocs.dev/docs/ui/layou
 
 ## Art Style
 
-The site has one art style: `components/home-page.tsx` is its home page, and `theme.css` sets its typefaces, for the docs and code blocks too. Each style takes the same `content`, so pick the one that suits the brand. This replaces both files:
+An art style is a designed home page, `components/home-page.tsx`, and the typefaces of the site, `theme.css`. Pick the one that suits the brand:
 
 ```bash
 npx @fumadocs/cli@latest feature home --yes --template <template>
@@ -35,7 +35,7 @@ npx @fumadocs/cli@latest feature home --yes --template <template>
 | ---------------- | ----- |
 | {home-templates} |
 
-Then change only the `content` object at the top of `components/home-page.tsx`. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
+The command prints what is left to connect under "What is Next?". Then change only the `content` object at the top of `components/home-page.tsx`. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
 
 When the product already has a website, redirect the home page to the docs and link the website in the navbar. The style still sets the typefaces of the docs.
 

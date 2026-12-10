@@ -9,8 +9,6 @@
     "types:check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
     "cn": "^0.5.2",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",

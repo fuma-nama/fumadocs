@@ -173,7 +173,8 @@ async function findHints(project: Project): Promise<string[]> {
 
   const sharedFile = path.join(baseDir, 'lib/shared.ts');
   const shared = await fs.readFile(path.join(cwd, sharedFile), 'utf-8').catch(() => '');
-  if (shared.includes("'My App'")) hints.push(`\`${sharedFile}\` still names the site "My App".`);
+  const templateName = /appName = '(My App|Astro|React Router|Tanstack Start|Waku)'/.exec(shared);
+  if (templateName) hints.push(`\`${sharedFile}\` still names the site "${templateName[1]}".`);
   if (/user:\s*'fuma-nama'/.test(shared))
     hints.push(
       `\`gitConfig\` in \`${sharedFile}\` still points to the repository of Fumadocs: the navbar links to it, and so do the links to edit a page.`,
@@ -182,7 +183,7 @@ async function findHints(project: Project): Promise<string[]> {
   const home = await fs.readFile(path.join(cwd, homeFile), 'utf-8').catch(() => '');
   if (/'Say (what|who)|'Name (the|another)|name: 'Product'/.test(home))
     hints.push(
-      `\`${homeFile}\` still has the placeholder text of the template, set the \`content\` at its top.`,
+      `\`${homeFile}\` still has its placeholder text, set the \`content\` at its top.`,
     );
 
   const rootFile = path.join(baseDir, project.info.rootFile);
