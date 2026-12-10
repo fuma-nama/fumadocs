@@ -14,7 +14,8 @@
     "fumadocs-preview": "./dist/lib/cli/index.mjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/waku/server/assets/*.{css,ttf,woff,woff2}"
   ],
   "type": "module",
   "sideEffects": false,
