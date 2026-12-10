@@ -35,6 +35,8 @@ interface Evaluation extends EvaluateOptions {
 const require = module.createRequire(import.meta.url);
 const QueryKey = 'fumadocs-eval';
 const evaluations = new Map<string, Evaluation>();
+/** of the packages that ran. A manifest stands for its package, like in the snapshots of webpack: an upgrade changes it */
+const manifests = new Set<string>();
 let registered = false;
 
 /**
@@ -54,6 +56,7 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
     const id = randomUUID();
     // kept for the `import()` of its modules that run later, like in an async `mdxOptions`: Node.js keeps the modules too
     evaluations.set(id, { ...evaluateOptions, compile });
+    for (const manifest of manifests) evaluateOptions?.compiler?.addDependency(manifest);
     return import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
   };
 }
@@ -109,10 +112,24 @@ function idOf(url: string | undefined): string | undefined {
   if (id && evaluations.has(id)) return id;
 }
 
+/** Node.js runs a package once, for every evaluation that imports it or a package that does: they all depend on it */
+function addPackage(specifier: string, parentURL: string | undefined) {
+  const manifest = module.findPackageJSON(specifier, parentURL);
+  if (!manifest || manifests.has(manifest)) return;
+  manifests.add(manifest);
+  for (const { compiler } of evaluations.values()) compiler?.addDependency(manifest);
+}
+
 const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
   if (idOf(specifier)) return { url: specifier, shortCircuit: true };
   const id = idOf(context.parentURL);
-  if (!id) return nextResolve(specifier, context);
+  if (!id) {
+    const out = nextResolve(specifier, context);
+    // a package that a package imports
+    if (/^[@\w]/.test(specifier) && NodeModulesRegex.test(out.url))
+      addPackage(specifier, context.parentURL);
+    return out;
+  }
 
   const { compiler } = evaluations.get(id)!;
   const parent = fileURLToPath(context.parentURL!);
@@ -128,11 +145,8 @@ const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
   }
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
   if (url.startsWith('file:')) {
-    if (NodeModulesRegex.test(url)) {
-      // the manifest stands for the package, like in the snapshots of webpack: an upgrade changes it
-      const manifest = module.findPackageJSON(specifier, context.parentURL);
-      if (manifest) compiler?.addDependency(manifest);
-    } else if (url.endsWith('.cjs')) compiler?.addDependency(fileURLToPath(url));
+    if (NodeModulesRegex.test(url)) addPackage(specifier, context.parentURL);
+    else if (url.endsWith('.cjs')) compiler?.addDependency(fileURLToPath(url));
     else url = withId(url, id);
   }
   return { url, shortCircuit: true };
