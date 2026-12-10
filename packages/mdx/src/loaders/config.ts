@@ -1,12 +1,10 @@
 import { loadConfig } from '@/config/load-from-file';
-import type { Core } from '@/core';
-import fs from 'node:fs/promises';
+import { cached, type CompilerOptions, type Core } from '@/core';
 
 export interface ConfigLoader {
-  getCore(): Promise<Core>;
+  /** the core with its config, `compiler` depends on the files the config was loaded from */
+  getCore(compiler: CompilerOptions): Promise<Core>;
 }
-
-type Hash = 'static' | number;
 
 export function createStandaloneConfigLoader({
   core,
@@ -17,35 +15,19 @@ export function createStandaloneConfigLoader({
    */
   core: Core;
   /**
-   * In dev mode, the config file is dynamically re-loaded when it's updated.
+   * In dev mode, the config is loaded again when a file it was loaded from changes.
    */
   mode: 'dev' | 'production';
 }): ConfigLoader {
-  let prev:
-    | {
-        hash: Hash;
-        init: Promise<void>;
-      }
-    | undefined;
-
-  async function getConfigHash(): Promise<Hash> {
-    if (mode === 'production') return 'static';
-
-    const stats = await fs.stat(core.configPath).catch(() => undefined);
-    return stats ? stats.mtime.getTime() : -1;
-  }
+  const init = cached(mode === 'dev', (deps) => {
+    // also when it doesn't exist, to load it once it's created
+    deps.addDependency(core.configPath);
+    return core.init({ config: loadConfig(core, { compiler: deps }) });
+  });
 
   return {
-    async getCore() {
-      const hash = await getConfigHash();
-      if (!prev || hash !== prev.hash) {
-        prev = {
-          hash,
-          init: core.init({ config: loadConfig(core) }),
-        };
-      }
-
-      await prev.init;
+    async getCore(compiler) {
+      await init(compiler);
       return core;
     },
   };

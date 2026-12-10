@@ -1,3 +1,12 @@
+## fumadocs-preview@0.2.9
+
+### Smaller installs
+
+- Templates no longer install `lucide-react`. Install it to use its icons or `lucideIconsPlugin()`.
+- React Router and TanStack Start templates no longer install unused devtools.
+- Fumadocs UI no longer installs `@ramka/react`.
+- `fumadocs-preview` is 1.2 MB smaller.
+
 ## fumadocs-preview@0.2.8
 
 ### Smaller installs

@@ -185,7 +185,9 @@ function getCompileOptions({
     ),
     rehypePlugins: pluginOption(
       (v) => [
-        rehypeCode && rehypeCodeOptions !== false ? [rehypeCode, rehypeCodeOptions] : null,
+        rehypeCode && rehypeCodeOptions !== false
+          ? [rehypeCode, { tokens: 'html', ...rehypeCodeOptions }]
+          : null,
         rehypeToc && rehypeTocOptions !== false ? [rehypeToc, rehypeTocOptions] : null,
         ...v,
       ],

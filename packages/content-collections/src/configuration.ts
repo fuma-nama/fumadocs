@@ -98,7 +98,10 @@ export async function transformMDX<D extends BaseDoc>(
           cwd: process.cwd(),
           ...rest,
           rehypePlugins: resolvePlugins(
-            (plugins) => [resolvePlugin(Plugins.rehypeCode, rehypeCodeOptions), ...plugins],
+            (plugins) => [
+              resolvePlugin(Plugins.rehypeCode, rehypeCodeOptions, { tokens: 'html' }),
+              ...plugins,
+            ],
             rest.rehypePlugins,
           ),
           remarkPlugins: resolvePlugins(

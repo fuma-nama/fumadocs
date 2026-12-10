@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-preview",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Opinionated Fumadocs for fast content preview",
   "keywords": [
     "Docs",
@@ -14,7 +14,8 @@
     "fumadocs-preview": "./dist/lib/cli/index.mjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/waku/server/assets/*.{css,ttf,woff,woff2}"
   ],
   "type": "module",
   "sideEffects": false,

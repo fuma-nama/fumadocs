@@ -3,7 +3,7 @@ title: Rehype Code
 description: 程式碼語法突顯器
 ---
 
-[`@shikijs/rehype`](https://shiki.style/packages/rehype) 的包裝器，而 `@shikijs/rehype` 正是 Fumadocs 所使用的語法突顯器。
+[`@shikijs/rehype`](https://shiki.style/packages/rehype) 的封裝，也就是 Fumadocs 所使用的語法突顯器。
 
 它會將原始的 `<pre />` 程式碼區塊轉換為經過語法突顯的程式碼區塊：
 
@@ -25,7 +25,7 @@ console.log('Hello World');
 
 ## 使用方式 [#usage]
 
-Rehype Code 是一個 rehype 外掛，Fumadocs MDX 預設會啟用它。您可以透過 `rehypeCodeOptions` 傳入選項：
+Rehype Code 是一個 rehype 外掛，Fumadocs MDX 預設即會啟用。您可以透過 `rehypeCodeOptions` 傳入選項：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -59,9 +59,9 @@ export default defineConfig({
 
 ### 語法突顯器 [#highlighter]
 
-此外掛使用 Shiki。`rehypeCodeFromHighlighter` 則改用其他[語法突顯器](/docs/headless/utils/shiki) (例如 Highlights) ，並使用 Shiki 以外的選項。請傳入一個函式，以搭配此外掛的 transformer 建立語法突顯器。
+此外掛使用 Shiki。`rehypeCodeFromHighlighter` 則改為接受其他[語法突顯器](/docs/headless/utils/shiki) (例如 Highlights) ，並使用 Shiki 以外的選項。請傳入一個函式，搭配此外掛的 transformer 來建立語法突顯器。
 
-停用預設外掛，再加入此外掛：
+停用預設外掛，並改為加入此外掛：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -98,9 +98,39 @@ export default defineConfig({
 });
 ```
 
+### Token [#tokens]
+
+Fumadocs MDX 會將程式碼區塊中的 token 編譯為 HTML，讓頁面更小、建置速度更快。
+
+若要以您的 MDX 元件自訂 `span` 或 `code` 的子元素，請改為將每個 token 各自編譯成一個元素：
+
+```ts tab="unified" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      tokens: 'jsx',
+    },
+  },
+});
+```
+
+```ts tab="Sätteri" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+
+export default defineConfig({
+  satteriOptions: {
+    rehypeCodeOptions: {
+      tokens: 'jsx',
+    },
+  },
+});
+```
+
 ### Meta [#meta]
 
-它會解析 `title` meta 字串，並將其作為屬性加到 `pre` 元素上。
+它會解析 `title` meta 字串，並以屬性的形式加到 `pre` 元素上。
 
 ````mdx tab="Input"
 ```js title="Title"
@@ -112,7 +142,7 @@ console.log('Hello');
 <pre title="Title">...</pre>
 ```
 
-您可以透過 `filterMetaString` 選項，在處理 meta 字串之前先加以過濾。
+您可以使用 `filterMetaString` 選項，在處理 meta 字串之前先加以過濾。
 
 ### 行內程式碼 [#inline-code]
 
@@ -135,8 +165,8 @@ const rehypeCodeOptions: RehypeCodeOptions = {
 
 ### 圖示 [#icon]
 
-此外掛會根據語言的 meta 字串自動加入 `icon` 屬性。
-該屬性為 HTML 字串，您可以透過 React 的 `dangerouslySetInnerHTML` 將其算繪。
+此外掛會根據語言 meta 字串自動加入 `icon` 屬性。
+該屬性為 HTML 字串，您可以透過 React 的 `dangerouslySetInnerHTML` 將其算繪出來。
 
 ````md tab="Input"
 ```ts
@@ -152,7 +182,7 @@ console.log('This should shows the logo of TypeScript');
 
 ### 未知語言 [#unknown-languages]
 
-若程式碼區塊所用的語言 Shiki 不支援，建置就會失敗。若要改用其他語言進行語法突顯，請設定 `fallbackLanguage`：
+若程式碼區塊所使用的語言不受 Shiki 支援，建置就會失敗。若要改用其他語言進行語法突顯，請設定 `fallbackLanguage`：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';

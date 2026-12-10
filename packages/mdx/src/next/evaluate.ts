@@ -10,6 +10,7 @@ import type * as ConfigShared from 'next/dist/server/config-shared';
 import type { NextConfigComplete } from 'next/dist/server/config-shared';
 import type { EvaluateOptions, Evaluator } from '@/core';
 import { NodeModulesRegex } from '@/macro/options';
+import { copyEnv } from '@/utils/env';
 
 /** the options of the Next.js config that the compiler reads */
 export type NextEvaluatorOptions = Pick<NonNullable<NextConfig['typescript']>, 'tsconfigPath'> &
@@ -29,12 +30,15 @@ export function getEvaluatorOptions({
 
 interface Evaluation extends EvaluateOptions {
   compile: (code: string, file: string) => string;
-  inputs: Set<string>;
 }
 
 const require = module.createRequire(import.meta.url);
 const QueryKey = 'fumadocs-eval';
 const evaluations = new Map<string, Evaluation>();
+/** of the packages that ran, a manifest stands for its package like in the snapshots of webpack: an upgrade changes it */
+const manifests = new Set<string>();
+/** a request by the name of a package: not a path, a URL or an entry of `imports` */
+const PackageRequest = /^[@\w][^:\\]*$/;
 let registered = false;
 
 /**
@@ -52,11 +56,10 @@ export function createNextEvaluator(root: string, options: NextEvaluatorOptions)
     }
 
     const id = randomUUID();
-    const evaluation: Evaluation = { ...evaluateOptions, compile, inputs: new Set() };
     // kept for the `import()` of its modules that run later, like in an async `mdxOptions`: Node.js keeps the modules too
-    evaluations.set(id, evaluation);
-    const exports = await import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
-    return { exports, inputs: Array.from(evaluation.inputs) };
+    evaluations.set(id, { ...evaluateOptions, compile });
+    for (const manifest of manifests) evaluateOptions?.compiler?.addDependency(manifest);
+    return import(/* turbopackIgnore: true */ withId(pathToFileURL(entry).href, id));
   };
 }
 
@@ -67,16 +70,18 @@ async function createCompiler(
   const swc: typeof Swc = require('next/dist/build/swc');
   const { default: loadJsConfig }: typeof JsConfig = require('next/dist/build/load-jsconfig');
   const { defaultConfig }: typeof ConfigShared = require('next/dist/server/config-shared');
-  const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([
-    swc.loadBindings(),
-    // it only reads these options
-    loadJsConfig(root, {
-      typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
-      experimental: {
-        useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
-      },
-    } as NextConfigComplete),
-  ]);
+  const env = process.env;
+  // Next.js starts the TypeScript CLI on `process.env`, before the first `await` of `loadJsConfig()`
+  process.env = copyEnv();
+  // it only reads these options
+  const loading = loadJsConfig(root, {
+    typescript: { tsconfigPath: tsconfigPath ?? defaultConfig.typescript?.tsconfigPath },
+    experimental: {
+      useTypeScriptCli: useTypeScriptCli ?? defaultConfig.experimental?.useTypeScriptCli,
+    },
+  } as NextConfigComplete);
+  process.env = env;
+  const [, { jsConfig, resolvedBaseUrl }] = await Promise.all([swc.loadBindings(), loading]);
   const paths = jsConfig?.compilerOptions.paths;
   const aliases = resolvedBaseUrl && paths ? { baseUrl: resolvedBaseUrl.baseUrl, paths } : {};
 
@@ -109,19 +114,48 @@ function idOf(url: string | undefined): string | undefined {
   if (id && evaluations.has(id)) return id;
 }
 
+/** Node.js runs a package once, for every evaluation that imports it or a package that does: they all depend on it */
+function addPackage(specifier: string, parentURL: string | undefined, url: string) {
+  // by its name: a package manager links the name to another directory on an upgrade, `url` stays in the old one
+  const manifest = module.findPackageJSON(
+    PackageRequest.test(specifier) ? specifier : url,
+    parentURL,
+  );
+  if (!manifest || manifests.has(manifest)) return;
+  manifests.add(manifest);
+  for (const { compiler } of evaluations.values()) compiler?.addDependency(manifest);
+}
+
 const resolve: module.ResolveHookSync = (specifier, context, nextResolve) => {
   if (idOf(specifier)) return { url: specifier, shortCircuit: true };
   const id = idOf(context.parentURL);
-  if (!id) return nextResolve(specifier, context);
+  if (!id) {
+    const out = nextResolve(specifier, context);
+    // a package that a package imports: it imports its own files by relative paths
+    if (!specifier.startsWith('.') && NodeModulesRegex.test(out.url))
+      addPackage(specifier, context.parentURL, out.url);
+    return out;
+  }
 
-  const url =
-    specifier.startsWith('.') || path.isAbsolute(specifier)
-      ? pathToFileURL(resolveFile(specifier, fileURLToPath(context.parentURL!))).href
-      : nextResolve(specifier, context).url;
+  const { compiler } = evaluations.get(id)!;
+  const parent = fileURLToPath(context.parentURL!);
+  let url: string;
+  try {
+    url =
+      specifier.startsWith('.') || path.isAbsolute(specifier)
+        ? pathToFileURL(resolveFile(specifier, parent)).href
+        : nextResolve(specifier, context).url;
+  } catch (error) {
+    compiler?.addUnresolved?.(path.dirname(parent), specifier);
+    throw error;
+  }
   // packages and CommonJS files run as they are, the other modules of the app are compiled into ES modules
-  if (!url.startsWith('file:') || NodeModulesRegex.test(url) || url.endsWith('.cjs'))
-    return { url, shortCircuit: true };
-  return { url: withId(url, id), shortCircuit: true };
+  if (url.startsWith('file:')) {
+    if (NodeModulesRegex.test(url)) addPackage(specifier, context.parentURL, url);
+    else if (url.endsWith('.cjs')) compiler?.addDependency(fileURLToPath(url));
+    else url = withId(url, id);
+  }
+  return { url, shortCircuit: true };
 };
 
 const load: module.LoadHookSync = (url, context, nextLoad) => {
@@ -130,7 +164,7 @@ const load: module.LoadHookSync = (url, context, nextLoad) => {
 
   const evaluation = evaluations.get(id)!;
   const file = fileURLToPath(url);
-  evaluation.inputs.add(file);
+  evaluation.compiler?.addDependency(file);
   let code = readFileSync(file, 'utf-8');
   if (file.endsWith('.json')) code = `export default ${code}`;
   else code = evaluation.compile(evaluation.transform?.(code, file) ?? code, file);

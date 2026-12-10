@@ -10,6 +10,8 @@ export interface WebpackLoaderOptions extends NextEvaluatorOptions {
   /** absolute path */
   outDir: string;
   isDev: boolean;
+  /** absolute path, emptied for each build: where the loader processes of Turbopack share what they compiled */
+  sharedDir?: string;
 
   /**
    * whether the macro API (`fumadocs-mdx/macro`) is enabled
@@ -30,6 +32,7 @@ export function getConfigLoader(options: WebpackLoaderOptions): ConfigLoader {
     outDir: options.outDir,
     configPath: options.configPath,
     evaluate: createNextEvaluator(process.cwd(), options),
+    plugins: [{ config: (config) => ({ experimentalBuildCache: options.sharedDir, ...config }) }],
   });
 
   if (options.macro) {

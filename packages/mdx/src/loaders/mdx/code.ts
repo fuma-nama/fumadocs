@@ -1,4 +1,3 @@
-import { statSync } from 'node:fs';
 import { parse, stripTypes } from '@fumari/oxc-wasm';
 import type { ImportDeclaration, Statement } from '@oxc-project/types';
 import type { Program } from 'estree-jsx';
@@ -20,21 +19,6 @@ export function compileCode(code: string, lang: 'ts' | 'tsx'): string {
 /** the code of a value in data, it keeps values that JSON can't hold, like `Date` */
 export function valueCode(value: unknown): string {
   return toJs(valueToEstree(value) as never).value;
-}
-
-export function mtime(file: string): number {
-  return statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? -1;
-}
-
-/**
- * The modification times of the files that a run read, to reuse the run until they change. A file modified after the
- * run started may have been read before the change, its time is `NaN` so it never matches.
- */
-export function stamp(files: Iterable<string>, started: number): [string, number][] {
-  return Array.from(files, (file) => {
-    const time = mtime(file);
-    return [file, time < started ? time : NaN];
-  });
 }
 
 /**

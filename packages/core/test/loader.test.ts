@@ -9,7 +9,7 @@ import {
   StaticSource,
   type VirtualFile,
 } from '@/source';
-import type { ReactElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { removeUndefined } from '@/utils/remove-undefined';
 import { lucideIconsPlugin } from '@/source/plugins/lucide-icons';
 import { slugsFromData } from '@/source/plugins/slugs';
@@ -154,9 +154,7 @@ for (const pageTreeTest of pageTreeTests) {
       },
     });
 
-    await expect(
-      JSON.stringify(removeUndefined(source.pageTree, true), null, 2),
-    ).toMatchFileSnapshot(pageTreeTest.output);
+    await expect(JSON.stringify(source.pageTree, null, 2)).toMatchFileSnapshot(pageTreeTest.output);
   });
 }
 
@@ -633,7 +631,7 @@ test('Loader: No duplicate pages when referencing subfolder items and folder', (
   ]);
 
   // Check the page tree structure
-  expect(removeUndefined(result.pageTree, true), 'Page Tree').toMatchInlineSnapshot(`
+  expect(result.pageTree, 'Page Tree').toMatchInlineSnapshot(`
     {
       "$id": "root",
       "children": [
@@ -697,7 +695,7 @@ test('Loader: No duplicate pages when a folder takes a listed page as index', ()
     },
   });
 
-  expect(removeUndefined(result.pageTree, true)).toMatchInlineSnapshot(`
+  expect(result.pageTree).toMatchInlineSnapshot(`
     {
       "$id": "root",
       "children": [
@@ -813,10 +811,10 @@ test('Loader: Serialize data', async () => {
     },
   });
 
-  removeUndefined(result.pageTree, true);
   const prev = JSON.stringify(result.pageTree);
 
-  expect(await result.serializePageTree(result.pageTree)).toMatchInlineSnapshot(`
+  const { data, ...rest } = await result.serializePageTree(result.pageTree);
+  expect({ ...rest, data: JSON.parse(data) }).toMatchInlineSnapshot(`
     {
       "$fumadocs_loader": "page-tree",
       "data": {
@@ -861,6 +859,16 @@ test('Loader: Serialize data', async () => {
   const json = JSON.stringify(serialized);
   expect(typeof deserializePageTree(serialized).children[0].name).toBe('object');
   expect(JSON.stringify(serialized), 'serialized tree unchanged').toBe(json);
+
+  const described = deserializePageTree(
+    await result.serializePageTree({
+      ...result.pageTree,
+      description: createElement('em', null, 'Details'),
+    }),
+  );
+  expect(described.description).toMatchObject({
+    props: { dangerouslySetInnerHTML: { __html: '<em>Details</em>' } },
+  });
 });
 
 test('Loader: configureStatic is called with the loader output', () => {

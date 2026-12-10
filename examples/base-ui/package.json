@@ -1,6 +1,6 @@
 {
   "name": "example-base-ui",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -13,7 +13,6 @@
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
     "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
-    "lucide-react": "^1.87.0",
     "next": "16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

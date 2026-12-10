@@ -5,7 +5,7 @@ import type { Expression } from 'estree-jsx';
 import type { MdxJsxFlowElement, MdxjsEsm } from 'mdast-util-mdx';
 import { fileURLToPath } from 'node:url';
 import { replaceSource } from './stringifier';
-import { walk } from './utils';
+import { toAttributeValue, walk } from './utils';
 
 const VALID_BLUR_EXT = ['.jpeg', '.png', '.webp', '.avif', '.jpg'];
 const EXTERNAL_URL_REGEX = /^https?:\/\//;
@@ -126,22 +126,7 @@ export function remarkImage({
             {
               type: 'mdxJsxAttribute',
               name: 'src',
-              value: {
-                type: 'mdxJsxAttributeValueExpression',
-                value: variableName,
-                data: {
-                  estree: {
-                    body: [
-                      {
-                        type: 'ExpressionStatement',
-                        expression: { type: 'Identifier', name: variableName },
-                      },
-                    ],
-                    type: 'Program',
-                    sourceType: 'script',
-                  },
-                },
-              },
+              value: toAttributeValue(variableName, { type: 'Identifier', name: variableName }),
             },
           ],
         };

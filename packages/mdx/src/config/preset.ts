@@ -107,7 +107,10 @@ export function applyMdxPreset(options: MDXPresetOptions = {}): () => Promise<Pr
 
     const rehypePlugins = pluginOption(
       (v) => [
-        rehypeCodeOptions !== false && [plugins.rehypeCode, rehypeCodeOptions],
+        rehypeCodeOptions !== false && [
+          plugins.rehypeCode,
+          { tokens: 'html', ...rehypeCodeOptions },
+        ],
         ...v,
         plugins.rehypeToc,
         plugins.rehypeHeading,
