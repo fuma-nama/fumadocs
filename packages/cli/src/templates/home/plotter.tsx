@@ -57,9 +57,6 @@ const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const glyphRows =
   'ehhvhhhuhhuhhuehgggheuhhhhhuvgguggvvggugggehgnhhfhhhvhhhe44444e72222ichikokihggggggvhrllhhhhhpljhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhlllahha4ahhhhha444v1248gvehjlphe4c4444eeh1248vv2421he26aiv22vgu11he68guhhev124888ehhehheehhf12c';
 
-/** the frame of a code block in tabs. The code block of the UI package doesn't detect tabs that the CLI copied into the project */
-const inTabs = '-mx-px rounded-none bg-fd-secondary last:rounded-b-xl';
-
 function random(seed: string) {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -221,11 +218,7 @@ function Examples() {
       </CodeBlockTabsList>
       {examples.map((example) => (
         <CodeBlockTab key={example.title} value={example.title}>
-          <DynamicCodeBlock
-            lang={example.lang}
-            code={example.code}
-            codeblock={{ className: inTabs }}
-          />
+          <DynamicCodeBlock lang={example.lang} code={example.code} />
         </CodeBlockTab>
       ))}
     </CodeBlockTabs>

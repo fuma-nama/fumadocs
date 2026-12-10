@@ -34,21 +34,6 @@ export const registry: Registry = {
       unlisted: true,
       entry: ['components/registry/layout/docs-min.tsx', 'components/registry/layout/page-min.tsx'],
     },
-    'home/minimal': {
-      title: 'Home Page (Minimal)',
-      description: 'Home page in a minimalist style: the initial of the name as one large form',
-      entry: ['components/registry/home/minimal.tsx', 'components/registry/home/minimal.css'],
-    },
-    'home/y2k': {
-      title: 'Home Page (Y2K)',
-      description: 'Home page as a Y2K manual cover: the name in constructed lettering',
-      entry: ['components/registry/home/y2k.tsx', 'components/registry/home/y2k.css'],
-    },
-    'home/plotter': {
-      title: 'Home Page (Plotter)',
-      description: 'Home page in the style of plotter art: a pen drawing of ordered squares',
-      entry: ['components/registry/home/plotter.tsx', 'components/registry/home/plotter.css'],
-    },
     'graph-view': {
       description: 'A graph to display relationships of all pages',
       entry: ['components/graph-view.tsx', 'components/registry/build-graph.ts'],
@@ -91,8 +76,6 @@ export const registry: Registry = {
   files: {
     'components/registry/layout/docs-min.tsx': { type: 'layout', target: '<dir>/docs/index.tsx' },
     'components/registry/layout/page-min.tsx': { type: 'layout', target: '<dir>/docs/page.tsx' },
-    'components/registry/home/*.tsx': { type: 'components', target: '<dir>/home-page.tsx' },
-    'components/registry/home/*.css': { type: 'css', target: '<dir>/theme.css' },
     'components/registry/build-graph.ts': { type: 'lib' },
     'components/{ai-sdk,inkeep}/search.tsx': { type: 'components', target: '<dir>/ai/search.tsx' },
     'components/feedback/*': { type: 'components', target: '<dir>/feedback/*' },

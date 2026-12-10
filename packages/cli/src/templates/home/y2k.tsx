@@ -91,9 +91,6 @@ const glyphs: Record<string, { w: number; d: string }> = {
 const advance = (char: string) => (glyphs[char]?.w ?? Infinity) + 1 + tracking;
 const measure = (text: string) => [...text].reduce((sum, char) => sum + advance(char), -tracking);
 
-/** the frame of a code block in tabs. The code block of the UI package doesn't detect tabs that the CLI copied into the project */
-const inTabs = '-mx-px rounded-none bg-fd-secondary last:rounded-b-xl';
-
 /**
  * The name in the constructed lowercase, broken at spaces into lines of at most `lineMax` pens, or
  * `undefined` when it has a character the alphabet lacks.
@@ -274,11 +271,7 @@ export function HomePage() {
               </CodeBlockTabsList>
               {examples.map((example) => (
                 <CodeBlockTab key={example.title} value={example.title}>
-                  <DynamicCodeBlock
-                    lang={example.lang}
-                    code={example.code}
-                    codeblock={{ className: inTabs }}
-                  />
+                  <DynamicCodeBlock lang={example.lang} code={example.code} />
                 </CodeBlockTab>
               ))}
             </CodeBlockTabs>

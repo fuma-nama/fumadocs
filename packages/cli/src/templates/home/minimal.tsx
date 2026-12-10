@@ -44,9 +44,6 @@ const arrow = (
   </svg>
 );
 
-/** the frame of a code block in tabs. The code block of the UI package doesn't detect tabs that the CLI copied into the project */
-const inTabs = '-mx-px rounded-none bg-fd-secondary last:rounded-b-xl';
-
 export function HomePage() {
   const { links, examples } = content;
   const [firstExample] = examples;
@@ -137,11 +134,7 @@ export function HomePage() {
                 </CodeBlockTabsList>
                 {examples.map((example) => (
                   <CodeBlockTab key={example.title} value={example.title}>
-                    <DynamicCodeBlock
-                      lang={example.lang}
-                      code={example.code}
-                      codeblock={{ className: inTabs }}
-                    />
+                    <DynamicCodeBlock lang={example.lang} code={example.code} />
                   </CodeBlockTab>
                 ))}
               </CodeBlockTabs>
