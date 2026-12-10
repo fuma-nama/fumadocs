@@ -2,7 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import type { Element, Nodes, Root } from 'hast';
-import type { ShikiTransformer } from 'shiki';
+import {
+  bundledLanguages,
+  bundledThemes,
+  createHighlighter,
+  createJavaScriptRegexEngine,
+  createOnigurumaEngine,
+  type ShikiTransformer,
+} from 'shiki';
+import { defaultShikiFactory, wasmShikiFactory } from '@/highlight/shiki/full';
 import { rehypeCode, type RehypeCodeOptions } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
@@ -242,4 +250,41 @@ describe('Rehype Code (MDX)', () => {
     expect(html.html).toContain('<code class="language-ts">');
     expect(html.html).toBe(jsx.html);
   });
+});
+
+describe('Shiki factories', () => {
+  const samples = [
+    ['ts', 'const a: number = 1;\nexport function b<T>(c: T) {\n  return `${a}`;\n}'],
+    // the first line again, inside the block
+    ['js', 'run();\nstop();\nrun();\nrun();'],
+    ['css', '.a {\n  color: red;\n}\n\n.a {\n  color: blue;\n}'],
+  ];
+
+  test.each([
+    ['js', defaultShikiFactory, () => createJavaScriptRegexEngine()],
+    ['oniguruma', wasmShikiFactory, () => createOnigurumaEngine(import('shiki/wasm'))],
+  ])(
+    'highlights with several themes like Shiki, with the %s engine',
+    async (_, factory, engine) => {
+      const [shiki, expected] = await Promise.all([
+        factory.init(),
+        createHighlighter({ langs: [], themes: [], engine: engine() }),
+      ]);
+      const themes = ['github-light', 'github-dark', 'vitesse-dark'] as const;
+      for (const instance of [shiki, expected]) {
+        await instance.loadTheme(...themes.map((name) => bundledThemes[name]));
+        await instance.loadLanguage(bundledLanguages.ts, bundledLanguages.js, bundledLanguages.css);
+      }
+
+      for (const [lang, code] of samples) {
+        for (const options of [
+          { lang, themes: { light: themes[0], dark: themes[1] } },
+          { lang, themes: { light: themes[0], dark: themes[1], dim: themes[2] } },
+          { lang, theme: themes[0] },
+        ]) {
+          expect(shiki.codeToHtml(code, options)).toBe(expected.codeToHtml(code, options));
+        }
+      }
+    },
+  );
 });
