@@ -172,6 +172,7 @@
     "@types/react-dom": "^19.3.0",
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
+    "jsdom": "^31.0.1",
     "lucide-react": "^1.87.0",
     "tailwindcss": "^4.3.5",
     "tsconfig": "workspace:*",
