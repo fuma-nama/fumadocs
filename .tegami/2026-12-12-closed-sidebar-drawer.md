@@ -6,5 +6,4 @@ packages:
 
 ### Sidebar on small screens
 
-- The sidebar drawer renders only while it is open or closing, instead of mounting closed after hydration and playing its closing animation.
-- The full sidebar no longer scrolls its active item into view while hydrating on small screens, where it is hidden.
+- Docs pages on small screens do less work while they load: the sidebar drawer renders once it opens, and the hidden sidebar no longer scrolls to the active page.
