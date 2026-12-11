@@ -1,63 +1,40 @@
 core:changelogs:
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n  \"@fumadocs/asyncapi\":\n    type: patch\n  \"@fumadocs/graphql\":\n    type: patch\n---\n\n### Description under the title on API pages\n\n- The description of an operation follows its title, before the endpoint bar. It applies to pages that group several operations too.\n- Fixed the missing space between an operation title and the endpoint bar on grouped OpenAPI pages.\n"
-    filename: 2026-12-09-api-description-order.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Center the copy button of one-line code blocks\n\n- The copy button of a code block without a title lines up with its first line, as in `fumadocs-ui`.\n"
-    filename: 2026-12-11-code-block-copy-button.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Guides for AI agents\n\n- `fumadocs agent` prints guides for AI agents to plan and write the pages, apply the brand of a product, and configure features.\n- It reads the project and prints hints on common mistakes, like a page that `meta.json` hides from the sidebar.\n- `fumadocs feature home` adds a designed home page in an art style (Minimal, Y2K, Plotter), with typefaces to match.\n- `fumadocs feature type-table` and `fumadocs feature twoslash` set up generated type tables and Twoslash.\n"
-    filename: 2026-12-09-agent-guides.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n  create-fumadocs-app:\n    type: patch\n---\n\n### `docsClient` in templates\n\n- React Router and TanStack Start templates export `docsClient` from `lib/source.ts` for client code, and keep the collection private.\n"
-    filename: 2026-12-10-docs-client-templates.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Search records and processed Markdown\n\n- A plugin that rewrites a link URL or an element attribute no longer leaves broken text like `](url` in search records and processed Markdown.\n- `<br />` keeps text apart in search records, like code spans in table cells.\n- `@fumadocs/satteri/stringifier` exports `replaceSource()`, `embedSource()` and `replaceNode()`, to edit the Markdown of Sätteri plugins.\n"
-    filename: 2026-12-11-search-link-text.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Shorter agent guides\n\n- `agent` guides no longer repeat each other, and the write guide warns against a heading that repeats the page title.\n- `agent` hints on a heading that names code in plain text, like `## beforeRequest`, and on \"edit on GitHub\" links to a repository that the site is not in.\n"
+    filename: 2026-12-11-shorter-agent-guides.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
+  - id: npm:@fumadocs/asyncapi
+    updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - changelogIds:
-      - 2026-12-09-api-description-order.md
-    id: npm:@fumadocs/asyncapi
-    updated: true
-  - changelogIds:
-      - 2026-12-11-code-block-copy-button.md
-    id: npm:@fumadocs/base-ui
-    updated: true
+  - id: npm:@fumadocs/base-ui
+    updated: false
   - id: npm:@fumadocs/basehub
     updated: false
   - id: npm:@fumadocs/changelog
     updated: false
   - changelogIds:
-      - 2026-12-09-agent-guides.md
-      - 2026-12-10-docs-client-templates.md
+      - 2026-12-11-shorter-agent-guides.md
     id: npm:@fumadocs/cli
     updated: true
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
+  - id: npm:fumadocs-core
+    updated: false
+  - id: npm:create-fumadocs-app
+    updated: true
   - id: npm:create-fumadocs-versions
     updated: true
-  - changelogIds:
-      - 2026-12-11-search-link-text.md
-    id: npm:fumadocs-core
-    updated: true
-  - changelogIds:
-      - 2026-12-10-docs-client-templates.md
-    id: npm:create-fumadocs-app
-    updated: true
-  - id: npm:fumadocs-docgen
-    updated: false
   - id: npm:fumadocs-epub
     updated: false
-  - changelogIds:
-      - 2026-12-09-api-description-order.md
-    id: npm:@fumadocs/graphql
-    updated: true
+  - id: npm:fumadocs-docgen
+    updated: false
+  - id: npm:@fumadocs/graphql
+    updated: false
   - id: npm:@fumari/image-size
     updated: false
   - id: npm:@fumadocs/json-schema
@@ -80,33 +57,29 @@ core:packages:
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
-  - changelogIds:
-      - 2026-12-09-api-description-order.md
-    id: npm:fumadocs-openapi
-    updated: true
+  - id: npm:fumadocs-openapi
+    updated: false
   - id: npm:@fumadocs/openapi-standalone
     updated: false
-  - id: npm:fumadocs-preview
-    updated: false
   - id: npm:@fumari/oxc-wasm
+    updated: false
+  - id: npm:fumadocs-preview
     updated: false
   - id: npm:fumadocs-python
     updated: false
   - id: npm:fumadocs-ui
-    updated: true
+    updated: false
   - id: npm:@fumadocs/sanity
     updated: false
-  - changelogIds:
-      - 2026-12-11-search-link-text.md
-    id: npm:@fumadocs/satteri
-    updated: true
+  - id: npm:@fumadocs/satteri
+    updated: false
   - id: npm:shared-api
     updated: false
   - id: npm:@fumari/stf
     updated: false
-  - id: npm:@fumadocs/story
-    updated: false
   - id: npm:@fumadocs/tailwind
+    updated: false
+  - id: npm:@fumadocs/story
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
@@ -116,19 +89,19 @@ core:packages:
     updated: false
 npm:packages:
   - id: npm:@fumadocs/ai-chat
-  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/asyncapi
+  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/base-ui
   - id: npm:@fumadocs/basehub
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
-  - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-core
   - id: npm:create-fumadocs-app
-  - id: npm:fumadocs-docgen
+  - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
+  - id: npm:fumadocs-docgen
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
@@ -143,48 +116,16 @@ npm:packages:
   - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
-  - id: npm:fumadocs-preview
   - id: npm:@fumari/oxc-wasm
+  - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
   - id: npm:@fumari/stf
-  - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
+  - id: npm:@fumadocs/story
   - id: npm:fumadocs-twoslash
   - id: npm:@fumadocs/vite
   - id: npm:fumadocs-typescript
-  - id: npm:example-openapi
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:docs
-  - id: npm:example-asyncapi
-  - id: npm:example-graphql
-  - id: npm:example-astro-i18n
-  - id: npm:example-astro
-  - id: npm:example-astro-min
-  - id: npm:example-base-ui
-  - id: npm:example-content-collections
-  - id: npm:example-i18n
-  - id: npm:example-marble-cms
-  - id: npm:example-next-local-html
-  - id: npm:example-next
-  - id: npm:example-next-local-md
-  - id: npm:example-next-min
-  - id: npm:example-next-static
-  - id: npm:example-obsidian
-  - id: npm:example-react-router
-  - id: npm:example-python
-  - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-min
-  - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-spa
-  - id: npm:example-tanstack-start
-  - id: npm:example-tanstack-start-i18n
-  - id: npm:example-tanstack-start-local-md
-  - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-spa
-  - id: npm:example-tanstack-start-story
-  - id: npm:example-waku
-  - id: npm:example-waku-i18n
