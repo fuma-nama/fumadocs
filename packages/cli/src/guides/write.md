@@ -28,9 +28,7 @@ export const acme = new Acme({
 });
 ```
 
-## Messages
-
-### Send a Message
+## Sending Messages
 
 ```ts tab="Node.js"
 await acme.messages.send({ to: 'user_1', text: 'Hello' });
@@ -44,7 +42,7 @@ acme.messages.send(to="user_1", text="Hello")
 { "id": "msg_1", "status": "queued" }
 ```
 
-### Schedule with `sendAt`
+### Scheduling with `sendAt`
 
 Pass a date to send the message later:
 
@@ -59,31 +57,23 @@ acme.messages.send(to="user_1", text="Hello", send_at="2027-01-01")
 <Callout type="warn" title="Server only">
   Never use the API key in the browser.
 </Callout>
-
-## Next Steps
-
-<Cards>
-  <Card title="Authentication" href="/docs/authentication">
-    Scopes and key rotation.
-  </Card>
-</Cards>
 ````
 
-| Syntax                                                       | Use                                                                                                                                                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title` and `description`                                    | The page renders them at the top. Start the content with text or a `##` heading, never with `# Title` or a heading that repeats the title                                             |
-| An `npm` code block                                          | Tabs for npm, pnpm, yarn and bun. Write the npm command only                                                                                                                          |
-| `title` on a code block                                      | The file path when the code belongs in a file, `Response` or `Output` for a result, none for other snippets                                                                           |
-| `tab` on adjacent code blocks                                | One step with several forms, like languages or operating systems. Never a section or a separate code block for each form                                                              |
-| `// [!code highlight]`, `[!code ++]`, `[!code --]`           | Marked lines of code                                                                                                                                                                  |
-| `<auto-type-table path="./types.ts" name="ClientOptions" />` | The options of a TypeScript type as a table, after `feature type-table`. `path` is a file beside the page that exports the type, like `export type { ClientOptions } from 'acme-sdk'` |
-| `ts twoslash` as the language of a code block                | After `feature twoslash`: the build type-checks the sample, and the reader sees the types on hover. The sample needs its imports                                                      |
-| `// ---cut---` in a `twoslash` sample                        | The lines above it are checked and hidden: the setup a sample needs, like `declare function getToken(): string`                                                                       |
-| `##` and `###`                                               | `##` for the topics of a page, `###` for the parts of a topic, like its variations or each option of a reference                                                                      |
-| Code in a heading                                            | Inline code, like ``### `--port` ``                                                                                                                                                   |
-| `<Callout>`                                                  | The one thing a reader must not miss. Its types are `info`, `warn`, `error`, `success` and `idea`                                                                                     |
-| `<Cards>`                                                    | Links to the next pages                                                                                                                                                               |
-| A link to a page                                             | Its URL, like `/docs/authentication`                                                                                                                                                  |
+| Syntax                                                       | Use                                                                                                                                                                                                      |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title` and `description`                                    | The page renders them at the top. Start the content with text or a `##` heading, never with `# Title` or a heading that repeats the title                                                                |
+| An `npm` code block                                          | Tabs for npm, pnpm, yarn and bun. Write the npm command only                                                                                                                                             |
+| `title` on a code block                                      | The path of a file the reader creates or edits, like `lib/acme.ts`, or `Response` and `Output` for a result. A snippet that goes in the reader's own code has no title: never make up a file name for it |
+| `tab` on adjacent code blocks                                | One step with several forms, like languages or operating systems. Never a section or a separate code block for each form                                                                                 |
+| `// [!code highlight]`, `[!code ++]`, `[!code --]`           | Marked lines of code                                                                                                                                                                                     |
+| `<auto-type-table path="./types.ts" name="ClientOptions" />` | The options of a TypeScript type as a table, after `feature type-table`. `path` is a file beside the page that exports the type, like `export type { ClientOptions } from 'acme-sdk'`                    |
+| `ts twoslash` as the language of a code block                | Every TypeScript sample after `feature twoslash`: the build type-checks it, and the reader sees the types on hover                                                                                       |
+| `// ---cut---` in a `twoslash` sample                        | Hides the lines above it, like `declare function getToken(): string` for a value the sample uses. Put them above the imports, which the reader copies                                                    |
+| `##` and `###`                                               | `##` for the topics of a page, `###` for the parts of a topic, like its variations or each option of a reference. Headings are nouns or gerunds, like `Attachments` or `Scheduling`                      |
+| Code in a heading                                            | Inline code for a name from the code, like an option, a hook or a method: ``## `beforeRequest` ``                                                                                                        |
+| `<Callout>`                                                  | The one thing a reader must not miss. Its types are `info`, `warn`, `error`, `success` and `idea`                                                                                                        |
+| `<Cards>`                                                    | Links to the pages a reader picks from, like on `index`. The footer of every page already links the next one                                                                                             |
+| A link to a page                                             | Its URL, like `/docs/authentication`                                                                                                                                                                     |
 
 These fail the build:
 

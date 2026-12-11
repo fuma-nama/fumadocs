@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { x } from 'tinyexec';
 import { agent } from '@/commands/agent';
 
 const cwd = process.cwd();
@@ -38,12 +39,34 @@ test('agent: guide with project facts', async () => {
   const { dir, output } = await run({
     ...app,
     'app/layout.tsx': "export const metadata = { metadataBase: new URL('https://acme.dev') };",
-    'content/docs/index.mdx': '---\ntitle: Acme\n---\n',
+    'content/docs/index.mdx':
+      '---\ntitle: Acme\n---\n\n## GitHub Pages\n\n```yaml\nname: Deploy to GitHub Pages\n```\n\n' +
+      '## Retry on `timeout`\n\n```ts\nky(url, { timeout: 1 });\n```\n',
   });
   expect(output).toContain('agent plan');
   expect(output).toContain('- Framework: next');
   expect(output).not.toContain('## Hints');
   expect(await fs.readdir(dir)).not.toContain('cli.json');
+});
+
+test('agent: edit links to a repository the site is not in', async () => {
+  const { dir, output } = await run({
+    ...app,
+    'app/layout.tsx': "export const metadata = { metadataBase: new URL('https://acme.dev') };",
+    'lib/shared.ts':
+      "export const gitConfig = {\n  user: 'acme',\n  repo: 'sdk',\n  branch: 'main',\n};",
+    'app/docs/[[...slug]]/page.tsx':
+      'githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/main`}',
+  });
+  expect(output).toContain('"edit on GitHub" in `acme/sdk`, but no git remote');
+
+  log.mockClear();
+  await x('git', ['init', '-q'], { nodeOptions: { cwd: dir } });
+  await x('git', ['remote', 'add', 'origin', 'git@github.com:Acme/sdk.git'], {
+    nodeOptions: { cwd: dir },
+  });
+  await agent();
+  expect(log.mock.calls.join('\n')).not.toContain('## Hints');
 });
 
 test('agent: features of the project', async () => {
@@ -76,6 +99,7 @@ test('agent: hints', async () => {
     'content/docs/install.mdx': '---\ntitle: Install\n---\n\n# Install\n',
     'content/docs/usage.mdx':
       '---\ntitle: Usage\n---\n\n## Basics\n\nThe README notes that retries are on.\n\n' +
+      '## beforeRequest\n\n```ts\nky(url, { hooks: { beforeRequest: [] } });\n```\n\n' +
       'word '.repeat(41),
     'content/docs/usage.cn.mdx': '---\ntitle: Usage\n---\n',
     'content/docs/meta.json': JSON.stringify({
@@ -111,6 +135,7 @@ test('agent: hints', async () => {
     - Starts with a \`# \` heading, while a page already renders its \`title\`: \`content/docs/install.mdx\`.
     - Tells the reader where a fact comes from, like "the schema says": \`content/docs/usage.mdx\`. State the fact itself, and leave out what the sources don't say.
     - Has a hand-written table with a column of types: \`content/docs/guides/auth.mdx\`. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`npx @fumadocs/cli@latest feature type-table\`.
+    - Has a heading with a name from the code in plain text, like \`## beforeRequest\`: \`content/docs/usage.mdx\`. Write the name as inline code: \`\`## \`beforeRequest\` \`\`.
     - Is a flat list of 8 or more \`##\` sections: \`content/docs/[language]/index.mdx\`. Group the parts of a topic under its \`##\` heading with \`###\`, like the options of a reference page.
     - Has a paragraph of over 40 words: \`content/docs/usage.mdx\`. Keep the point the reader needs there, and move or delete the rest.
     - \`content/docs/meta.json\` lists \`missing\` in \`pages\`, but its folder has no page or folder of that name. Write it, or remove it from \`pages\` and from the links to it, unless a tool generates it.
