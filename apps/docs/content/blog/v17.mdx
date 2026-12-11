@@ -1,0 +1,140 @@
+---
+title: Fumadocs 17
+description: Deprecated APIs removed, Fumadocs UI on Base UI.
+authors: [fuma]
+tags: [Release]
+date: 2026-12-11
+---
+
+Fumadocs 17 removes the deprecated APIs and legacy paths. What's left comes down to four concepts:
+
+- **The content source and `loader()`:** a [content source](/docs/headless/source-api/source) passes its files to [`loader()`](/docs/headless/source-api), which generates the pages and page tree.
+- **Path params:** one file generates a page for each value of its [path params](/docs/headless/page-conventions#path-params).
+- **`<show when>`:** content [renders on a condition](/docs/markdown#show), like the value of a path param.
+- **Markdown rendering:** the Markdown of a page is [rendered from its content](/docs/headless/utils/markdown) and served to agents and LLMs.
+
+Upgrade all Fumadocs packages together with the commands in [Upgrading](/docs/upgrade).
+
+## Fumadocs UI on Base UI
+
+`fumadocs-ui` is now built on [Base UI](https://base-ui.com). If you installed it as an alias of `@fumadocs/base-ui`, install `fumadocs-ui` directly. `@fumadocs/base-ui` only re-exports it now.
+
+The Radix UI version moved to `@fumadocs/radix-ui`. A plain `fumadocs-ui` install used to be Radix UI, so install the alias to keep it:
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui"
+  }
+}
+```
+
+`@fumadocs/radix-ui` stays compatible with new versions of `fumadocs-core`, but gets no new features and has no Spacious layout. Fumadocs CLI detects the alias.
+
+## Migration Guide
+
+### `loader()`
+
+`loader(source, options)` is the only form:
+
+```ts title="lib/source.ts"
+// [!code --:2]
+export const source = loader({
+  source: docs.toFumadocsSource(),
+// [!code ++]
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
+});
+```
+
+### Docs Page
+
+Import the page components from your layout:
+
+```tsx title="page.tsx"
+import { DocsPage, DocsBody } from 'fumadocs-ui/page'; // [!code --]
+import { DocsPage, DocsBody } from 'fumadocs-ui/layouts/docs/page'; // [!code ++]
+```
+
+### Search Dialog
+
+Use the hook of your search provider, and import `SharedProps` from the search context:
+
+```tsx title="components/search.tsx"
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
+import { SearchDialog, type SharedProps } from 'fumadocs-ui/components/dialog/search'; // [!code --]
+import { SearchDialog } from 'fumadocs-ui/components/dialog/search'; // [!code ++]
+import type { SharedProps } from 'fumadocs-ui/contexts/search'; // [!code ++]
+
+export default function CustomSearchDialog(props: SharedProps) {
+  const search = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+  // ...
+}
+```
+
+The other providers have their own hooks, like `useStaticSearch()` and `useAlgoliaSearch()`. For other search engines, pass a search function to [`experimental_useSearch()`](/docs/search#search-hooks).
+
+### Layout Slots
+
+Replace components through the `slots` of layouts and pages:
+
+```tsx title="layout.tsx"
+<DocsLayout
+  nav={{ component: <MyHeader /> }} // [!code --]
+  slots={{ header: MyHeader }} // [!code ++]
+/>
+```
+
+The other options map to slots the same way:
+
+- `searchToggle.components` → `slots.searchTrigger`
+- `themeSwitch.component` → `slots.themeSwitch`
+- `sidebar.component` → `slots.sidebar`
+- `breadcrumb.component` and `footer.component` of pages → `slots.breadcrumb` and `slots.footer` of pages
+- `tableOfContent.component` and `tableOfContentPopover.component` of pages → `slots.toc.main` and `slots.toc.popover` of pages
+
+### Other Removed APIs
+
+Fumadocs UI:
+
+- `sidebar.tabs` and `sidebar.tabMode`: use the `tabs` and `tabMode` of the layout.
+- The `i18n` option of layouts: the language select shows when there's more than one locale. Replace or hide it with `slots.languageSelect`.
+- `type: 'static'` of the default search dialog: create a dialog with [`useStaticSearch()`](/docs/search/orama).
+- The `preload` search option and the `rmiz` prop of `ImageZoom`: they had no effect.
+- Radix UI: `legacy/*`, `css/preset-legacy.css`, `utils/get-sidebar-tabs` and `components/tabs.unstyled`.
+
+Fumadocs Core:
+
+- `Source`, `configure` and `multiple()`: use `StaticSource`, `configureDynamic` and a [record of sources](/docs/headless/source-api/source#multiple-sources).
+- `fumadocs-core/source/slugs`: use the `slugs` and `baseSlugs` options of `loader()`.
+- `remarkAdmonition`: use [`remarkDirectiveAdmonition`](/docs/headless/mdx/remark-admonition) with `remark-directive`.
+- `createRehypeCode`: use `rehypeCodeFromHighlighter()` with [`createShikiHighlighter()`](/docs/headless/utils/shiki).
+- `mdxAsPlaceholder` of `remarkLLMs`, `renderPlaceholder()` and `fumadocs-core/mdx-plugins/remark-llms.runtime`: use `output: 'function'` with [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown).
+- `remarkFeedbackBlock`: use `remarkBlockId({ addDataAttribute: 'feedback' })`, also on Sätteri.
+- `useDocsSearch()`, the search client factories like `fetchClient()`, and the `SearchClient` type: use the search hooks.
+- `fumadocs-core/search/client/mixedbread`: query [`createMixedbreadSearchAPI()`](/docs/headless/search/mixedbread) with `useFetchSearch()`.
+- `HighlightedText` and `createContentHighlighter()`: use [`useHighlightQuery()`](/docs/ui/search#highlights).
+- `localeMap` of `createFromSource()` and `createI18nSearchAPI()`: the default tokenizer supports every language.
+- `initOrama`: use `initDB`.
+- The `locale` options of Orama Cloud search, and the namespace argument of `add()` in i18n translations.
+
+Other packages:
+
+- The standalone loader plugins of OpenAPI, AsyncAPI and GraphQL: use `loaderPlugin()` of `createOpenAPI()`, `createAsyncAPI()` and `createGraphQL()`.
+- `shiki` and `shikiOptions` of OpenAPI, AsyncAPI and GraphQL, and `shiki` of Fumadocs TypeScript: use `highlighter`.
+- `writeOnly`, `readOnly` and `FormValues` of the OpenAPI playground: use `usePlayground().stf`.
+- `imageDir` of MDX Remote: use `remarkImageOptions.publicDir`.
+- `skipRender`, `compileMDX()` and `executeMdx()` of MDX Remote: use the compiler of `createCompiler()`.
+- `devServer()` of Local Markdown, Local HTML, Local Content, Obsidian and Sätteri Local Markdown: use `watchWithDevServer()` from their `dev/ws` entry, or `watchWithVite()` from `dev/vite`.
+- The `components` option of `getText()` in `@fumadocs/astro`: pass components as page props with `getPage(slugs, { props })`.
+- `generateStructuredData` of Content Collections: use `remarkStructureOptions`.
+- `remarkInstall` and `remarkShow` of `fumadocs-docgen`: use `remarkNpm` and [`<show when>`](/docs/markdown#show).
+- `@fumadocs/notion/client`, as `NotionRenderer` hydrates its client components.
+- `HighlightCompileOptions` of `@fumadocs/satteri`.
+- `@fumadocs/basehub` is no longer published.
+
+`frontmatterSchema` and `metaSchema` of Content Collections now support `staticParams`, and require `fumadocs-core` 16.18.3 or later.
+
+If something doesn't work after upgrading, open a bug report on [GitHub](https://github.com/fuma-nama/fumadocs).

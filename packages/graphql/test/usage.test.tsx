@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import { renderToString } from 'react-dom/server';
 import type { GraphQLObjectType } from 'graphql';
 import { describe, expect, test } from 'vitest';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
 import { GraphQLProvider } from '@/utils/create-page';
 import { TypeDocs } from '@/ui/type-docs';
 import { buildSchemaFromSDL } from '@/utils/build-schema';
@@ -18,7 +17,6 @@ function renderUsages(name: string, schema = sdl): { html: string; text: string 
   const html = renderToString(
     <GraphQLProvider
       sdl={schema}
-      shiki={defaultShikiFactory}
       components={{
         SchemaUI: () => null,
         Markdown: () => null,

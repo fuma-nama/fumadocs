@@ -350,7 +350,7 @@ Add the plugin to your `loader()`:
 import { openapi } from '@/lib/openapi';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   // [!code ++:2] optional: adds a badge to each page item in page tree
   plugins: [openapi.loaderPlugin()],
 });

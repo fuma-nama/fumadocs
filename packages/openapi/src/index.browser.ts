@@ -4,6 +4,7 @@
  */
 import type { FC } from 'react';
 import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { resolveHighlighter } from 'shared-api/components/defaults';
 import { createRenderer, type CreateOpenAPIRendererOptions } from './utils/create-page';
 import type { OpenAPIPageProps } from './utils/pages/builder';
 
@@ -67,7 +68,10 @@ export type { OpenAPIV3_2, OpenAPIV3_1, OpenAPIV3, OpenAPIV2, OpenAPI } from '@/
  * Create `<OpenAPIPage />` from your own UI, it takes the props of generated pages.
  */
 export function createOpenAPIRenderer(options: CreateOpenAPIRendererOptions): FC<OpenAPIPageProps> {
-  return createRenderer({ ...options, shiki: options.shiki ?? defaultShikiFactory });
+  return createRenderer({
+    ...options,
+    highlighter: resolveHighlighter(options.highlighter, defaultShikiFactory),
+  });
 }
 
 export async function generateFiles(): Promise<void> {

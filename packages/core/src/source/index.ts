@@ -6,9 +6,7 @@ export {
   type SourceUnion,
   type StaticSource,
   type VirtualFile,
-  type Source,
   update,
-  multiple,
 } from './source';
 export * from './loader';
 export { getSlugs } from './plugins/slugs';

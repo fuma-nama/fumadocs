@@ -10,7 +10,7 @@
   "dependencies": {
     "@fumadocs/content-collections": "workspace:*",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "next": "16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

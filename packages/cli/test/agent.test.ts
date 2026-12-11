@@ -23,7 +23,7 @@ async function run(files: Record<string, string>, guide?: string) {
 const app = {
   'package.json': JSON.stringify({ dependencies: { next: '16.0.0' } }),
   'app/layout.tsx': '',
-  'lib/source.ts': 'export const source = loader({ source: docs.toFumadocsSource() });',
+  'lib/source.ts': 'export const source = loader(docs.toFumadocsSource(), {});',
 };
 
 beforeEach(() => log.mockClear());

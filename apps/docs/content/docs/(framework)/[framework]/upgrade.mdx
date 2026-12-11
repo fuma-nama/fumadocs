@@ -9,7 +9,7 @@ export const frontmatter = { icon: CircleArrowUp };
 
 Upgrade all Fumadocs packages together. Fumadocs UI has a peer dependency on the exact `fumadocs-core` version it was released with.
 
-These commands upgrade every `fumadocs-*` and `@fumadocs/*` package, and keep the `fumadocs-ui` alias to `@fumadocs/base-ui` that the templates use:
+These commands upgrade every `fumadocs-*` and `@fumadocs/*` package, and keep the `fumadocs-ui` alias of the [Radix UI version](/docs/ui/component-library#radix-ui):
 
 ```bash tab="npm"
 npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && npm install
@@ -27,12 +27,13 @@ npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && yarn install
 bun update --latest "fumadocs-*" "@fumadocs/*"
 ```
 
-The Yarn command uses npm-check-updates, because `yarn up` replaces the alias with the Radix UI version of `fumadocs-ui`.
+The Yarn command uses npm-check-updates, because `yarn up` replaces the alias with the Base UI version of `fumadocs-ui`.
 
 ## Major Versions
 
 Read the release notes of a major version when you upgrade across it:
 
+- [Fumadocs 17](/blog/v17): removes the deprecated APIs and legacy paths, and builds `fumadocs-ui` on Base UI.
 - [Fumadocs 16](/blog/v16): removes the APIs deprecated since 15.2, moves the exports of `fumadocs-core/server` to specific modules, and requires React 19.2.
 - [Fumadocs 15](/blog/v15): migrates the styles to Tailwind CSS v4.
 

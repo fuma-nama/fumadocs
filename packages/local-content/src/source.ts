@@ -49,11 +49,6 @@ export interface LocalSource<Page extends PageData, Meta extends MetaData> exten
   dynamicSource: (options?: SourceOptions) => DynamicSource<{ pageData: Page; metaData: Meta }>;
   /** drop every parsed file and source cache */
   invalidateAll: () => void;
-  /**
-   * @deprecated import `watchWithDevServer` from `@fumadocs/local-content/dev/ws`,
-   * or `watchWithVite` from `@fumadocs/local-content/dev/vite`, instead.
-   */
-  devServer: (url?: string) => Promise<void>;
 }
 
 export function createLocalSource<Page extends PageData, Meta extends MetaData>(
@@ -144,10 +139,6 @@ export function createLocalSource<Page extends PageData, Meta extends MetaData>(
     },
     async staticSource(options) {
       return { files: await createFiles(), baseDir: options?.baseDir };
-    },
-    async devServer(url) {
-      const { watchWithDevServer } = await import('./dev/ws');
-      await watchWithDevServer(this, { url });
     },
   };
 }

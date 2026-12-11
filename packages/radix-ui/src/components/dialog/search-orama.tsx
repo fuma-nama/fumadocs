@@ -13,12 +13,11 @@ import {
   SearchDialogInput,
   SearchDialogList,
   SearchDialogOverlay,
-  type SharedProps,
   TagsList,
   TagsListItem,
 } from './search';
 import type { SortedResult } from 'fumadocs-core/search';
-import type { SearchLink, TagItem } from '@/contexts/search';
+import type { SearchLink, SharedProps, TagItem } from '@/contexts/search';
 
 export interface OramaSearchDialogProps extends SharedProps {
   links?: SearchLink[];

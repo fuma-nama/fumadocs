@@ -31,7 +31,7 @@ export const registry: Registry = {
       target: '<dir>/openapi/playground/index.tsx',
     },
     'ui/{components,operation,playground}/**': { type: 'components', target: '<dir>/openapi/*' },
-    'utils/cn.ts': { alias: '../../radix-ui/src/utils/cn' },
+    'utils/cn.ts': { alias: '../../ui/src/utils/cn' },
   },
   dependencies: {
     'fumadocs-core': null,

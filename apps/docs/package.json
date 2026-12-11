@@ -46,7 +46,7 @@
     "fumadocs-openapi": "workspace:^",
     "fumadocs-twoslash": "workspace:^",
     "fumadocs-typescript": "workspace:^",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "graphql": "^17.1.0",
     "katex": "0.19.1",
     "lucide-react": "^1.87.0",

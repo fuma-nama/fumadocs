@@ -36,9 +36,8 @@ const docs = defineDocs({
   dir: 'content/docs',
 });
 ${client ? '\nexport const docsClient = docs.client();\n' : ''}
-export const source = loader({
-  baseUrl: docsRoute,
-  source: docs.toFumadocsSource(),${i18n ? '\n  i18n,' : ''}
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: docsRoute,${i18n ? '\n  i18n,' : ''}
 });
 `;
 
@@ -98,8 +97,8 @@ import {
   SearchDialogInput,
   SearchDialogList,
   SearchDialogOverlay,
-  type SharedProps,
 } from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import { useStaticSearch } from 'fumadocs-core/search/client';
 ${i18n ? "import { useI18n } from 'fumadocs-ui/contexts/i18n';\n" : ''}
 export default function DefaultSearchDialog(props: SharedProps) {
@@ -577,10 +576,12 @@ import { loader } from 'fumadocs-core/source';
 import { toFumadocsSource } from '@fumadocs/astro/source';
 import { docsRoute } from './shared';
 ${i18n ? i18nImport : ''}
-export const source = loader({
-  source: toFumadocsSource(await getCollection('docs'), await getCollection('meta')),
-  baseUrl: docsRoute,${i18n ? '\n  i18n,' : ''}
-});
+export const source = loader(
+  toFumadocsSource(await getCollection('docs'), await getCollection('meta')),
+  {
+    baseUrl: docsRoute,${i18n ? '\n    i18n,' : ''}
+  },
+);
 `,
       'components/mdx.tsx': `import defaultMdxComponents from 'fumadocs-ui/mdx';
 ${i18n ? "import { DynamicLink } from 'fumadocs-core/dynamic-link';\n" : ''}import { DocsBody } from 'fumadocs-ui/layouts/docs/page';

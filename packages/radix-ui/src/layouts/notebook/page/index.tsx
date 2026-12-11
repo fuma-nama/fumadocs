@@ -1,13 +1,5 @@
 'use client';
-import {
-  type ComponentProps,
-  createContext,
-  type FC,
-  type ReactNode,
-  use,
-  useEffect,
-  useState,
-} from 'react';
+import { type ComponentProps, createContext, type FC, use, useEffect, useState } from 'react';
 import { cn } from '@/utils/cn';
 import { useTranslations } from '@fuma-translate/react';
 import {
@@ -43,35 +35,19 @@ export interface DocsPageProps extends ComponentProps<'article'> {
 
 interface BreadcrumbOptions extends BreadcrumbProps {
   enabled?: boolean;
-  /**
-   * @deprecated use `slots.breadcrumb` instead.
-   */
-  component?: ReactNode;
 }
 
 interface FooterOptions extends FooterProps {
   enabled?: boolean;
-  /**
-   * @deprecated use `slots.footer` instead.
-   */
-  component?: ReactNode;
 }
 
 type TableOfContentOptions = Pick<TOCProviderProps, 'single'> &
   TOCProps & {
     enabled?: boolean;
-    /**
-     * @deprecated use `slots.toc` instead.
-     */
-    component?: ReactNode;
   };
 
 type TableOfContentPopoverOptions = TOCPopoverProps & {
   enabled?: boolean;
-  /**
-   * @deprecated use `slots.tocPopover` instead.
-   */
-  component?: ReactNode;
 };
 
 interface DocsPageSlots {
@@ -131,14 +107,13 @@ export function DocsPage({
       }}
     >
       <slots.toc.provider single={single} toc={tocEnabled || tocPopoverEnabled ? toc : []}>
-        {tocPopoverEnabled &&
-          (tocPopoverProps.component ?? <slots.toc.popover {...tocPopoverProps} />)}
+        {tocPopoverEnabled && <slots.toc.popover {...tocPopoverProps} />}
         <slots.container {...containerProps}>
-          {breadcrumbEnabled && (breadcrumb.component ?? <slots.breadcrumb {...breadcrumb} />)}
+          {breadcrumbEnabled && <slots.breadcrumb {...breadcrumb} />}
           {children}
-          {footerEnabled && (footer.component ?? <slots.footer {...footer} />)}
+          {footerEnabled && <slots.footer {...footer} />}
         </slots.container>
-        {tocEnabled && (tocProps.component ?? <slots.toc.main {...tocProps} />)}
+        {tocEnabled && <slots.toc.main {...tocProps} />}
       </slots.toc.provider>
     </PageContext>
   );

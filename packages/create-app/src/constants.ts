@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import versionPkg from '../../create-app-versions/package.json';
 import * as corePkg from '../../core/package.json';
 import * as mdxPkg from '../../mdx/package.json';
-import * as basePkg from '../../base-ui/package.json';
+import * as uiPkg from '../../ui/package.json';
 import * as astroPkg from '../../astro/package.json';
 
 export const sourceDir = fileURLToPath(new URL(`../`, import.meta.url).href);
@@ -92,7 +92,6 @@ export const depVersions = {
   ...versionPkg.dependencies,
   [corePkg.name]: corePkg.version,
   [mdxPkg.name]: mdxPkg.version,
-  [basePkg.name]: basePkg.version,
+  [uiPkg.name]: uiPkg.version,
   [astroPkg.name]: astroPkg.version,
-  'fumadocs-ui': `npm:${basePkg.name}@${basePkg.version}`,
 };

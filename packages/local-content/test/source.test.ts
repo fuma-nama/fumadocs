@@ -70,8 +70,7 @@ describe('createLocalSource', () => {
 
   test('applies baseDir to virtual paths', async () => {
     const source = createLocalSource({ dir, integration: integration() });
-    const pages = loader({
-      source: await source.staticSource({ baseDir: 'docs' }),
+    const pages = loader(await source.staticSource({ baseDir: 'docs' }), {
       baseUrl: '/',
     }).getPages();
 
@@ -242,7 +241,7 @@ test('a meta file in code runs at the params of the pages of its folder', async 
     },
   });
 
-  const tree = loader({ source: await source.staticSource(), baseUrl: '/' }).getPageTree();
+  const tree = loader(await source.staticSource(), { baseUrl: '/' }).getPageTree();
   expect(tree.children.map((node) => node.name)).toEqual(['WAKU']);
   await fs.rm(content, { recursive: true, force: true });
 });

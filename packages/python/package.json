@@ -64,7 +64,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "lucide-react": "^1.87.0",
     "mdast-util-mdx": "^3.0.0",
     "react": "19.3.1",
@@ -77,8 +77,8 @@
     "@types/hast": "*",
     "@types/mdx": "*",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.8",
-    "fumadocs-ui": "15.x.x || 16.x.x",
+    "fumadocs-core": "^16.17.8 || ^17.0.0",
+    "fumadocs-ui": "15.x.x || 16.x.x || 17.x.x",
     "react": "19.x.x"
   },
   "peerDependenciesMeta": {

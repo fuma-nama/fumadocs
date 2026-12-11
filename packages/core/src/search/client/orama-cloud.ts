@@ -3,7 +3,6 @@ import type { OramaCloud, OramaCloudSearchParams } from '@orama/core';
 import { removeUndefined } from '@/utils/remove-undefined';
 import type { OramaIndex } from '@/search/orama-cloud';
 import type { SortedResult } from '@/search';
-import type { SearchClient } from '../client';
 import { type UseSearchOptions, useSearch } from '../use-search';
 
 interface CrawlerIndex {
@@ -32,11 +31,6 @@ export interface OramaCloudOptions {
    * Filter results with specific tag.
    */
   tag?: string;
-
-  /**
-   * @deprecated It has no effect, each locale has its own index: search it with `params.datasources`.
-   */
-  locale?: string;
 }
 
 async function searchOramaCloud(
@@ -131,13 +125,6 @@ async function searchOramaCloud(
   }
 
   return list.length > 80 ? list.slice(0, 80) : list;
-}
-
-export function oramaCloudClient(options: OramaCloudOptions): SearchClient {
-  return {
-    deps: [options.index, options.client, options.tag],
-    search: (query) => searchOramaCloud(options, query),
-  };
 }
 
 export function useOramaCloudSearch({

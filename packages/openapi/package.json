@@ -85,7 +85,7 @@
     "fast-content-type-parse": "^4.0.1",
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "json-schema-typed": "^9.0.0",
     "lucide-react": "^1.87.0",
     "shared-api": "workspace:*",
@@ -96,8 +96,8 @@
   "peerDependencies": {
     "@scalar/api-client-react": "^2.0.20",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.11",
-    "fumadocs-ui": "^16.17.8",
+    "fumadocs-core": "^16.17.11 || ^17.0.0",
+    "fumadocs-ui": "^16.17.8 || ^17.0.0",
     "json-schema-typed": "*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

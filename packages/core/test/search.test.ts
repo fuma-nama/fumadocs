@@ -12,15 +12,39 @@ import { structure } from '@/mdx-plugins';
 import { buildDocuments } from '@/search/server/build-doc';
 import { loader } from '@/source';
 import { sync, toDocuments } from '@/search/meilisearch';
-import { meilisearchClient } from '@/search/client/meilisearch';
+import { useMeilisearch } from '@/search/client/meilisearch';
 import { sync as syncAlgolia, toDocuments as toAlgoliaDocuments } from '@/search/algolia';
-import { algoliaClient } from '@/search/client/algolia';
+import { useAlgoliaSearch } from '@/search/client/algolia';
 import type { Algoliasearch } from 'algoliasearch';
 import type { LiteClient } from 'algoliasearch/lite';
 import type Mixedbread from '@mixedbread/sdk';
 import { createMixedbreadSearchAPI, sync as syncMixedbread } from '@/search/mixedbread';
 import { flexsearch, flexsearchI18n } from '@/search/flexsearch';
-import { flexsearchStaticClient } from '@/search/client/flexsearch-static';
+import { useFlexsearchStatic } from '@/search/client/flexsearch-static';
+import type { SortedResult } from '@/search';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const searchHook = vi.hoisted(() => ({
+  run: undefined as ((query: string) => Promise<SortedResult[]>) | undefined,
+}));
+vi.mock('@/search/use-search', async (original) => ({
+  ...(await original<typeof import('@/search/use-search')>()),
+  useSearch(run: (query: string) => Promise<SortedResult[]>) {
+    searchHook.run = run;
+  },
+}));
+
+/** the search function a provider hook passes to `useSearch()`, called with `query` */
+function searchWith<Options>(hook: (options: Options) => unknown, options: Options, query: string) {
+  renderToStaticMarkup(
+    createElement(() => {
+      hook(options);
+      return null;
+    }),
+  );
+  return searchHook.run!(query);
+}
 
 test('Search API', async () => {
   const api = createSearchAPI('simple', {
@@ -148,13 +172,13 @@ test('Flexsearch: static export matches server search', async () => {
   for (const query of ['layout', 'yout', 'sidebar tabs', 'search', 'nothing']) {
     for (const tag of [undefined, 'ui', ['guide', 'ui']]) {
       const expected = await api.search(query, { tag });
-      expect(await flexsearchStaticClient({ from: '/default.json', tag }).search(query)).toEqual(
+      expect(await searchWith(useFlexsearchStatic, { from: '/default.json', tag }, query)).toEqual(
         expected,
       );
 
       for (const locale of ['en', 'fr']) {
         expect(
-          await flexsearchStaticClient({ from: '/i18n.json', locale, tag }).search(query),
+          await searchWith(useFlexsearchStatic, { from: '/i18n.json', locale, tag }, query),
         ).toEqual(await i18nApi.search(query, { locale, tag }));
       }
     }
@@ -261,7 +285,7 @@ test('Search API I18n', async () => {
   const exported = (await api.export()) as ExportedData;
   // zero-config i18n: a single multilingual database shared by all locales
   expect(exported.type).toBe('simple');
-  if (exported.type !== 'i18n') expect(exported.i18n).toBe(true);
+  expect(exported.i18n).toBe(true);
 });
 
 test('Search API I18n: zero-config languages', async () => {
@@ -298,17 +322,19 @@ test('Search API I18n: pages of different locales with the same URL', async () =
     path,
     data: { title, structuredData: structure(body) },
   });
-  const source = loader({
-    baseUrl: '/docs',
-    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', hideLocale: 'always' },
-    source: {
+  const source = loader(
+    {
       files: [
         page('index.mdx', 'Hello', '## Install\n\nenglish text'),
         page('index.cn.mdx', 'Nihao', '## Anzhuang\n\nchinese text'),
         page('other.mdx', 'Other', 'untranslated text'),
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', hideLocale: 'always' },
+    },
+  );
   const api = createFromSource(source);
 
   expect(await api.search('english', { locale: 'en' })).not.toHaveLength(0);
@@ -381,51 +407,9 @@ test('Search API: language is forwarded to the engine', async () => {
   ).rejects.toThrow(/not supported/);
 });
 
-test('Search API I18n: legacy locale map', async () => {
-  const api = createI18nSearchAPI('simple', {
-    i18n: {
-      languages: ['italian', 'en'],
-      defaultLanguage: 'en',
-    },
-    localeMap: {
-      italian: 'italian',
-      en: 'english',
-    },
-    indexes: [
-      {
-        title: 'ciao mondo amico italian',
-        content: 'ciao mondo amico',
-        url: '/hello-world',
-        locale: 'italian',
-      },
-      {
-        title: 'Hello World English',
-        content: 'Hello World',
-        url: '/hello-world',
-        locale: 'en',
-      },
-    ],
-  });
-
-  expect(await api.search('English', { locale: 'en' })).toHaveLength(1);
-  expect(await api.search('amico', { locale: 'italian' })).toHaveLength(1);
-  expect(await api.search('italian', { locale: 'en' })).toHaveLength(0);
-  const exported = (await api.export()) as ExportedData;
-  expect(exported.type).toBe('i18n');
-
-  if (exported.type === 'i18n')
-    expect(Object.keys(exported.data)).toMatchInlineSnapshot(`
-    [
-      "italian",
-      "en",
-    ]
-  `);
-});
-
 test('Meilisearch: sync', async () => {
-  const source = loader({
-    baseUrl: '/docs',
-    source: {
+  const source = loader(
+    {
       files: [
         {
           type: 'page',
@@ -438,7 +422,10 @@ test('Meilisearch: sync', async () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+    },
+  );
   const calls: unknown[] = [];
   const task = (...args: unknown[]) => {
     calls.push(args);
@@ -554,12 +541,11 @@ test('Meilisearch: search client', async () => {
     }),
   } as unknown as Meilisearch;
 
-  const results = await meilisearchClient({
-    client,
-    indexName: 'docs',
-    tag: 'guide',
-    locale: 'en',
-  }).search('hello');
+  const results = await searchWith(
+    useMeilisearch,
+    { client, indexName: 'docs', tag: 'guide', locale: 'en' },
+    'hello',
+  );
 
   expect(params?.filter).toEqual(['locale = "en"', 'tag = "guide"']);
   expect(results).toMatchInlineSnapshot(`
@@ -796,9 +782,8 @@ test('Orama Cloud: sync without autoDeploy hands back the open transaction', asy
 });
 
 test('Algolia and Orama Cloud: documents include breadcrumbs', async () => {
-  const source = loader({
-    baseUrl: '/docs',
-    source: {
+  const source = loader(
+    {
       files: [
         {
           type: 'page',
@@ -807,7 +792,10 @@ test('Algolia and Orama Cloud: documents include breadcrumbs', async () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+    },
+  );
 
   const [algolia] = await toAlgoliaDocuments(source);
   const [orama] = await toOramaDocuments(source);
@@ -816,10 +804,8 @@ test('Algolia and Orama Cloud: documents include breadcrumbs', async () => {
 });
 
 test('Algolia: sync and search by locale', async () => {
-  const source = loader({
-    baseUrl: '/docs',
-    i18n: { languages: ['en', 'ja'], defaultLanguage: 'en' },
-    source: {
+  const source = loader(
+    {
       files: [
         {
           type: 'page',
@@ -833,7 +819,11 @@ test('Algolia: sync and search by locale', async () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: { languages: ['en', 'ja'], defaultLanguage: 'en' },
+    },
+  );
   let settings: unknown;
   let objects: { title: string; locale?: string }[] = [];
   const admin = {
@@ -860,11 +850,10 @@ test('Algolia: sync and search by locale', async () => {
     },
   } as unknown as LiteClient;
 
-  await algoliaClient({
-    client,
-    indexName: 'document',
-    tag: 'Product Guides',
-    locale: 'ja',
-  }).search('x');
+  await searchWith(
+    useAlgoliaSearch,
+    { client, indexName: 'document', tag: 'Product Guides', locale: 'ja' },
+    'x',
+  );
   expect(filters).toBe('tag:"Product Guides" AND locale:"ja"');
 });

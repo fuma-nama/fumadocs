@@ -20,28 +20,21 @@ import {
 } from 'fumadocs-ui/components/dynamic-codeblock.core';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import { createShikiHighlighter, type ShikiFactory } from 'fumadocs-core/highlight/shiki';
-import type { BundledTheme, CodeOptionsThemes, CodeToHastOptionsCommon } from 'shiki';
 
 export type CodeBlockProps = Omit<DynamicCodeblockProps, 'highlighter' | 'options'>;
-export type ShikiOptions = Omit<CodeToHastOptionsCommon, 'lang'> & CodeOptionsThemes<BundledTheme>;
 
-export const defaultShikiOptions: ShikiOptions = {
-  themes: { light: 'github-light', dark: 'github-dark' },
-};
-
-export function resolveHighlighter({
-  highlighter,
-  shiki,
-  shikiOptions = defaultShikiOptions,
-}: {
-  highlighter?: Highlighter;
-  shiki?: ShikiFactory;
-  shikiOptions?: ShikiOptions;
-}): Highlighter {
+/** the highlighter of code blocks, Shiki with the GitHub themes when there's a factory and no highlighter */
+export function resolveHighlighter(
+  highlighter: Highlighter | undefined,
+  shiki?: ShikiFactory,
+): Highlighter {
   if (highlighter) return highlighter;
   if (!shiki) throw new Error('[Fumadocs] pass a `highlighter` for code blocks');
 
-  return createShikiHighlighter(() => shiki.getOrInit(), { defaultColor: false, ...shikiOptions });
+  return createShikiHighlighter(() => shiki.getOrInit(), {
+    defaultColor: false,
+    themes: { light: 'github-light', dark: 'github-dark' },
+  });
 }
 
 /** components an API page renders its content through */

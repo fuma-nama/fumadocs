@@ -7,7 +7,7 @@ import type {
   LoaderPlugin,
   PageData,
   MetaData,
-  Source,
+  StaticSource,
   VirtualFile,
   Page,
 } from 'fumadocs-core/source';
@@ -64,7 +64,7 @@ export interface OpenAPIServer {
    */
   staticSource: (
     options?: OpenAPISourceOptions,
-  ) => Promise<Source<{ metaData: MetaData; pageData: OpenAPIPageData }>>;
+  ) => Promise<StaticSource<{ metaData: MetaData; pageData: OpenAPIPageData }>>;
 
   /**
    * Generate virtual pages for Fumadocs Source API (note: please disable cache to allow built-in revalidation)
@@ -231,13 +231,6 @@ export function createOpenAPI(options: OpenAPIOptions = {}): OpenAPIServer {
     },
     loaderPlugin,
   };
-}
-
-/**
- * @deprecated use `loaderPlugin()` of `createOpenAPI()` instead
- */
-export function openapiPlugin(): LoaderPlugin {
-  return loaderPlugin();
 }
 
 function loaderPlugin(): LoaderPlugin {

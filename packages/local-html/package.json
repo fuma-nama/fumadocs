@@ -60,7 +60,7 @@
   "peerDependencies": {
     "@types/hast": "*",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.8",
+    "fumadocs-core": "^16.17.8 || ^17.0.0",
     "react": "^19.2.0"
   },
   "peerDependenciesMeta": {

@@ -11,7 +11,7 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 # Fumadocs
 
-A published docs framework: `fumadocs-core` (headless), two UI packages, content sources, integrations (OpenAPI, AsyncAPI, GraphQL, Astro, ...), a CLI and the docs site in `apps/docs`. Users read every export, option and line of vendored UI, so bundle size, API surface and readability are the quality bar.
+A published docs framework: `fumadocs-core` (headless), `fumadocs-ui`, content sources, integrations (OpenAPI, AsyncAPI, GraphQL, Astro, ...), a CLI and the docs site in `apps/docs`. Users read every export, option and line of vendored UI, so bundle size, API surface and readability are the quality bar.
 
 ## Code
 
@@ -33,18 +33,16 @@ A published docs framework: `fumadocs-core` (headless), two UI packages, content
 
 ## Public exports
 
-- Never add a public export by accident. tsdown rewrites `package.json` `exports` from its entry globs (e.g. `src/utils/use-*.{ts,tsx}` in the UI packages, `src/components/**`), so a new file there is published. Check `tsdown.config.ts` before creating files.
+- Never add a public export by accident. tsdown rewrites `package.json` `exports` from its entry globs (e.g. `src/utils/use-*.{ts,tsx}` and `src/components/**` in `fumadocs-ui`), so a new file there is published. Check `tsdown.config.ts` before creating files.
 - To hide a leaked internal, refine the entry's export list (explicit names instead of `export *`) or move the helper into an existing module. Don't add a file to hide it.
 - Barrel modules contain only re-exports; Turbopack loads every import in a barrel that has other code.
 
-## Radix UI and Base UI
+## UI packages
 
-`packages/radix-ui` (`fumadocs-ui`) and `packages/base-ui` (`@fumadocs/base-ui`) are the same UI on different primitives. The docs site uses Base UI, aliased as `fumadocs-ui`.
+`packages/ui` is `fumadocs-ui`, built on Base UI. `packages/base-ui` (`@fumadocs/base-ui`) only re-exports it.
 
-- Make every change in both packages, with the same props and behavior. Only primitive usage and `components/ui/*` differ. See `.cursor/skills/radix-base-ui-sync/SKILL.md`.
-- Known differences: `layouts/spacious` and `layouts/mini` are Base UI only, `src/legacy` is Radix only, Radix tabs activate on `mousedown`, Base UI tabs on `click`.
-- Both packages vendor through the CLI registry (`packages/shared/registry.ts`). A file that registry components import needs a `files` rule there (e.g. the `utils/{cn,merge-refs,urls,hotkey}.ts` lib rule).
-- Nothing consumes `packages/radix-ui` at runtime in this repo, so test it explicitly (a jsdom harness against both `dist`s) rather than assuming Base UI results carry over.
+- `packages/radix-ui` (`@fumadocs/radix-ui`) is frozen: change it only to keep it working with newer `fumadocs-core`, never port features to it. `examples/radix-ui` runs it.
+- The UI vendors through the CLI registry (`packages/shared/registry.ts`). A file that registry components import needs a `files` rule there (e.g. the `utils/{cn,merge-refs,urls,hotkey}.ts` lib rule).
 
 ## RSC and non-RSC frameworks
 
@@ -72,7 +70,7 @@ Fumadocs runs on Next.js and Waku (RSC), React Router and TanStack Start (with a
 
 ## CLI and registry
 
-`packages/cli` (`@fumadocs/cli`) installs UI by copying source from the registry compiled in `apps/docs/components/registry` (sub-registries of the UI packages, openapi, asyncapi, graphql, story, shared-api, ai-chat, sanity). `packages/create-app` scaffolds templates per framework.
+`packages/cli` (`@fumadocs/cli`) installs UI by copying source from the registry compiled in `apps/docs/components/registry` (sub-registries of `fumadocs-ui`, `@fumadocs/radix-ui`, openapi, asyncapi, graphql, story, shared-api, ai-chat, sanity). `packages/create-app` scaffolds templates per framework.
 
 - CLI installs vendor the whole UI: no npm dependency on the package that holds it, and no Tailwind `@source` preset for it. Keep integrations thin, with shared logic in the package.
 - A vendored file may only import files matched by its registry's `files` rules or public exports of other packages, type-only imports included. Tests, `tsc` and lint don't catch this: run `node ./scripts/pre-build.ts` in `apps/docs` after changing imports in vendored UI.
@@ -96,7 +94,7 @@ Fumadocs runs on Next.js and Waku (RSC), React Router and TanStack Start (with a
 - MDX components hydrate by name from the collection's `components` module, and their props must be serializable.
 - The `components` of `<Content />` render like in Astro MDX: Astro renders them into slots of the island, without hydrating. We build on Astro's behaviour, not an RSC emulation.
 - Page Markdown lives at `<page>.md`.
-- Search composes a per-provider hook from `fumadocs-core/search/client` (`useStaticSearch`, `useFetchSearch`, ...) with the dialog parts of `fumadocs-ui/components/dialog/search`. Never pass `SearchClient`s or route through `experimental_useSearch` when a provider hook exists.
+- Search composes a per-provider hook from `fumadocs-core/search/client` (`useStaticSearch`, `useFetchSearch`, ...) with the dialog parts of `fumadocs-ui/components/dialog/search`. Never route through `experimental_useSearch` when a provider hook exists.
 - Check changes across setups: i18n with `hideLocale`, `base`/`trailingSlash`/`build.format`, static versus an adapter.
 - Astro needs Node >= 22.23.4.
 
@@ -122,7 +120,6 @@ Release notes live in `.tegami/<YYYY-MM-DD>-<slug>.md` ([Tegami](https://tegami.
 ---
 packages:
   'fumadocs-ui': patch
-  '@fumadocs/base-ui': patch
 ---
 
 ### Short user-facing title
@@ -133,7 +130,7 @@ packages:
 - The body needs a heading; without one Tegami silently drops the file.
 - One-line, user-facing bullets. No mechanisms, no links to issues closed as not planned.
 - Additive and opt-in features are `patch`; `minor` is for API reshapes and deprecations. Minor release notes say "refactored" and "deprecated", never "breaking".
-- UI changes list both `fumadocs-ui` and `@fumadocs/base-ui`. Examples, `docs`, `shared` and `tsconfig` are not released.
+- Examples, `docs`, `shared` and `tsconfig` are not released.
 - Don't run `tegami version` locally.
 
 ## Checks

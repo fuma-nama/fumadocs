@@ -54,7 +54,7 @@
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.14",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
@@ -67,7 +67,7 @@
     "@astrojs/react": "^7.0.0",
     "@types/mdx": "*",
     "astro": "^7.4.0",
-    "fumadocs-core": "^16.18.3",
+    "fumadocs-core": "^16.18.3 || ^17.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

@@ -1,5 +1,8 @@
-# Fumadocs UI
+# Fumadocs Base UI
 
-The React.js docs framework.
+Fumadocs UI is built on Base UI since v17, this package re-exports [`fumadocs-ui`](https://www.npmjs.com/package/fumadocs-ui).
 
-[Read Documentation](https://fumadocs.dev/docs/ui)
+```diff
+- import { DocsLayout } from '@fumadocs/base-ui/layouts/docs';
++ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+```

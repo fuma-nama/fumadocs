@@ -17,7 +17,7 @@ export default defineConfig({
     'src/content/mdx/preset-*.ts',
     'src/source/{index,llms,dynamic,schema}.ts',
     'src/source/client/*.{ts,tsx}',
-    'src/source/plugins/{lucide-icons,slugs,status-badges}.{ts,tsx}',
+    'src/source/plugins/{lucide-icons,status-badges}.{ts,tsx}',
     'src/search/{index,client,server,algolia,orama-cloud,orama-cloud-legacy,mixedbread,flexsearch,meilisearch}.ts',
     'src/search/client/*.ts',
     'src/utils/use-on-change.ts',
@@ -42,8 +42,6 @@ export default defineConfig({
     ],
   },
   exports: {
-    // re-exported by `search/client`, a separate module so bundlers drop its dynamic imports when unused
-    exclude: ['search/client/docs-search'],
     customExports: {
       './server': {
         // server runtimes that also match `browser` (Cloudflare Workers, Vercel Edge) need the real build

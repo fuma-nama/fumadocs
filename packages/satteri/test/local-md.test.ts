@@ -169,8 +169,7 @@ describe('localMd source', () => {
   });
 
   test('applies baseDir to the paths of the loader', async () => {
-    const pages = loader({
-      source: await localMd({ dir: contentDir }).staticSource({ baseDir: 'docs' }),
+    const pages = loader(await localMd({ dir: contentDir }).staticSource({ baseDir: 'docs' }), {
       baseUrl: '/',
     }).getPages();
     expect(pages.map((page) => page.path).sort()).toEqual(['docs/guide.md', 'docs/index.mdx']);
@@ -286,7 +285,7 @@ export default ({ framework }: { framework: string }) => ({ title: \`Framework \
       '---\nstaticParams:\n  - framework: waku\n---\n\nexport const frontmatter = { title: { waku: "Waku" }[props.framework].toUpperCase() };\n',
     );
 
-    const source = loader({ baseUrl: '/', source: await localMd({ dir }).staticSource() });
+    const source = loader(await localMd({ dir }).staticSource(), { baseUrl: '/' });
     expect(source.getPage(['waku', 'deploy'])?.data.description).toBe('Deploy on waku');
     expect(source.getPageTree().children.map((node) => node.name)).toContain('Framework waku');
     expect(source.getPage(['waku', 'waku'])?.data.title).toBe('WAKU');

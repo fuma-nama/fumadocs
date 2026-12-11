@@ -13,7 +13,7 @@
     "@fumadocs/astro": "workspace:*",
     "astro": "^7.4.14",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

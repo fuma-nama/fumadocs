@@ -160,22 +160,8 @@ for (const pageTreeTest of pageTreeTests) {
 
 test('Loader: base slugs', () => {
   let pluginSlugs: string[] | undefined;
-  const result = loader({
-    baseUrl: '/docs',
-    baseSlugs: ['framework'],
-    plugins: [
-      {
-        enforce: 'post',
-        transformStorage({ storage }) {
-          const page = storage.read('guide.mdx');
-          if (page?.format === 'page') pluginSlugs = page.slugs;
-        },
-      },
-    ],
-    pageTree: {
-      noRef: true,
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'index.mdx', data: { title: 'Index' } },
         {
@@ -186,7 +172,23 @@ test('Loader: base slugs', () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      baseSlugs: ['framework'],
+      plugins: [
+        {
+          enforce: 'post',
+          transformStorage({ storage }) {
+            const page = storage.read('guide.mdx');
+            if (page?.format === 'page') pluginSlugs = page.slugs;
+          },
+        },
+      ],
+      pageTree: {
+        noRef: true,
+      },
+    },
+  );
 
   expect(result.getPages().map((page) => page.slugs)).toEqual([
     ['framework'],
@@ -207,72 +209,80 @@ test('Loader: base slugs', () => {
 });
 
 test('Loader: base slugs with shared i18n pages', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    baseSlugs: ['framework'],
-    i18n: {
-      languages: ['en', 'cn'],
-      defaultLanguage: 'en',
-    },
-    source: {
+  const result = loader(
+    {
       files: [{ type: 'page', path: 'shared.$.mdx', data: { title: 'Shared' } }],
     },
-  });
+    {
+      baseUrl: '/docs',
+      baseSlugs: ['framework'],
+      i18n: {
+        languages: ['en', 'cn'],
+        defaultLanguage: 'en',
+      },
+    },
+  );
 
   expect(result.getPage(['framework', 'shared'], 'en')?.slugs).toEqual(['framework', 'shared']);
   expect(result.getPage(['framework', 'shared'], 'cn')?.slugs).toEqual(['framework', 'shared']);
 });
 
 test('Loader: custom slugs with `next`', () => {
-  const result = loader({
-    baseUrl: '/',
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'test.mdx', data: { title: 'Test' } },
         { type: 'page', path: 'nested/page.mdx', data: { title: 'Nested' } },
       ],
     },
-    slugs(file, next) {
-      if (file.path === 'test.mdx') return next();
-      return ['prefix', ...next()];
+    {
+      baseUrl: '/',
+      slugs(file, next) {
+        if (file.path === 'test.mdx') return next();
+        return ['prefix', ...next()];
+      },
     },
-  });
+  );
 
   expect(result.getPage(['test'])).toBeDefined();
   expect(result.getPage(['prefix', 'nested', 'page'])).toBeDefined();
 });
 
 test('Loader: custom slugs conflict resolution', () => {
-  const result = loader({
-    baseUrl: '/',
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'dir.mdx', data: { title: 'Dir' } },
         { type: 'page', path: 'dir/index.mdx', data: { title: 'Dir Index' } },
       ],
     },
-    slugs(_file, next) {
-      return next();
+    {
+      baseUrl: '/',
+      slugs(_file, next) {
+        return next();
+      },
     },
-  });
+  );
 
   expect(result.getPage(['dir'])?.data.title).toBe('Dir');
   expect(result.getPage(['dir', 'index'])?.data.title).toBe('Dir Index');
 });
 
 test('Loader: custom slugs conflict resolution between index files', () => {
-  const result = loader({
-    baseUrl: '/',
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'a/index.mdx', data: { title: 'A' } },
         { type: 'page', path: 'b/index.mdx', data: { title: 'B' } },
       ],
     },
-    slugs() {
-      return ['same'];
+    {
+      baseUrl: '/',
+      slugs() {
+        return ['same'];
+      },
     },
-  });
+  );
 
   expect(result.getPage(['same'])).toBeDefined();
   expect(result.getPage(['same', 'index'])).toBeDefined();
@@ -280,23 +290,24 @@ test('Loader: custom slugs conflict resolution between index files', () => {
 
 test('Loader: duplicated slugs name both files', () => {
   expect(() =>
-    loader({
-      baseUrl: '/',
-      source: {
+    loader(
+      {
         files: [
           { type: 'page', path: 'a.mdx', data: { title: 'A' } },
           { type: 'page', path: 'b.mdx', data: { title: 'B' } },
         ],
       },
-      slugs: () => ['same'],
-    }).getPages(),
+      {
+        baseUrl: '/',
+        slugs: () => ['same'],
+      },
+    ).getPages(),
   ).toThrow('Duplicated slugs "same" of a.mdx and b.mdx');
 });
 
 test('Loader: resolve encoded relative file paths', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'guide/current.md', data: { title: 'Current' } },
         { type: 'page', path: 'guide/hello world.md', data: { title: 'Hello' } },
@@ -304,7 +315,10 @@ test('Loader: resolve encoded relative file paths', () => {
         { type: 'page', path: 'guide/C%23/why?.md', data: { title: 'Literal percent' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+    },
+  );
   const current = result.getPage(['guide', 'current']);
   if (!current) throw new Error('expected current page');
 
@@ -321,9 +335,8 @@ test('Loader: resolve encoded relative file paths', () => {
 });
 
 test('Loader: get pages by encoded or decoded slugs', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'guide/hello world.md', data: { title: 'Hello' } },
         { type: 'page', path: '中文.md', data: { title: 'Chinese' } },
@@ -332,8 +345,11 @@ test('Loader: get pages by encoded or decoded slugs', () => {
         { type: 'page', path: 'custom.md', data: { title: 'Custom', slug: 'custom/a b' } },
       ],
     },
-    slugs: slugsFromData(),
-  });
+    {
+      baseUrl: '/docs',
+      slugs: slugsFromData(),
+    },
+  );
 
   expect(result.getPage(['guide', 'hello%20world'])?.data.title).toBe('Hello');
   expect(result.getPage(['guide', 'hello world'])?.data.title).toBe('Hello');
@@ -349,10 +365,9 @@ test('Loader: get pages by encoded or decoded slugs', () => {
 });
 
 test('Nested Directories', async () => {
-  const result = loader({
+  const result = loader((await import('./fixtures/page-trees/nested')).source, {
     baseUrl: '/',
     icon: (v) => v as unknown as ReactElement,
-    source: (await import('./fixtures/page-trees/nested')).source,
   });
 
   expect(result.getPages().map((page) => page.slugs.join('/'))).toMatchInlineSnapshot(`
@@ -372,13 +387,12 @@ test('Nested Directories', async () => {
 });
 
 test('Internationalized Routing', async () => {
-  const result = loader({
+  const result = loader((await import('./fixtures/page-trees/i18n')).source, {
     baseUrl: '/',
     i18n: {
       languages: ['cn', 'en'],
       defaultLanguage: 'en',
     },
-    source: (await import('./fixtures/page-trees/i18n')).source,
   });
 
   await expect(removeUndefined(result.getLanguages(), true)).toMatchFileSnapshot(
@@ -387,14 +401,13 @@ test('Internationalized Routing', async () => {
 });
 
 test('Internationalized Routing: Hide Prefix', async () => {
-  const result = loader({
+  const result = loader((await import('./fixtures/page-trees/i18n')).source, {
     baseUrl: '/',
     i18n: {
       languages: ['cn', 'en'],
       defaultLanguage: 'en',
       hideLocale: 'default-locale',
     },
-    source: (await import('./fixtures/page-trees/i18n')).source,
   });
   expect(result.getPages().length).toBe(4);
   expect(result.getPage(['test'])?.url).toBe('/test');
@@ -402,20 +415,22 @@ test('Internationalized Routing: Hide Prefix', async () => {
 });
 
 test('Internationalized Routing: locale-only pages do not leak into other locales', () => {
-  const result = loader({
-    baseUrl: '/',
-    i18n: {
-      languages: ['en', 'fr', 'cn'],
-      defaultLanguage: 'en',
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'shared.mdx', data: { title: 'Shared' } },
         { type: 'page', path: 'extra.fr.mdx', data: { title: 'Extra FR' } },
         { type: 'page', path: 'extra.cn.mdx', data: { title: 'Extra CN' } },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      i18n: {
+        languages: ['en', 'fr', 'cn'],
+        defaultLanguage: 'en',
+      },
+    },
+  );
 
   const names = (locale: string) =>
     result
@@ -428,22 +443,24 @@ test('Internationalized Routing: locale-only pages do not leak into other locale
 });
 
 test('Internationalized Routing: locale of virtual files', () => {
-  const result = loader({
-    baseUrl: '/',
-    i18n: {
-      languages: ['en', 'cn'],
-      defaultLanguage: 'en',
-      fallbackLanguage: null,
-      parser: 'dir',
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'meta', path: 'api/meta.json', data: { title: 'API' }, locale: '$' },
         { type: 'page', path: 'api/get.mdx', data: { title: 'Get' }, locale: '$' },
         { type: 'page', path: 'api/extra.mdx', data: { title: 'Extra' }, locale: 'cn' },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      i18n: {
+        languages: ['en', 'cn'],
+        defaultLanguage: 'en',
+        fallbackLanguage: null,
+        parser: 'dir',
+      },
+    },
+  );
 
   const urls = (locale: string) =>
     result
@@ -456,15 +473,8 @@ test('Internationalized Routing: locale of virtual files', () => {
 });
 
 test('Internationalized Routing: `dir` parser with `baseDir`', () => {
-  const result = loader({
-    baseUrl: '/',
-    i18n: {
-      languages: ['en', 'cn'],
-      defaultLanguage: 'en',
-      fallbackLanguage: null,
-      parser: 'dir',
-    },
-    source: {
+  const result = loader(
+    {
       docs: {
         baseDir: 'docs',
         files: [
@@ -480,7 +490,16 @@ test('Internationalized Routing: `dir` parser with `baseDir`', () => {
         files: [{ type: 'page', path: 'api/cn/reference.mdx', data: { title: 'Reference' } }],
       },
     },
-  });
+    {
+      baseUrl: '/',
+      i18n: {
+        languages: ['en', 'cn'],
+        defaultLanguage: 'en',
+        fallbackLanguage: null,
+        parser: 'dir',
+      },
+    },
+  );
 
   const urls = (locale: string) =>
     result
@@ -494,29 +513,27 @@ test('Internationalized Routing: `dir` parser with `baseDir`', () => {
 });
 
 test('Internationalized Routing: `none` parser', () => {
-  const result = loader({
-    baseUrl: '/',
-    i18n: {
-      languages: ['en', 'cn'],
-      defaultLanguage: 'en',
-      parser: 'none',
-    },
-    source: {
+  const result = loader(
+    {
       files: [{ type: 'page', path: 'page.cn.mdx', data: { title: 'Page' } }],
     },
-  });
+    {
+      baseUrl: '/',
+      i18n: {
+        languages: ['en', 'cn'],
+        defaultLanguage: 'en',
+        parser: 'none',
+      },
+    },
+  );
 
   expect(result.getPage(['page.cn'], 'en')?.locale).toBe('en');
   expect(result.getPage(['page'], 'cn')).toBeUndefined();
 });
 
 test('Loader: Allow duplicate pages when explicitly referenced twice', () => {
-  const result = loader({
-    baseUrl: '/',
-    pageTree: {
-      noRef: true,
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         {
           type: 'meta',
@@ -541,7 +558,13 @@ test('Loader: Allow duplicate pages when explicitly referenced twice', () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      pageTree: {
+        noRef: true,
+      },
+    },
+  );
 
   const treeChildren = result.pageTree.children;
   expect(treeChildren.length).toBe(3);
@@ -551,12 +574,8 @@ test('Loader: Allow duplicate pages when explicitly referenced twice', () => {
 });
 
 test('Loader: No duplicate pages when referencing subfolder items and folder', () => {
-  const result = loader({
-    baseUrl: '/',
-    pageTree: {
-      noRef: true,
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         {
           type: 'meta',
@@ -608,7 +627,13 @@ test('Loader: No duplicate pages when referencing subfolder items and folder', (
         },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      pageTree: {
+        noRef: true,
+      },
+    },
+  );
 
   // Check that pages are not duplicated
   const pages = result.getPages();
@@ -680,12 +705,8 @@ test('Loader: No duplicate pages when referencing subfolder items and folder', (
 });
 
 test('Loader: No duplicate pages when a folder takes a listed page as index', () => {
-  const result = loader({
-    baseUrl: '/',
-    pageTree: {
-      noRef: true,
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'meta', path: 'meta.json', data: { pages: ['guide/intro', 'guide'] } },
         { type: 'meta', path: 'guide/meta.json', data: { pagesIndex: 'intro' } },
@@ -693,7 +714,13 @@ test('Loader: No duplicate pages when a folder takes a listed page as index', ()
         { type: 'page', path: 'guide/setup.mdx', data: { title: 'Setup' } },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      pageTree: {
+        noRef: true,
+      },
+    },
+  );
 
   expect(result.pageTree).toMatchInlineSnapshot(`
     {
@@ -726,9 +753,8 @@ test('Loader: No duplicate pages when a folder takes a listed page as index', ()
 });
 
 test('Loader: a folder without meta file holding only its index page is a page', () => {
-  const result = loader({
-    baseUrl: '/',
-    source: {
+  const result = loader(
+    {
       files: [
         {
           type: 'meta',
@@ -744,7 +770,10 @@ test('Loader: a folder without meta file holding only its index page is a page',
         { type: 'page', path: 'api/index.mdx', data: { title: 'API' } },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+    },
+  );
 
   expect(result.pageTree.children).toMatchObject([
     { type: 'page', url: '/changelog' },
@@ -755,20 +784,22 @@ test('Loader: a folder without meta file holding only its index page is a page',
 });
 
 test('Internationalized Routing: fallback page tree keeps the locale', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    i18n: {
-      languages: ['en', 'cn'],
-      defaultLanguage: 'en',
-    },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'meta', path: 'meta.json', data: { pages: ['index'] } },
         { type: 'page', path: 'index.mdx', data: { title: 'Home' } },
         { type: 'page', path: 'hidden.mdx', data: { title: 'Hidden' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: {
+        languages: ['en', 'cn'],
+        defaultLanguage: 'en',
+      },
+    },
+  );
 
   expect(result.getPageTree('cn').fallback?.children).toMatchObject([
     { $id: 'fallback:cn:hidden.mdx', url: '/cn/docs/hidden' },
@@ -776,13 +807,8 @@ test('Internationalized Routing: fallback page tree keeps the locale', () => {
 });
 
 test('Loader: Serialize data', async () => {
-  const result = loader({
-    baseUrl: '/',
-    pageTree: {
-      noRef: true,
-    },
-    plugins: [lucideIconsPlugin()],
-    source: {
+  const result = loader(
+    {
       files: [
         {
           type: 'page',
@@ -809,7 +835,14 @@ test('Loader: Serialize data', async () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      pageTree: {
+        noRef: true,
+      },
+      plugins: [lucideIconsPlugin()],
+    },
+  );
 
   const prev = JSON.stringify(result.pageTree);
 
@@ -880,7 +913,9 @@ test('Loader: configureStatic is called with the loader output', () => {
         received = opts;
       },
     },
-    { baseUrl: '/' },
+    {
+      baseUrl: '/',
+    },
   );
 
   expect(received?.loader).toBe(result);
@@ -905,7 +940,9 @@ test('Loader: configureStatic receives the source name for named sources', () =>
         },
       },
     },
-    { baseUrl: '/' },
+    {
+      baseUrl: '/',
+    },
   );
 
   expect(received).toEqual(['docs:docs', 'blog:blog']);
@@ -914,10 +951,8 @@ test('Loader: configureStatic receives the source name for named sources', () =>
 });
 
 test('Loader: a page for each params of a dynamic file', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
-    source: {
+  const result = loader(
+    {
       files: [
         {
           type: 'meta',
@@ -948,7 +983,11 @@ test('Loader: a page for each params of a dynamic file', () => {
         { type: 'page', path: '[literal]/page.mdx', data: { title: 'Literal' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
+    },
+  );
 
   expect(result.getPages('en').map((page) => page.url)).toEqual([
     '/en/docs/astro',
@@ -976,10 +1015,8 @@ test('Loader: a page for each params of a dynamic file', () => {
 });
 
 test('Loader: a meta file of a dynamic folder is made at the params of its pages', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
-    source: {
+  const result = loader(
+    {
       files: [
         {
           type: 'meta',
@@ -1007,7 +1044,11 @@ test('Loader: a meta file of a dynamic folder is made at the params of its pages
         },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
+    },
+  );
   const tree = (locale: string) =>
     result.getPageTree(locale).children.map((node) => node.type === 'folder' && node.name);
 
@@ -1060,16 +1101,18 @@ test('Loader: a dynamic folder takes its meta files like a static folder', () =>
 
   for (const [files, fallbackLanguage, en, cn] of cases)
     for (const folder of ['guide', '[folder]']) {
-      const result = loader({
-        baseUrl: '/',
-        i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', fallbackLanguage },
-        source: {
+      const result = loader(
+        {
           files: [
             { type: 'meta', path: 'meta.json', data: { staticParams: [{ folder: 'guide' }] } },
             ...files.map((file) => ({ ...file, path: `${folder}/${file.path}` })),
           ],
         },
-      });
+        {
+          baseUrl: '/',
+          i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', fallbackLanguage },
+        },
+      );
       const name = (locale: string) => result.getPageTree(locale).children[0]?.name;
       expect([name('en'), name('cn')]).toEqual([en, cn]);
     }
@@ -1126,11 +1169,13 @@ test('Loader: a file of the language comes first, then a shared file, then a sta
   for (const { files, en, cn } of cases)
     // in any order
     for (const list of [files, files.toReversed()]) {
-      const result = loader({
-        baseUrl: '/',
-        i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
-        source: { files: list },
-      });
+      const result = loader(
+        { files: list },
+        {
+          baseUrl: '/',
+          i18n: { languages: ['en', 'cn'], defaultLanguage: 'en' },
+        },
+      );
       const title = (locale: string) => result.getPage(['astro', 'deploy'], locale)?.data.title;
       expect([title('en'), title('cn')]).toEqual([en, cn]);
     }
@@ -1216,9 +1261,8 @@ test('Static params of a dynamic file', () => {
 });
 
 test('Loader: custom props of a page', () => {
-  const source = loader({
-    baseUrl: '/',
-    source: {
+  const source = loader(
+    {
       files: [
         {
           type: 'page',
@@ -1234,17 +1278,21 @@ test('Loader: custom props of a page', () => {
         },
       ],
     },
-    plugins: [
-      {
-        transformStorage({ storage }) {
-          for (const file of storage.getFiles()) {
-            const item = storage.read(file);
-            if (item?.format === 'page') item.data = { ...item.data, title: `${item.data.title}!` };
-          }
+    {
+      baseUrl: '/',
+      plugins: [
+        {
+          transformStorage({ storage }) {
+            for (const file of storage.getFiles()) {
+              const item = storage.read(file);
+              if (item?.format === 'page')
+                item.data = { ...item.data, title: `${item.data.title}!` };
+            }
+          },
         },
-      },
-    ],
-  });
+      ],
+    },
+  );
 
   expect(source.getPage(['v1'])?.data.title).toBe('Install!');
   // the data after plugins, with the props
@@ -1252,9 +1300,8 @@ test('Loader: custom props of a page', () => {
 });
 
 test('Loader: a page without a title is named after its file', () => {
-  const source = loader({
-    baseUrl: '/',
-    source: {
+  const source = loader(
+    {
       files: [
         { type: 'page', path: 'getting-started.mdx', data: {} },
         {
@@ -1265,17 +1312,18 @@ test('Loader: a page without a title is named after its file', () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+    },
+  );
 
   expect(source.getPage(['getting-started'])?.data.title).toBe('Getting started');
   expect(source.getPage(['v1', 'install'], { props: {} })?.data.title).toBe('Install');
 });
 
 test('Loader: a localized page without a title is named after its file', () => {
-  const source = loader({
-    baseUrl: '/',
-    i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
-    source: {
+  const source = loader(
+    {
       files: [
         { type: 'page', path: 'getting-started.fr.mdx', data: {} },
         {
@@ -1286,7 +1334,11 @@ test('Loader: a localized page without a title is named after its file', () => {
         },
       ],
     },
-  });
+    {
+      baseUrl: '/',
+      i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
+    },
+  );
 
   expect(source.getPage(['getting-started'], 'fr')?.data.title).toBe('Getting started');
   expect(source.getPage(['v1', 'install'], { language: 'fr', props: {} })?.data.title).toBe(
@@ -1295,10 +1347,8 @@ test('Loader: a localized page without a title is named after its file', () => {
 });
 
 test('Sort a folder without a title by its name', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    pageTree: { sort: { by: 'name' } },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'zoo/alpha/x.mdx', data: { title: 'X' } },
         { type: 'page', path: 'zoo/beta/index.mdx', data: { title: 'Beta' } },
@@ -1306,7 +1356,11 @@ test('Sort a folder without a title by its name', () => {
         { type: 'page', path: 'zoo/gamma/z.mdx', data: { title: 'Z' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      pageTree: { sort: { by: 'name' } },
+    },
+  );
 
   const zoo = result.pageTree.children[0];
   if (zoo.type !== 'folder') throw new Error('expected a folder');
@@ -1314,17 +1368,19 @@ test('Sort a folder without a title by its name', () => {
 });
 
 test('Resolve relative links of the dir parser', () => {
-  const result = loader({
-    baseUrl: '/docs',
-    i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', parser: 'dir' },
-    source: {
+  const result = loader(
+    {
       files: [
         { type: 'page', path: 'en/guide/a.mdx', data: { title: 'A' } },
         { type: 'page', path: 'en/guide/b.mdx', data: { title: 'B' } },
         { type: 'page', path: 'cn/guide/a.mdx', data: { title: 'A CN' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', parser: 'dir' },
+    },
+  );
 
   expect(result.resolveHref('./b.mdx', result.getPage(['guide', 'a'], 'en')!)).toBe(
     '/en/docs/guide/b',

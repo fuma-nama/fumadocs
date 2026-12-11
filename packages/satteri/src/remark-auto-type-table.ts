@@ -110,12 +110,11 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
     generator = createGenerator(),
     renderMarkdown: renderMarkdownOption,
     renderType: renderTypeOption,
-    shiki,
     highlighter = createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
       defaultColor: false,
       fallbackLanguage: 'plaintext',
       transformers: [],
-      ...(shiki ?? { themes: { light: 'github-light', dark: 'github-dark' } }),
+      themes: { light: 'github-light', dark: 'github-dark' },
     }),
   } = config;
 

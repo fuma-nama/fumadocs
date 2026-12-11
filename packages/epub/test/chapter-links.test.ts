@@ -4,16 +4,18 @@ import { expect, test } from 'vitest';
 import { exportEpub } from '../src';
 
 test('links to exported pages open their chapters', async () => {
-  const source = loader({
-    baseUrl: '/docs',
-    source: {
+  const source = loader(
+    {
       files: [
         { type: 'page', path: 'index.md', data: { title: 'Start' } },
         { type: 'page', path: 'guides/setup.md', data: { title: 'Setup' } },
         { type: 'page', path: 'advanced.md', data: { title: 'Advanced' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+    },
+  );
   const book = await exportEpub({
     source,
     title: 'Documentation',

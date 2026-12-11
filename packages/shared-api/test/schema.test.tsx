@@ -55,7 +55,7 @@ test('renders the root property with its type', () => {
 });
 
 test('renders images of Markdown', () => {
-  const highlighter = resolveHighlighter({ shiki: defaultShikiFactory });
+  const highlighter = resolveHighlighter(undefined, defaultShikiFactory);
   const { Markdown } = createPageComponents({ highlighter, components: {} });
   const html = renderToString(h(Markdown, { md: '![flow](https://example.com/flow.png)' }));
 

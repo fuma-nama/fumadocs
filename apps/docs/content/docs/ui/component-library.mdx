@@ -9,20 +9,18 @@ export const frontmatter = { icon: Library };
 
 ## Overview
 
-Fumadocs UI maintains support for both [Base UI](https://base-ui.com) and [Radix UI](https://radix-ui.com/primitives), while it uses Base UI by default.
+Fumadocs UI is built on [Base UI](https://base-ui.com). A version on [Radix UI](https://radix-ui.com/primitives) is also available.
 
 The configuration may be different if you use Fumadocs CLI for customising components.
 
 ### Base UI
 
-Base UI is the default component library. If you install manually, alias `fumadocs-ui` to the `@fumadocs/base-ui` package:
+Base UI is the default component library. Install the `fumadocs-ui` package:
 
 ```json title="package.json"
 {
   "dependencies": {
-    "fumadocs-ui": "npm:@fumadocs/base-ui@latest",
-    // make sure Base UI is already installed
-    "@base-ui/react": "..."
+    "fumadocs-ui": "latest"
   }
 }
 ```
@@ -37,17 +35,19 @@ For Fumadocs CLI, this is the default `uiLibrary` value:
 
 ### Radix UI
 
-You can opt-in to use Radix UI by installing the `fumadocs-ui` package directly:
+The Radix UI version is `@fumadocs/radix-ui`. It stays compatible with new versions of `fumadocs-core`, but receives no new features.
+
+Install it as `fumadocs-ui`, so integrations that import `fumadocs-ui` use it too:
 
 ```json title="package.json"
 {
   "dependencies": {
-    "fumadocs-ui": "latest"
+    "fumadocs-ui": "npm:@fumadocs/radix-ui@latest"
   }
 }
 ```
 
-For Fumadocs CLI, configure it in your `cli.json` config:
+Fumadocs CLI detects the alias. You can also configure it in your `cli.json` config:
 
 ```json title="cli.json"
 {

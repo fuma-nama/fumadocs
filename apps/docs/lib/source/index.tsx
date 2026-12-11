@@ -278,9 +278,7 @@ function transformerEscape(): ShikiTransformer {
   };
 }
 
-export const blogLoader = loader(blog.toFumadocsSource(), {
-  baseUrl: '/blog',
-});
+export const blogLoader = loader(blog.toFumadocsSource(), { baseUrl: '/blog' });
 
 export const blogAuthors: Record<string, BlogAuthor> = {
   fuma: {

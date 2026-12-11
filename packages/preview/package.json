@@ -61,7 +61,7 @@
     "cn": "^0.5.2",
     "flexsearch": "^0.8.212",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "hono": "^4.13.23",
     "ignore": "^7.0.17",
     "katex": "0.19.1",

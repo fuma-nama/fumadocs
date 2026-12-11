@@ -17,9 +17,8 @@ const docs = defineDocs({
   dir: 'content/docs',
 });
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
 });
 ```
 
@@ -113,9 +112,8 @@ export const blog = defineCollections({
 import { loader } from 'fumadocs-core/source';
 import { blog } from '@acme/content';
 
-export const blogSource = loader({
+export const blogSource = loader(blog.toFumadocsSource(), {
   baseUrl: '/blog',
-  source: blog.toFumadocsSource(),
 });
 ```
 

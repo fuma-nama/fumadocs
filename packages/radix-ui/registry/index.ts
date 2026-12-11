@@ -9,7 +9,8 @@ export const registry = createUIRegistry({
   dir,
   dependencies: {
     'fumadocs-core': null,
-    'fumadocs-ui': null,
+    '@fumadocs/radix-ui': null,
+    'fumadocs-ui': 'npm:@fumadocs/radix-ui',
     react: null,
   },
 });

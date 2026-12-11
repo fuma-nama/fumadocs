@@ -297,9 +297,8 @@ const changelog = defineCollections({
   }),
 });
 
-export const changelogSource = loader({
+export const changelogSource = loader(changelog.toFumadocsSource(), {
   baseUrl: '/changelog',
-  source: changelog.toFumadocsSource(),
 });
 ```
 
@@ -348,9 +347,8 @@ const changelog = defineCollections({
   }),
 });
 
-export const changelogSource = loader({
+export const changelogSource = loader(changelog.toFumadocsSource(), {
   baseUrl: '/changelog',
-  source: changelog.toFumadocsSource(),
 });
 ```
 

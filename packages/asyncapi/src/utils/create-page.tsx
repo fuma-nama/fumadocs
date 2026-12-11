@@ -1,15 +1,12 @@
 'use client';
 import type { PageOperationProps } from '@/operation';
 import type { PlaygroundTransport } from '@/playground';
-import type { ShikiFactory } from 'fumadocs-core/highlight/shiki';
 import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import {
   createPageComponents,
-  defaultShikiOptions,
   type PageComponents,
   resolveHighlighter,
-  type ShikiOptions,
 } from 'shared-api/components/defaults';
 import type { GeneratedPageProps, OperationItem } from '@/utils/pages/builder';
 import { createContext, type FC, type ReactNode, use, useMemo } from 'react';
@@ -64,10 +61,6 @@ export interface PageLayoutProps {
 export interface AsyncAPIRenderOptions {
   /** the highlighter of code blocks, defaults to Shiki */
   highlighter?: Highlighter;
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shiki?: ShikiFactory;
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shikiOptions?: ShikiOptions;
   content?: {
     renderPageLayout?: (slots: PageLayoutProps, ctx: RenderContext) => ReactNode;
     renderOperationLayout?: (
@@ -126,10 +119,6 @@ export interface AsyncAPIRenderOptions {
  * The render options of the page with their defaults applied, read from `useRenderContext()`.
  */
 export interface RenderContext extends AsyncAPIRenderOptions {
-  /** @deprecated use `highlighter` */
-  shiki: ShikiFactory;
-  /** @deprecated use `highlighter` */
-  shikiOptions: ShikiOptions;
   highlighter: Highlighter;
   /** the Schema UI of the page */
   SchemaUI: FC<SchemaUIOptions>;
@@ -207,8 +196,6 @@ export function useRenderContext(): RenderContext {
 export function AsyncAPIProvider({
   document: input,
   storageKeyPrefix = 'fumadocs-asyncapi-',
-  shiki = defaultShikiFactory,
-  shikiOptions = defaultShikiOptions,
   highlighter,
   content,
   playground,
@@ -229,9 +216,7 @@ export function AsyncAPIProvider({
   const { SchemaUI } = components;
   const render = useMemo<RenderContext>(
     () => ({
-      shiki,
-      shikiOptions,
-      highlighter: resolveHighlighter({ highlighter, shiki, shikiOptions }),
+      highlighter: resolveHighlighter(highlighter, defaultShikiFactory),
       content,
       playground,
       schemaUI,
@@ -240,8 +225,6 @@ export function AsyncAPIProvider({
       SchemaUI,
     }),
     [
-      shiki,
-      shikiOptions,
       highlighter,
       content,
       playground,
@@ -272,12 +255,11 @@ export function AsyncAPIProvider({
  */
 export function createAsyncAPIRenderer({
   components,
-  shiki = defaultShikiFactory,
   generateTypeScriptDefinitions = defaultTypeScriptDefinitions,
   loadDocument,
   ...rest
 }: CreateAsyncAPIRendererOptions): FC<AsyncAPIPageProps> {
-  const highlighter = resolveHighlighter({ ...rest, shiki });
+  const highlighter = resolveHighlighter(rest.highlighter, defaultShikiFactory);
   const options = { ...rest, generateTypeScriptDefinitions, highlighter };
   const { Operation, Layout = DefaultLayout } = components;
   const load = createDocumentCache<AsyncAPIObject>();
@@ -332,7 +314,7 @@ export function createAsyncAPIRenderer({
     }
 
     return (
-      <AsyncAPIProvider {...options} shiki={shiki} document={document} components={slots}>
+      <AsyncAPIProvider {...options} document={document} components={slots}>
         <Content {...props} />
       </AsyncAPIProvider>
     );

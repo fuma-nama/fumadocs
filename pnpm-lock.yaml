@@ -308,8 +308,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/typescript
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -438,8 +438,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -490,8 +490,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -536,8 +536,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -576,8 +576,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -616,55 +616,6 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  examples/base-ui:
-    dependencies:
-      cn:
-        specifier: ^0.5.2
-        version: 0.5.2
-      fumadocs-core:
-        specifier: workspace:*
-        version: link:../../packages/core
-      fumadocs-mdx:
-        specifier: workspace:*
-        version: link:../../packages/mdx
-      fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
-      next:
-        specifier: 16.5.0
-        version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-    devDependencies:
-      '@tailwindcss/postcss':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@types/mdx':
-        specifier: ^2.0.14
-        version: 2.0.14
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      '@types/react':
-        specifier: ^19.3.3
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      postcss:
-        specifier: ^8.5.34
-        version: 8.5.34
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
   examples/content-collections:
     dependencies:
       '@fumadocs/content-collections':
@@ -674,8 +625,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -720,8 +671,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -772,8 +723,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -806,8 +757,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       github-slugger:
         specifier: ^2.0.0
         version: 2.0.0
@@ -861,8 +812,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -907,8 +858,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -959,8 +910,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -1008,8 +959,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1054,8 +1005,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1103,8 +1054,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/obsidian
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1149,8 +1100,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/openapi
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1198,8 +1149,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/python
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: 16.5.0
         version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1235,6 +1186,55 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  examples/radix-ui:
+    dependencies:
+      cn:
+        specifier: ^0.5.2
+        version: 0.5.2
+      fumadocs-core:
+        specifier: workspace:*
+        version: link:../../packages/core
+      fumadocs-mdx:
+        specifier: workspace:*
+        version: link:../../packages/mdx
+      fumadocs-ui:
+        specifier: workspace:@fumadocs/radix-ui@*
+        version: link:../../packages/radix-ui
+      next:
+        specifier: 16.5.0
+        version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@types/mdx':
+        specifier: ^2.0.14
+        version: 2.0.14
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   examples/react-router:
     dependencies:
       '@react-router/node':
@@ -1253,8 +1253,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       isbot:
         specifier: ^5.2.5
         version: 5.2.5
@@ -1317,8 +1317,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       isbot:
         specifier: ^5.2.5
         version: 5.2.5
@@ -1375,8 +1375,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       isbot:
         specifier: ^5.2.5
         version: 5.2.5
@@ -1433,8 +1433,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       isbot:
         specifier: ^5.2.5
         version: 5.2.5
@@ -1494,8 +1494,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       isbot:
         specifier: ^5.2.5
         version: 5.2.5
@@ -1561,8 +1561,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1622,8 +1622,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1677,8 +1677,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -1738,8 +1738,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1802,8 +1802,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/openapi
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1866,8 +1866,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1933,8 +1933,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1982,8 +1982,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2040,8 +2040,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/mdx
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../../packages/base-ui
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2132,8 +2132,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -2202,8 +2202,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -2305,8 +2305,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       json-schema-typed:
         specifier: ^9.0.0
         version: 9.0.0
@@ -2328,124 +2328,9 @@ importers:
 
   packages/base-ui:
     dependencies:
-      '@base-ui/react':
-        specifier: ^1.9.0
-        version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fuma-translate/react':
-        specifier: ^1.0.2
-        version: 1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fumadocs/tailwind':
-        specifier: workspace:*
-        version: link:../tailwind
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      cn:
-        specifier: ^0.5.2
-        version: 0.5.2
-      next:
-        specifier: 16.x.x
-        version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: ^19.2.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.2.0
-        version: 19.3.1(react@19.3.1)
-      react-remove-scroll:
-        specifier: ^2.7.2
-        version: 2.7.2(@types/react@19.3.3)(react@19.3.1)
-      scroll-into-view-if-needed:
-        specifier: ^3.2.1
-        version: 3.2.1
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
-      takumi-js:
-        specifier: '*'
-        version: 2.22.1(csstype@3.2.3)(preact@10.29.8)(react@19.3.1)
-    devDependencies:
-      '@fumadocs/cli':
-        specifier: workspace:*
-        version: link:../cli
-      '@ramka/react':
-        specifier: ^0.1.0
-        version: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tailwindcss/cli':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@tailwindcss/oxide':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@tsdown/css':
-        specifier: ^0.23.8
-        version: 0.23.8(jiti@2.7.0)(postcss@8.5.34)(tsdown@0.23.8)(yaml@2.9.1)
-      '@types/mdx':
-        specifier: ^2.0.14
-        version: 2.0.14
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      '@types/react':
-        specifier: ^19.3.3
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      fuma-cli:
-        specifier: ^0.3.4
-        version: 0.3.4
-      fumadocs-core:
-        specifier: workspace:*
-        version: link:../core
-      lucide-react:
-        specifier: ^1.87.0
-        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      tsconfig:
-        specifier: workspace:*
-        version: link:../tsconfig
-      tsdown:
-        specifier: 0.23.8
-        version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.24.2)(typescript@7.0.2)(unrun@0.3.1)
-
-  packages/basehub:
-    devDependencies:
-      '@types/node':
-        specifier: 26.6.11
-        version: 26.6.11
-      '@types/react':
-        specifier: ^19.3.3
-        version: 19.3.3
-      basehub:
-        specifier: 9.6.0
-        version: 9.6.0(@babel/runtime@7.29.7)(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
-      fuma-cli:
-        specifier: ^0.3.4
-        version: 0.3.4
-      fumadocs-core:
-        specifier: workspace:*
-        version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      tsconfig:
         specifier: workspace:*
-        version: link:../tsconfig
-      tsdown:
-        specifier: 0.23.8
-        version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.24.2)(typescript@7.0.2)(unrun@0.3.1)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+        version: link:../ui
 
   packages/changelog:
     devDependencies:
@@ -2780,7 +2665,7 @@ importers:
         version: link:../mdx
       fumadocs-ui:
         specifier: workspace:*
-        version: link:../radix-ui
+        version: link:../ui
       meilisearch:
         specifier: ^0.63.0
         version: 0.63.0
@@ -2798,19 +2683,13 @@ importers:
         version: 3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       typesense-fumadocs-adapter:
         specifier: ^0.5.0
-        version: 0.5.0(fumadocs-core@packages+core)(fumadocs-ui@packages+radix-ui)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(typesense@3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
+        version: 0.5.0(fumadocs-core@packages+core)(fumadocs-ui@packages+ui)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(typesense@3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
 
   packages/doc-gen:
     dependencies:
       '@fumari/oxc-wasm':
         specifier: workspace:^
         version: link:../oxc-wasm
-      estree-util-to-js:
-        specifier: ^2.0.0
-        version: 2.0.0
-      npm-to-yarn:
-        specifier: ^3.2.0
-        version: 3.2.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -2968,8 +2847,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -3062,8 +2941,8 @@ importers:
         specifier: workspace:*
         version: link:../openapi
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       gt:
         specifier: 2.28.6
         version: 2.28.6(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1)
@@ -3114,8 +2993,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -3501,8 +3380,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -3689,8 +3568,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       json-schema-typed:
         specifier: ^9.0.0
         version: 9.0.0
@@ -3744,8 +3623,8 @@ importers:
         specifier: workspace:*
         version: link:../openapi
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -3871,8 +3750,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       hono:
         specifier: ^4.13.23
         version: 4.13.23
@@ -3995,8 +3874,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -4085,9 +3964,6 @@ importers:
         specifier: '*'
         version: 2.22.1(csstype@3.2.3)(preact@10.29.8)(react@19.3.1)
     devDependencies:
-      '@fumadocs/base-ui':
-        specifier: workspace:*
-        version: link:../base-ui
       '@fumadocs/cli':
         specifier: workspace:*
         version: link:../cli
@@ -4162,8 +4038,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       next-sanity:
         specifier: ^13.5.2
         version: 13.5.2(dac804ec1c5791d37c5adecba5d4716d)
@@ -4381,8 +4257,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       json-schema-typed:
         specifier: ^9.0.0
         version: 9.0.0
@@ -4452,8 +4328,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -4548,8 +4424,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       shiki:
         specifier: 4.6.0
         version: 4.6.0
@@ -4615,8 +4491,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       fumadocs-ui:
-        specifier: workspace:@fumadocs/base-ui@*
-        version: link:../base-ui
+        specifier: workspace:*
+        version: link:../ui
       mdast-util-mdx:
         specifier: ^3.0.0
         version: 3.0.0(supports-color@8.1.1)
@@ -4629,6 +4505,94 @@ importers:
       vfile:
         specifier: ^6.0.3
         version: 6.0.3
+
+  packages/ui:
+    dependencies:
+      '@base-ui/react':
+        specifier: ^1.9.0
+        version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fuma-translate/react':
+        specifier: ^1.0.2
+        version: 1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fumadocs/tailwind':
+        specifier: workspace:*
+        version: link:../tailwind
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      cn:
+        specifier: ^0.5.2
+        version: 0.5.2
+      next:
+        specifier: 16.x.x
+        version: 16.5.0(patch_hash=ae1b576049d0a2533fcb8d0f02da41aac0c8259a9fa8d5583e00312cce88f0b5)(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next-themes:
+        specifier: ^0.4.6
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+      react-remove-scroll:
+        specifier: ^2.7.2
+        version: 2.7.2(@types/react@19.3.3)(react@19.3.1)
+      scroll-into-view-if-needed:
+        specifier: ^3.2.1
+        version: 3.2.1
+      shiki:
+        specifier: ^4.6.0
+        version: 4.6.0
+      takumi-js:
+        specifier: '*'
+        version: 2.22.1(csstype@3.2.4)(preact@10.29.8)(react@19.3.1)
+    devDependencies:
+      '@fumadocs/cli':
+        specifier: workspace:*
+        version: link:../cli
+      '@ramka/react':
+        specifier: ^0.1.0
+        version: 0.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tailwindcss/cli':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@tailwindcss/oxide':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@tsdown/css':
+        specifier: ^0.23.8
+        version: 0.23.8(jiti@2.7.0)(postcss@8.5.34)(tsdown@0.23.8)(yaml@2.9.1)
+      '@types/mdx':
+        specifier: ^2.0.14
+        version: 2.0.14
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      fuma-cli:
+        specifier: ^0.3.4
+        version: 0.3.4
+      fumadocs-core:
+        specifier: workspace:*
+        version: link:../core
+      lucide-react:
+        specifier: ^1.87.0
+        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      tsconfig:
+        specifier: workspace:*
+        version: link:../tsconfig
+      tsdown:
+        specifier: 0.23.8
+        version: 0.23.8(@tsdown/css@0.23.8)(oxc-resolver@11.24.2)(typescript@7.0.2)(unrun@0.3.1)
 
   packages/vite:
     devDependencies:
@@ -5624,11 +5588,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  '@basehub/mutation-api-helpers@2.1.7':
-    resolution: {integrity: sha512-Oe0SaaLShEYyqgaeICD7GkJdniMvSVdQWsXmgelLMgHfgS4q0wFKK2LQr4A7ttAG3z/yEeeCZ3mZ1MAcuwyBiA==}
-    peerDependencies:
-      zod: ^3.25.0
 
   '@biomejs/biome@2.6.10':
     resolution: {integrity: sha512-cpdkEmVimYKUOu9GtaDQs7HEPLknqyfBzlBONfkI05VGR7WkL0kTdQ9Fy/dl7S7Do8KDE3dxO7BJx4teWQRwoQ==}
@@ -9254,22 +9213,13 @@ packages:
     resolution: {integrity: sha512-47KlYa22h8H2SDfxW9oZj/pwa3/L1i53bZvZ2oYo1Zl8P7LxtWYJeMfV4JXduZw77aer4vZmOoYtnBnPFJCAuA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@shikijs/core@1.17.7':
-    resolution: {integrity: sha512-ZnIDxFu/yvje3Q8owSHaEHd+bu/jdWhHAaJ17ggjXofHx5rc4bhpCSW+OjC6smUBi5s5dd023jWtZ1gzMu/yrw==}
-
   '@shikijs/core@4.6.0':
     resolution: {integrity: sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw==}
     engines: {node: '>=20'}
 
-  '@shikijs/engine-javascript@1.17.7':
-    resolution: {integrity: sha512-wwSf7lKPsm+hiYQdX+1WfOXujtnUG6fnN4rCmExxa4vo+OTmvZ9B1eKauilvol/LHUPrQgW12G3gzem7pY5ckw==}
-
   '@shikijs/engine-javascript@4.6.0':
     resolution: {integrity: sha512-K0oqxFoL+kEMdz89mHLFO15Tsbv3kFZ6WR1cXZKMvLSc+oqaM00A6pyga1qSeXB22dP0tTiSApRcGBaKWsEccg==}
     engines: {node: '>=20'}
-
-  '@shikijs/engine-oniguruma@1.17.7':
-    resolution: {integrity: sha512-pvSYGnVeEIconU28NEzBXqSQC/GILbuNbAHwMoSfdTBrobKAsV1vq2K4cAgiaW1TJceLV9QMGGh18hi7cCzbVQ==}
 
   '@shikijs/engine-oniguruma@4.6.0':
     resolution: {integrity: sha512-aggd6Q7SuJOXNnsUbfG2XesxBJKBMAw/PDTUo9PyRjMaaJJ2dNrI+q0C+25ARXAK9yLHAlwxc9oRT2u68YKZ7w==}
@@ -9287,15 +9237,9 @@ packages:
     resolution: {integrity: sha512-qHAVAs80RiGD+IRuH9G+JPDOEc9A/kHsng4EzCUCwB9bLzW6Z0y9WETh2YyCcADJBmfrIaJ1Jp7KBNP6FHkgtQ==}
     engines: {node: '>=20'}
 
-  '@shikijs/transformers@1.17.7':
-    resolution: {integrity: sha512-Nu7DaUT/qHDqbEsWBBqX6MyPMFbR4hUZcK11TA+zU/nPu9eDFE8v0p+n+eT4A3+3mxX6czMSF81W4QNsQ/NSpQ==}
-
   '@shikijs/transformers@4.6.0':
     resolution: {integrity: sha512-oZ28gYlPOYspv6AD74lCb14AAJugSY/+nJxRWjH42yDbdLAdftVU/PP36tOhb435Sfop2UGWcRGXY7HLLveKCg==}
     engines: {node: '>=20'}
-
-  '@shikijs/types@1.17.7':
-    resolution: {integrity: sha512-+qA4UyhWLH2q4EFd+0z4K7GpERDU+c+CN2XYD3sC+zjvAr5iuwD1nToXZMt1YODshjkEGEDV86G7j66bKjqDdg==}
 
   '@shikijs/types@4.6.0':
     resolution: {integrity: sha512-+ENG1adsKt/X7cRYw1Nl7BEpBmPOjmQ7bR/eGmHuMlT8gtOFf3KEi5l31DJYyAWhW6Y6bjP1plU7FmaxWGENFw==}
@@ -9303,9 +9247,6 @@ packages:
 
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
-
-  '@shikijs/vscode-textmate@9.3.1':
-    resolution: {integrity: sha512-79QfK1393x9Ho60QFyLti+QfdJzRQCVLFb97kOIV7Eo9vQU/roINgk7m24uv0a7AUvN//RDH36FLjjK48v0s9g==}
 
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
@@ -10312,10 +10253,6 @@ packages:
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
 
-  '@xmldom/xmldom@0.9.12':
-    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
-    engines: {node: '>=14.6'}
-
   '@xstate/react@6.1.0':
     resolution: {integrity: sha512-ep9F0jGTI63B/jE8GHdMpUqtuz7yRebNaKv8EMUaiSi29NOglywc2X2YSOV/ygbIK+LtmgZ0q9anoEA2iBSEOw==}
     peerDependencies:
@@ -10437,10 +10374,6 @@ packages:
     resolution: {integrity: sha512-gKXj5ALrKWQLsYG9jlTRmR/xKluxHV+Z9QEwNIgCfM1/uwPMCuzVVnh5mwTd+OuBZcwSIMbqssNWRm1lE51QaQ==}
     engines: {node: '>=8'}
 
-  ansi-escapes@7.3.0:
-    resolution: {integrity: sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg==}
-    engines: {node: '>=18'}
-
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
     engines: {node: '>=8'}
@@ -10471,9 +10404,6 @@ packages:
   anymatch@3.1.3:
     resolution: {integrity: sha512-KMReFUr0B4t+D+OBkjR3KYqvocp2XaSzO55UcB6mgQMd3KbcE+mWTyvVV7D/zsdEbNnV6acZUutkiHQXvTr1Rw==}
     engines: {node: '>= 8'}
-
-  arg@5.0.1:
-    resolution: {integrity: sha512-e0hDa9H2Z9AwFkk2qDlwhoMYE4eToKarchkQHovNdLTCYMHZHeRjI71crOh+dio4K6u1IcwubQqo79Ga4CyAQA==}
 
   arg@5.0.2:
     resolution: {integrity: sha512-PYjyFOLKQ9y57JvQ6QLo8dAgNqswh8M1RMJYdQduT6xbWSgK36P/Z/v+p888pM69jMMfS8Xd8F6I1kQ/I9HUGg==}
@@ -10624,10 +10554,6 @@ packages:
 
   bare-url@2.5.4:
     resolution: {integrity: sha512-Gxa7UVWBr0/edU1b+TJhn/AZvMQUj9OGspvYsaTYQrAbZA4BOTZGL3LiZxvD+CeMlDH4juwD84+eTAp/bLYW5g==}
-
-  basehub@9.6.0:
-    resolution: {integrity: sha512-qxXDgwkRL+KZk3BNvf0RoHXseyCoNXbiwXFz//ONlZKHTSQV2Rb60Cgc7jfVTro80DijwwYtxu26dOlPeKEVyg==}
-    hasBin: true
 
   baseline-browser-mapping@2.11.42:
     resolution: {integrity: sha512-zZavzWoNo65+3gcv5AQetEgQ86Rbsge3QPe3wjQFjl1D4/mYzqreOR6DkE0SMMBqYr95w0mLi+69+V0SSeOStQ==}
@@ -10865,10 +10791,6 @@ packages:
   cli-spinners@3.4.0:
     resolution: {integrity: sha512-bXfOC4QcT1tKXGorxL3wbJm6XJPDqEnij2gQ2m7ESQuE+/z9YFIWnl/5RpTiKWbMq3EVKR4fRLJGn6DVfu0mpw==}
     engines: {node: '>=18.20'}
-
-  cli-truncate@4.0.0:
-    resolution: {integrity: sha512-nPdaFdQ0h/GEigbPClz11D0v/ZJEwxmeVZGeMo3Z5StPtUTkA9o1lD6QwoirYiSDzbcwn2XcjwmCp68W1IS4TA==}
-    engines: {node: '>=18'}
 
   cli-width@4.1.0:
     resolution: {integrity: sha512-ouuZd4/dm2Sw5Gmqy6bGyNNNe1qt9RpmxveLSO7KcgsTnU7RXfsw+/bukWGo1abgBiMAic068rclZsO4IWmmxQ==}
@@ -11361,13 +11283,6 @@ packages:
     resolution: {integrity: sha512-tE7ztYzXHIeyvc7N+hR3oi7FIbf/NIjVP9hmAt3yMXzrQ072/fpjGLx2GxNxGxUl5V73MEqYzioOMoVhGMJ5cA==}
     engines: {node: '>=10'}
 
-  dotenv-expand@10.0.0:
-    resolution: {integrity: sha512-GopVGCpVS1UKH75VKHGuQFqS1Gusej0z4FyQkPdwjil2gNIv+LNsqBlboOzpJFZKVT95GkCyWJbBSdFEFUWI2A==}
-    engines: {node: '>=12'}
-
-  dotenv-mono@1.3.10:
-    resolution: {integrity: sha512-xKsO4AdiQsZZWtPQeVYlD1r1oFgWemesbibykeD3I9PAcp6yEhdfIw5rc8uwxQONr1yEAcW+Q0656LpziDzwcg==}
-
   dotenv@16.6.1:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
     engines: {node: '>=12'}
@@ -11476,10 +11391,6 @@ packages:
   env-runner@0.3.11:
     resolution: {integrity: sha512-jKG29hxqGrL9ktunIwmt9aHbP3n995DGUY1KyXS7iGYFoD/yDdpc2CjJt6remFI3x2H1JOmBBMo0KXxjEQ2G6g==}
     hasBin: true
-
-  environment@1.1.0:
-    resolution: {integrity: sha512-xUtoPkMggbz0MPyPiIWr1Kp4aeWJjDZ6SMvURhimjdZgsRuDplF5/s9hcgGhyXMhs+6vpnuoiZ2kFiu3FMnS8Q==}
-    engines: {node: '>=18'}
 
   epub-gen-memory@1.1.2:
     resolution: {integrity: sha512-vwGM6MVNqKIskFzPZqhi4ZOs0ZTUXco9oDuHFX1vB2Il9pTAkaHWFBFgHrrl832dYmBPb/raGVUZXFvZYueRyw==}
@@ -11951,10 +11862,6 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
-  graphql@16.14.2:
-    resolution: {integrity: sha512-Chq1s4CY7jmh8gO2qvLIJyfCDIN+EHLFW/9iShnp1z8FjBQMoodWP1kDC36VAMXXIvAjj4ARa7ntfAV2BrjsbA==}
-    engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
-
   graphql@17.1.0:
     resolution: {integrity: sha512-JKCOa7rSQNrket/JFhuua86hljUO+IIpyUHfKxlKD6FEfbrLX8jc1FDrA0KPKI+s8OspBCF/5npYccAICHXPpQ==}
     engines: {node: ^22.0.0 || ^24.0.0 || >=26.0.0}
@@ -12294,14 +12201,6 @@ packages:
   is-fullwidth-code-point@3.0.0:
     resolution: {integrity: sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==}
     engines: {node: '>=8'}
-
-  is-fullwidth-code-point@4.0.0:
-    resolution: {integrity: sha512-O4L094N2/dZ7xqVdrXhh9r1KODPJpFms8B5sGdJLPy664AgvXsreZUyCQQNItZRDlYug4xStLjNp/sz3HvBowQ==}
-    engines: {node: '>=12'}
-
-  is-fullwidth-code-point@5.1.0:
-    resolution: {integrity: sha512-5XHYaSyiqADb4RnZ1Bdad6cPp8Toise4TzEjcOYDHZkTCbKgiUl7WTUCpNWHuxmDt91wnsZBc9xinNzopv3JMQ==}
-    engines: {node: '>=18'}
 
   is-glob@4.0.3:
     resolution: {integrity: sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg==}
@@ -12650,10 +12549,6 @@ packages:
   linkify-it@5.0.2:
     resolution: {integrity: sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==}
 
-  listr2@8.3.3:
-    resolution: {integrity: sha512-LWzX2KsqcB1wqQ4AHgYb4RsDXauQiqhjLk+6hjbaeHG4zpjjVAB6wC/gz6X0l+Du1cN3pUB5ZlrvTbhGSNnUQQ==}
-    engines: {node: '>=18.0.0'}
-
   locate-path@3.0.0:
     resolution: {integrity: sha512-7AO748wWnIhNqAuaty2ZWHkQHRSNfPVIsPIfwEOWO22AmaoVrWavlOcMR5nzTLNYvp36X220/maaRsrec1G65A==}
     engines: {node: '>=6'}
@@ -12661,15 +12556,8 @@ packages:
   lodash-es@4.18.1:
     resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
 
-  lodash.camelcase@4.3.0:
-    resolution: {integrity: sha512-TwuEnCnxbc3rAvhf/LbG7tJUDzhqXyFnv3dtzLOPgCG/hODL7WFnsbwktkD7yUV0RrreP/l1PALq/YSg6VvjlA==}
-
   lodash.debounce@4.0.8:
     resolution: {integrity: sha512-FT1yDzDYEoYWhnSGnpE/4Kj1fLZkDFyqRb7fNt6FdYOSxlUWAtp42Eh6Wb0rGIv/m9Bgo7x4GhQbm5Ys4SG5ow==}
-
-  lodash.get@4.4.2:
-    resolution: {integrity: sha512-z+Uw/vLuy6gQe8cfaFWD7p0wVv8fJl3mbzXh33RS+0oW2wvUqiRXiQ69gLWSLpgB5/6sU+r6BlQR0MBILadqTQ==}
-    deprecated: This package is deprecated. Use the optional chaining (?.) operator instead.
 
   lodash.isequal@4.5.0:
     resolution: {integrity: sha512-pDo3lu8Jhfjqls6GkMgpahsF9kCyayhgykjyLMNFTKWrpVdAQtYyB4muAMWozBB4ig/dtWAmsMxLEI8wuz+DYQ==}
@@ -12678,18 +12566,11 @@ packages:
   lodash.isplainobject@4.0.6:
     resolution: {integrity: sha512-oSXzaWypCMHkPC3NvBEaPHf0KsA5mvPrOPgQWDsbg8n7orZ290M0BmC/jgRZ4vcJ6DTAhjrsSYgdsW/F+MFOBA==}
 
-  lodash.uniq@4.5.0:
-    resolution: {integrity: sha512-xfBaXQd9ryd9dlSDvnvI0lvxfLJlYAZzXomUYzLKtUeOQvOP5piqAWuGtrhWeqaXK9hhoM/iyJc5AV+XfsX3HQ==}
-
   lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
   log-symbols@7.0.1:
     resolution: {integrity: sha512-ja1E3yCr9i/0hmBVaM0bfwDjnGy8I/s6PP4DFp+yP+a+mrHO4Rm7DtmnqROTUkHIkqffC84YY7AeqX6oFk0WFg==}
-    engines: {node: '>=18'}
-
-  log-update@6.1.0:
-    resolution: {integrity: sha512-9ie8ItPR6tjY5uYJh8K/Zrv/RMZ5VOlOWvtZdEHYSTFKZfIBPQa9tOAEeAWhd+AnIneLJ22w5fjOYtoutpWq5w==}
     engines: {node: '>=18'}
 
   loglevel@1.9.2:
@@ -13095,11 +12976,6 @@ packages:
     resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
     engines: {node: '>= 18'}
 
-  mkdirp@3.0.1:
-    resolution: {integrity: sha512-+NsyUUAZDmo6YVHzL/stxSu3t9YS1iljliy3BSDrXJ/dkn1KYdmtZODGGjLcc9XLgVVpH4KshHB8XmZgMhaBXg==}
-    engines: {node: '>=10'}
-    hasBin: true
-
   modern-tar@0.8.7:
     resolution: {integrity: sha512-q17gyzLiCw2wf/Rcl5c3EA5ynB2hOHb5+qMpbaILOQBaTiBx9bumfXC5sMk0wQrVoLtlBhW77dJTnLArlczsGg==}
     engines: {node: '>=18.0.0'}
@@ -13366,10 +13242,6 @@ packages:
 
   oniguruma-to-es@4.3.6:
     resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
-
-  oniguruma-to-js@0.4.3:
-    resolution: {integrity: sha512-X0jWUcAlxORhOqqBREgPMgnshB7ZGYszBNspP+tS9hPD3l13CdaXcHbgImoHUHlrvGx/7AvFEkTRhAGYh+jzjQ==}
-    deprecated: use oniguruma-to-es instead
 
   open@10.2.0:
     resolution: {integrity: sha512-YgBpdJHPyQ2UE5x+hlSXcnejzAvD0b22U2OuAP+8OnlJT+PjWPxtgmGqKKc+RgTM63U9gN0YzrYc71R2WT/hTA==}
@@ -13728,9 +13600,6 @@ packages:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
 
-  pusher-js@8.6.0:
-    resolution: {integrity: sha512-wShJPfCS/kYkCBVzVW67wa9cnQIgHTszEK2XHNrFkOgGruuGw081aERAxfRjfdFU+WcIt8x6dvbwkTW4iZuQ8Q==}
-
   qs@6.16.0:
     resolution: {integrity: sha512-h6fhOIaRrID2CbEY2fqs+7t+UXZo+MLAnU5gRIq85uFtdiUPCdsApMlHhXogKVM4HM2DVbIjGNTTYH2OcmP1vA==}
     engines: {node: '>=0.6'}
@@ -13974,9 +13843,6 @@ packages:
   regex-utilities@2.3.0:
     resolution: {integrity: sha512-8VhliFJAWRaUiVvREIiW2NXXTmHs4vMNnSzuJVhscgmGav3g9VDxLrQndI3dZZVVdp0ZO/5v0xmX516/7M9cng==}
 
-  regex@4.4.0:
-    resolution: {integrity: sha512-uCUSuobNVeqUupowbdZub6ggI5/JZkYyJdDogddJr60L764oxC2pMZov1fQ3wM9bdyzUILDG+Sqx6NAKAz9rKQ==}
-
   regex@6.1.0:
     resolution: {integrity: sha512-6VwtthbV4o/7+OaAF9I5L5V3llLEsoPyq9P1JVXkedTP33c7MfCG0/5NOPcSJn0TzXcG9YUrR0gQSWioew3LDg==}
 
@@ -14107,9 +13973,6 @@ packages:
   reusify@1.1.0:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
     engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
-
-  rfdc@1.4.1:
-    resolution: {integrity: sha512-q1b3N5QkRUWUl7iyylaaj3kOpIT0N2i9MqIEQXP73GVsN9cw3fdx8X63cEmWhJGi2PPCF23Ijp7ktmd39rawIA==}
 
   rimraf@6.1.4:
     resolution: {integrity: sha512-Fk3reQDVPZUMbEm7Zwxz03BWQMW3V5buSk9aU8OckTrO8A1nQtbqvYsAantGNermwsIsXcuOBqcoJ3HuMELctw==}
@@ -14319,9 +14182,6 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
-  shiki@1.17.7:
-    resolution: {integrity: sha512-Zf6hNtWhFyF4XP5OOsXkBTEx9JFPiN0TQx4wSe+Vqeuczewgk2vT4IZhF4gka55uelm052BD5BaHavNqUNZd+A==}
-
   shiki@4.6.0:
     resolution: {integrity: sha512-imjLsVHgPuWhvpU3P+zOekvMYqnel7QmKsFC4Sn0fCuAvaaalBsxwKEsrU8Ko5BdFnZA6Go/8a0RzahS634UgA==}
     engines: {node: '>=20'}
@@ -14368,14 +14228,6 @@ packages:
   slash@3.0.0:
     resolution: {integrity: sha512-g9Q1haeby36OSStwb4ntCGGGaKsaVSjQ68fBxoQcutl5fS1vuY18H3wSt3jFyFtrkx+Kz0V1G85A4MyAdDMi2Q==}
     engines: {node: '>=8'}
-
-  slice-ansi@5.0.0:
-    resolution: {integrity: sha512-FC+lgizVPfie0kkhqUScwRu1O/lF6NOgJmlCgK+/LYxDCTk8sGelYaHDhFcDN+Sn3Cv+3VSa4Byeo+IMCzpMgQ==}
-    engines: {node: '>=12'}
-
-  slice-ansi@7.1.2:
-    resolution: {integrity: sha512-iOBWFgUX7caIZiuutICxVgX1SdxwAVFFKwt1EvMYYec/NWO5meOJ6K5uQxhrYBdQJne4KxiqZc+KptFOWFSI9w==}
-    engines: {node: '>=18'}
 
   slugify@1.6.9:
     resolution: {integrity: sha512-vZ7rfeehZui7wQs438JXBckYLkIIdfHOXsaVEUMyS5fHo1483l1bMdo0EDSWYclY0yZKFOipDy4KHuKs6ssvdg==}
@@ -14780,9 +14632,6 @@ packages:
     resolution: {integrity: sha512-2EZ8StW6tqaj71HGF60oUOmJrPQHidmZ5dcwv2VORofya9JthVrfZhxbzRMx/QxjPwYi754i2h5RFsZSDzpnaQ==}
     hasBin: true
 
-  tweetnacl@1.0.3:
-    resolution: {integrity: sha512-6rt+RN7aOi1nGMyC4Xa5DdYiukl2UWCbcJft7YhxReBGQD7OAM8Pbxw6YMo4r2diNEA8FEmu32YOn9rhaiE5yw==}
-
   type-detect@4.0.8:
     resolution: {integrity: sha512-0fr/mIH1dlO+x7TlcMy+bIDqKPsw/70tVyeHW787goQjhmqaZe10uwLujubK9q9Lg6Fiho1KUKDYz0Z7k7g5/g==}
     engines: {node: '>=4'}
@@ -14829,12 +14678,6 @@ packages:
       react-dom: '>=19.0.0'
       typescript: '>=5'
       typesense: '>=2.1.0'
-
-  typesense@1.8.2:
-    resolution: {integrity: sha512-aBpePjA99Qvo+OP2pJwMpvga4Jrm1Y2oV5NsrWXBxlqUDNEUCPZBIksPv2Hq0jxQxHhLLyJVbjXjByXsvpCDVA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      '@babel/runtime': ^7.23.2
 
   typesense@3.3.0:
     resolution: {integrity: sha512-Rcub6SVDmfgf48ePxHDBSv+VO7ZdPjNmleteQTHv2fN20E5uSZfP2hDgYyxvJBBE/0nVp64IuRYeSyhXrbMyhg==}
@@ -16884,10 +16727,6 @@ snapshots:
       use-sync-external-store: 1.7.0(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
-
-  '@basehub/mutation-api-helpers@2.1.7(zod@4.6.7)':
-    dependencies:
-      zod: 4.6.7
 
   '@biomejs/biome@2.6.10':
     optionalDependencies:
@@ -20709,15 +20548,6 @@ snapshots:
       '@sentry/browser-utils': 11.23.0
       '@sentry/core': 11.23.0
 
-  '@shikijs/core@1.17.7':
-    dependencies:
-      '@shikijs/engine-javascript': 1.17.7
-      '@shikijs/engine-oniguruma': 1.17.7
-      '@shikijs/types': 1.17.7
-      '@shikijs/vscode-textmate': 9.3.1
-      '@types/hast': 3.0.5
-      hast-util-to-html: 9.0.6
-
   '@shikijs/core@4.6.0':
     dependencies:
       '@shikijs/primitive': 4.6.0
@@ -20726,22 +20556,11 @@ snapshots:
       '@types/hast': 3.0.5
       hast-util-to-html: 9.0.6
 
-  '@shikijs/engine-javascript@1.17.7':
-    dependencies:
-      '@shikijs/types': 1.17.7
-      '@shikijs/vscode-textmate': 9.3.1
-      oniguruma-to-js: 0.4.3
-
   '@shikijs/engine-javascript@4.6.0':
     dependencies:
       '@shikijs/types': 4.6.0
       '@shikijs/vscode-textmate': 10.1.0
       oniguruma-to-es: 4.3.6
-
-  '@shikijs/engine-oniguruma@1.17.7':
-    dependencies:
-      '@shikijs/types': 1.17.7
-      '@shikijs/vscode-textmate': 9.3.1
 
   '@shikijs/engine-oniguruma@4.6.0':
     dependencies:
@@ -20762,19 +20581,10 @@ snapshots:
     dependencies:
       '@shikijs/types': 4.6.0
 
-  '@shikijs/transformers@1.17.7':
-    dependencies:
-      shiki: 1.17.7
-
   '@shikijs/transformers@4.6.0':
     dependencies:
       '@shikijs/core': 4.6.0
       '@shikijs/types': 4.6.0
-
-  '@shikijs/types@1.17.7':
-    dependencies:
-      '@shikijs/vscode-textmate': 9.3.1
-      '@types/hast': 3.0.5
 
   '@shikijs/types@4.6.0':
     dependencies:
@@ -20782,8 +20592,6 @@ snapshots:
       '@types/hast': 3.0.5
 
   '@shikijs/vscode-textmate@10.1.0': {}
-
-  '@shikijs/vscode-textmate@9.3.1': {}
 
   '@sindresorhus/is@4.6.0': {}
 
@@ -21724,8 +21532,6 @@ snapshots:
 
   '@workflow/serde@4.1.0': {}
 
-  '@xmldom/xmldom@0.9.12': {}
-
   '@xstate/react@6.1.0(@types/react@19.3.3)(react@19.3.1)(xstate@5.33.4)':
     dependencies:
       react: 19.3.1
@@ -21852,10 +21658,6 @@ snapshots:
     dependencies:
       type-fest: 0.21.3
 
-  ansi-escapes@7.3.0:
-    dependencies:
-      environment: 1.1.0
-
   ansi-regex@5.0.1: {}
 
   ansi-regex@6.3.0: {}
@@ -21876,8 +21678,6 @@ snapshots:
     dependencies:
       normalize-path: 3.0.0
       picomatch: 2.3.2
-
-  arg@5.0.1: {}
 
   arg@5.0.2: {}
 
@@ -22089,37 +21889,6 @@ snapshots:
   bare-url@2.5.4:
     dependencies:
       bare-path: 3.1.2
-
-  basehub@9.6.0(@babel/runtime@7.29.7)(@types/react@19.3.3)(debug@4.4.3(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1):
-    dependencies:
-      '@basehub/mutation-api-helpers': 2.1.7(zod@4.6.7)
-      '@radix-ui/react-slot': 1.5.0(@types/react@19.3.3)(react@19.3.1)
-      '@shikijs/transformers': 1.17.7
-      '@xmldom/xmldom': 0.9.12
-      arg: 5.0.1
-      axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      dotenv-mono: 1.3.10
-      github-slugger: 2.0.0
-      graphql: 16.14.2
-      hast-util-to-jsx-runtime: 2.3.7(supports-color@8.1.1)
-      listr2: 8.3.3
-      lodash.camelcase: 4.3.0
-      lodash.debounce: 4.0.8
-      lodash.get: 4.4.2
-      lodash.uniq: 4.5.0
-      mkdirp: 3.0.1
-      pusher-js: 8.6.0
-      rimraf: 6.1.4
-      shiki: 1.17.7
-      type-fest: 4.41.0
-      typesense: 1.8.2(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - '@babel/runtime'
-      - '@types/react'
-      - debug
-      - react
-      - supports-color
 
   baseline-browser-mapping@2.11.42: {}
 
@@ -22360,11 +22129,6 @@ snapshots:
   cli-spinners@2.9.2: {}
 
   cli-spinners@3.4.0: {}
-
-  cli-truncate@4.0.0:
-    dependencies:
-      slice-ansi: 5.0.0
-      string-width: 7.2.0
 
   cli-width@4.1.0: {}
 
@@ -22811,13 +22575,6 @@ snapshots:
     dependencies:
       is-obj: 2.0.0
 
-  dotenv-expand@10.0.0: {}
-
-  dotenv-mono@1.3.10:
-    dependencies:
-      dotenv: 16.6.1
-      dotenv-expand: 10.0.0
-
   dotenv@16.6.1: {}
 
   dotenv@18.0.10: {}
@@ -22894,8 +22651,6 @@ snapshots:
     dependencies:
       crossws: 0.4.17(srvx@1.0.8)
       srvx: 1.0.8
-
-  environment@1.1.0: {}
 
   epub-gen-memory@1.1.2:
     dependencies:
@@ -23488,8 +23243,6 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  graphql@16.14.2: {}
-
   graphql@17.1.0: {}
 
   gray-matter@4.0.3:
@@ -23987,12 +23740,6 @@ snapshots:
 
   is-fullwidth-code-point@3.0.0: {}
 
-  is-fullwidth-code-point@4.0.0: {}
-
-  is-fullwidth-code-point@5.1.0:
-    dependencies:
-      get-east-asian-width: 1.7.0
-
   is-glob@4.0.3:
     dependencies:
       is-extglob: 2.1.1
@@ -24291,15 +24038,6 @@ snapshots:
     dependencies:
       uc.micro: 2.1.0
 
-  listr2@8.3.3:
-    dependencies:
-      cli-truncate: 4.0.0
-      colorette: 2.0.20
-      eventemitter3: 5.0.4
-      log-update: 6.1.0
-      rfdc: 1.4.1
-      wrap-ansi: 9.0.2
-
   locate-path@3.0.0:
     dependencies:
       p-locate: 3.0.0
@@ -24307,17 +24045,11 @@ snapshots:
 
   lodash-es@4.18.1: {}
 
-  lodash.camelcase@4.3.0: {}
-
   lodash.debounce@4.0.8: {}
-
-  lodash.get@4.4.2: {}
 
   lodash.isequal@4.5.0: {}
 
   lodash.isplainobject@4.0.6: {}
-
-  lodash.uniq@4.5.0: {}
 
   lodash@4.18.1: {}
 
@@ -24325,14 +24057,6 @@ snapshots:
     dependencies:
       is-unicode-supported: 2.1.0
       yoctocolors: 2.2.0
-
-  log-update@6.1.0:
-    dependencies:
-      ansi-escapes: 7.3.0
-      cli-cursor: 5.0.0
-      slice-ansi: 7.1.2
-      strip-ansi: 7.2.0
-      wrap-ansi: 9.0.2
 
   loglevel@1.9.2: {}
 
@@ -25007,8 +24731,6 @@ snapshots:
     dependencies:
       minipass: 7.1.3
 
-  mkdirp@3.0.1: {}
-
   modern-tar@0.8.7: {}
 
   morgan@1.12.1(supports-color@8.1.1):
@@ -25253,10 +24975,6 @@ snapshots:
       oniguruma-parser: 0.12.2
       regex: 6.1.0
       regex-recursion: 6.0.2
-
-  oniguruma-to-js@0.4.3:
-    dependencies:
-      regex: 4.4.0
 
   open@10.2.0:
     dependencies:
@@ -25666,10 +25384,6 @@ snapshots:
 
   punycode@2.3.1: {}
 
-  pusher-js@8.6.0:
-    dependencies:
-      tweetnacl: 1.0.3
-
   qs@6.16.0:
     dependencies:
       es-define-property: 1.0.1
@@ -25927,8 +25641,6 @@ snapshots:
 
   regex-utilities@2.3.0: {}
 
-  regex@4.4.0: {}
-
   regex@6.1.0:
     dependencies:
       regex-utilities: 2.3.0
@@ -26177,8 +25889,6 @@ snapshots:
     optional: true
 
   reusify@1.1.0: {}
-
-  rfdc@1.4.1: {}
 
   rimraf@6.1.4:
     dependencies:
@@ -26622,15 +26332,6 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
-  shiki@1.17.7:
-    dependencies:
-      '@shikijs/core': 1.17.7
-      '@shikijs/engine-javascript': 1.17.7
-      '@shikijs/engine-oniguruma': 1.17.7
-      '@shikijs/types': 1.17.7
-      '@shikijs/vscode-textmate': 9.3.1
-      '@types/hast': 3.0.5
-
   shiki@4.6.0:
     dependencies:
       '@shikijs/core': 4.6.0
@@ -26691,16 +26392,6 @@ snapshots:
       yaml: 2.9.1
 
   slash@3.0.0: {}
-
-  slice-ansi@5.0.0:
-    dependencies:
-      ansi-styles: 6.2.3
-      is-fullwidth-code-point: 4.0.0
-
-  slice-ansi@7.1.2:
-    dependencies:
-      ansi-styles: 6.2.3
-      is-fullwidth-code-point: 5.1.0
 
   slugify@1.6.9: {}
 
@@ -27131,8 +26822,6 @@ snapshots:
       '@turbo/windows-64': 2.11.13
       '@turbo/windows-arm64': 2.11.13
 
-  tweetnacl@1.0.3: {}
-
   type-detect@4.0.8: {}
 
   type-fest@0.21.3: {}
@@ -27202,23 +26891,14 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.1.0-beta
       '@typescript/typescript-win32-x64': 7.1.0-beta
 
-  typesense-fumadocs-adapter@0.5.0(fumadocs-core@packages+core)(fumadocs-ui@packages+radix-ui)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(typesense@3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)):
+  typesense-fumadocs-adapter@0.5.0(fumadocs-core@packages+core)(fumadocs-ui@packages+ui)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(typesense@3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)):
     dependencies:
       fumadocs-core: link:packages/core
-      fumadocs-ui: link:packages/radix-ui
+      fumadocs-ui: link:packages/ui
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       typescript: 7.0.2
       typesense: 3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-
-  typesense@1.8.2(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
-    dependencies:
-      '@babel/runtime': 7.29.7
-      axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      loglevel: 1.9.2
-    transitivePeerDependencies:
-      - debug
-      - supports-color
 
   typesense@3.3.0(@babel/runtime@7.29.7)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
