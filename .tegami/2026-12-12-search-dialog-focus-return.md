@@ -1,6 +1,7 @@
 ---
 packages:
   'fumadocs-ui': patch
+  '@fumadocs/base-ui': patch
 ---
 
 ### Search dialog returns focus on close

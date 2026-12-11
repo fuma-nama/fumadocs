@@ -4,11 +4,11 @@ import type { ComponentProps } from 'react';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { FrameworkProvider } from 'fumadocs-core/framework';
-import * as radix from '../src/components/dialog/search';
+import * as radix from 'fumadocs-ui/components/dialog/search';
 import * as base from '@fumadocs/base-ui/components/dialog/search';
 import { useSearchContext } from '@fumadocs/base-ui/contexts/search';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 function BaseSearchDialog(props: Omit<ComponentProps<typeof base.SearchDialog>, 'dialogHandle'>) {
   return <base.SearchDialog {...props} dialogHandle={useSearchContext().dialogHandle} />;
