@@ -4121,6 +4121,9 @@ importers:
       fumadocs-core:
         specifier: workspace:*
         version: link:../core
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1(@noble/hashes@2.4.0)
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)

@@ -72,6 +72,8 @@ export interface SidebarProviderProps {
 
 type Mode = 'drawer' | 'full';
 
+const drawerQuery = '(width < 768px)';
+
 const SidebarContext = createContext<SidebarContext | null>(null);
 
 const FolderContext = createContext<{
@@ -91,7 +93,7 @@ export function SidebarProvider({
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
-  const mode: Mode = useMediaQuery('(width < 768px)') ? 'drawer' : 'full';
+  const mode: Mode = useMediaQuery(drawerQuery) ? 'drawer' : 'full';
 
   useOnChange(pathname, () => {
     if (closeOnRedirect.current) {
@@ -253,7 +255,7 @@ export function SidebarDrawerOverlay(props: ComponentProps<'div'>) {
   );
 }
 
-export function SidebarDrawerContent({ className, children, ...props }: ComponentProps<'aside'>) {
+export function SidebarDrawerContent({ children, ...props }: ComponentProps<'aside'>) {
   const { open, mode } = useSidebar();
   const state = open ? 'open' : 'closed';
   // where focus came from before entering the drawer
@@ -262,26 +264,23 @@ export function SidebarDrawerContent({ className, children, ...props }: Componen
   if (mode !== 'drawer') return;
   return (
     <Presence present={open}>
-      {({ present }) => (
-        <aside
-          id="nd-sidebar-mobile"
-          data-state={state}
-          className={cn(!present && 'invisible', className)}
-          onFocus={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget))
-              returnFocusRef.current =
-                e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null;
-          }}
-          onAnimationEnd={(e) => {
-            // give focus back before the drawer becomes invisible
-            if (!open && e.currentTarget.contains(document.activeElement))
-              returnFocusRef.current?.focus();
-          }}
-          {...props}
-        >
-          {children}
-        </aside>
-      )}
+      <aside
+        id="nd-sidebar-mobile"
+        data-state={state}
+        onFocus={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget))
+            returnFocusRef.current =
+              e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null;
+        }}
+        onAnimationEnd={(e) => {
+          // give focus back before the drawer unmounts
+          if (!open && e.currentTarget.contains(document.activeElement))
+            returnFocusRef.current?.focus();
+        }}
+        {...props}
+      >
+        {children}
+      </aside>
     </Presence>
   );
 }
@@ -470,6 +469,8 @@ export function useAutoScroll(active: boolean, ref: RefObject<HTMLElement | null
   const { mode } = useSidebar();
 
   useEffect(() => {
+    // while hydrating, `mode` is `full` on small screens too, where the full sidebar is hidden
+    if (mode === 'full' && window.matchMedia(drawerQuery).matches) return;
     if (active && ref.current) {
       scrollIntoView(ref.current, {
         boundary: document.getElementById(mode === 'drawer' ? 'nd-sidebar-mobile' : 'nd-sidebar'),
