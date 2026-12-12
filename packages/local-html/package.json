@@ -39,10 +39,10 @@
   },
   "dependencies": {
     "@fumadocs/local-content": "workspace:*",
+    "@shikijs/types": "^4.6.0",
     "@standard-schema/spec": "^1.1.0",
     "github-slugger": "^2.0.0",
     "hast-util-from-html": "^2.1.0",
-    "shiki": "^4.6.0",
     "unified": "^11.0.5"
   },
   "devDependencies": {
@@ -60,7 +60,7 @@
   "peerDependencies": {
     "@types/hast": "*",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.8",
+    "fumadocs-core": "^16.17.8 || ^17.0.0",
     "react": "^19.2.0"
   },
   "peerDependenciesMeta": {

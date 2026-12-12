@@ -17,7 +17,7 @@
     "cn": "^0.5.2",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "takumi-js": "^2.22.1"

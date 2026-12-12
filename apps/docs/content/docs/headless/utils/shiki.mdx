@@ -1,39 +1,23 @@
 ---
 title: Highlighter
-description: Highlight code with Shiki, or a highlighter of your choice.
+description: Highlight code with Highlights, Shiki, or a highlighter of your choice.
 ---
 
-Fumadocs highlights code with [Shiki](https://shiki.style) by default. You can create a highlighter and pass it to the places that highlight code instead, Shiki isn't loaded then.
+Fumadocs highlights code with [Highlights](https://diffs.com/highlights), a syntax highlighter written in WebAssembly. It's installed with `fumadocs-core` and has around 190 languages built in.
 
-```ts tab="Highlights" title="lib/highlighter.ts"
-// npm i @pierre/highlights
+Create a highlighter to share its options across the places that highlight code:
+
+```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';
-import githubLight from '@pierre/highlights/themes/github-light';
-import githubDark from '@pierre/highlights/themes/github-dark';
 
 export const highlighter = createHighlights({
-  themes: { light: githubLight, dark: githubDark },
-});
-```
-
-```ts tab="Shiki" title="lib/highlighter.ts"
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
-
-export const highlighter = createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
   themes: { light: 'github-light', dark: 'github-dark' },
-  // Fumadocs UI colors tokens with CSS variables
-  defaultColor: false,
 });
 ```
-
-[Highlights](https://diffs.com/highlights) is written in WebAssembly and many times faster than Shiki. It has 80 languages built in (others are highlighted as plain text), uses [its own themes](https://diffs.com/docs#highlights) from `@pierre/highlights/themes`, and runs Shiki transformers through `shikiTransformers`, a compatibility layer.
-
-`highlighter.override()` creates a highlighter with other options, like other transformers.
 
 ## Usage
 
-`rehypeCodeFromHighlighter` is a rehype plugin. Use it in place of the default Shiki plugin of Fumadocs MDX:
+`rehypeCodeFromHighlighter` is a rehype plugin. Use it in place of the default [Rehype Code](/docs/headless/mdx/rehype-code) plugin of Fumadocs MDX:
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -42,7 +26,7 @@ import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   mdxOptions: {
-    // disable the default Shiki plugin
+    // disable the default plugin
     rehypeCodeOptions: false,
     rehypePlugins: (v) => [
       () =>
@@ -63,7 +47,7 @@ import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   satteriOptions: {
-    // disable the default Shiki plugin
+    // disable the default plugin
     rehypeCodeOptions: false,
     hastPlugins: [
       rehypeCodeFromHighlighter(
@@ -92,58 +76,110 @@ import { highlighter } from '@/lib/highlighter';
 export const DynamicCodeBlock = createDynamicCodeBlock({ highlighter });
 ```
 
-Integrations take it in their main entry:
+Integrations take it as `highlighter`:
 
-| Integration                                                                                      | Option                                                                              |
-| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [Local Markdown (Sätteri)](/docs/integrations/content/satteri-local-md)                          | `rehypeCodeFromHighlighter()` from `@fumadocs/satteri/rehype-code` in `hastPlugins` |
-| [Python](/docs/integrations/content/python), [Local HTML](/docs/integrations/content/local-html) | `createPython({ highlighter })`, `localHtml({ highlighter })`                       |
-| [OpenAPI](/docs/integrations/openapi), GraphQL, AsyncAPI                                         | `createOpenAPIPage({ highlighter })`                                                |
-| [Type Table](/docs/ui/components/auto-type-table)                                                | `remarkAutoTypeTable({ highlighter })`, `<AutoTypeTable highlighter />`             |
+- [OpenAPI](/docs/integrations/openapi), [GraphQL](/docs/integrations/graphql/api-page#syntax-highlighting) and [AsyncAPI](/docs/integrations/asyncapi/api-page#syntax-highlighting) pages, like `createOpenAPIPage({ highlighter })`.
+- [Python](/docs/integrations/content/python) and [Local HTML](/docs/integrations/content/local-html): `createPython({ highlighter })` and `localHtml({ highlighter })`.
+- [Type Table](/docs/ui/components/auto-type-table): `remarkAutoTypeTable({ highlighter })` and `<AutoTypeTable highlighter />`.
+- [Local Markdown (Sätteri)](/docs/integrations/content/satteri-local-md): `rehypeCodeFromHighlighter()` from `@fumadocs/satteri/rehype-code` in `hastPlugins`.
+- [AI chat](/docs/integrations/llms#ask-ai): `<AIChatProvider highlighter />`.
+- [Notion](/docs/integrations/content/notion#customizing-blocks): `<NotionRenderer highlightCode={highlighter} />`.
 
 Where Fumadocs adds transformers to code blocks, like `rehypeCodeFromHighlighter()` and the ones of Python and Local HTML, a function receives them.
 
-## Shiki Factory
+### Highlighting Code
 
-Fumadocs manages Shiki instances with Shiki factories, you can create one for special purposes like using fine-grained bundles:
+The highlighter loads Highlights and the themes in `loadLanguage()`, so client bundles fetch them on demand. Call it before `codeToHast()`:
 
 ```ts
-import { createShikiFactory } from 'fumadocs-core/highlight/shiki';
+import { highlighter } from '@/lib/highlighter';
 
-export const myShikiFactory = createShikiFactory({
-  async init(options) {
-    const { createHighlighter, createJavaScriptRegexEngine } = await import('shiki');
+await highlighter.loadLanguage('ts');
+const hast = highlighter.codeToHast('const a = 1;', { lang: 'ts' });
+```
 
-    return createHighlighter({
-      langs: [],
-      themes: [],
-      langAlias: options?.langAlias,
-      engine: createJavaScriptRegexEngine(),
-    });
-  },
+The plugins and components of Fumadocs call `loadLanguage()` themselves.
+
+## Options
+
+[Rehype Code](/docs/headless/mdx/rehype-code) and the [code block components](/docs/ui/components/dynamic-codeblock) accept the same options, while Rehype Code names `shikiTransformers` as `transformers`.
+
+### Themes
+
+`themes` sets a theme for each color mode, and Fumadocs UI colors the tokens with CSS variables like `--shiki-light`. To use one theme with inline colors, pass `theme` instead.
+
+A theme is the name of a [Highlights theme](https://diffs.com/docs#highlights), like `catppuccin-mocha` or `vesper`. Every theme name of Shiki works, while the colors differ slightly from Shiki's.
+
+To import a theme object instead, install `@pierre/highlights`:
+
+```ts title="lib/highlighter.ts"
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+import catppuccinLatte from '@pierre/highlights/themes/catppuccin-latte';
+import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
+
+export const highlighter = createHighlights({
+  themes: { light: catppuccinLatte, dark: catppuccinMocha },
 });
 ```
 
-Then pass it to different modules/features:
+### Languages
 
-```tsx tab="Dynamic CodeBlock (UI)"
-'use client';
-import * as Base from 'fumadocs-ui/components/dynamic-codeblock.core';
+Code in a language that Highlights doesn't have is highlighted as `fallbackLanguage`, plain text by default. Rehype Code fails the build instead, unless you set `fallbackLanguage`.
 
-export type DynamicCodeblockProps = Omit<Base.DynamicCodeblockProps, 'highlighter'>;
+`langAlias` highlights a language as another:
 
-export function DynamicCodeBlock(props: DynamicCodeblockProps) {
-  return <Base.DynamicCodeBlock highlighter={() => myShikiFactory.getOrInit()} {...props} />;
-}
+```ts
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+
+export const highlighter = createHighlights({
+  langAlias: { 'my-lang': 'ts' },
+});
 ```
 
-```ts tab="Highlighter"
+Custom grammars need the [Shiki highlighter](#shiki).
+
+### Transformers
+
+`shikiTransformers` runs Shiki transformers on the tokens, through a compatibility layer. `highlighter.override()` creates a highlighter with other options, like other transformers:
+
+```ts
+import { transformerNotationDiff } from '@shikijs/transformers';
+import { highlighter } from '@/lib/highlighter';
+
+export const diffHighlighter = highlighter.override({
+  shikiTransformers: [transformerNotationDiff()],
+});
+```
+
+## Shiki
+
+Use [Shiki](https://shiki.style) for what Highlights doesn't have: custom TextMate grammars and themes, a few of Shiki's languages, and Shiki-only options like `decorations`. Install it:
+
+```package-install
+shiki
+```
+
+Pass a Shiki instance, or a function that creates one, to `createShikiHighlighter()`:
+
+```ts title="lib/highlighter.ts"
 import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { createHighlighter } from 'shiki';
 
-export const highlighter = createShikiHighlighter(() => myShikiFactory.getOrInit(), {
-  themes: { light: 'github-light', dark: 'github-dark' },
-  defaultColor: false,
-});
+export const highlighter = createShikiHighlighter(
+  // add custom grammars to `langs`, bundled languages and themes are loaded on demand
+  () => createHighlighter({ themes: [], langs: [] }),
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    // Fumadocs UI colors the tokens with CSS variables
+    defaultColor: false,
+  },
+);
+```
+
+The options are the ones of Shiki's `codeToHast()`. Pass the highlighter to plugins and components like in [Usage](#usage), while `override()` takes `transformers` in place of `shikiTransformers`:
+
+```ts
+rehypeCodeFromHighlighter(({ transformers }) => highlighter.override({ transformers }));
 ```
 
 ## Custom Highlighter

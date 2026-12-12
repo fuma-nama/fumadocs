@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { createHighlighter, hastToHtml } from 'shiki';
+import { toHtml } from 'hast-util-to-html';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import { transformerTwoslash } from '../src/transformer';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +12,8 @@ const transformer = transformerTwoslash({
 });
 
 test('render', async () => {
-  const highlighter = await createHighlighter({ themes: ['github-light'], langs: ['ts'] });
+  const highlighter = createHighlights({ theme: 'github-light', shikiTransformers: [transformer] });
+  await highlighter.loadLanguage('ts');
   const code = `// @errors: 2322 2339
 // @log: hello
 /** the value */
@@ -22,17 +24,12 @@ const n: number = value;
 value.toUpper
 //           ^|
 `;
-  const hast = highlighter.codeToHast(code, {
-    lang: 'ts',
-    theme: 'github-light',
-    meta: { __raw: 'twoslash' },
-    transformers: [transformer],
-  });
-  expect(hastToHtml(hast).replaceAll('><', '>\n<')).toMatchInlineSnapshot(`
-    "<pre class="shiki github-light twoslash lsp" style="background-color:#fff;color:#24292e" tabindex="0">
+  const hast = highlighter.codeToHast(code, { lang: 'ts', meta: { __raw: 'twoslash' } });
+  expect(toHtml(hast).replaceAll('><', '>\n<')).toMatchInlineSnapshot(`
+    "<pre class="shiki github-light twoslash lsp" style="background-color:#ffffff;color:#24292e" tabindex="0">
     <code>
     <span class="line">
-    <span style="color:#6A737D">/** the value */</span>
+    <span style="color:#6a737d">/** the value */</span>
     </span>
     <div class="twoslash-tag-line twoslash-tag-log-line nd-copy-ignore">
     <span class="twoslash-tag-icon tag-log-icon">
@@ -44,18 +41,17 @@ value.toUpper
     </svg>
     </span>hello</div>
     <span class="line">
-    <span style="color:#D73A49">const</span>
-    <span style="color:#005CC5"> </span>
+    <span style="color:#d73a49">const </span>
     <span class="highlighted-word twoslash-highlighted">
-    <span style="color:#005CC5">
+    <span style="color:#24292e">
     <Popup class="twoslash-hover">
     <PopupContent class="nd-copy-ignore">
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#D73A49">const</span>
-    <span style="color:#005CC5"> value</span>
-    <span style="color:#D73A49">:</span>
-    <span style="color:#032F62"> "x"</span>
+    <span style="color:#d73a49">const </span>
+    <span style="color:#24292e">value</span>
+    <span style="color:#d73a49">: </span>
+    <span style="color:#032f62">"x"</span>
     </code>
     </div>
     <div class="prose prose-sm twoslash-popup-docs">
@@ -66,31 +62,30 @@ value.toUpper
     </Popup>
     </span>
     </span>
-    <span style="color:#D73A49"> =</span>
-    <span style="color:#032F62"> 'x'</span>
-    <span style="color:#24292E">;</span>
+    <span style="color:#24292e"> </span>
+    <span style="color:#d73a49">= </span>
+    <span style="color:#032f62">'x'</span>
+    <span style="color:#d73a49">;</span>
     </span>
     <span class="line">
-    <span style="color:#D73A49">const</span>
-    <span style="color:#005CC5"> </span>
+    <span style="color:#d73a49">const </span>
     <span class="twoslash-error">
-    <span style="color:#005CC5">
+    <span style="color:#24292e">
     <span class="twoslash-hover">n</span>
     </span>
     </span>
-    <span style="color:#D73A49">:</span>
-    <span style="color:#005CC5"> number</span>
-    <span style="color:#D73A49"> =</span>
-    <span style="color:#24292E"> </span>
-    <span style="color:#24292E">
+    <span style="color:#24292e">: </span>
+    <span style="color:#6f42c1">number </span>
+    <span style="color:#d73a49">= </span>
+    <span style="color:#24292e">
     <Popup class="twoslash-hover">
     <PopupContent class="nd-copy-ignore">
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#D73A49">const</span>
-    <span style="color:#005CC5"> value</span>
-    <span style="color:#D73A49">:</span>
-    <span style="color:#032F62"> "x"</span>
+    <span style="color:#d73a49">const </span>
+    <span style="color:#24292e">value</span>
+    <span style="color:#d73a49">: </span>
+    <span style="color:#032f62">"x"</span>
     </code>
     </div>
     <div class="prose prose-sm twoslash-popup-docs">
@@ -100,7 +95,7 @@ value.toUpper
     <PopupTrigger>value</PopupTrigger>
     </Popup>
     </span>
-    <span style="color:#24292E">;</span>
+    <span style="color:#d73a49">;</span>
     </span>
     <div class="twoslash-meta-line twoslash-query-line nd-copy-ignore">
     <span>    </span>
@@ -109,25 +104,24 @@ value.toUpper
     </div>
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#D73A49">const</span>
-    <span style="color:#005CC5"> n</span>
-    <span style="color:#D73A49">:</span>
-    <span style="color:#005CC5"> number</span>
+    <span style="color:#d73a49">const </span>
+    <span style="color:#24292e">n: </span>
+    <span style="color:#6f42c1">number</span>
     </code>
     </div>
     </span>
     </div>
     <div class="twoslash-meta-line twoslash-error-line nd-copy-ignore">Type 'string' is not assignable to type 'number'.</div>
     <span class="line">
-    <span style="color:#24292E">
+    <span style="color:#24292e">
     <Popup class="twoslash-hover">
     <PopupContent class="nd-copy-ignore">
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#D73A49">const</span>
-    <span style="color:#005CC5"> value</span>
-    <span style="color:#D73A49">:</span>
-    <span style="color:#032F62"> "x"</span>
+    <span style="color:#d73a49">const </span>
+    <span style="color:#24292e">value</span>
+    <span style="color:#d73a49">: </span>
+    <span style="color:#032f62">"x"</span>
     </code>
     </div>
     <div class="prose prose-sm twoslash-popup-docs">
@@ -137,9 +131,9 @@ value.toUpper
     <PopupTrigger>value</PopupTrigger>
     </Popup>
     </span>
-    <span style="color:#24292E">.</span>
+    <span style="color:#d73a49">.</span>
     <span class="twoslash-error">
-    <span style="color:#24292E">
+    <span style="color:#005cc5">
     <span>toUpper<span class="twoslash-completion-cursor nd-copy-ignore">
     <ul class="twoslash-completion-list nd-copy-ignore">
     <li>
@@ -173,20 +167,16 @@ value.toUpper
 });
 
 test('prepared blocks', async () => {
-  const highlighter = await createHighlighter({ themes: ['github-light'], langs: ['ts'] });
-  const options = (code: string) => ({
-    lang: 'ts',
-    theme: 'github-light',
-    meta: { __raw: 'twoslash' },
-    transformers: [transformer],
-  });
-  const a = options('const a = 1;');
-  const b = options('const b = a;');
+  const highlighter = createHighlights({ theme: 'github-light', shikiTransformers: [transformer] });
+  await highlighter.loadLanguage('ts');
+  const options = () => ({ lang: 'ts', meta: { __raw: 'twoslash' } });
+  const a = options();
+  const b = options();
   await Promise.all([
     transformer._fd_prepare!('const a = 1;', a),
     transformer._fd_prepare!('const b = a;', b),
   ]);
-  expect(hastToHtml(highlighter.codeToHast('const a = 1;', a))).toContain('twoslash-hover');
+  expect(toHtml(highlighter.codeToHast('const a = 1;', a))).toContain('twoslash-hover');
   // analyzed in the same batch, in separate directories
   expect(() => highlighter.codeToHast('const b = a;', b)).toThrow(/2304/);
 });

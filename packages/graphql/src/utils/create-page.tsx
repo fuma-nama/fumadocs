@@ -1,16 +1,9 @@
 'use client';
 import type { PageOperationProps } from '@/operation';
 import type { PageTypeProps } from '@/type-docs';
-import type { ShikiFactory } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import {
-  createPageComponents,
-  defaultShikiOptions,
-  type PageComponents,
-  resolveHighlighter,
-  type ShikiOptions,
-} from 'shared-api/components/defaults';
+import { createPageComponents, type PageComponents } from 'shared-api/components/defaults';
 import type { GeneratedPageProps, GraphQLPageItem } from '@/utils/pages';
 import { createContext, type FC, type ReactNode, use, useMemo } from 'react';
 import type {
@@ -106,12 +99,8 @@ export interface PageLayoutProps {
  * The options the UI renders with, read from `useRenderContext()`.
  */
 export interface GraphQLRenderOptions {
-  /** the highlighter of code blocks, defaults to Shiki */
+  /** the highlighter of code blocks, defaults to Highlights with the GitHub themes */
   highlighter?: Highlighter;
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shiki?: ShikiFactory;
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shikiOptions?: ShikiOptions;
   /**
    * code samples of operations, defaults to cURL, JavaScript, Python, Go, Java, C# and Rust.
    */
@@ -206,10 +195,6 @@ export interface GraphQLRenderOptions {
  * The render options of the page with their defaults applied, read from `useRenderContext()`.
  */
 export interface RenderContext extends GraphQLRenderOptions {
-  /** @deprecated use `highlighter` */
-  shiki: ShikiFactory;
-  /** @deprecated use `highlighter` */
-  shikiOptions: ShikiOptions;
   highlighter: Highlighter;
   codeUsages: CodeUsageGeneratorRegistry;
   /** the Schema UI of the page */
@@ -306,8 +291,6 @@ export function GraphQLProvider({
   examples,
   typeLinks,
   operationLinks,
-  shiki = defaultShikiFactory,
-  shikiOptions = defaultShikiOptions,
   highlighter,
   codeUsages = (defaultCodeUsages ??= registerDefaultCodeUsages(
     createCodeUsageGeneratorRegistry(),
@@ -327,16 +310,14 @@ export function GraphQLProvider({
   const { SchemaUI } = components;
   const render = useMemo<RenderContext>(
     () => ({
-      shiki,
-      shikiOptions,
-      highlighter: resolveHighlighter({ highlighter, shiki, shikiOptions }),
+      highlighter: highlighter ?? createHighlights(),
       codeUsages,
       playground,
       content,
       schemaUI,
       SchemaUI,
     }),
-    [shiki, shikiOptions, highlighter, codeUsages, playground, content, schemaUI, SchemaUI],
+    [highlighter, codeUsages, playground, content, schemaUI, SchemaUI],
   );
 
   return (
@@ -350,16 +331,13 @@ export function GraphQLProvider({
 
 /**
  * Create `<GraphQLPage />` from your own UI, it takes the props of generated pages.
- *
- * Code blocks are highlighted with the full Shiki bundle unless you pass a `highlighter`.
  */
 export function createGraphQLRenderer({
   components,
-  shiki = defaultShikiFactory,
   loadSchema,
   ...options
 }: CreateGraphQLRendererOptions): FC<GraphQLPageProps> {
-  const highlighter = resolveHighlighter({ ...options, shiki });
+  const highlighter = options.highlighter ?? createHighlights();
   const { Operation, TypeDocs, Layout = DefaultLayout } = components;
   const load = createDocumentCache<string>();
   const slots: GraphQLComponents = {
@@ -411,7 +389,6 @@ export function createGraphQLRenderer({
     return (
       <GraphQLProvider
         {...options}
-        shiki={shiki}
         highlighter={highlighter}
         sdl={sdl}
         links={props.payload.links}

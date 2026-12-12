@@ -19,7 +19,7 @@ Ambiguous wikilink names resolve like Obsidian: notes take precedence over attac
 Install the package:
 
 ```package-install
-fumadocs-obsidian shiki
+fumadocs-obsidian
 ```
 
 ### Generate Styles
@@ -331,8 +331,10 @@ During development, run the included content watcher alongside your app:
 Connect the vault to it:
 
 ```ts title="lib/source.ts"
+import { watchWithDevServer } from 'fumadocs-obsidian/dev/ws';
+
 if (process.env.NODE_ENV === 'development') {
-  void vault.devServer();
+  void watchWithDevServer(vault);
 }
 ```
 

@@ -11,8 +11,8 @@ import {
   SearchDialogList,
   SearchDialogOverlay,
   type SearchItemType,
-  type SharedProps,
 } from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import { useFetchSearch } from 'fumadocs-core/search/client';
 import { useMemo, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/ui/popover';

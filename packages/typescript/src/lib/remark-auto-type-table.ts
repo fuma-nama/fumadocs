@@ -3,7 +3,7 @@ import type { Nodes } from 'hast';
 import type { Transformer } from 'unified';
 import type { Expression, ExpressionStatement, ObjectExpression } from 'estree';
 import { createGenerator, type DocEntry, type GeneratedDoc, type Generator } from '@/lib/base';
-import { type MarkdownRenderer, markdownRenderer, type ShikiOptions } from '@/markdown';
+import { type MarkdownRenderer, markdownRenderer } from '@/markdown';
 import { valueToEstree } from 'estree-util-value-to-estree';
 import { type BaseTypeTableProps, type GenerateTypeTableOptions } from '@/lib/type-table';
 import { toEstree } from 'hast-util-to-estree';
@@ -122,10 +122,6 @@ export interface RemarkAutoTypeTableOptions {
   outputName?: string;
 
   /**
-   * @deprecated use `highlighter`, like `createShikiHighlighter()`
-   */
-  shiki?: ShikiOptions;
-  /**
    * highlight code with your own highlighter when using default `renderMarkdown` & `renderType`.
    */
   highlighter?: Highlighter;
@@ -211,7 +207,6 @@ export function remarkAutoTypeTable(
     generator = createGenerator(),
     renderMarkdown,
     renderType,
-    shiki,
     highlighter,
   } = config;
   let renderer: MarkdownRenderer;
@@ -219,7 +214,7 @@ export function remarkAutoTypeTable(
   if (renderMarkdown && renderType) {
     renderer = { renderMarkdownToHast: renderMarkdown, renderTypeToHast: renderType };
   } else {
-    renderer = markdownRenderer(highlighter, shiki);
+    renderer = markdownRenderer(highlighter);
     if (renderMarkdown) renderer.renderMarkdownToHast = renderMarkdown;
     if (renderType) renderer.renderTypeToHast = renderType;
   }

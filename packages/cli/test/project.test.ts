@@ -56,7 +56,7 @@ test('project: macro collections in lib/source.ts', async () => {
     'package.json': pkg,
     'app/layout.tsx': '',
     'lib/source.ts': `export const docs = defineDocs({ dir: 'docs' });
-export const source = loader({ baseUrl: '/', source: docs.toFumadocsSource() });`,
+export const source = loader(docs.toFumadocsSource(), { baseUrl: '/' });`,
   });
   expect(baseDir).toBe('');
   expect(source).toEqual({
@@ -78,7 +78,7 @@ test('project: config API with src dir & baseUrl from lib/shared.ts', async () =
     'source.config.ts': `export const docs = defineDocs({ dir: 'content/docs', docs: { async: false } });`,
     'src/lib/shared.ts': `export const docsRoute = '/guide';`,
     'src/lib/source.ts': `import { docsRoute } from './shared';
-export const source = loader({ baseUrl: docsRoute, source: docs.toFumadocsSource() });`,
+export const source = loader(docs.toFumadocsSource(), { baseUrl: docsRoute });`,
   });
   expect(baseDir).toBe('src');
   expect(source.collections).toBe('source.config.ts');
@@ -93,7 +93,7 @@ test('project: options of the collection `source` uses', async () => {
     'source.config.ts': `export const docs = defineDocs({ dir: 'content/docs' });
 export const blog = defineCollections({ type: 'doc', dir: 'content/blog', async: false, postprocess: { includeProcessedMarkdown: false } });`,
     'lib/source.ts': `import { docs } from 'collections/server';
-export const source = loader({ baseUrl: '/docs', source: docs.toFumadocsSource() });`,
+export const source = loader(docs.toFumadocsSource(), { baseUrl: '/docs' });`,
   };
   const app = await project(files);
   expect(app.source).toMatchObject({ async: true, processedMarkdown: true, dir: 'content/docs' });
@@ -119,10 +119,10 @@ test('project: Astro', async () => {
     'src/lib/source.ts': `import { toFumadocsSource } from '@fumadocs/astro/source';
 import { docsRoute } from './shared';
 
-export const source = loader({
-  source: toFumadocsSource(await getCollection('docs'), await getCollection('meta')),
-  baseUrl: docsRoute,
-});`,
+export const source = loader(
+  toFumadocsSource(await getCollection('docs'), await getCollection('meta')),
+  { baseUrl: docsRoute },
+);`,
   };
   const { framework, baseDir, static: isStatic, source } = await project(files);
   expect(framework).toBe('astro');
@@ -156,7 +156,7 @@ test('project: other content sources', async () => {
   const { source } = await project({
     'package.json': pkg,
     'app/layout.tsx': '',
-    'lib/source.ts': `export const source = loader({ baseUrl: '/docs', source: createMDXSource(allDocs, allMetas) });`,
+    'lib/source.ts': `export const source = loader(createMDXSource(allDocs, allMetas), { baseUrl: '/docs' });`,
   });
   expect(source.collections).toBeNull();
   expect(source.loader).toBe(true);
@@ -170,7 +170,7 @@ const nextDocs = {
 export const docs = defineDocs({ dir: 'content/docs' });
 `,
   'lib/source.ts': `import { docs } from 'collections/server';
-export const source = loader({ baseUrl: '/docs', source: docs.toFumadocsSource() });`,
+export const source = loader(docs.toFumadocsSource(), { baseUrl: '/docs' });`,
 };
 
 test('llms: required by mcp, detected by `docsLlms`', async () => {
@@ -193,7 +193,7 @@ test('llms: files at their paths on Astro', async () => {
 export default defineConfig({ integrations: [fumadocs()] });
 `,
     'src/lib/source.ts': `import { toFumadocsSource } from '@fumadocs/astro/source';
-export const source = loader({ baseUrl: '/docs', source: toFumadocsSource([], []) });`,
+export const source = loader(toFumadocsSource([], []), { baseUrl: '/docs' });`,
   });
   await run(llms, {}, app);
 
@@ -243,7 +243,7 @@ test('mcp & epub: Astro routes render on request with static output and an adapt
 export default defineConfig({ output: 'static', adapter: node(), integrations: [fumadocs()] });
 `,
     'src/lib/source.ts': `import { toFumadocsSource } from '@fumadocs/astro/source';
-export const source = loader({ baseUrl: '/docs', source: toFumadocsSource([], []) });`,
+export const source = loader(toFumadocsSource([], []), { baseUrl: '/docs' });`,
   });
   expect(app.static).toBe(false);
   await run(llms, {}, app);
@@ -285,7 +285,7 @@ html {
 const macroSource = `import { defineDocs } from 'fumadocs-mdx/macro';
 
 export const docs = defineDocs({ dir: 'content/docs' });
-export const source = loader({ baseUrl: '/docs', source: docs.toFumadocsSource() });
+export const source = loader(docs.toFumadocsSource(), { baseUrl: '/docs' });
 `;
 
 /** the files of a docs site on each framework, as the `docs` feature writes them */
@@ -346,7 +346,7 @@ export default defineConfig({
     'src/styles/global.css': css,
     'src/components/mdx.tsx': mdx,
     'src/lib/source.ts': `import { toFumadocsSource } from '@fumadocs/astro/source';
-export const source = loader({ baseUrl: '/docs', source: toFumadocsSource([], []) });`,
+export const source = loader(toFumadocsSource([], []), { baseUrl: '/docs' });`,
   },
 };
 
@@ -512,7 +512,7 @@ export default defineConfig({
   const other = await project({
     'package.json': pkg,
     'app/layout.tsx': '',
-    'lib/source.ts': `export const source = loader({ baseUrl: '/docs', source: createMDXSource(allDocs, allMetas) });`,
+    'lib/source.ts': `export const source = loader(createMDXSource(allDocs, allMetas), { baseUrl: '/docs' });`,
   });
   await expect(run(typeTable, {}, other)).rejects.toThrow('requires Fumadocs MDX');
 });

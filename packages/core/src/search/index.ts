@@ -1,10 +1,6 @@
-import type { Nodes, Root } from 'mdast';
 import type { ReactNode } from 'react';
-import { remark } from 'remark';
 import type { StructuredDataContent } from '@/mdx-plugins/remark-structure';
-import { walk } from '@/mdx-plugins/utils';
 import { markdownTable } from '@/mdx-plugins/stringifier';
-import { buildRegexFromQuery } from './highlight';
 
 export interface SortedResult<Content = string> {
   id: string;
@@ -45,96 +41,4 @@ export function tableRowToStructuredData({
     content: markdownTable(header ? [header, row] : [row]),
     table,
   };
-}
-
-/**
- * @deprecated
- */
-export interface HighlightedText<Content = string> {
-  type: 'text';
-  content: Content;
-  styles?: {
-    highlight?: boolean;
-  };
-}
-
-/**
- * @deprecated search results are no longer highlighted, highlight the rendered results with `useHighlightQuery()` instead.
- */
-export function createContentHighlighter(query: string | RegExp) {
-  const processor = remark();
-  const regex = typeof query === 'string' ? buildRegexFromQuery(query) : query;
-
-  return {
-    /**
-     * @deprecated use `highlightMarkdown()` instead.
-     */
-    highlight(content: string): HighlightedText[] {
-      if (!regex) return [{ type: 'text', content }];
-      const out: HighlightedText[] = [];
-
-      let i = 0;
-      for (const match of content.matchAll(regex)) {
-        if (i < match.index) {
-          out.push({
-            type: 'text',
-            content: content.substring(i, match.index),
-          });
-        }
-
-        out.push({
-          type: 'text',
-          content: match[0],
-          styles: {
-            highlight: true,
-          },
-        });
-
-        i = match.index + match[0].length;
-      }
-
-      if (i < content.length) {
-        out.push({
-          type: 'text',
-          content: content.substring(i),
-        });
-      }
-
-      return out;
-    },
-    /**
-     * @param content - Markdown, it assumes the content is already sanitized & safe, no escape is performed.
-     */
-    highlightMarkdown(content: string): string {
-      if (!regex) return content;
-      const tree = processor.parse(content);
-      highlightInTree(tree, regex);
-      return processor.stringify(tree).trim();
-    },
-  };
-}
-
-function highlightInTree(tree: Root, regex: RegExp) {
-  walk<Nodes>(tree, (node) => {
-    if (node.type !== 'text') return;
-    let out = '';
-    const content = node.value;
-
-    let i = 0;
-    for (const match of content.matchAll(regex)) {
-      if (i < match.index) {
-        out += content.substring(i, match.index);
-      }
-
-      out += `<mark>${match[0]}</mark>`;
-      i = match.index + match[0].length;
-    }
-
-    if (i < content.length) {
-      out += content.substring(i);
-    }
-
-    node.type = 'html' as never;
-    node.value = out;
-  });
 }

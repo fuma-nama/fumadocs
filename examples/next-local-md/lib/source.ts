@@ -1,6 +1,7 @@
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { docsRoute } from './shared';
 import { localMd } from '@fumadocs/local-md';
+import { watchWithDevServer } from '@fumadocs/local-md/dev/ws';
 import { dynamicLoader, llms } from 'fumadocs-core/source';
 
 const docs = localMd({
@@ -8,7 +9,7 @@ const docs = localMd({
 });
 
 if (process.env.NODE_ENV === 'development') {
-  void docs.devServer();
+  void watchWithDevServer(docs);
 }
 
 // See https://fumadocs.dev/docs/headless/source-api for more info

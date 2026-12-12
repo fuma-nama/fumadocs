@@ -5,7 +5,7 @@ import {
   loader,
   type MetaData,
   PathUtils,
-  type Source,
+  type StaticSource,
   type VirtualFile,
 } from 'fumadocs-core/source';
 import { createFromSource } from 'fumadocs-core/search/server';
@@ -137,7 +137,7 @@ export async function buildSite({
     );
   }
 
-  const siteSource: Source<SiteConfig> = { files };
+  const siteSource: StaticSource<SiteConfig> = { files };
   const source = loader(siteSource, {
     baseUrl: base || '/',
     plugins: [createOpenAPI().loaderPlugin()],

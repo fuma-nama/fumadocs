@@ -30,8 +30,7 @@ const docs = defineDocs({
   dir: 'content/docs',
 });
 
-export const source = loader({
-  source: docs.toFumadocsSource(),
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
 });
 ```
@@ -43,7 +42,7 @@ You can override the base URL, or specify a function to generate URL for each pa
 ```ts
 import { loader } from 'fumadocs-core/source';
 
-loader({
+loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
   // or you can customize it with function
   url(slugs, locale) {
@@ -60,7 +59,8 @@ Define a custom function to generate slugs from page files.
 ```ts
 import { loader } from 'fumadocs-core/source';
 
-loader({
+loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   slugs(file, next) {
     console.log(file.path, file.data);
     // you can build on the default slugs with `next()`
@@ -80,7 +80,8 @@ import { loader } from 'fumadocs-core/source';
 import { icons } from 'lucide-react';
 import { createElement } from 'react';
 
-loader({
+loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   icon(icon) {
     if (!icon) {
       // You may set a default icon
@@ -100,7 +101,8 @@ Pass the `i18n` config to loader.
 import { i18n } from '@/lib/i18n';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   i18n, // [!code highlight]
 });
 ```

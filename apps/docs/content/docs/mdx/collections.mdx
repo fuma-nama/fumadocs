@@ -23,9 +23,8 @@ const docs = defineDocs({
   },
 });
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
 });
 ```
 
@@ -51,9 +50,8 @@ const blog = defineCollections({
   }),
 });
 
-export const blogSource = loader({
+export const blogSource = loader(blog.toFumadocsSource(), {
   baseUrl: '/blog',
-  source: blog.toFumadocsSource(),
 });
 ```
 

@@ -101,7 +101,7 @@ test('async schemas validate every file, the loader reads them synchronously', a
       schema,
     },
   });
-  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+  const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
 
   expect(source.getPage([])!.data).toMatchObject({ title: 'Home', checked: true });
   expect(source.getPage(['waku', 'deploy'])!.data).toMatchObject({ title: 'waku', checked: true });
@@ -148,7 +148,7 @@ test('the pages of a dynamic file are validated at their params', async () => {
   expect(collection.getPage('[framework]/deploy.mdx', { framework: 'astro' })).toBeUndefined();
 
   // its own list replaces its folder's, the meta file runs at the params of its pages
-  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+  const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
   expect(source.getPage(['waku', 'deploy'])!.data.description).toBe('on waku');
   expect(source.getPageTree().children.map((node) => node.name)).toEqual(['NEXT', 'WAKU']);
 
@@ -192,7 +192,7 @@ test('pages are listed by the data that the loader reads', async () => {
       },
     },
   });
-  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+  const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
 
   expect(source.getPages().map((page) => page.url)).toEqual([
     '/next/deploy',
@@ -207,9 +207,8 @@ test('pages are listed by the data that the loader reads', async () => {
   // the loader reads the params of files outside the collection
   const files = collection.toFumadocsSource().files;
   expect(() =>
-    loader({
-      baseUrl: '/',
-      source: {
+    loader(
+      {
         files: [
           ...files,
           {
@@ -219,7 +218,10 @@ test('pages are listed by the data that the loader reads', async () => {
           },
         ],
       },
-    }),
+      {
+        baseUrl: '/',
+      },
+    ),
   ).toThrow(/\[framework\]\/deploy\.mdx doesn't list the params \{"framework":"astro"\}/);
 });
 
@@ -231,7 +233,7 @@ test('a meta file in code outside dynamic folders lists the params it returns', 
       entries: { 'meta.ts': { default: () => ({ staticParams: [{ framework: 'waku' }] }) } },
     },
   });
-  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+  const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
 
   expect(source.getPages().map((page) => page.url)).toEqual(['/waku/deploy']);
 });
@@ -267,7 +269,7 @@ test('a dynamic file that no params fill is at no params', async () => {
       },
     },
   });
-  const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+  const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
 
   expect(source.getPage(['[framework]'])!.data.title).toBe('Code');
   expect(source.getPage(['en'])!.data.title).toBe('EN');

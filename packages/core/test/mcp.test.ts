@@ -7,7 +7,7 @@ const source: StaticSource = {
   files: [{ type: 'page', path: 'nested/page.mdx', data: { title: 'Page' } }],
 };
 
-const docs = loader({ baseUrl: '/docs', source });
+const docs = loader(source, { baseUrl: '/docs' });
 
 test('get_page: URLs of search results and llms.txt', async () => {
   const tools = new Map<string, (input: { url: string }) => Promise<unknown>>();

@@ -1,7 +1,7 @@
 {
-  "name": "fumadocs-ui",
+  "name": "@fumadocs/radix-ui",
   "version": "16.20.4",
-  "description": "The Radix UI version of Fumadocs UI",
+  "description": "Fumadocs UI on Radix UI, maintained for compatibility only",
   "keywords": [
     "Docs",
     "Fumadocs"
@@ -105,8 +105,6 @@
     "./layouts/shared/slots/language-select": "./dist/layouts/shared/slots/language-select.js",
     "./layouts/shared/slots/search-trigger": "./dist/layouts/shared/slots/search-trigger.js",
     "./layouts/shared/slots/theme-switch": "./dist/layouts/shared/slots/theme-switch.js",
-    "./legacy/layout": "./dist/legacy/layout.js",
-    "./legacy/sidebar": "./dist/legacy/sidebar.js",
     "./mdx": {
       "types": "./dist/mdx.d.ts",
       "node": "./dist/mdx.server.js",
@@ -114,7 +112,6 @@
     },
     "./og": "./dist/og.js",
     "./og/takumi": "./dist/og/takumi.js",
-    "./page": "./dist/page.js",
     "./provider/astro": "./dist/provider/astro.js",
     "./provider/base": "./dist/provider/base.js",
     "./provider/next": "./dist/provider/next.js",
@@ -126,9 +123,7 @@
     "./utils/use-is-scroll-top": "./dist/utils/use-is-scroll-top.js",
     "./package.json": "./package.json",
     "./style.css": "./dist/style.css",
-    "./css/*": "./css/*",
-    "./utils/get-sidebar-tabs": "./dist/components/sidebar/tabs/index.js",
-    "./components/tabs.unstyled": "./dist/components/ui/tabs.js"
+    "./css/*": "./css/*"
   },
   "publishConfig": {
     "access": "public"
@@ -156,11 +151,9 @@
     "cn": "^0.5.2",
     "next-themes": "^0.4.6",
     "react-remove-scroll": "^2.7.2",
-    "scroll-into-view-if-needed": "^3.2.1",
-    "shiki": "^4.6.0"
+    "scroll-into-view-if-needed": "^3.2.1"
   },
   "devDependencies": {
-    "@fumadocs/base-ui": "workspace:*",
     "@fumadocs/cli": "workspace:*",
     "@ramka/react": "^0.1.0",
     "@tailwindcss/cli": "^4.3.5",
@@ -172,7 +165,6 @@
     "@types/react-dom": "^19.3.0",
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
-    "jsdom": "^31.0.1",
     "lucide-react": "^1.87.0",
     "tailwindcss": "^4.3.5",
     "tsconfig": "workspace:*",

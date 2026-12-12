@@ -47,6 +47,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@shikijs/types": "^4.6.0",
     "cn": "^0.5.2",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-to-hast": "^13.2.2",
@@ -58,19 +59,18 @@
     "@types/node": "26.6.11",
     "@types/react": "^19.3.3",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
-    "shiki": "4.6.0",
+    "fumadocs-ui": "workspace:*",
+    "hast-util-to-html": "^9.0.5",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8"
   },
   "peerDependencies": {
     "@types/hast": "*",
     "@types/react": "*",
-    "fumadocs-core": "^16.15.7",
-    "fumadocs-ui": "^16.7.16",
+    "fumadocs-core": "^16.15.7 || ^17.0.0",
+    "fumadocs-ui": "^16.7.16 || ^17.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "shiki": "^4.4.3"
+    "react-dom": "^19.2.0"
   },
   "peerDependenciesMeta": {
     "@types/react": {

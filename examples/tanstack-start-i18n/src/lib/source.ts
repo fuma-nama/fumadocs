@@ -8,8 +8,7 @@ const docs = defineDocs({
 
 export const docsClient = docs.client();
 
-export const source = loader({
-  source: docs.toFumadocsSource(),
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
   i18n,
 });

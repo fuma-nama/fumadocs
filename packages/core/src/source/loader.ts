@@ -351,34 +351,10 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
   i18n: I18n;
 }>;
 
-/** content loader API for static content sources */
-export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefined = undefined>(
-  options: LoaderOptions<NoInfer<GenerateStorage<I>>, I18n> & {
-    source: I;
-  },
-): LoaderOutput<{
-  meta: GenerateMeta<I>;
-  page: GeneratePage<I>;
-  i18n: I18n;
-}>;
-
 // lets bundlers drop an unused `loader()`, like the one a page imports alongside its collections
 /* @__NO_SIDE_EFFECTS__ */
-export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefined = undefined>(
-  ...args:
-    | [
-        LoaderOptions & {
-          source: I;
-        },
-      ]
-    | [I, LoaderOptions]
-): LoaderOutput<{
-  meta: GenerateMeta<I>;
-  page: GeneratePage<I>;
-  i18n: I18n;
-}> {
-  const loaderConfig =
-    args.length === 2 ? resolveConfig(args[0], args[1]) : resolveConfig(args[0].source, args[0]);
+export function loader(source: ResolvedInput, options: LoaderOptions): LoaderOutput<LoaderConfig> {
+  const loaderConfig = resolveConfig(source, options);
   const { i18n } = loaderConfig;
   const storage = i18n
     ? createContentStorageBuilder(loaderConfig).i18n()

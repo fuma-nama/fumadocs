@@ -4,8 +4,8 @@ import type {
   ShikiTransformer,
   ShikiTransformerContextCommon,
   ShikiTransformerContextMeta,
-} from 'shiki';
-import { splitTokens } from 'shiki/core';
+  ThemedToken,
+} from '@shikijs/types';
 import { createRenderer, ignoreClass, type RendererOptions } from './renderer';
 import {
   createTwoslasher,
@@ -15,7 +15,7 @@ import {
 } from './twoslasher';
 import type { NodeHover, TwoslashNode } from './notations';
 
-declare module 'shiki' {
+declare module '@shikijs/types' {
   interface ShikiTransformerContextMeta {
     twoslash?: TwoslashReturn;
   }
@@ -297,12 +297,15 @@ export function transformerTwoslash(options: TransformerTwoslashOptions = {}): S
     tokens(tokens) {
       const result = this.meta.twoslash;
       if (!result) return;
-      const breakpoints: number[] = [];
+      const breakpoints = new Set<number>();
       for (const node of result.nodes) {
         if (node.type === 'tag') continue;
-        breakpoints.push(node.start, node.start + node.length);
+        breakpoints.add(node.start).add(node.start + node.length);
       }
-      return splitTokens(tokens, breakpoints);
+      return splitTokens(
+        tokens,
+        [...breakpoints].sort((a, b) => a - b),
+      );
     },
     pre(pre) {
       if (this.meta.twoslash) this.addClassToHast(pre, 'twoslash lsp');
@@ -463,4 +466,35 @@ function getTokenString(token: ElementContent): string {
   let text = '';
   for (const child of token.children) text += getTokenString(child);
   return text;
+}
+
+/** Split tokens at the sorted offsets, so each Twoslash node covers whole tokens. */
+function splitTokens(lines: ThemedToken[][], offsets: number[]): ThemedToken[][] {
+  if (offsets.length === 0) return lines;
+  let next = 0;
+  const out: ThemedToken[][] = [];
+  for (const line of lines) {
+    const split: ThemedToken[] = [];
+    for (const token of line) {
+      const end = token.offset + token.content.length;
+      while (next < offsets.length && offsets[next] <= token.offset) next++;
+      let start = 0;
+      for (; next < offsets.length && offsets[next] < end; next++) {
+        const at = offsets[next] - token.offset;
+        split.push({
+          ...token,
+          content: token.content.slice(start, at),
+          offset: token.offset + start,
+        });
+        start = at;
+      }
+      split.push(
+        start === 0
+          ? token
+          : { ...token, content: token.content.slice(start), offset: token.offset + start },
+      );
+    }
+    out.push(split);
+  }
+  return out;
 }

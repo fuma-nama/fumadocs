@@ -34,7 +34,7 @@ export const registry: Registry = {
     '{types.ts,types/asyncapi-3.ts}': { type: 'lib', target: '<dir>/asyncapi/*' },
     'utils/server-url.ts': { type: 'lib', target: '<dir>/asyncapi/server-url.ts' },
     'codegen/*': { type: 'lib', target: '<dir>/asyncapi/codegen/*' },
-    'utils/cn.ts': { alias: '../../radix-ui/src/utils/cn' },
+    'utils/cn.ts': { alias: '../../ui/src/utils/cn' },
   },
   dependencies: {
     'fumadocs-core': null,

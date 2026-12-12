@@ -2,8 +2,7 @@ import type { Element, ElementContent, Text } from 'hast';
 import type { Code } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { defaultHandlers, toHast } from 'mdast-util-to-hast';
-import type { ShikiTransformerContext } from 'shiki';
-import { ShikiError } from 'shiki/core';
+import type { ShikiTransformerContext } from '@shikijs/types';
 import { completionIcons, tagIcons } from './icons';
 import type { NodeCompletion, NodeError, NodeHover, NodeQuery, NodeTag } from './notations';
 
@@ -281,12 +280,9 @@ function renderMarkdown(this: ShikiTransformerContext, md: string): ElementConte
           try {
             return onCode(lang, node);
           } catch (e) {
-            // languages that aren't loaded stay plain
-            if (!(e instanceof ShikiError) && e instanceof Error) {
-              console.error(
-                `[fumadocs-twoslash] encountered an error when highlighting codeblock in a Twoslash popup: ${e.message}`,
-              );
-            }
+            console.error(
+              `[fumadocs-twoslash] encountered an error when highlighting codeblock in a Twoslash popup: ${e instanceof Error ? e.message : e}`,
+            );
 
             return defaultHandlers.code(state, node);
           }

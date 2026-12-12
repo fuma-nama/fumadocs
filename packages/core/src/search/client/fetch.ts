@@ -1,6 +1,5 @@
 import { useCallback, useRef } from 'react';
 import type { SortedResult } from '@/search';
-import type { SearchClient } from '../client';
 import { type UseSearchOptions, useSearch } from '../use-search';
 import { BASE_PATH, join } from '@/utils/url';
 
@@ -45,13 +44,6 @@ async function searchFetch(
   const result = (await res.json()) as SortedResult[];
   cache.set(key, result);
   return result;
-}
-
-export function fetchClient(options: FetchOptions = {}): SearchClient {
-  return {
-    deps: [options.api, options.locale, String(options.tag)],
-    search: (query) => searchFetch(options, query),
-  };
 }
 
 /**

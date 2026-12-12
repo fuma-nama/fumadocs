@@ -19,7 +19,7 @@ export const registry: Registry = {
     'client/{controls,fields}.tsx': { type: 'components', target: '<dir>/story/*' },
     // Story has its own copy of the shared primitives
     'client/components/select.tsx': { alias: '../../shared-api/src/components/select' },
-    'utils/cn.ts': { alias: '../../radix-ui/src/utils/cn' },
+    'utils/cn.ts': { alias: '../../ui/src/utils/cn' },
   },
   dependencies: {
     'fumadocs-core': null,

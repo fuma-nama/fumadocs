@@ -740,8 +740,7 @@ describe('runtime', () => {
       docs: { entries: { './en/index.mdx': entry('Home'), './cn/index.mdx': entry('Home CN') } },
       meta: { entries: {} },
     });
-    const source = loader({
-      source: collection.toFumadocsSource({ baseDir: 'docs' }),
+    const source = loader(collection.toFumadocsSource({ baseDir: 'docs' }), {
       baseUrl: '/',
       i18n: { languages: ['en', 'cn'], defaultLanguage: 'en', parser: 'dir' },
     });
@@ -794,7 +793,7 @@ describe('runtime', () => {
     // the page of some params is created once, so it renders with what was preloaded
     const v1 = collection.getPage('[version].mdx', { version: 'v1' })!;
     expect(collection.getPage('[version].mdx', { version: 'v1' })).toBe(v1);
-    const source = loader({ source: collection.toFumadocsSource(), baseUrl: '/' });
+    const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
     expect(source.getPage(['v1'])!.data).toBe(v1);
     await v1.preload();
     expect(v1.body({})).toBeTruthy();
@@ -898,7 +897,7 @@ describe('runtime', () => {
     const collection = browserRuntime.docs({ entries: { './index.mdx': async () => compiled } });
 
     // a module that calls `loader()` evaluates, without entries
-    const source = loader({ source: collection.toFumadocsSource(), baseUrl: '/docs' });
+    const source = loader(collection.toFumadocsSource(), { baseUrl: '/docs' });
     expect(source.getPages()).toEqual([]);
     expect(collection.docs).toEqual([]);
     expect(browserRuntime.meta().entries).toEqual([]);

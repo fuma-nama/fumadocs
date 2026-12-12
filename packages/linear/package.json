@@ -51,7 +51,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
@@ -63,8 +63,8 @@
   "peerDependencies": {
     "@linear/sdk": ">=104.0.0",
     "@types/react": "*",
-    "fumadocs-core": "^16.19.10",
-    "fumadocs-ui": "^16.19.10",
+    "fumadocs-core": "^16.19.10 || ^17.0.0",
+    "fumadocs-ui": "^16.19.10 || ^17.0.0",
     "react": "^19.2.0",
     "unified": "*"
   },

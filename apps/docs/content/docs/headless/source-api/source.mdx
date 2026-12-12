@@ -111,7 +111,7 @@ export function createMySource(): DynamicSource<{
         },
       ];
     },
-    configure(loader) {
+    configureDynamic({ loader }) {
       // you can revalidate the loader from source, e.g.
       onMyEvent(() => {
         void loader.revalidate();

@@ -11,7 +11,7 @@ import {
   RemarkAutoTypeTableOptions,
 } from 'fumadocs-typescript';
 import { apiHighlighter, contentHighlighter } from '../highlighter';
-import type { ShikiTransformer } from 'shiki';
+import type { ShikiTransformer } from '@shikijs/types';
 import type { ElementContent } from 'hast';
 import { remarkSteps } from '@fumadocs/satteri/remark-steps';
 import { remarkBlockId } from '@fumadocs/satteri/remark-block-id';
@@ -278,9 +278,7 @@ function transformerEscape(): ShikiTransformer {
   };
 }
 
-export const blogLoader = loader(blog.toFumadocsSource(), {
-  baseUrl: '/blog',
-});
+export const blogLoader = loader(blog.toFumadocsSource(), { baseUrl: '/blog' });
 
 export const blogAuthors: Record<string, BlogAuthor> = {
   fuma: {

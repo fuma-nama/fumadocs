@@ -1,17 +1,23 @@
 'use client';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { Suspense, useState } from 'react';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+import type { HighlightOptions } from 'fumadocs-core/highlight';
 import * as Base from './dynamic-codeblock.core';
 
-export type DynamicCodeblockProps = Omit<Base.DynamicCodeblockProps, 'highlighter' | 'options'> & {
-  options?: Base.DynamicCodeblockProps['options'];
-};
+export interface DynamicCodeblockProps extends Omit<
+  Base.DynamicCodeblockProps,
+  'highlighter' | 'components'
+> {
+  /** Options of the highlighter, like `themes`, read on the first render. */
+  options?: Omit<HighlightOptions, 'lang' | 'structure' | 'meta'>;
+}
 
-export function DynamicCodeBlock(props: DynamicCodeblockProps) {
-  return (
-    <Base.DynamicCodeBlock
-      highlighter={() => defaultShikiFactory.getOrInit()}
-      options={{ themes: { light: 'github-light', dark: 'github-dark' } }}
-      {...props}
-    />
+export function DynamicCodeBlock({ options, ...props }: DynamicCodeblockProps) {
+  const [highlighter] = useState(() => createHighlights(options));
+  const node = (
+    <Base.DynamicCodeBlock highlighter={highlighter} components={options?.components} {...props} />
   );
+
+  // a parent boundary suspending on it would discard `highlighter`
+  return props.wrapInSuspense === false ? <Suspense>{node}</Suspense> : node;
 }

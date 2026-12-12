@@ -25,31 +25,29 @@ export async function Flux({ params, children }: LayoutProps<'/[lang]/docs'>) {
           </>
         ),
       }}
-      sidebar={{
-        tabs: getLayoutTabs(source.getPageTree(lang), {
-          transform(option, node) {
-            const meta = source.getNodeMeta(node);
-            if (!meta || !node.icon) return option;
-            const color = `var(--${getSection(meta.path)}-color, var(--color-fd-foreground))`;
+      tabs={getLayoutTabs(source.getPageTree(lang), {
+        transform(option, node) {
+          const meta = source.getNodeMeta(node);
+          if (!meta || !node.icon) return option;
+          const color = `var(--${getSection(meta.path)}-color, var(--color-fd-foreground))`;
 
-            return {
-              ...option,
-              icon: (
-                <div
-                  className="[&_svg]:size-full size-full text-(--tab-color)"
-                  style={
-                    {
-                      '--tab-color': color,
-                    } as CSSProperties
-                  }
-                >
-                  {node.icon}
-                </div>
-              ),
-            };
-          },
-        }),
-      }}
+          return {
+            ...option,
+            icon: (
+              <div
+                className="[&_svg]:size-full size-full text-(--tab-color)"
+                style={
+                  {
+                    '--tab-color': color,
+                  } as CSSProperties
+                }
+              >
+                {node.icon}
+              </div>
+            ),
+          };
+        },
+      })}
     >
       {children}
     </LayoutClient>

@@ -1,3 +1,3 @@
 {
-  "extends": ["../base-ui/.oxlintrc.json"]
+  "extends": ["../ui/.oxlintrc.json"]
 }

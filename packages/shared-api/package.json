@@ -58,7 +58,6 @@
     "lucide-react": "^1.87.0",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "shiki": "^4.6.0",
     "unified": "^11.0.5"
   },
   "devDependencies": {
@@ -68,15 +67,15 @@
     "@types/react-dom": "^19.3.0",
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "json-schema-typed": "^9.0.0",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8"
   },
   "peerDependencies": {
     "@types/react": "*",
-    "fumadocs-core": "^16.9.0",
-    "fumadocs-ui": "^16.9.0",
+    "fumadocs-core": "^16.9.0 || ^17.0.0",
+    "fumadocs-ui": "^16.9.0 || ^17.0.0",
     "json-schema-typed": "*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

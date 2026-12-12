@@ -7,8 +7,8 @@ import {
   SearchDialogInput,
   SearchDialogList,
   SearchDialogOverlay,
-  type SharedProps,
 } from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import { useStaticSearch } from 'fumadocs-core/search/client';
 
 export default function DefaultSearchDialog(props: SharedProps) {

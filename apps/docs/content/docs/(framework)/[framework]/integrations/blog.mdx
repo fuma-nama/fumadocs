@@ -24,9 +24,8 @@ const blog = defineCollections({
   schema: blogPageSchema,
 });
 
-export const blogSource = loader({
+export const blogSource = loader(blog.toFumadocsSource(), {
   baseUrl: '/blog',
-  source: blog.toFumadocsSource(),
 });
 
 export const blogAuthors: Record<string, BlogAuthor> = {
@@ -79,9 +78,8 @@ import { loader } from 'fumadocs-core/source';
 import { toFumadocsSource } from '@fumadocs/astro/source';
 import type { BlogAuthor } from './blog';
 
-export const blogSource = loader({
+export const blogSource = loader(toFumadocsSource(await getCollection('blog')), {
   baseUrl: '/blog',
-  source: toFumadocsSource(await getCollection('blog')),
 });
 
 export const blogAuthors: Record<string, BlogAuthor> = {

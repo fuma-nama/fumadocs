@@ -174,12 +174,12 @@ export const frontmatter = {
       },
       meta: { entries: metas, schema: metaSchema },
     });
-  const source = loader({
-    baseUrl: '/',
-    source: (
-      await collection({ '[framework]/deploy.mdx': { frontmatter: deploy } })
-    ).toFumadocsSource(),
-  });
+  const source = loader(
+    (await collection({ '[framework]/deploy.mdx': { frontmatter: deploy } })).toFumadocsSource(),
+    {
+      baseUrl: '/',
+    },
+  );
   expect(source.getPageTree().children.map((node) => node.name)).toEqual(['Next.js', 'Waku']);
   expect(source.getPage(['waku', 'deploy'])?.data).toMatchObject({
     title: 'Deploy',
@@ -347,7 +347,7 @@ test('page props render the content and outputs of a page', async () => {
     asMarkdown();
     return 'Fumadocs';
   }
-  const source = loader({ baseUrl: '/', source: docs.toFumadocsSource() });
+  const source = loader(docs.toFumadocsSource(), { baseUrl: '/' });
 
   // the outputs are values for the path params
   const next = source.getPage(['next'])!;
@@ -364,7 +364,7 @@ test('page props render the content and outputs of a page', async () => {
   await expect(page.data.getText('processed')).resolves.toBe('next Fuma Fumadocs');
 
   // loaded asynchronously, components render, the unbound page isn't rendered for it
-  const lazyPage = loader({ baseUrl: '/', source: lazy.toFumadocsSource() }).getPage(['next'], {
+  const lazyPage = loader(lazy.toFumadocsSource(), { baseUrl: '/' }).getPage(['next'], {
     props,
   })!;
   await expect(lazyPage.data.structuredData()).resolves.toEqual({
@@ -466,7 +466,7 @@ export default ({ framework }: { framework: string }) => ({ title: framework, ic
         schema: metaSchema,
       },
     });
-    const source = loader({ baseUrl: '/', source: collection.toFumadocsSource() });
+    const source = loader(collection.toFumadocsSource(), { baseUrl: '/' });
     const nodes = source.getPageTree().children as { name: string; icon: unknown }[];
     expect(nodes.map((node) => node.name)).toEqual(['Folder', 'next', 'waku']);
     expect(name(nodes[0].icon)).toBe('folder');

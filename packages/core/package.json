@@ -35,11 +35,8 @@
     "./framework/tanstack": "./dist/framework/tanstack.js",
     "./framework/waku": "./dist/framework/waku.js",
     "./highlight": "./dist/highlight/index.js",
-    "./highlight/client": "./dist/highlight/client.js",
     "./highlight/highlights": "./dist/highlight/highlights.js",
-    "./highlight/shiki": "./dist/highlight/shiki/index.js",
-    "./highlight/shiki/full": "./dist/highlight/shiki/full.js",
-    "./highlight/shiki/react": "./dist/highlight/shiki/react.js",
+    "./highlight/shiki": "./dist/highlight/shiki.js",
     "./i18n": "./dist/i18n/index.js",
     "./i18n/middleware": "./dist/i18n/middleware.js",
     "./link": "./dist/link.js",
@@ -49,18 +46,15 @@
     "./mdx-plugins/rehype-code": "./dist/mdx-plugins/rehype-code.js",
     "./mdx-plugins/rehype-code.core": "./dist/mdx-plugins/rehype-code.core.js",
     "./mdx-plugins/rehype-toc": "./dist/mdx-plugins/rehype-toc.js",
-    "./mdx-plugins/remark-admonition": "./dist/mdx-plugins/remark-admonition.js",
     "./mdx-plugins/remark-block-id": "./dist/mdx-plugins/remark-block-id.js",
     "./mdx-plugins/remark-code-tab": "./dist/mdx-plugins/remark-code-tab.js",
     "./mdx-plugins/remark-directive-admonition": "./dist/mdx-plugins/remark-directive-admonition.js",
-    "./mdx-plugins/remark-feedback-block": "./dist/mdx-plugins/remark-feedback-block.js",
     "./mdx-plugins/remark-gfm": "./dist/mdx-plugins/remark-gfm.js",
     "./mdx-plugins/remark-heading": "./dist/mdx-plugins/remark-heading.js",
     "./mdx-plugins/remark-heading.runtime": "./dist/mdx-plugins/remark-heading.runtime.js",
     "./mdx-plugins/remark-image": "./dist/mdx-plugins/remark-image.js",
     "./mdx-plugins/remark-include": "./dist/mdx-plugins/remark-include.js",
     "./mdx-plugins/remark-llms": "./dist/mdx-plugins/remark-llms.js",
-    "./mdx-plugins/remark-llms.runtime": "./dist/mdx-plugins/remark-llms.runtime.js",
     "./mdx-plugins/remark-mdx-files": "./dist/mdx-plugins/remark-mdx-files.js",
     "./mdx-plugins/remark-mdx-mermaid": "./dist/mdx-plugins/remark-mdx-mermaid.js",
     "./mdx-plugins/remark-npm": "./dist/mdx-plugins/remark-npm.js",
@@ -78,7 +72,6 @@
     "./search/client/fetch": "./dist/search/client/fetch.js",
     "./search/client/flexsearch-static": "./dist/search/client/flexsearch-static.js",
     "./search/client/meilisearch": "./dist/search/client/meilisearch.js",
-    "./search/client/mixedbread": "./dist/search/client/mixedbread.js",
     "./search/client/orama-cloud": "./dist/search/client/orama-cloud.js",
     "./search/client/orama-cloud-legacy": "./dist/search/client/orama-cloud-legacy.js",
     "./search/client/orama-static": "./dist/search/client/orama-static.js",
@@ -100,7 +93,6 @@
     "./source/dynamic": "./dist/source/dynamic.js",
     "./source/llms": "./dist/source/llms.js",
     "./source/plugins/lucide-icons": "./dist/source/plugins/lucide-icons.js",
-    "./source/plugins/slugs": "./dist/source/plugins/slugs.js",
     "./source/plugins/status-badges": "./dist/source/plugins/status-badges.js",
     "./source/schema": "./dist/source/schema.js",
     "./toc": "./dist/toc.js",
@@ -125,6 +117,8 @@
   },
   "dependencies": {
     "@fumari/image-size": "workspace:^",
+    "@pierre/highlights": "^0.7.0",
+    "@shikijs/types": "^4.6.0",
     "acorn": "^8.19.0",
     "acorn-jsx": "^5.3.2",
     "estree-util-value-to-estree": "^3.5.0",
@@ -139,7 +133,6 @@
     "remark-gfm": "^4.0.1",
     "remark-rehype": "^11.1.2",
     "scroll-into-view-if-needed": "^3.2.1",
-    "shiki": "^4.6.0",
     "tinyglobby": "^0.2.17",
     "unified": "^11.0.5",
     "vfile": "^6.0.3",
@@ -153,7 +146,6 @@
     "@modelcontextprotocol/server": "2.4.0",
     "@orama/core": "^1.2.19",
     "@oramacloud/client": "^2.1.4",
-    "@pierre/highlights": "^0.6.0",
     "@shikijs/transformers": "^4.6.0",
     "@tanstack/react-router": "1.170.46",
     "@types/estree-jsx": "^1.0.5",
@@ -174,6 +166,7 @@
     "rehype-raw": "^7.0.0",
     "remark-directive": "^4.0.0",
     "remark-mdx": "^3.1.1",
+    "shiki": "^4.6.0",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
     "typescript": "^7.0.2",
@@ -186,7 +179,6 @@
     "@modelcontextprotocol/server": "2.x.x",
     "@orama/core": "1.x.x",
     "@oramacloud/client": "2.x.x",
-    "@pierre/highlights": "0.x.x",
     "@tanstack/react-router": "1.x.x",
     "@types/estree-jsx": "*",
     "@types/hast": "*",
@@ -200,14 +192,12 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router": "7.x.x || 8.x.x",
+    "shiki": "^4.6.0",
     "waku": "*",
     "zod": "4.x.x"
   },
   "peerDependenciesMeta": {
     "flexsearch": {
-      "optional": true
-    },
-    "@pierre/highlights": {
       "optional": true
     },
     "@mdx-js/mdx": {
@@ -265,6 +255,9 @@
       "optional": true
     },
     "zod": {
+      "optional": true
+    },
+    "shiki": {
       "optional": true
     }
   },

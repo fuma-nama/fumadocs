@@ -70,22 +70,20 @@ test('dynamicLoader: custom cache rebuilds when file identities change', async (
   expect(second).not.toBe(first);
 });
 
-test('dynamicLoader: configure receives the loader and source name', async () => {
+test('dynamicLoader: configureDynamic receives the loader and source name', async () => {
   const configured: { source?: string }[] = [];
   const docs: DynamicSource = {
     files: () => [page('guide.mdx', 'Guide')],
-    configure(_loader, opts) {
-      configured.push(opts);
+    configureDynamic({ source }) {
+      configured.push({ source });
     },
   };
 
-  const unnamed = dynamicLoader(docs, options);
-  await unnamed.get();
-  expect(configured).toEqual([{}]);
+  dynamicLoader(docs, options);
+  expect(configured).toEqual([{ source: undefined }]);
 
   configured.length = 0;
-  const named = dynamicLoader({ docs }, options);
-  await named.get();
+  dynamicLoader({ docs }, options);
   expect(configured).toEqual([{ source: 'docs' }]);
 });
 

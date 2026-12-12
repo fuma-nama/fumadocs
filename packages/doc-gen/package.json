@@ -41,8 +41,6 @@
   },
   "dependencies": {
     "@fumari/oxc-wasm": "workspace:^",
-    "estree-util-to-js": "^2.0.0",
-    "npm-to-yarn": "^3.2.0",
     "unified": "^11.0.5",
     "vfile": "^6.0.3",
     "zod": "^4.6.7"
@@ -64,7 +62,7 @@
     "@types/estree": "*",
     "@types/hast": "*",
     "@types/mdast": "*",
-    "fumadocs-core": "^16.17.0",
+    "fumadocs-core": "^16.17.0 || ^17.0.0",
     "mdast-util-mdx": "*"
   },
   "peerDependenciesMeta": {

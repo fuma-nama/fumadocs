@@ -5,7 +5,6 @@ import type { ComponentProps } from 'react';
 import { renderToString } from 'react-dom/server';
 import { prerender } from 'react-dom/static';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
 import { createGraphQLPage } from '@/ui';
 import {
   type GraphQLComponents,
@@ -56,7 +55,6 @@ function renderBar(kind: OperationKind, name: string, schema = sdl): string {
   return renderToString(
     <GraphQLProvider
       sdl={schema}
-      shiki={defaultShikiFactory}
       links={{ types: { Customer: '/docs/types/Customer' }, operations: {} }}
       components={{
         SchemaUI: () => null,

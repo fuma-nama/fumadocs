@@ -10,13 +10,12 @@
   "dependencies": {
     "@usemarble/sdk": "^1.4.0",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "github-slugger": "^2.0.0",
     "html-react-parser": "^6.1.10",
     "next": "16.5.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "shiki": "^4.6.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

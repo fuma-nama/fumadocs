@@ -5,6 +5,7 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import { useTranslations } from '@fuma-translate/react';
 import type { UIMessage } from 'ai';
 import Link from 'fumadocs-core/link';
+import type { Highlighter } from 'fumadocs-core/highlight';
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
 import {
@@ -51,6 +52,8 @@ export interface AIChatOptions<Message extends UIMessage = UIMessage> {
   toMessage?: (text: string) => Parameters<UseChatHelpers<Message>['sendMessage']>[0];
   /** renders a part other than text, such as a tool call, keep it stable so settled messages skip re-rendering */
   renderPart?: (part: Message['parts'][number], live: boolean) => ReactNode;
+  /** highlights the code blocks of answers, defaults to Highlights */
+  highlighter?: Highlighter;
   /** under the title of a new chat */
   description?: ReactNode;
   suggestions?: string[];
@@ -192,7 +195,8 @@ export function AIChatHeader() {
 }
 
 export function AIChatMessages({ className }: { className?: string }) {
-  const { chat, busy, renderPart, description, suggestions, send, inputRef } = useChatState();
+  const { chat, busy, renderPart, highlighter, description, suggestions, send, inputRef } =
+    useChatState();
   const t = useTranslations({ note: 'AI chat' });
   const last = chat.messages.at(-1);
   const turns: UIMessage[][] = [];
@@ -261,6 +265,7 @@ export function AIChatMessages({ className }: { className?: string }) {
                 live={busy && message === last}
                 last={message === last}
                 renderPart={renderPart}
+                highlighter={highlighter}
                 onRetry={chat.regenerate}
               />
             ))}
@@ -505,12 +510,14 @@ const Message = memo(function Message({
   live,
   last,
   renderPart,
+  highlighter,
   onRetry,
 }: {
   message: UIMessage;
   live: boolean;
   last: boolean;
   renderPart: AIChatOptions['renderPart'];
+  highlighter: AIChatOptions['highlighter'];
   onRetry: () => unknown;
 }) {
   const t = useTranslations({ note: 'AI chat' });
@@ -532,7 +539,11 @@ const Message = memo(function Message({
     else if (part.text)
       items.push(
         <Suspense key={i}>
-          <Markdown text={part.text} live={live && part.state === 'streaming'} />
+          <Markdown
+            text={part.text}
+            live={live && part.state === 'streaming'}
+            highlighter={highlighter}
+          />
         </Suspense>,
       );
   }

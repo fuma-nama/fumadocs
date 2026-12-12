@@ -25,11 +25,6 @@ export type LocalHtmlConfig<MetaSchema extends StandardSchemaV1> = ProcessHtmlOp
 };
 
 export interface LocalHtml<MetaSchema extends StandardSchemaV1> extends WatchableSource {
-  /**
-   * Connect to the standalone dev server for hot reload. On Vite, prefer
-   * `watchWithVite()` from `@fumadocs/local-content/dev/vite`.
-   */
-  devServer: (url?: string) => Promise<void>;
   staticSource: (options?: SourceOptions) => Promise<
     StaticSource<{
       pageData: LocalHtmlPage;

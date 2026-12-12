@@ -4,27 +4,15 @@ import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
 import remarkRehype from 'remark-rehype';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
-import type { CodeToHastOptionsCommon, CodeOptionsThemes, BundledTheme } from 'shiki';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 
 export interface MarkdownRenderer {
   renderTypeToHast: (type: string) => Nodes | Promise<Nodes>;
   renderMarkdownToHast: (md: string) => Nodes | Promise<Nodes>;
 }
 
-export type ShikiOptions = Omit<CodeToHastOptionsCommon, 'lang'> & CodeOptionsThemes<BundledTheme>;
-
-export function markdownRenderer(
-  highlighter?: Highlighter,
-  shiki?: ShikiOptions,
-): MarkdownRenderer {
-  highlighter ??= createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
-    defaultColor: false,
-    fallbackLanguage: 'plaintext',
-    transformers: [],
-    ...(shiki ?? { themes: { light: 'github-light', dark: 'github-dark' } }),
-  });
+export function markdownRenderer(highlighter?: Highlighter): MarkdownRenderer {
+  highlighter ??= createHighlights();
   const processor = remark()
     .use(remarkGfm)
     .use(remarkRehype)

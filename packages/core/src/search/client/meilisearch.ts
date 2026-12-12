@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import type { Meilisearch } from 'meilisearch';
 import type { MeilisearchDocument } from '@/search/meilisearch';
 import type { SortedResult } from '@/search';
-import type { SearchClient } from '../client';
 import { type UseSearchOptions, useSearch } from '../use-search';
 
 export interface MeilisearchOptions {
@@ -69,13 +68,6 @@ async function searchMeilisearch(
   const results: SortedResult[] = [];
   for (const group of groups.values()) results.push(...group);
   return results;
-}
-
-export function meilisearchClient(options: MeilisearchOptions): SearchClient {
-  return {
-    deps: [options.client, options.indexName, JSON.stringify(options.tag), options.locale],
-    search: (query) => searchMeilisearch(options, query),
-  };
 }
 
 export function useMeilisearch({

@@ -4,7 +4,6 @@ import { DownloadIcon, FileIcon } from 'lucide-react';
 import type { FetchResponseResult, FetchResult } from '@/playground/fetcher';
 import { ClientCodeBlock } from '@/ui/components/codeblock';
 import { useTranslations } from '@fuma-translate/react';
-import type { BuiltinLanguage, SpecialLanguage } from 'shiki';
 import { iconButtonClassName, panelCodeBlock } from 'shared-api/components/playground/panels';
 import { RequestError, ResponseView } from 'shared-api/components/playground/result';
 
@@ -20,7 +19,7 @@ export function DefaultResultDisplay({ data, reset, ...rest }: ResultDisplayProp
   return <ResponseResult {...rest} data={data} reset={reset} />;
 }
 
-function getTextFormat(mime: string): BuiltinLanguage | SpecialLanguage | null {
+function getTextFormat(mime: string): string | null {
   switch (mime) {
     // https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types
     case 'application/json':
@@ -121,13 +120,7 @@ function ResponseResult({
   );
 }
 
-function TextResult({
-  lang,
-  data,
-}: {
-  lang: BuiltinLanguage | SpecialLanguage;
-  data: FetchResponseResult;
-}) {
+function TextResult({ lang, data }: { lang: string; data: FetchResponseResult }) {
   const code = useMemo(() => {
     const text = data.text();
     if (lang !== 'json') return text;

@@ -29,7 +29,6 @@ import { remarkSteps } from '@/mdx-plugins/remark-steps';
 import type { ReactNode } from 'react';
 import remarkDirective from 'remark-directive';
 import { remarkLLMs } from '@/mdx-plugins/remark-llms';
-import { renderPlaceholder } from '@/mdx-plugins/remark-llms.runtime';
 import type { Heading, Nodes, Root, RootContent } from 'mdast';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import { VFile } from 'vfile';
@@ -591,16 +590,12 @@ test('Remark LLMs: keep the authored source', async () => {
     .use(remarkNpm)
     .use(remarkLLMs, {
       _data: true,
-      mdxAsPlaceholder: ['Callout'],
       filterElement: (node) =>
         node.type !== 'mdxJsxFlowElement' || node.name !== 'Unwrap' || 'children-only',
     })
     .process(content);
 
-  const rendered = await renderPlaceholder(result.data.markdown as string, {
-    Callout: ({ attributes, children }) => `> **${attributes.title}** ${children}`,
-  });
-  expect(rendered).toMatchInlineSnapshot(`
+  expect(result.data.markdown).toMatchInlineSnapshot(`
     "# Heading [#heading]
 
     Setext Heading [#setext-heading]
@@ -626,7 +621,9 @@ test('Remark LLMs: keep the authored source', async () => {
     >
     > Content.
 
-    > **Note** With ![image](./nested.png).
+    <Callout title="Note">
+      With ![image](./nested.png).
+    </Callout>
     "
   `);
 });
@@ -850,16 +847,15 @@ test('Remark LLMs: edits of plugins', async () => {
       replaceSource(file, { type: 'paragraph', children: [] }, 'broken');
     })
     .use(remarkHeading)
-    .use(remarkLLMs, { _data: true, mdxAsPlaceholder: ['Note'] })
+    .use(remarkLLMs, { _data: true })
     .process(content);
 
-  const rendered = await renderPlaceholder(result.data.markdown as string, {
-    Note: ({ children }) => `> ${children}`,
-  });
-  expect(rendered).toMatchInlineSnapshot(`
+  expect(result.data.markdown).toMatchInlineSnapshot(`
     "# Title [#title]
 
-    > Inside **replaced**.
+    <Note>
+      Inside **replaced**.
+    </Note>
 
     - Item:
 
@@ -872,25 +868,6 @@ test('Remark LLMs: edits of plugins', async () => {
   `);
   // positions of embedded content are kept
   expect(embedded[0].position?.start).toEqual({ line: 1, column: 1, offset: 0 });
-});
-
-test('Remark LLMs: placeholder', async () => {
-  const file = path.resolve(cwd, './fixtures/remark-llms.mdx');
-  const content = await fs.readFile(file);
-  const result = await remark()
-    .use(remarkMdx)
-    .use(remarkLLMs, { _data: true, mdxAsPlaceholder: ['MyPage'] })
-    .process(content);
-
-  const markdown = result.data.markdown as string;
-  const rendered = await renderPlaceholder(markdown, {
-    async MyPage({ attributes, children }) {
-      return `title: ${attributes.title}, children: ${children}`;
-    },
-  });
-  await expect(
-    `\`\`\`md\n${markdown}\n\`\`\`\n\n\`\`\`md\n${rendered}\n\`\`\``,
-  ).toMatchFileSnapshot(path.resolve(cwd, './fixtures/remark-llms.output.md'));
 });
 
 test('Remark Structure: components render in outputs that read the props', async () => {
@@ -962,34 +939,6 @@ See <Linked /> and [a guide](/guide).
     '<Card title="Core" />',
     'See <Linked /> and a guide.',
   ]);
-});
-
-test('Remark LLMs: placeholders in outputs that read the props', async () => {
-  const { compile, run } = await import('@mdx-js/mdx');
-  const runtime = await import('react/jsx-runtime');
-  const server = await import('@/server');
-  const code = await compile(
-    {
-      value: 'For {props.name}.\n\n<MyPage title="Hi">Body</MyPage>\n',
-      data: { unstable_runtimeOutputs: true },
-    },
-    {
-      outputFormat: 'function-body',
-      baseUrl: import.meta.url,
-      remarkPlugins: [[remarkLLMs, { mdxAsPlaceholder: ['MyPage'] }]],
-    },
-  );
-  const body = String(code).replace(
-    /await import\([^)]*"fumadocs-core\/server"\)\)?/g,
-    'arguments[0]._server',
-  );
-  const { _markdown } = await run(body, { ...runtime, _server: server } as never);
-  const markdown = await server.renderToMarkdown(runtime.jsx(_markdown as never, { name: 'Fuma' }));
-  await expect(
-    renderPlaceholder(markdown, {
-      MyPage: ({ attributes, children }) => `${attributes.title}: ${children}`,
-    }),
-  ).resolves.toBe('For Fuma.\n\nHi: Body');
 });
 
 test('Remark Show: branches and expressions render from code in every output', async () => {

@@ -6,9 +6,8 @@ import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 const PageTag = 'page';
 const RootCategory = 'docs';
 
-export const source = loader({
+export const source = loader(await createMarbleSource(), {
   baseUrl: '/docs',
-  source: await createMarbleSource(),
 });
 
 async function createMarbleSource(): Promise<

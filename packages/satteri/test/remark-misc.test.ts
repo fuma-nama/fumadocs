@@ -5,7 +5,6 @@ import { compileMdx } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import { remarkMdxMermaid } from '@/remark-mdx-mermaid';
 import { remarkBlockId } from '@/remark-block-id';
-import { remarkFeedbackBlock } from '@/remark-feedback-block';
 import { remarkImage } from '@/remark-image';
 import type { MdastPluginInput } from 'satteri';
 
@@ -52,22 +51,6 @@ describe('remark-block-id', () => {
     ]);
 
     expect(code).toContain('id: "hello-world"');
-  });
-});
-
-describe('remark-feedback-block', () => {
-  it('wraps blocks in FeedbackBlock elements', async () => {
-    const { code } = await compile('first paragraph\n\nsecond paragraph', [remarkFeedbackBlock()]);
-
-    expect(code.match(/FeedbackBlock/g)!.length).toBeGreaterThanOrEqual(2);
-    expect(code).toContain('body: "first paragraph"');
-  });
-
-  it('deduplicates repeated content ids', async () => {
-    const { code } = await compile('same\n\nsame', [remarkFeedbackBlock()]);
-
-    const ids = [...code.matchAll(/id: "([^"]+)"/g)].map((m) => m[1]);
-    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

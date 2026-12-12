@@ -1,13 +1,5 @@
 'use client';
-import {
-  type ComponentProps,
-  createContext,
-  type FC,
-  type ReactNode,
-  use,
-  useEffect,
-  useState,
-} from 'react';
+import { type ComponentProps, createContext, type FC, use, useEffect, useState } from 'react';
 import { cn } from '@/utils/cn';
 import { useTranslations } from '@fuma-translate/react';
 import { TOC, TOCProvider, type TOCProviderProps, type TOCProps } from './slots/toc';
@@ -37,26 +29,14 @@ export interface DocsPageProps extends ComponentProps<'article'> {
 type TableOfContentOptions = Pick<TOCProviderProps, 'single'> &
   TOCProps & {
     enabled?: boolean;
-    /**
-     * @deprecated use `slots.toc` instead.
-     */
-    component?: ReactNode;
   };
 
 interface BreadcrumbOptions extends BreadcrumbProps {
   enabled?: boolean;
-  /**
-   * @deprecated use `slots.breadcrumb` instead.
-   */
-  component?: ReactNode;
 }
 
 interface FooterOptions extends FooterProps {
   enabled?: boolean;
-  /**
-   * @deprecated use `slots.footer` instead.
-   */
-  component?: ReactNode;
 }
 
 interface DocsPageSlots {
@@ -111,11 +91,11 @@ export function DocsPage({
       }}
     >
       <slots.toc.provider single={single} toc={tocEnabled ? toc : []}>
-        {tocEnabled && (tocProps.component ?? <slots.toc.main {...tocProps} />)}
+        {tocEnabled && <slots.toc.main {...tocProps} />}
         <slots.container {...containerProps}>
-          {breadcrumbEnabled && (breadcrumb.component ?? <slots.breadcrumb {...breadcrumb} />)}
+          {breadcrumbEnabled && <slots.breadcrumb {...breadcrumb} />}
           {children}
-          {footerEnabled && (footer.component ?? <slots.footer {...footer} />)}
+          {footerEnabled && <slots.footer {...footer} />}
         </slots.container>
       </slots.toc.provider>
     </PageContext>
