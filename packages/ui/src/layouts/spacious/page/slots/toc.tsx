@@ -62,6 +62,8 @@ export function TOC({ container, header, footer, ...props }: TOCProps) {
   return (
     <div
       id="nd-toc"
+      role="navigation"
+      aria-labelledby="toc-title"
       {...container}
       className={cn(
         'sticky top-(--fd-docs-row-3) flex flex-col shrink-0 w-(--fd-toc-width) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] ps-16 pt-8 pb-4 overflow-clip *:min-w-[calc(var(--fd-toc-width)---spacing(16))] layout:[--fd-toc-width:--spacing(76)] transition-[width,padding,opacity,visibility] duration-300 ease-in-out motion-reduce:transition-none max-md:hidden',
@@ -74,7 +76,10 @@ export function TOC({ container, header, footer, ...props }: TOCProps) {
       )}
     >
       {header}
-      <h3 className="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground">
+      <h3
+        id="toc-title"
+        className="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground"
+      >
         <TextIcon className="size-4" />
         {t('On this page')}
       </h3>
@@ -119,6 +124,8 @@ export function TOCPopover({
     <Collapsible
       open={open}
       onOpenChange={setOpen}
+      role="navigation"
+      aria-label={t('On this page')}
       {...container}
       className={cn('max-md:layout:[--fd-toc-popover-height:--spacing(10)]', container?.className)}
     >

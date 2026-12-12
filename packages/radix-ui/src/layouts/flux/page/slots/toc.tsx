@@ -109,6 +109,7 @@ function PageTOCPopover(props: ComponentProps<'div'>) {
 }
 
 function PageTOCPopoverPhysical({ className, children, ...rest }: ComponentProps<'div'>) {
+  const t = useTranslations({ note: 'table of contents' });
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -140,6 +141,8 @@ function PageTOCPopoverPhysical({ className, children, ...rest }: ComponentProps
         open={open}
         onOpenChange={setOpen}
         data-toc-popover=""
+        role="navigation"
+        aria-label={t('On this page')}
         className={cn('relative h-9 animate-fd-fade-in', className)}
         {...rest}
       >

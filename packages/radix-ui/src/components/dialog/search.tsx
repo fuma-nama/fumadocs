@@ -319,11 +319,23 @@ export function SearchDialogOverlay(props: ComponentProps<typeof DialogOverlay>)
 
 export function SearchDialogContent({ children, ...props }: ComponentProps<typeof DialogContent>) {
   const t = useTranslations({ note: 'search dialog' });
+  // the dialog opens from context state with no `Dialog.Trigger`, so Radix has no trigger to return focus to
+  const openerRef = useRef<Element | null>(null);
 
   return (
     <DialogContent
       aria-describedby={undefined}
       {...props}
+      onOpenAutoFocus={(e) => {
+        openerRef.current = document.activeElement;
+        props.onOpenAutoFocus?.(e);
+      }}
+      onCloseAutoFocus={(e) => {
+        props.onCloseAutoFocus?.(e);
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+      }}
       className={cn(
         'fixed left-1/2 top-4 md:top-[max(--spacing(4),calc(50%-250px))] z-50 w-[calc(100%-1rem)] max-w-screen-sm -translate-x-1/2 rounded-xl border bg-fd-popover text-fd-popover-foreground shadow-2xl shadow-black/50 overflow-hidden data-[state=closed]:animate-fd-dialog-out data-[state=open]:animate-fd-dialog-in',
         // lines above children, so an empty list or an empty (hidden) footer draws none

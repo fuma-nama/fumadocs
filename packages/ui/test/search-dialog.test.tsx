@@ -1,6 +1,8 @@
-import { expect, test, vi } from 'vitest';
-import type { ComponentProps } from 'react';
+// @vitest-environment jsdom
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { act, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
 import { FrameworkProvider } from 'fumadocs-core/framework';
 import * as base from '../src/components/dialog/search';
 import { useSearchContext } from '../src/contexts/search';
@@ -62,4 +64,38 @@ test('the close button keeps its visible text in its accessible name', () => {
 
   expect(html).toContain('ESC<span class="sr-only">Close Search</span>');
   expect(html).not.toContain('aria-label="Close Search"');
+});
+
+test('closing the dialog returns focus to the element focused before it opened', async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  const opener = document.body.appendChild(document.createElement('button'));
+  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  onTestFinished(() => {
+    act(() => root.unmount());
+    document.body.replaceChildren();
+  });
+  const render = async (open: boolean) => {
+    await act(async () =>
+      root.render(
+        <FrameworkProvider
+          usePathname={() => '/'}
+          useParams={() => ({})}
+          useRouter={() => ({ push: vi.fn(), refresh: vi.fn() })}
+        >
+          <SearchDialog open={open} onOpenChange={() => {}} search="" onSearchChange={() => {}}>
+            <base.SearchDialogContent>
+              <base.SearchDialogInput />
+            </base.SearchDialogContent>
+          </SearchDialog>
+        </FrameworkProvider>,
+      ),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  };
+
+  opener.focus();
+  await render(true);
+  expect(document.activeElement).not.toBe(opener);
+  await render(false);
+  expect(document.activeElement).toBe(opener);
 });

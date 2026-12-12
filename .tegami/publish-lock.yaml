@@ -1,13 +1,13 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Shorter agent guides\n\n- `agent` guides no longer repeat each other, and the write guide warns against a heading that repeats the page title.\n- `agent` hints on a heading that names code in plain text, like `## beforeRequest`, and on \"edit on GitHub\" links to a repository that the site is not in.\n"
-    filename: 2026-12-11-shorter-agent-guides.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Next.js builds on Bun\n\n- The Next.js loader runs on Bun, so `bun --bun run build` no longer fails with `module.registerHooks is not a function`.\n"
+    filename: 2026-12-11-mdx-next-bun.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
-  - id: npm:@fumadocs/asyncapi
-    updated: false
   - id: npm:@fumadocs/astro
+    updated: false
+  - id: npm:@fumadocs/asyncapi
     updated: false
   - id: npm:@fumadocs/base-ui
     updated: false
@@ -15,23 +15,21 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/changelog
     updated: false
-  - changelogIds:
-      - 2026-12-11-shorter-agent-guides.md
-    id: npm:@fumadocs/cli
-    updated: true
+  - id: npm:@fumadocs/cli
+    updated: false
   - id: npm:@fumadocs/content
     updated: false
-  - id: npm:@fumadocs/content-collections
-    updated: false
   - id: npm:fumadocs-core
+    updated: false
+  - id: npm:@fumadocs/content-collections
     updated: false
   - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
-  - id: npm:fumadocs-epub
-    updated: false
   - id: npm:fumadocs-docgen
+    updated: false
+  - id: npm:fumadocs-epub
     updated: false
   - id: npm:@fumadocs/graphql
     updated: false
@@ -49,8 +47,10 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - id: npm:fumadocs-mdx
-    updated: false
+  - changelogIds:
+      - 2026-12-11-mdx-next-bun.md
+    id: npm:fumadocs-mdx
+    updated: true
   - id: npm:@fumadocs/mdx-remote
     updated: false
   - id: npm:@fumadocs/notion
@@ -77,31 +77,31 @@ core:packages:
     updated: false
   - id: npm:@fumari/stf
     updated: false
-  - id: npm:@fumadocs/tailwind
-    updated: false
   - id: npm:@fumadocs/story
+    updated: false
+  - id: npm:@fumadocs/tailwind
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - id: npm:@fumadocs/vite
-    updated: false
   - id: npm:fumadocs-typescript
+    updated: false
+  - id: npm:@fumadocs/vite
     updated: false
 npm:packages:
   - id: npm:@fumadocs/ai-chat
-  - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/astro
+  - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/base-ui
   - id: npm:@fumadocs/basehub
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
-  - id: npm:@fumadocs/content-collections
   - id: npm:fumadocs-core
+  - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
-  - id: npm:fumadocs-epub
   - id: npm:fumadocs-docgen
+  - id: npm:fumadocs-epub
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
@@ -124,8 +124,30 @@ npm:packages:
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
   - id: npm:@fumari/stf
-  - id: npm:@fumadocs/tailwind
   - id: npm:@fumadocs/story
+  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
-  - id: npm:@fumadocs/vite
   - id: npm:fumadocs-typescript
+  - id: npm:@fumadocs/vite
+  - id: npm:docs
+  - id: npm:example-asyncapi
+  - id: npm:example-base-ui
+  - id: npm:example-graphql
+  - id: npm:example-i18n
+  - id: npm:example-next
+  - id: npm:example-next-min
+  - id: npm:example-next-static
+  - id: npm:example-react-router
+  - id: npm:example-react-router-i18n
+  - id: npm:example-openapi
+  - id: npm:example-react-router-min
+  - id: npm:example-react-router-rsc
+  - id: npm:example-react-router-spa
+  - id: npm:example-tanstack-start-i18n
+  - id: npm:example-tanstack-start
+  - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-openapi
+  - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-story
+  - id: npm:example-waku
+  - id: npm:example-waku-i18n
