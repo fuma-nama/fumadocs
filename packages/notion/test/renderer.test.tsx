@@ -1,6 +1,7 @@
 import type { RichTextItemResponse, TextRichTextItemResponse } from '@notionhq/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import type { Highlighter } from 'fumadocs-core/highlight';
 import { NotionRenderer, NotionRichText } from '../src/renderer';
 import type { NotionBlock } from '../src/source';
 import { block, richText } from './fixtures';
@@ -203,6 +204,41 @@ describe('NotionRenderer', () => {
     expect(html).toContain('data-custom-highlight="typescript"');
     expect(html).toContain('const answer: number = 42;');
     expect(html).not.toContain('shiki shiki-themes');
+  });
+
+  it('highlights code with a highlighter', async () => {
+    const loaded: string[] = [];
+    const highlighter: Highlighter = {
+      async loadLanguage(...langs) {
+        loaded.push(...langs);
+      },
+      codeToHast: (code, { lang }) => ({
+        type: 'root',
+        children: [
+          {
+            type: 'element',
+            tagName: 'pre',
+            properties: { 'data-lang': lang },
+            children: [
+              {
+                type: 'element',
+                tagName: 'code',
+                properties: {},
+                children: [{ type: 'text', value: code }],
+              },
+            ],
+          },
+        ],
+      }),
+    };
+    const html = renderToStaticMarkup(
+      await NotionRenderer({ blocks: [codeBlock()], highlightCode: highlighter }),
+    );
+
+    expect(loaded).toEqual(['typescript']);
+    expect(html).toContain('data-lang="typescript"');
+    expect(html).toContain('data-notion-block="code"');
+    expect(html).toContain('Typed example');
   });
 
   it('renders tabs, safe embeds, file cards, and meeting metadata', async () => {

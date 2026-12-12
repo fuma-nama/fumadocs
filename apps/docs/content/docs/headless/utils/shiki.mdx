@@ -1,6 +1,6 @@
 ---
 title: Highlighter
-description: Highlight code with Highlights, or a highlighter of your choice.
+description: Highlight code with Highlights, Shiki, or a highlighter of your choice.
 ---
 
 Fumadocs highlights code with [Highlights](https://diffs.com/highlights), a syntax highlighter written in WebAssembly. It's installed with `fumadocs-core` and has around 190 languages built in.
@@ -82,6 +82,8 @@ Integrations take it as `highlighter`:
 - [Python](/docs/integrations/content/python) and [Local HTML](/docs/integrations/content/local-html): `createPython({ highlighter })` and `localHtml({ highlighter })`.
 - [Type Table](/docs/ui/components/auto-type-table): `remarkAutoTypeTable({ highlighter })` and `<AutoTypeTable highlighter />`.
 - [Local Markdown (Sätteri)](/docs/integrations/content/satteri-local-md): `rehypeCodeFromHighlighter()` from `@fumadocs/satteri/rehype-code` in `hastPlugins`.
+- [AI chat](/docs/integrations/llms#ask-ai): `<AIChatProvider highlighter />`.
+- [Notion](/docs/integrations/content/notion#customizing-blocks): `<NotionRenderer highlightCode={highlighter} />`.
 
 Where Fumadocs adds transformers to code blocks, like `rehypeCodeFromHighlighter()` and the ones of Python and Local HTML, a function receives them.
 
@@ -134,7 +136,7 @@ export const highlighter = createHighlights({
 });
 ```
 
-Custom grammars aren't supported.
+Custom grammars need the [Shiki highlighter](#shiki).
 
 ### Transformers
 
@@ -147,6 +149,37 @@ import { highlighter } from '@/lib/highlighter';
 export const diffHighlighter = highlighter.override({
   shikiTransformers: [transformerNotationDiff()],
 });
+```
+
+## Shiki
+
+Use [Shiki](https://shiki.style) for what Highlights doesn't have: custom TextMate grammars and themes, a few of Shiki's languages, and Shiki-only options like `decorations`. Install it:
+
+```package-install
+shiki
+```
+
+Pass a Shiki instance, or a function that creates one, to `createShikiHighlighter()`:
+
+```ts title="lib/highlighter.ts"
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { createHighlighter } from 'shiki';
+
+export const highlighter = createShikiHighlighter(
+  // add custom grammars to `langs`, bundled languages and themes are loaded on demand
+  () => createHighlighter({ themes: [], langs: [] }),
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    // Fumadocs UI colors the tokens with CSS variables
+    defaultColor: false,
+  },
+);
+```
+
+The options are the ones of Shiki's `codeToHast()`. Pass the highlighter to plugins and components like in [Usage](#usage), while `override()` takes `transformers` in place of `shikiTransformers`:
+
+```ts
+rehypeCodeFromHighlighter(({ transformers }) => highlighter.override({ transformers }));
 ```
 
 ## Custom Highlighter

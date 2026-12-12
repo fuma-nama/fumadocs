@@ -226,7 +226,7 @@ export async function getSource() {
 
 ## Customizing Blocks
 
-Pass `components` to override the rendering of a block type:
+Pass `components` to override the rendering of a block type, and `highlightCode` to highlight code blocks with your own [highlighter](/docs/headless/utils/shiki):
 
 ```tsx
 <NotionRenderer
@@ -242,7 +242,7 @@ Pass `components` to override the rendering of a block type:
     },
   }}
   // Highlights by default, `false` for plain code, or `(code, language) => ReactNode`
-  highlightCode={false}
+  highlightCode={highlighter}
 />
 ```
 

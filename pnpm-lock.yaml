@@ -2575,6 +2575,9 @@ importers:
       remark-mdx:
         specifier: ^3.1.1
         version: 3.1.1(supports-color@8.1.1)
+      shiki:
+        specifier: ^4.6.0
+        version: 4.6.0
       tsconfig:
         specifier: workspace:*
         version: link:../tsconfig

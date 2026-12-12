@@ -24,7 +24,7 @@ export default defineConfig({
     'src/utils/use-media-query.ts',
     'src/utils/hast-to-jsx.ts',
     'src/i18n/*.ts',
-    'src/highlight/{index,highlights}.ts',
+    'src/highlight/{index,highlights,shiki}.ts',
     'src/mdx-plugins/{index,codeblock-utils}.ts',
     'src/mdx-plugins/remark-*.ts',
     'src/mdx-plugins/rehype-*.ts',

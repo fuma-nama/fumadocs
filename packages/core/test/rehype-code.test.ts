@@ -7,6 +7,8 @@ import { rehypeCode, type RehypeCodeOptions } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
 import { createHighlights } from '@/highlight/highlights';
+import { createShikiHighlighter } from '@/highlight/shiki';
+import { createHighlighter } from 'shiki';
 
 async function process(source: string): Promise<Root> {
   const processor = remark().use(remarkRehype).use(rehypeCode, { inline: 'tailing-curly-colon' });
@@ -266,5 +268,51 @@ describe('Rehype Code (MDX)', () => {
     await expect(html(unknown, {})).rejects.toThrow('Unknown language "unknown"');
     expect(await html(unknown, { fallbackLanguage: 'text' })).not.toContain('#f97583');
     await expect(html(ts, { theme: 'not-a-theme' })).rejects.toThrow('no theme named');
+  });
+
+  test('Shiki as the highlighter, with TextMate grammars and themes', async () => {
+    const theme = {
+      name: 'my-theme',
+      type: 'dark' as const,
+      colors: { 'editor.foreground': '#ffffff', 'editor.background': '#000000' },
+      tokenColors: [{ scope: 'keyword.my', settings: { foreground: '#ff0000' } }],
+    };
+    const shiki = createShikiHighlighter(
+      () =>
+        createHighlighter({
+          themes: [],
+          langs: [
+            {
+              name: 'my-lang',
+              scopeName: 'source.my',
+              patterns: [{ match: '\\bfoo\\b', name: 'keyword.my' }],
+              repository: {},
+            },
+          ],
+        }),
+      { themes: { light: 'github-light', dark: theme }, defaultColor: false },
+    );
+    const processor = remark()
+      .use(remarkRehype)
+      .use(rehypeCodeFromHighlighter, ({ transformers }) => shiki.override({ transformers }));
+    const html = async (source: string) =>
+      JSON.stringify(await processor.run(processor.parse(source)));
+
+    expect(await html('```my-lang\nfoo bar\n```')).toContain('--shiki-dark:#FF0000');
+    const ts = await html('```ts\nconst a = 1; // [!code ++]\n```');
+    expect(ts).toContain('--shiki-light:#D73A49');
+    expect(ts).toContain('"diff","add"');
+    expect(await html('```unknown\nfoo\n```')).not.toContain('#FF0000');
+
+    let created = 0;
+    const base = createShikiHighlighter(
+      () => {
+        created++;
+        return createHighlighter({ themes: [], langs: [] });
+      },
+      { theme: 'github-dark' },
+    );
+    await Promise.all([base.override({}).loadLanguage('ts'), base.override({}).loadLanguage('js')]);
+    expect(created).toBe(1);
   });
 });

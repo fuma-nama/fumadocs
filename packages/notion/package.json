@@ -78,7 +78,7 @@
     "@notionhq/client": "^5.23.0",
     "@types/react": "*",
     "fumadocs-core": "^16.17.11 || ^17.0.0",
-    "fumadocs-ui": "^16.8.0 || ^17.0.0",
+    "fumadocs-ui": "^16.17.8 || ^17.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

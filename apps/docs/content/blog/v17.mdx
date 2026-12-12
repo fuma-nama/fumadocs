@@ -33,7 +33,7 @@ The Radix UI version moved to `@fumadocs/radix-ui`. A plain `fumadocs-ui` instal
 
 ## Highlights for Code Blocks
 
-Code is highlighted with [Highlights](https://diffs.com/highlights), a syntax highlighter written in WebAssembly. It's installed with `fumadocs-core`, and no Fumadocs package depends on `shiki` anymore. Remove `shiki` from your dependencies unless your code imports it.
+Code is highlighted with [Highlights](https://diffs.com/highlights), a syntax highlighter written in WebAssembly. It's installed with `fumadocs-core`, and no Fumadocs package depends on `shiki` anymore. Remove `shiki` from your dependencies, unless your code imports it or you [keep Shiki](/docs/headless/utils/shiki#shiki) as the highlighter.
 
 [Rehype Code](/docs/headless/mdx/rehype-code) keeps its options, including Shiki theme names and transformers. See [Highlighter](#highlighter) for what changed.
 
@@ -122,24 +122,40 @@ export default defineConfig({
 
 Shiki-only options like `colorReplacements` and `decorations` are removed too. Pass a theme name in place of a TextMate theme object, or import a theme from `@pierre/highlights/themes`.
 
-Custom grammars aren't supported, and neither are these languages of Shiki: jison, jssm, logo, narrat, polar, rel, soy, tasl and wenyan. Code blocks in them fail the build unless `fallbackLanguage` is set.
+Highlights has no custom grammars, and none of these languages of Shiki: jison, jssm, logo, narrat, polar, rel, soy, tasl and wenyan. Code blocks in them fail the build unless `fallbackLanguage` is set. To keep any of them, highlight with the [Shiki highlighter](/docs/headless/utils/shiki#shiki).
 
-`fumadocs-core/highlight/shiki`, `highlight/shiki/full`, `highlight/shiki/react` and `highlight/client` are removed. Create a [highlighter](/docs/headless/utils/shiki) with `createHighlights()`:
+`createShikiHighlighter()` takes a Shiki instance of your own now. To keep Shiki, install `shiki` and create one with its `createHighlighter()`:
 
 ```ts title="lib/highlighter.ts"
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki'; // [!code --]
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
 import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
-import { createHighlights } from 'fumadocs-core/highlight/highlights'; // [!code ++]
+import { createHighlighter } from 'shiki'; // [!code ++]
 
-export const highlighter = createShikiHighlighter(() => defaultShikiFactory.getOrInit(), { // [!code --]
-export const highlighter = createHighlights({ // [!code ++]
+export const highlighter = createShikiHighlighter(
+  () => defaultShikiFactory.getOrInit(), // [!code --]
+  () => createHighlighter({ themes: [], langs: [] }), // [!code ++]
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+  },
+);
+```
+
+Otherwise, switch to `createHighlights()`, which takes the same theme names:
+
+```ts title="lib/highlighter.ts"
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+
+export const highlighter = createHighlights({
   themes: { light: 'github-light', dark: 'github-dark' },
 });
 ```
 
+`createShikiFactory()`, `fumadocs-core/highlight/shiki/full`, `highlight/shiki/react` and `highlight/client` are removed.
+
 To highlight code yourself, call `await highlighter.loadLanguage()` before `codeToHast()`. In place of `useShiki()`, render a [`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock).
 
-`DynamicCodeBlock` of `fumadocs-ui/components/dynamic-codeblock.core` takes a highlighter from `createHighlights()`, which holds the themes, and `components` as a prop:
+`DynamicCodeBlock` of `fumadocs-ui/components/dynamic-codeblock.core` takes a highlighter, which holds the themes, and `components` as a prop:
 
 ```tsx title="components/codeblock.tsx"
 <DynamicCodeBlock

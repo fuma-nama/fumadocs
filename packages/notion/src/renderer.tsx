@@ -2,7 +2,8 @@ import type { RichTextItemResponse } from '@notionhq/client';
 import { cn } from 'cn';
 import { CalloutContainer } from 'fumadocs-ui/components/callout';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
-import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
+import { createServerCodeBlock, ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
+import type { Highlighter } from 'fumadocs-core/highlight';
 import { Heading } from 'fumadocs-ui/components/heading';
 import { ChevronRight } from 'lucide-react';
 import { Fragment, type ComponentType, type CSSProperties, type ReactNode } from 'react';
@@ -71,8 +72,8 @@ export interface NotionRendererProps {
   blocks: NotionBlock[];
   className?: string;
   components?: NotionComponents;
-  /** Highlight code on the server. Set to `false` to render plain code. */
-  highlightCode?: NotionCodeHighlighter | false;
+  /** Highlight code on the server with a highlighter, or a function rendering it. Set to `false` to render plain code. */
+  highlightCode?: Highlighter | NotionCodeHighlighter | false;
   /** Resolve internal Notion file URLs, for example through a refresh proxy. */
   getFileUrl?: (block: NotionAssetBlock) => string | undefined;
 }
@@ -80,7 +81,7 @@ export interface NotionRendererProps {
 interface RenderContext {
   components: NotionComponents;
   getFileUrl: (block: NotionAssetBlock) => string | undefined;
-  highlightCode: NotionCodeHighlighter | false | undefined;
+  highlightCode: NotionRendererProps['highlightCode'];
   toc: ReturnType<typeof blocksToTableOfContents>;
 }
 
@@ -513,19 +514,16 @@ async function renderCode(
   const title = richTextToPlainText(block.code.caption) || undefined;
   const lang = normalizeCodeLanguage(block.code.language);
 
-  if (context.highlightCode === undefined) {
+  const { highlightCode } = context;
+  if (highlightCode === undefined || typeof highlightCode === 'object') {
+    const codeblock = { title, ...codeAttributes(block) };
     // invoked rather than rendered as an element, so the highlighted output resolves here
-    return ServerCodeBlock({
-      code,
-      lang,
-      fallbackLanguage: 'text',
-      codeblock: { title, ...codeAttributes(block) },
-    });
+    return highlightCode
+      ? createServerCodeBlock({ highlighter: highlightCode })({ code, lang, codeblock })
+      : ServerCodeBlock({ code, lang, fallbackLanguage: 'text', codeblock });
   }
 
-  const highlighted = context.highlightCode
-    ? await context.highlightCode(code, block.code.language)
-    : code;
+  const highlighted = highlightCode ? await highlightCode(code, block.code.language) : code;
 
   return (
     <CodeBlock title={title} {...codeAttributes(block)}>

@@ -460,3 +460,17 @@ import { DocsLayout } from '@/components/ai/layout'; // [!code ++]
 ```
 
 </show>
+
+The code blocks of answers are highlighted with Highlights. To use your own [highlighter](/docs/headless/utils/shiki), pass it to `<AIChatProvider />`:
+
+```tsx title="components/ai/search.tsx"
+import { highlighter } from '@/lib/highlighter';
+
+<AIChatProvider
+  chat={chat}
+  renderPart={renderPart}
+  highlighter={highlighter} // [!code ++]
+>
+  {children}
+</AIChatProvider>;
+```
