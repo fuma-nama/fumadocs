@@ -110,6 +110,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://a13n.dev/docs',
   },
   {
+    image: '/showcases/saasy-land.webp',
+    name: 'SaaSy Land',
+    url: 'https://saasyland.com/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',
