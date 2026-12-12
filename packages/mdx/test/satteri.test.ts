@@ -22,11 +22,7 @@ test('buildMDX with satteri compiler', async () => {
     compiler: 'satteri',
     dir: baseDir,
     satteriOptions: {
-      rehypeCodeOptions: {
-        ...rehypeCodeDefaultOptions,
-        lazy: false,
-        langs: ['js'],
-      },
+      rehypeCodeOptions: rehypeCodeDefaultOptions,
     },
     postprocess: { includeProcessedMarkdown: true },
   };
