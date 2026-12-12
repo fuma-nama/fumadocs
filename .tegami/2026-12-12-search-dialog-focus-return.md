@@ -1,9 +1,8 @@
 ---
 packages:
   'fumadocs-ui': patch
-  '@fumadocs/base-ui': patch
 ---
 
-### Search dialog returns focus on close
+### Return focus when the search dialog closes
 
-- Closing the search dialog returns focus to the element that had it before the dialog opened, instead of the page body.
+- Closing the search dialog gives focus back to the element that had it before the dialog opened.
