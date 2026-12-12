@@ -1,13 +1,9 @@
 'use client';
 import type { PageOperationProps } from '@/operation';
 import type { PageTypeProps } from '@/type-docs';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import {
-  createPageComponents,
-  type PageComponents,
-  resolveHighlighter,
-} from 'shared-api/components/defaults';
+import { createPageComponents, type PageComponents } from 'shared-api/components/defaults';
 import type { GeneratedPageProps, GraphQLPageItem } from '@/utils/pages';
 import { createContext, type FC, type ReactNode, use, useMemo } from 'react';
 import type {
@@ -103,7 +99,7 @@ export interface PageLayoutProps {
  * The options the UI renders with, read from `useRenderContext()`.
  */
 export interface GraphQLRenderOptions {
-  /** the highlighter of code blocks, defaults to Shiki */
+  /** the highlighter of code blocks, defaults to Highlights with the GitHub themes */
   highlighter?: Highlighter;
   /**
    * code samples of operations, defaults to cURL, JavaScript, Python, Go, Java, C# and Rust.
@@ -314,7 +310,7 @@ export function GraphQLProvider({
   const { SchemaUI } = components;
   const render = useMemo<RenderContext>(
     () => ({
-      highlighter: resolveHighlighter(highlighter, defaultShikiFactory),
+      highlighter: highlighter ?? createHighlights(),
       codeUsages,
       playground,
       content,
@@ -335,15 +331,13 @@ export function GraphQLProvider({
 
 /**
  * Create `<GraphQLPage />` from your own UI, it takes the props of generated pages.
- *
- * Code blocks are highlighted with the full Shiki bundle unless you pass a `highlighter`.
  */
 export function createGraphQLRenderer({
   components,
   loadSchema,
   ...options
 }: CreateGraphQLRendererOptions): FC<GraphQLPageProps> {
-  const highlighter = resolveHighlighter(options.highlighter, defaultShikiFactory);
+  const highlighter = options.highlighter ?? createHighlights();
   const { Operation, TypeDocs, Layout = DefaultLayout } = components;
   const load = createDocumentCache<string>();
   const slots: GraphQLComponents = {

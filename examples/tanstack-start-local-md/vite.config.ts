@@ -17,11 +17,7 @@ export default defineConfig({
     }),
     react(),
     // please see https://tanstack.com/start/latest/docs/framework/react/guide/hosting#nitro for guides on hosting
-    nitro({
-      preset: 'vercel',
-      // Shiki's wasm has imports that Nitro can't bundle, its default entry inlines the binary
-      wasm: false,
-    }),
+    nitro({ preset: 'vercel' }),
   ],
   resolve: {
     tsconfigPaths: true,

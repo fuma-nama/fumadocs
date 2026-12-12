@@ -1,7 +1,8 @@
 'use client';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { useState } from 'react';
-import { bundledLanguages } from 'shiki';
+
+const languages = ['js', 'ts', 'tsx', 'json', 'css', 'html', 'bash', 'python', 'rust', 'go'];
 
 export default function Example() {
   const [lang, setLang] = useState('js');
@@ -15,7 +16,7 @@ export default function Example() {
           onChange={(e) => setLang(e.target.value)}
           className="w-fit bg-transparent px-4 py-2 text-sm focus-visible:outline-hidden"
         >
-          {Object.keys(bundledLanguages).map((lang) => (
+          {languages.map((lang) => (
             <option value={lang} key={lang} className="bg-fd-card text-fd-card-foreground">
               {lang}
             </option>

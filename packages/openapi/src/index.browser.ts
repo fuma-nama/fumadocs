@@ -3,8 +3,7 @@
  * so it is stubbed here and the rest of the entry stays importable from client code.
  */
 import type { FC } from 'react';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
-import { resolveHighlighter } from 'shared-api/components/defaults';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import { createRenderer, type CreateOpenAPIRendererOptions } from './utils/create-page';
 import type { OpenAPIPageProps } from './utils/pages/builder';
 
@@ -70,7 +69,7 @@ export type { OpenAPIV3_2, OpenAPIV3_1, OpenAPIV3, OpenAPIV2, OpenAPI } from '@/
 export function createOpenAPIRenderer(options: CreateOpenAPIRendererOptions): FC<OpenAPIPageProps> {
   return createRenderer({
     ...options,
-    highlighter: resolveHighlighter(options.highlighter, defaultShikiFactory),
+    highlighter: options.highlighter ?? createHighlights(),
   });
 }
 

@@ -1,7 +1,6 @@
 'use client';
 import type { FC } from 'react';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
-import { resolveHighlighter } from 'shared-api/components/defaults';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import type { CreateOpenAPIRendererOptions } from '@/utils/create-page';
 import type {
   OpenAPIPageProps,
@@ -25,6 +24,6 @@ export interface CreateOpenAPIPageOptions extends Omit<CreateOpenAPIRendererOpti
 export function createOpenAPIPage(options: CreateOpenAPIPageOptions = {}): FC<OpenAPIPageProps> {
   return createOpenAPIPageBase({
     ...options,
-    highlighter: resolveHighlighter(options.highlighter, defaultShikiFactory),
+    highlighter: options.highlighter ?? createHighlights(),
   });
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import type { Element, Nodes, Root } from 'hast';
-import type { ShikiTransformer } from 'shiki';
+import type { ShikiTransformer } from '@shikijs/types';
 import { rehypeCode, type RehypeCodeOptions } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
@@ -15,8 +15,8 @@ async function process(source: string): Promise<Root> {
 }
 
 /**
- * Shiki emits `<span style="--shiki-light:...">` token elements, raw text
- * doesn't. Counting them tells us whether the node was highlighted.
+ * Tokens are `<span style="--shiki-light:...">` elements, raw text
+ * isn't. Counting them tells us whether the node was highlighted.
  */
 function countTokens(tree: Root, tagName: 'pre' | 'code'): number {
   let count = 0;
@@ -142,12 +142,16 @@ describe('Rehype Code (custom highlighter)', () => {
       .use(remarkRehype)
       .use(
         rehypeCodeFromHighlighter,
-        ({ transformers }) => ({
-          ...createHighlights({ shikiTransformers: transformers }),
-          async loadLanguage(...langs: string[]) {
-            loaded.push(langs);
-          },
-        }),
+        ({ transformers }) => {
+          const highlighter = createHighlights({ shikiTransformers: transformers });
+          return {
+            ...highlighter,
+            loadLanguage(...langs: string[]) {
+              loaded.push(langs);
+              return highlighter.loadLanguage(...langs);
+            },
+          };
+        },
         {
           transformers: [
             {
@@ -241,5 +245,26 @@ describe('Rehype Code (MDX)', () => {
 
     expect(html.html).toContain('<code class="language-ts">');
     expect(html.html).toBe(jsx.html);
+  });
+
+  test('Shiki options of themes and languages', async () => {
+    async function html(source: string, options: Partial<RehypeCodeOptions>) {
+      const processor = remark().use(remarkRehype).use(rehypeCode, options);
+      return JSON.stringify(await processor.run(processor.parse(source)));
+    }
+    const ts = ['```ts', 'const a = 1;', '```'].join('\n');
+
+    expect(await html(ts, { theme: 'github-dark' })).toContain('color:#f97583');
+    expect(await html(ts, { themes: { light: 'github-light', dark: 'github-dark' } })).toContain(
+      '--shiki-dark:#f97583',
+    );
+    expect(
+      await html(['```my-ts', 'const a = 1;', '```'].join('\n'), { langAlias: { 'my-ts': 'ts' } }),
+    ).toContain('--shiki-dark:#f97583');
+
+    const unknown = ['```unknown', 'const a = 1;', '```'].join('\n');
+    await expect(html(unknown, {})).rejects.toThrow('Unknown language "unknown"');
+    expect(await html(unknown, { fallbackLanguage: 'text' })).not.toContain('#f97583');
+    await expect(html(ts, { theme: 'not-a-theme' })).rejects.toThrow('no theme named');
   });
 });

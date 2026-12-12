@@ -15,8 +15,7 @@
     "html-react-parser": "^6.1.10",
     "next": "16.5.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "shiki": "^4.6.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

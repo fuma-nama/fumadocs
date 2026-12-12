@@ -19,15 +19,17 @@ export function MyComp() {
 ```
 
 Unlike the MDX [`CodeBlock`](/docs/ui/components/codeblock) component, this is a client component that can be used without MDX.
-It highlights the code with Shiki and use the default component to render it.
+It highlights the code with [Highlights](/docs/headless/utils/shiki) and renders it with the default code block.
 
 Features:
 
 - using React.js 19 Suspense.
 - can be pre-rendered on server.
-- load languages and themes on browser lazily.
+- load Highlights and themes on browser lazily.
 
 #### Options
+
+`options` takes the [options of the highlighter](/docs/headless/utils/shiki#options), read on the first render:
 
 ```tsx
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
@@ -43,14 +45,13 @@ import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
     components: {
       // override components (e.g. `pre` and `code`)
     },
-    // other Shiki options
   }}
 />;
 ```
 
 ### Server Component
 
-For a server component equivalent, you can use the RSC version:
+For a server component equivalent, use the RSC version. It takes the options of the highlighter as props:
 
 ```tsx
 import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
@@ -67,7 +68,6 @@ import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
       // override components (e.g. `pre` and `code`)
     }
   }
-  // other Shiki options
 />;
 ```
 

@@ -4,8 +4,7 @@ import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
 import remarkRehype from 'remark-rehype';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 
 export interface MarkdownRenderer {
   renderTypeToHast: (type: string) => Nodes | Promise<Nodes>;
@@ -13,12 +12,7 @@ export interface MarkdownRenderer {
 }
 
 export function markdownRenderer(highlighter?: Highlighter): MarkdownRenderer {
-  highlighter ??= createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
-    defaultColor: false,
-    fallbackLanguage: 'plaintext',
-    transformers: [],
-    themes: { light: 'github-light', dark: 'github-dark' },
-  });
+  highlighter ??= createHighlights();
   const processor = remark()
     .use(remarkGfm)
     .use(remarkRehype)

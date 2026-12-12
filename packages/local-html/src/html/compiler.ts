@@ -2,7 +2,7 @@ import { fromHtml } from 'hast-util-from-html';
 import Slugger from 'github-slugger';
 import type { RehypeTOCItemType, StructuredData } from 'fumadocs-core/mdx-plugins';
 import type { Element, ElementContent, Nodes, Properties, Root } from 'hast';
-import type { ShikiTransformer } from 'shiki';
+import type { ShikiTransformer } from '@shikijs/types';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import type { RehypeCodeOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
 import type { RehypeCodeFromHighlighterOptions } from 'fumadocs-core/mdx-plugins/rehype-code.core';
@@ -31,7 +31,7 @@ export type ProcessHtmlOptions = {
 } & (
   | {
       /**
-       * options for Shiki syntax highlighting, `false` to leave code blocks as they are
+       * options for syntax highlighting, `false` to leave code blocks as they are
        */
       rehypeCodeOptions?: Partial<RehypeCodeOptions> | false;
       highlighter?: undefined;
@@ -43,7 +43,7 @@ export type ProcessHtmlOptions = {
       rehypeCodeOptions?: RehypeCodeFromHighlighterOptions | false;
 
       /**
-       * highlight code blocks with your own highlighter instead of Shiki, a function is created with the transformers of code blocks
+       * highlight code blocks with your own highlighter, a function is created with the transformers of code blocks
        */
       highlighter?: Highlighter | ((options: { transformers: ShikiTransformer[] }) => Highlighter);
     }

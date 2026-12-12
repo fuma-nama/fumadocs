@@ -6,16 +6,7 @@ import {
   transformerNotationWordHighlight,
 } from '@shikijs/transformers';
 import type { Transformer } from 'unified';
-import type {
-  BuiltinLanguage,
-  BuiltinTheme,
-  CodeOptionsMeta,
-  CodeOptionsThemes,
-  CodeToHastOptionsCommon,
-  LanguageInput,
-  ShikiTransformer,
-  TransformerOptions,
-} from 'shiki';
+import type { ShikiTransformer } from '@shikijs/types';
 import type { MdxJsxAttribute, MdxJsxFlowElement } from 'mdast-util-mdx';
 import { valueToEstree } from 'estree-util-value-to-estree';
 import {
@@ -30,7 +21,6 @@ import { parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
 import { toAttributeValue, walk } from './utils';
 import { toHtml } from '@/utils/hast-to-html';
 import type { Highlighter, HighlightCodeOptions } from '@/highlight';
-import { defaultThemes } from '@/highlight/utils';
 
 interface MapLike<K = unknown, V = unknown> {
   get: (key: K) => V | undefined;
@@ -329,72 +319,20 @@ function parseMeta(meta: string): Record<string, unknown> {
   return data;
 }
 
-declare module 'shiki' {
+declare module '@shikijs/types' {
   interface ShikiTransformer {
     /** [Fumadocs: rehype-code] async work before highlighting the code block, resolves to more languages to load */
     _fd_prepare?: (code: string, options: HighlightCodeOptions) => Promise<string[] | void> | void;
   }
 }
 
-interface RehypeShikiExtraOptions extends RehypeCodeFromHighlighterOptions {
-  /**
-   * Add `language-*` class to code element
-   *
-   * @default false
-   */
-  addLanguageClass?: boolean;
-
-  /**
-   * The fallback language to use when specified language is not loaded, or not included in the bundle
-   */
-  fallbackLanguage?: string;
-
-  /**
-   * Load languages and themes on-demand.
-   *
-   * @default true
-   */
-  lazy?: boolean;
-}
-
-type RehypeShikiCoreOptions = CodeOptionsThemes<BuiltinTheme> &
-  TransformerOptions &
-  CodeOptionsMeta &
-  RehypeShikiExtraOptions &
-  Omit<CodeToHastOptionsCommon, 'lang'>;
-
-export function rehypeCodeDefaultOptions(): RehypeCodeOptionsCommon {
+export function rehypeCodeDefaultOptions(): RehypeCodeFromHighlighterOptions {
   return {
-    ...defaultThemes,
     defaultLanguage: 'plaintext',
     transformers: defaultTransformers(),
     parseMetaString: parseMeta,
   };
 }
-
-export type RehypeCodeOptionsCommon = RehypeShikiCoreOptions & {
-  /**
-   * Language names to include & preload.
-   */
-  langs?: Array<LanguageInput | BuiltinLanguage>;
-  /**
-   * Alias of languages
-   * @example { 'my-lang': 'javascript' }
-   */
-  langAlias?: Record<string, string>;
-
-  /**
-   * Add icon to code blocks
-   */
-  icon?: IconOptions | false;
-
-  /**
-   * Wrap code blocks in `<Tab>` component when "tab" meta string presents
-   *
-   * @defaultValue true
-   */
-  tab?: boolean;
-};
 
 function transformerTab(): ShikiTransformer {
   return {

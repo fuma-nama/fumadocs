@@ -1,6 +1,5 @@
 import type { RichTextItemResponse } from '@notionhq/client';
 import { cn } from 'cn';
-import type { HighlightOptions } from 'fumadocs-core/highlight';
 import { CalloutContainer } from 'fumadocs-ui/components/callout';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
@@ -45,7 +44,6 @@ export type {
 export { NotionRichText, type NotionRichTextProps } from './rich-text';
 
 type NotionCodeLanguage = NotionBlockOfType<'code'>['code']['language'];
-type ShikiLanguage = HighlightOptions['lang'];
 
 type HeadingValue = {
   rich_text: RichTextItemResponse[];
@@ -536,7 +534,7 @@ async function renderCode(
   );
 }
 
-/** Kept off the Shiki options, which is where unknown props on `ServerCodeBlock` would land. */
+/** Kept off the highlighter options, which is where unknown props on `ServerCodeBlock` would land. */
 function codeAttributes(block: NotionBlockOfType<'code'>) {
   return {
     'data-notion-block': 'code',
@@ -566,10 +564,10 @@ async function renderTabs(
 }
 
 /**
- * Map Notion's language names onto Shiki's. Names with no Shiki equivalent are left alone and
- * caught by `fallbackLanguage` at highlight time, which is what the cast stands in for.
+ * Map Notion's language names onto the highlighter's. Names with no equivalent are left alone and
+ * caught by `fallbackLanguage` at highlight time.
  */
-function normalizeCodeLanguage(language: NotionCodeLanguage): ShikiLanguage {
+function normalizeCodeLanguage(language: NotionCodeLanguage): string {
   const aliases: Partial<Record<NotionCodeLanguage, string>> = {
     'ascii art': 'text',
     assembly: 'asm',
@@ -590,7 +588,7 @@ function normalizeCodeLanguage(language: NotionCodeLanguage): ShikiLanguage {
     webassembly: 'wasm',
   };
 
-  return (aliases[language] ?? language) as ShikiLanguage;
+  return aliases[language] ?? language;
 }
 
 function getLinkedPageId(block: NotionBlockOfType<'link_to_page'>): string {

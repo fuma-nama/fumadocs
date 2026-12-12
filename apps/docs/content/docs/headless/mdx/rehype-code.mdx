@@ -3,7 +3,7 @@ title: Rehype Code
 description: Code syntax highlighter
 ---
 
-A wrapper of [`@shikijs/rehype`](https://shiki.style/packages/rehype), the syntax highlighter used by Fumadocs.
+A rehype plugin that highlights code blocks with [Highlights](/docs/headless/utils/shiki).
 
 It converts raw `<pre />` codeblocks into highlighted codeblocks:
 
@@ -34,8 +34,8 @@ export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'catppuccin-latte',
+        dark: 'catppuccin-mocha',
       },
     },
   },
@@ -49,51 +49,74 @@ export default defineConfig({
   satteriOptions: {
     rehypeCodeOptions: {
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'catppuccin-latte',
+        dark: 'catppuccin-mocha',
       },
     },
   },
 });
 ```
 
-### Highlighter
+A theme is a name, like `github-light` or `vesper`, or a [theme object](/docs/headless/utils/shiki#themes) of Highlights. The defaults are GitHub Light and GitHub Dark.
 
-The plugin uses Shiki. `rehypeCodeFromHighlighter` takes another [highlighter](/docs/headless/utils/shiki) like Highlights instead, with the options other than Shiki's. Pass a function to create the highlighter with the transformers of the plugin.
+### Languages
 
-Disable the default plugin and add it:
+A code block in a language that Highlights doesn't have fails the build. To highlight it as another language instead, set `fallbackLanguage`. `langAlias` highlights a language as another:
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
-import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
-import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   mdxOptions: {
-    rehypeCodeOptions: false,
-    rehypePlugins: [
-      () =>
-        rehypeCodeFromHighlighter(({ transformers }) =>
-          highlighter.override({ shikiTransformers: transformers }),
-        ),
-    ],
+    rehypeCodeOptions: {
+      fallbackLanguage: 'plaintext',
+      langAlias: { 'my-lang': 'ts' },
+    },
   },
 });
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
-import { rehypeCodeFromHighlighter } from '@fumadocs/satteri/rehype-code';
-import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   satteriOptions: {
-    rehypeCodeOptions: false,
-    hastPlugins: [
-      rehypeCodeFromHighlighter(({ transformers }) =>
-        highlighter.override({ shikiTransformers: transformers }),
-      ),
-    ],
+    rehypeCodeOptions: {
+      fallbackLanguage: 'plaintext',
+      langAlias: { 'my-lang': 'ts' },
+    },
+  },
+});
+```
+
+### Transformers
+
+`transformers` takes Shiki transformers, like the ones of `@shikijs/transformers`. It replaces the default transformers, which add the [notations](/docs/markdown#highlighting-lines), so keep them in the list:
+
+```ts tab="unified" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+import { transformerMetaHighlight } from '@shikijs/transformers';
+
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerMetaHighlight()],
+    },
+  },
+});
+```
+
+```ts tab="Sätteri" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+import { transformerMetaHighlight } from '@shikijs/transformers';
+
+export default defineConfig({
+  satteriOptions: {
+    rehypeCodeOptions: {
+      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerMetaHighlight()],
+    },
   },
 });
 ```
@@ -180,34 +203,6 @@ console.log('This should shows the logo of TypeScript');
 
 Disable or customize icons with the `icon` option.
 
-### Unknown Languages
+### Highlighter
 
-A code block with a language that Shiki doesn't support fails the build. To highlight it as another language instead, set `fallbackLanguage`:
-
-```ts tab="unified" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-
-export default defineConfig({
-  mdxOptions: {
-    rehypeCodeOptions: {
-      fallbackLanguage: 'plaintext',
-    },
-  },
-});
-```
-
-```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-
-export default defineConfig({
-  satteriOptions: {
-    rehypeCodeOptions: {
-      fallbackLanguage: 'plaintext',
-    },
-  },
-});
-```
-
-### More Options
-
-The options are inherited from [Shiki](https://shiki.style), see their docs for other options.
+To share a highlighter with code block components, or highlight with your own, see [Highlighter](/docs/headless/utils/shiki#usage).

@@ -260,9 +260,12 @@ importers:
         specifier: ^1.2.19
         version: 1.2.19
       '@pierre/highlights':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@shikijs/transformers':
+        specifier: ^4.6.0
+        version: 4.6.0
+      '@shikijs/types':
         specifier: ^4.6.0
         version: 4.6.0
       ai:
@@ -346,9 +349,6 @@ importers:
       satteri:
         specifier: ^0.11.7
         version: 0.11.7
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       takumi-js:
         specifier: ^2.22.1
         version: 2.22.1(csstype@3.2.3)(preact@10.29.8)(react@19.3.1)
@@ -587,9 +587,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
@@ -774,9 +771,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
@@ -1111,9 +1105,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.3.5
@@ -1810,9 +1801,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
@@ -2089,8 +2077,8 @@ importers:
         specifier: ^1.0.2
         version: 1.0.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@pierre/highlights':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       cn:
         specifier: ^0.5.2
         version: 0.5.2
@@ -2276,9 +2264,6 @@ importers:
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -2442,6 +2427,12 @@ importers:
       '@fumari/image-size':
         specifier: workspace:^
         version: link:../image-size
+      '@pierre/highlights':
+        specifier: ^0.7.0
+        version: 0.7.0
+      '@shikijs/types':
+        specifier: ^4.6.0
+        version: 4.6.0
       acorn:
         specifier: ^8.19.0
         version: 8.19.0
@@ -2490,9 +2481,6 @@ importers:
       scroll-into-view-if-needed:
         specifier: ^3.2.1
         version: 3.2.1
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
@@ -2527,9 +2515,6 @@ importers:
       '@oramacloud/client':
         specifier: ^2.1.4
         version: 2.1.4
-      '@pierre/highlights':
-        specifier: ^0.6.0
-        version: 0.6.0
       '@shikijs/transformers':
         specifier: ^4.6.0
         version: 4.6.0
@@ -2821,9 +2806,6 @@ importers:
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -3068,6 +3050,9 @@ importers:
       '@fumadocs/local-content':
         specifier: workspace:*
         version: link:../local-content
+      '@shikijs/types':
+        specifier: ^4.6.0
+        version: 4.6.0
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -3077,9 +3062,6 @@ importers:
       hast-util-from-html:
         specifier: ^2.1.0
         version: 2.1.0
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -3530,9 +3512,6 @@ importers:
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       undici:
         specifier: ^8.14.0
         version: 8.14.0
@@ -3602,8 +3581,8 @@ importers:
         specifier: ^2.1.11
         version: 2.1.11(hono@4.13.23)
       '@pierre/highlights':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
@@ -3696,8 +3675,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0(ai@7.1.0(zod@4.6.7))(zod@4.6.7)
       '@pierre/highlights':
-        specifier: ^0.6.0
-        version: 0.6.0
+        specifier: ^0.7.0
+        version: 0.7.0
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
@@ -3824,6 +3803,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@shikijs/types':
+        specifier: ^4.6.0
+        version: 4.6.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -3839,9 +3821,6 @@ importers:
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -3957,9 +3936,6 @@ importers:
       scroll-into-view-if-needed:
         specifier: ^3.2.1
         version: 3.2.1
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       takumi-js:
         specifier: '*'
         version: 2.22.1(csstype@3.2.3)(preact@10.29.8)(react@19.3.1)
@@ -4073,6 +4049,9 @@ importers:
       '@fumari/oxc-wasm':
         specifier: workspace:^
         version: link:../oxc-wasm
+      '@shikijs/types':
+        specifier: ^4.6.0
+        version: 4.6.0
       '@standard-schema/spec':
         specifier: ^1.1.0
         version: 1.1.0
@@ -4094,9 +4073,6 @@ importers:
       satteri:
         specifier: ^0.11.7
         version: 0.11.7
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
@@ -4231,9 +4207,6 @@ importers:
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -4389,6 +4362,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@shikijs/types':
+        specifier: ^4.6.0
+        version: 4.6.0
       cn:
         specifier: ^0.5.2
         version: 0.5.2
@@ -4426,9 +4402,9 @@ importers:
       fumadocs-ui:
         specifier: workspace:*
         version: link:../ui
-      shiki:
-        specifier: 4.6.0
-        version: 4.6.0
+      hast-util-to-html:
+        specifier: ^9.0.5
+        version: 9.0.6
       tsconfig:
         specifier: workspace:*
         version: link:../tsconfig
@@ -4456,9 +4432,6 @@ importers:
       remark-rehype:
         specifier: ^11.1.2
         version: 11.1.2
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       typescript:
         specifier: 7.1.0-beta
         version: 7.1.0-beta
@@ -4541,9 +4514,6 @@ importers:
       scroll-into-view-if-needed:
         specifier: ^3.2.1
         version: 3.2.1
-      shiki:
-        specifier: ^4.6.0
-        version: 4.6.0
       takumi-js:
         specifier: '*'
         version: 2.22.1(csstype@3.2.4)(preact@10.29.8)(react@19.3.1)
@@ -7904,8 +7874,8 @@ packages:
   '@phosphor-icons/core@2.1.1':
     resolution: {integrity: sha512-v4ARvrip4qBCImOE5rmPUylOEK4iiED9ZyKjcvzuezqMaiRASCHKcRIuvvxL/twvLpkfnEODCOJp5dM4eZilxQ==}
 
-  '@pierre/highlights@0.6.0':
-    resolution: {integrity: sha512-5RhenEkZxlcsw2hrDaYlGyT6ERfQgHSvZxRg/ByZ11SVkoWuAwDMozL7HxUfUnOVyShD5WKMxqiakg8S/8Fi7A==}
+  '@pierre/highlights@0.7.0':
+    resolution: {integrity: sha512-ALiK8nPxIRwgJbQonY4xNxIpakVidT9WYsYZ55JQVlI9jGGdpWB/tvllzseU1TMQTxfmJhOT2UISFz2agL2fEw==}
 
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
@@ -18681,7 +18651,7 @@ snapshots:
 
   '@phosphor-icons/core@2.1.1': {}
 
-  '@pierre/highlights@0.6.0': {}
+  '@pierre/highlights@0.7.0': {}
 
   '@pinojs/redact@0.4.0': {}
 

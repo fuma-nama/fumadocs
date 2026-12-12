@@ -129,7 +129,7 @@ export function createCodeOutput(
   });
 }
 
-// Shiki writes literal HTML attribute names into hast `properties`. The
+// Highlighters write literal HTML attribute names into hast `properties`. The
 // classic pipeline normalizes them via hast-util-to-estree, but satteri emits
 // property keys verbatim, so React would receive `class`/`tabindex` props and
 // render them over the component's own `className` (hydration mismatch).

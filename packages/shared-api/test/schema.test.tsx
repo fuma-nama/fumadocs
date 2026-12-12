@@ -2,8 +2,8 @@ import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import { generateSchemaUI } from '@fumadocs/json-schema/react';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
-import { createPageComponents, resolveHighlighter } from '@/components/defaults';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+import { createPageComponents } from '@/components/defaults';
 import { SchemaUI } from '@/components/schema';
 
 const generated = generateSchemaUI({
@@ -55,7 +55,7 @@ test('renders the root property with its type', () => {
 });
 
 test('renders images of Markdown', () => {
-  const highlighter = resolveHighlighter(undefined, defaultShikiFactory);
+  const highlighter = createHighlights();
   const { Markdown } = createPageComponents({ highlighter, components: {} });
   const html = renderToString(h(Markdown, { md: '![flow](https://example.com/flow.png)' }));
 

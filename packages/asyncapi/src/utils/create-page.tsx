@@ -1,13 +1,9 @@
 'use client';
 import type { PageOperationProps } from '@/operation';
 import type { PlaygroundTransport } from '@/playground';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import {
-  createPageComponents,
-  type PageComponents,
-  resolveHighlighter,
-} from 'shared-api/components/defaults';
+import { createPageComponents, type PageComponents } from 'shared-api/components/defaults';
 import type { GeneratedPageProps, OperationItem } from '@/utils/pages/builder';
 import { createContext, type FC, type ReactNode, use, useMemo } from 'react';
 import type { SchemaUIOptions } from 'shared-api/components/schema';
@@ -59,7 +55,7 @@ export interface PageLayoutProps {
  * The options the UI renders with, read from `useRenderContext()`.
  */
 export interface AsyncAPIRenderOptions {
-  /** the highlighter of code blocks, defaults to Shiki */
+  /** the highlighter of code blocks, defaults to Highlights with the GitHub themes */
   highlighter?: Highlighter;
   content?: {
     renderPageLayout?: (slots: PageLayoutProps, ctx: RenderContext) => ReactNode;
@@ -216,7 +212,7 @@ export function AsyncAPIProvider({
   const { SchemaUI } = components;
   const render = useMemo<RenderContext>(
     () => ({
-      highlighter: resolveHighlighter(highlighter, defaultShikiFactory),
+      highlighter: highlighter ?? createHighlights(),
       content,
       playground,
       schemaUI,
@@ -250,8 +246,6 @@ export function AsyncAPIProvider({
 
 /**
  * Create `<AsyncAPIPage />` from your own UI, it takes the props of generated pages.
- *
- * Code blocks are highlighted with the full Shiki bundle unless you pass a `highlighter`.
  */
 export function createAsyncAPIRenderer({
   components,
@@ -259,7 +253,7 @@ export function createAsyncAPIRenderer({
   loadDocument,
   ...rest
 }: CreateAsyncAPIRendererOptions): FC<AsyncAPIPageProps> {
-  const highlighter = resolveHighlighter(rest.highlighter, defaultShikiFactory);
+  const highlighter = rest.highlighter ?? createHighlights();
   const options = { ...rest, generateTypeScriptDefinitions, highlighter };
   const { Operation, Layout = DefaultLayout } = components;
   const load = createDocumentCache<AsyncAPIObject>();

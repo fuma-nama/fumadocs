@@ -20,11 +20,7 @@ import type { SchemaUIOptions } from 'shared-api/components/schema';
 import { createDocumentCache } from 'shared-api/utils/document-cache';
 import type { PlaygroundClientOptions } from '@/ui/playground/client';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import {
-  createPageComponents,
-  type PageComponents,
-  resolveHighlighter,
-} from 'shared-api/components/defaults';
+import { createPageComponents, type PageComponents } from 'shared-api/components/defaults';
 import { ServerProvider } from './use-server';
 
 /** components the UI renders through, so a page can replace them */
@@ -118,7 +114,7 @@ export interface PageLayoutProps {
  * The options the UI renders with, read from `useRenderContext()`.
  */
 export interface OpenAPIRenderOptions {
-  /** the highlighter of code blocks, defaults to Shiki */
+  /** the highlighter of code blocks, defaults to Highlights with the GitHub themes */
   highlighter?: Highlighter;
 
   /**
@@ -384,7 +380,8 @@ const defaultTypeScriptDefinitions: OpenAPIRuntimeOptions['generateTypeScriptDef
 };
 
 /**
- * `createOpenAPIRenderer()` without the full Shiki bundle.
+ * `createOpenAPIRenderer()` with its code usages and TypeScript definitions, it highlights through the `highlighter`
+ * you pass.
  */
 export function createRenderer(options: CreateOpenAPIRendererOptions): FC<OpenAPIPageProps> {
   return createOpenAPIBaseRenderer({
@@ -406,7 +403,8 @@ export function createOpenAPIBaseRenderer({
   loadDocument,
   ...rest
 }: CreateOpenAPIRendererOptions): FC<OpenAPIPageProps> {
-  const highlighter = resolveHighlighter(rest.highlighter);
+  const { highlighter } = rest;
+  if (!highlighter) throw new Error('[Fumadocs] pass a `highlighter` for code blocks');
   const options = { ...rest, highlighter };
   const { Operation, Layout = DefaultLayout } = components;
   const load = createDocumentCache<Document>();

@@ -7,8 +7,7 @@ import type {
   MdxJsxExpressionAttributeNode as MdxJsxExpressionAttribute,
   MdxJsxFlowElement,
 } from 'satteri';
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
 import {
   createGenerator,
@@ -110,12 +109,7 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
     generator = createGenerator(),
     renderMarkdown: renderMarkdownOption,
     renderType: renderTypeOption,
-    highlighter = createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
-      defaultColor: false,
-      fallbackLanguage: 'plaintext',
-      transformers: [],
-      themes: { light: 'github-light', dark: 'github-dark' },
-    }),
+    highlighter = createHighlights(),
   } = config;
 
   const renderType: RenderHast =

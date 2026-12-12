@@ -1,119 +1,61 @@
 import type { Root } from 'hast';
 import type { Transformer } from 'unified';
-import type { HighlighterCore, ShikiTransformer } from 'shiki';
-import { defaultShikiFactory, wasmShikiFactory } from '@/highlight/shiki/full';
-import { createShikiHighlighter } from '@/highlight/shiki';
+import type { ShikiTransformer } from '@shikijs/types';
+import { createHighlights, type HighlightsOptions } from '@/highlight/highlights';
 import * as base from './rehype-code.core';
 
-export type RehypeCodeOptions = base.RehypeCodeOptionsCommon & {
-  /**
-   * The regex engine to use.
-   *
-   * @defaultValue 'js'
-   */
-  engine?: 'js' | 'oniguruma';
-};
+export type RehypeCodeOptions = base.RehypeCodeFromHighlighterOptions &
+  Omit<HighlightsOptions, 'shikiTransformers' | 'fallbackLanguage'> & {
+    /**
+     * The language of code in languages Highlights doesn't have, they throw an error without it.
+     */
+    fallbackLanguage?: string;
 
-export const rehypeCodeDefaultOptions: RehypeCodeOptions = {
-  engine: 'js',
-  ...base.rehypeCodeDefaultOptions(),
-};
+    /**
+     * Add `language-*` class to code element
+     *
+     * @default false
+     */
+    addLanguageClass?: boolean;
 
-async function initTransformer(_options?: Partial<RehypeCodeOptions>) {
+    /**
+     * Wrap code blocks in `<Tab>` component when "tab" meta string presents
+     *
+     * @defaultValue true
+     */
+    tab?: boolean;
+  };
+
+export const rehypeCodeDefaultOptions: RehypeCodeOptions = base.rehypeCodeDefaultOptions();
+
+export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Root, Root> {
   const {
-    engine,
+    themes,
+    theme,
+    defaultColor,
     langAlias,
-    langs,
-    lazy = true,
+    fallbackLanguage,
     tab,
     addLanguageClass,
-    fallbackLanguage,
-    icon,
     transformers = [],
-    defaultLanguage,
-    stripEndNewline,
-    parseMetaString,
-    filterMetaString,
-    inline,
-    cache,
-    onError,
-    tokens,
-    ...shikiOptions
-  }: RehypeCodeOptions = {
-    ...rehypeCodeDefaultOptions,
-    ..._options,
-  };
-  const factory = engine === 'oniguruma' ? wasmShikiFactory : defaultShikiFactory;
-  let highlighter: HighlighterCore;
-  if (langAlias) {
-    // TODO: When newer Shiki supported it, register lang alias dynamically instead of creating new instance
-    highlighter = await factory.init({ langAlias });
-  } else {
-    highlighter = await factory.getOrInit();
-  }
-
-  const [{ isSpecialLang }] = await Promise.all([
-    import('shiki/core'),
-    (langs || !lazy) &&
-      highlighter.loadLanguage(
-        ...((langs ?? Object.keys(highlighter.getBundledLanguages())) as never[]),
-      ),
-  ]);
-
+    ...rest
+  }: RehypeCodeOptions = { ...rehypeCodeDefaultOptions, ...options };
   const extra: ShikiTransformer[] = [];
   if (tab !== false) extra.push(base.transformerTab());
   if (addLanguageClass) extra.push(transformerAddLanguage());
 
   return base.rehypeCodeFromHighlighter(
-    ({ transformers }) => {
-      const shiki = createShikiHighlighter(highlighter, {
-        ...shikiOptions,
-        fallbackLanguage,
-        transformers,
-      });
-      if (fallbackLanguage) return shiki;
-
-      return {
-        ...shiki,
-        codeToHast(code, options) {
-          // without a fallback language, unknown languages fail like in Shiki
-          if (!isSpecialLang(options.lang)) {
-            try {
-              highlighter.getLanguage(options.lang);
-            } catch (error) {
-              throw new Error(
-                `Unknown language "${options.lang}" in a code block. Correct it, or set \`fallbackLanguage: 'plaintext'\` in the Rehype Code options.`,
-                { cause: error },
-              );
-            }
-          }
-          return shiki.codeToHast(code, options);
-        },
-      };
-    },
-    {
-      transformers: [...transformers, ...extra],
-      icon,
-      defaultLanguage,
-      stripEndNewline,
-      parseMetaString,
-      filterMetaString,
-      inline,
-      cache,
-      onError,
-      tokens,
-    },
+    ({ transformers }) =>
+      createHighlights({
+        themes,
+        theme,
+        defaultColor,
+        langAlias,
+        fallbackLanguage: fallbackLanguage ?? false,
+        shikiTransformers: transformers,
+      }),
+    { ...rest, transformers: [...transformers, ...extra] },
   );
-}
-
-export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Root, Root> {
-  const transformer = initTransformer(options);
-
-  return async (tree, file) => {
-    await (
-      await transformer
-    )(tree, file, () => undefined);
-  };
 }
 
 function transformerAddLanguage(): ShikiTransformer {

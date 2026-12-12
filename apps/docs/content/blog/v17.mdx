@@ -1,6 +1,6 @@
 ---
 title: Fumadocs 17
-description: Deprecated APIs removed, Fumadocs UI on Base UI.
+description: Deprecated APIs removed, Fumadocs UI on Base UI, code highlighted with Highlights.
 authors: [fuma]
 tags: [Release]
 date: 2026-12-11
@@ -30,6 +30,12 @@ The Radix UI version moved to `@fumadocs/radix-ui`. A plain `fumadocs-ui` instal
 ```
 
 `@fumadocs/radix-ui` stays compatible with new versions of `fumadocs-core`, but gets no new features and has no Spacious layout. Fumadocs CLI detects the alias.
+
+## Highlights for Code Blocks
+
+Code is highlighted with [Highlights](https://diffs.com/highlights), a syntax highlighter written in WebAssembly. It's installed with `fumadocs-core`, and no Fumadocs package depends on `shiki` anymore. Remove `shiki` from your dependencies unless your code imports it.
+
+[Rehype Code](/docs/headless/mdx/rehype-code) keeps its options, including Shiki theme names and transformers. See [Highlighter](#highlighter) for what changed.
 
 ## Migration Guide
 
@@ -95,6 +101,57 @@ The other options map to slots the same way:
 - `breadcrumb.component` and `footer.component` of pages → `slots.breadcrumb` and `slots.footer` of pages
 - `tableOfContent.component` and `tableOfContentPopover.component` of pages → `slots.toc.main` and `slots.toc.popover` of pages
 
+### Highlighter
+
+Most sites only see slightly different colors, since Highlights has its own ports of the themes.
+
+Remove the options of Rehype Code that Highlights doesn't have:
+
+```ts title="source.config.ts"
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      langs: ['ts', 'tsx'], // [!code --]
+      lazy: false, // [!code --]
+      engine: 'oniguruma', // [!code --]
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
+});
+```
+
+Shiki-only options like `colorReplacements` and `decorations` are removed too. Pass a theme name in place of a TextMate theme object, or import a theme from `@pierre/highlights/themes`.
+
+Custom grammars aren't supported, and neither are these languages of Shiki: jison, jssm, logo, narrat, polar, rel, soy, tasl and wenyan. Code blocks in them fail the build unless `fallbackLanguage` is set.
+
+`fumadocs-core/highlight/shiki`, `highlight/shiki/full`, `highlight/shiki/react` and `highlight/client` are removed. Create a [highlighter](/docs/headless/utils/shiki) with `createHighlights()`:
+
+```ts title="lib/highlighter.ts"
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki'; // [!code --]
+import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
+import { createHighlights } from 'fumadocs-core/highlight/highlights'; // [!code ++]
+
+export const highlighter = createShikiHighlighter(() => defaultShikiFactory.getOrInit(), { // [!code --]
+export const highlighter = createHighlights({ // [!code ++]
+  themes: { light: 'github-light', dark: 'github-dark' },
+});
+```
+
+To highlight code yourself, call `await highlighter.loadLanguage()` before `codeToHast()`. In place of `useShiki()`, render a [`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock).
+
+`DynamicCodeBlock` of `fumadocs-ui/components/dynamic-codeblock.core` takes a highlighter from `createHighlights()`, which holds the themes, and `components` as a prop:
+
+```tsx title="components/codeblock.tsx"
+<DynamicCodeBlock
+  highlighter={() => myShikiFactory.getOrInit()} // [!code --]
+  options={{ themes, components }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+  components={components} // [!code ++]
+  lang="ts"
+  code={code}
+/>
+```
+
 ### Other Removed APIs
 
 Fumadocs UI:
@@ -110,7 +167,7 @@ Fumadocs Core:
 - `Source`, `configure` and `multiple()`: use `StaticSource`, `configureDynamic` and a [record of sources](/docs/headless/source-api/source#multiple-sources).
 - `fumadocs-core/source/slugs`: use the `slugs` and `baseSlugs` options of `loader()`.
 - `remarkAdmonition`: use [`remarkDirectiveAdmonition`](/docs/headless/mdx/remark-admonition) with `remark-directive`.
-- `createRehypeCode`: use `rehypeCodeFromHighlighter()` with [`createShikiHighlighter()`](/docs/headless/utils/shiki).
+- `createRehypeCode`: use `rehypeCodeFromHighlighter()` with [`createHighlights()`](/docs/headless/utils/shiki).
 - `mdxAsPlaceholder` of `remarkLLMs`, `renderPlaceholder()` and `fumadocs-core/mdx-plugins/remark-llms.runtime`: use `output: 'function'` with [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown).
 - `remarkFeedbackBlock`: use `remarkBlockId({ addDataAttribute: 'feedback' })`, also on Sätteri.
 - `useDocsSearch()`, the search client factories like `fetchClient()`, and the `SearchClient` type: use the search hooks.

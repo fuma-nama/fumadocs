@@ -46,12 +46,12 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@shikijs/types": "^4.6.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "remark": "^15.0.1",
     "remark-mdx": "^3.1.1",
     "remark-rehype": "^11.1.2",
-    "shiki": "^4.6.0",
     "unified": "^11.0.5",
     "vfile": "^6.0.3"
   },
