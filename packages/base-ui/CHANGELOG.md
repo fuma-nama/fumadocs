@@ -1,3 +1,13 @@
+## @fumadocs/base-ui@16.20.5
+
+### Fix the `InlineTOC` chevron
+
+- The chevron of `InlineTOC` turns while its list is open.
+
+### Table of contents landmark
+
+- The table of contents and its mobile popover are navigation landmarks named "On this page", so screen reader users reach them by landmark navigation.
+
 ## @fumadocs/base-ui@16.20.4
 
 ### Center the copy button of one-line code blocks
