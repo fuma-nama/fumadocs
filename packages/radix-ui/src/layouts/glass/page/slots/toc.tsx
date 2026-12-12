@@ -94,6 +94,8 @@ export function TOC({ container, header, footer }: TOCProps) {
       />
       <TOCScrollArea
         id="nd-toc"
+        role="navigation"
+        aria-labelledby="nd-toc-title"
         {...container}
         className={cn(
           'z-10 grid transition-[width,padding] duration-300 [grid-area:right]',

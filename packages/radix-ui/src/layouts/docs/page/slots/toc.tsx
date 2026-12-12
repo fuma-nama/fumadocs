@@ -70,6 +70,8 @@ export function TOC({ container, header, footer, style = 'normal', list }: TOCPr
   return (
     <div
       id="nd-toc"
+      role="navigation"
+      aria-labelledby="toc-title"
       {...container}
       className={cn(
         'sticky top-(--fd-docs-row-1) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] flex flex-col [grid-area:toc] w-(--fd-toc-width) pt-12 pe-4 pb-2 xl:layout:[--fd-toc-width:268px] max-xl:hidden',
@@ -143,6 +145,7 @@ export function TOCPopover({
   style = 'normal',
   list,
 }: TOCPopoverProps) {
+  const t = useTranslations({ note: 'table of contents' });
   const items = Base.useTOCItems();
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -181,6 +184,8 @@ export function TOCPopover({
         open={open}
         onOpenChange={setOpen}
         data-toc-popover=""
+        role="navigation"
+        aria-label={t('On this page')}
         {...container}
         className={cn(
           'sticky top-(--fd-docs-row-2) z-10 [grid-area:toc-popover] h-(--fd-toc-popover-height) xl:hidden max-xl:layout:[--fd-toc-popover-height:--spacing(10)]',
