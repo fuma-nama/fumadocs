@@ -115,6 +115,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://saasyland.com/docs',
   },
   {
+    image: '/showcases/zerostarter.webp',
+    name: 'ZeroStarter',
+    url: 'https://zerostarter.dev/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',
