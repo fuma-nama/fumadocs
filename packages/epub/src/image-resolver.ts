@@ -31,6 +31,11 @@ export function resolveImageSrc(
     return `https:${src}`;
   }
 
+  // the query and fragment of the URL don't name the file
+  const end = src.search(/[?#]/);
+  if (end === 0) return;
+  if (end > 0) src = src.slice(0, end);
+
   // Markdown writes spaces and other characters in file names percent-encoded
   try {
     src = decodeURIComponent(src);
