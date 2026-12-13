@@ -31,6 +31,11 @@ export function resolveImageSrc(
     return `https:${src}`;
   }
 
+  // A query string belongs to the image URL, not the local filename.
+  const query = src.indexOf('?');
+  if (query === 0) return;
+  if (query > 0) src = src.slice(0, query);
+
   // Markdown writes spaces and other characters in file names percent-encoded
   try {
     src = decodeURIComponent(src);
