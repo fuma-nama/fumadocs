@@ -38,6 +38,23 @@ test('Find Neighbours', () => {
   });
 });
 
+test('keeps a root section index in its navigation sequence', () => {
+  const welcome: Item = { type: 'page', name: 'Welcome', url: '/welcome' };
+  const index: Item = { type: 'page', name: 'Guide', url: '/guide' };
+  const setup: Item = { type: 'page', name: 'Setup', url: '/guide/setup' };
+  const tree: Root = {
+    name: 'Docs',
+    children: [welcome, { type: 'folder', name: 'Guide', root: true, index, children: [setup] }],
+  };
+
+  expect(findNeighbour(tree, index.url)).toEqual({ previous: undefined, next: setup });
+  expect(findNeighbour(tree, setup.url)).toEqual({ previous: index, next: undefined });
+  expect(findNeighbour(tree, index.url, { separateRoot: false })).toEqual({
+    previous: welcome,
+    next: setup,
+  });
+});
+
 test('Find Projection', () => {
   const version = (name: string, children: Folder['children']): Folder => ({
     type: 'folder',
