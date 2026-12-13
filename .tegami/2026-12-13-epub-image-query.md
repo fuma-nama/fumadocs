@@ -3,6 +3,6 @@ packages:
   'fumadocs-epub': patch
 ---
 
-### Keep local images with query strings in EPUB exports
+### Keep local images with a query or fragment in EPUB exports
 
-- Embed local images referenced with cache-busting query strings.
+- Local images referenced with a query string or fragment, like `/logo.png?v=2`, are embedded instead of dropped.
