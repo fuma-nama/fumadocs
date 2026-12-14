@@ -154,6 +154,23 @@ To highlight code yourself, call `await highlighter.loadLanguage()` before `code
 />
 ```
 
+`highlight()`, `highlightHast()` and `ServerCodeBlock` take a `highlighter` in place of Shiki options like `themes` and `engine`:
+
+```tsx
+const node = await highlight(code, {
+  lang: 'ts',
+  themes: { light: 'github-light', dark: 'github-dark' }, // [!code --]
+  highlighter, // [!code ++]
+});
+
+<ServerCodeBlock
+  lang="ts"
+  code={code}
+  themes={{ light: 'github-light', dark: 'github-dark' }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+/>;
+```
+
 ### Other Removed APIs
 
 Fumadocs UI:

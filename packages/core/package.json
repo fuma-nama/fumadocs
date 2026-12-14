@@ -112,6 +112,7 @@
     "build": "tsdown",
     "clean": "rimraf dist",
     "dev": "tsdown --watch --clean false",
+    "generate:languages": "node ./scripts/generate-languages.ts && oxfmt src/highlight/languages.ts",
     "lint": "oxlint .",
     "types:check": "tsc --noEmit"
   },

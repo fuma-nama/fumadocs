@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Root } from 'hast';
 import { type Components, toJsx } from '@/utils/hast-to-jsx';
-import { createHighlights, type HighlightsOptions } from './highlights';
+import { createHighlights, type HighlightsHighlighter } from './highlights';
 
 /**
  * A syntax highlighter, like Highlights.
@@ -25,19 +25,22 @@ export interface HighlightCodeOptions {
   meta?: Record<string, unknown>;
 }
 
-export type HighlightHastOptions = HighlightsOptions & HighlightCodeOptions;
+export interface HighlightHastOptions extends HighlightCodeOptions {
+  /** @defaultValue Highlights with its default options */
+  highlighter?: Highlighter;
+}
 
-export type HighlightOptions = HighlightHastOptions & {
+export interface HighlightOptions extends HighlightHastOptions {
   components?: Partial<Components>;
-};
+}
 
-/** Highlight code with Highlights. */
+let defaultHighlighter: HighlightsHighlighter | undefined;
+
 export async function highlightHast(code: string, options: HighlightHastOptions): Promise<Root> {
-  const { lang, structure, meta, ...rest } = options;
-  const highlighter = createHighlights(rest);
+  const { highlighter = (defaultHighlighter ??= createHighlights()), ...codeOptions } = options;
 
-  await highlighter.loadLanguage(lang);
-  return highlighter.codeToHast(code, { lang, structure, meta });
+  await highlighter.loadLanguage?.(codeOptions.lang);
+  return highlighter.codeToHast(code, codeOptions);
 }
 
 export async function highlight(code: string, options: HighlightOptions): Promise<ReactNode> {

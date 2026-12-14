@@ -46,17 +46,13 @@ export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Ro
   const extra: ShikiTransformer[] = [];
   if (tab !== false) extra.push(base.transformerTab());
   if (addLanguageClass) extra.push(transformerAddLanguage());
-  let isSupportedLanguage: (lang: string) => boolean;
+
+  let isSupportedLanguage: ((lang: string) => boolean) | undefined;
 
   // the languages of code blocks, with the language options of Shiki
-  function resolve(lang: string) {
+  function resolve(lang: string): string | undefined {
     lang = langAlias?.[lang] ?? lang;
-    if (isSupportedLanguage(lang)) return lang;
-    if (fallbackLanguage === undefined)
-      throw new Error(
-        `Unknown language "${lang}" in a code block. Correct it, or set \`fallbackLanguage: 'text'\`.`,
-      );
-    return fallbackLanguage;
+    return isSupportedLanguage!(lang) ? lang : fallbackLanguage;
   }
 
   return base.rehypeCodeFromHighlighter(
@@ -69,15 +65,23 @@ export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Ro
       });
 
       return {
-        async loadLanguage() {
-          const [engine] = await Promise.all([
-            import('@pierre/highlights'),
-            highlighter.loadLanguage(),
-          ]);
-          isSupportedLanguage = engine.isSupportedLanguage;
+        async loadLanguage(...langs) {
+          isSupportedLanguage ??= (await import('@pierre/highlights/core')).isSupportedLanguage;
+          const names: string[] = [];
+          for (const lang of langs) {
+            const name = resolve(lang);
+            if (name) names.push(name);
+          }
+          await highlighter.loadLanguage(...names);
         },
-        codeToHast: (code, options) =>
-          highlighter.codeToHast(code, { ...options, lang: resolve(options.lang) }),
+        codeToHast(code, options) {
+          const lang = resolve(options.lang);
+          if (lang === undefined)
+            throw new Error(
+              `Unknown language "${options.lang}" in a code block. Correct it, or set \`fallbackLanguage: 'text'\`.`,
+            );
+          return highlighter.codeToHast(code, { ...options, lang });
+        },
       };
     },
     { ...rest, transformers: [...transformers, ...extra] },

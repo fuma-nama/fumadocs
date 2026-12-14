@@ -1,6 +1,6 @@
 'use client';
 import { Suspense, useState } from 'react';
-import { createHighlights } from 'fumadocs-core/highlight/highlights';
+import { createHighlights, type HighlightsOptions } from 'fumadocs-core/highlight/highlights';
 import type { HighlightOptions } from 'fumadocs-core/highlight';
 import * as Base from './dynamic-codeblock.core';
 
@@ -9,7 +9,7 @@ export interface DynamicCodeblockProps extends Omit<
   'highlighter' | 'components'
 > {
   /** Options of the highlighter, like `themes`, read on the first render. */
-  options?: Omit<HighlightOptions, 'lang' | 'structure' | 'meta'>;
+  options?: HighlightsOptions & Pick<HighlightOptions, 'components'>;
 }
 
 export function DynamicCodeBlock({ options, ...props }: DynamicCodeblockProps) {

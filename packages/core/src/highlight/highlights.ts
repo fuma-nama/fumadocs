@@ -8,7 +8,7 @@ import type {
   ThemedToken,
   TokensResult,
 } from '@shikijs/types';
-import type { Theme } from '@pierre/highlights';
+import type { Language, RegisteredHighlighter, Theme, ThemeOptions } from '@pierre/highlights/core';
 import type { Highlighter } from '.';
 
 /** A theme of `@pierre/highlights/themes`, or its name like `github-light`. */
@@ -43,68 +43,102 @@ export interface HighlightsHighlighter extends Required<Highlighter> {
   override: (options: HighlightsOptions) => HighlightsHighlighter;
 }
 
+interface Colors {
+  options: ThemeOptions<Theme>;
+  themeName: string;
+}
+
+// every highlighter shares the languages, a new Highlights highlighter is created with all of them
+let registered:
+  | { highlighter: RegisteredHighlighter; languages: Set<Language>; names: Set<string> }
+  | undefined;
+let registering: Promise<void> = Promise.resolve();
+// languages loaded at the same time are registered together, each registration discards the instances of lexers
+const pending = new Set<Language>();
+
+async function register(langs: string[]): Promise<void> {
+  const names: string[] = [];
+  for (const lang of langs) {
+    const name = lang.toLowerCase();
+    if (!registered?.names.has(name)) names.push(name);
+  }
+  if (registered && names.length === 0) return;
+
+  const [{ languages }, core] = await Promise.all([
+    import('./languages'),
+    import('@pierre/highlights/core'),
+  ]);
+  for (const module of await Promise.all(names.map((name) => languages.get(name)?.()))) {
+    if (module) pending.add(module.default);
+  }
+
+  const update = async () => {
+    const langs = new Set(registered?.languages);
+    for (const lang of pending) langs.add(lang);
+    pending.clear();
+    if (registered && langs.size === registered.languages.size) return;
+
+    const highlighter = await core.createHighlighter({ langs: [...langs], themes: [] });
+    registered = {
+      highlighter,
+      languages: langs,
+      names: new Set(highlighter.getLoadedLanguages()),
+    };
+  };
+  await (registering = registering.then(update, update));
+}
+
 /**
- * A highlighter using `@pierre/highlights`, it loads Highlights and the themes in `loadLanguage()`. Languages are
- * built in, code in others is highlighted as plain text.
+ * A highlighter using `@pierre/highlights`, `loadLanguage()` loads the languages and the default themes. Code in
+ * other languages is highlighted as plain text.
  */
 export function createHighlights(highlightsOptions: HighlightsOptions = {}): HighlightsHighlighter {
-  const {
-    theme: themeInput,
-    themes: themesInput = themeInput ? undefined : { light: 'github-light', dark: 'github-dark' },
-    defaultColor = false,
-    shikiTransformers = [],
-  } = highlightsOptions;
-  let loaded:
-    | {
-        engine: typeof import('@pierre/highlights');
-        theme?: Theme;
-        themes?: Record<string, Theme>;
-        themeName: string;
-      }
-    | undefined;
-  let loading: Promise<void> | undefined;
+  const { theme, themes, defaultColor = false, shikiTransformers = [] } = highlightsOptions;
+  let colors: Colors | undefined;
+  let loadingColors: Promise<void> | undefined;
 
-  async function load() {
-    const [engine, { themes: loaders }] = await Promise.all([
-      import('@pierre/highlights'),
-      import('@pierre/highlights/themes/loader'),
-    ]);
-    const resolve = async (input: ThemeInput) => {
-      if (typeof input !== 'string') return input;
-      const loader = loaders[input];
-      if (!loader) throw new Error(`[Fumadocs] Highlights has no theme named "${input}".`);
-      return (await loader()).default;
-    };
+  async function loadColors() {
+    if (theme) {
+      const resolved = await resolveTheme(theme);
+      colors = { options: { theme: resolved }, themeName: themeId(resolved) };
+      return;
+    }
 
-    if (themesInput) {
-      const themes: Record<string, Theme> = {};
+    const resolved: Record<string, Theme> = {};
+    if (themes) {
       await Promise.all(
-        Object.entries(themesInput).map(async ([key, value]) => {
-          themes[key] = await resolve(value);
+        Object.entries(themes).map(async ([key, value]) => {
+          resolved[key] = await resolveTheme(value);
         }),
       );
-      loaded = {
-        engine,
-        themes,
-        themeName: `shiki-themes ${Object.values(themes).map(themeId).join(' ')}`,
-      };
     } else {
-      const theme = await resolve(themeInput!);
-      loaded = { engine, theme, themeName: themeId(theme) };
+      const [light, dark] = await Promise.all([
+        import('@pierre/highlights/themes/github-light'),
+        import('@pierre/highlights/themes/github-dark'),
+      ]);
+      resolved.light = light.default;
+      resolved.dark = dark.default;
     }
+    colors = {
+      options: { themes: resolved },
+      themeName: `shiki-themes ${Object.values(resolved).map(themeId).join(' ')}`,
+    };
   }
 
   function tokenize(code: string, lang: string): TokensResult {
-    if (!loaded) throw new Error('[Fumadocs] call `loadLanguage()` before highlighting.');
-    const { engine, theme, themes, themeName } = loaded;
-    const result = engine.codeToTokens(code, {
-      lang: engine.isSupportedLanguage(lang) ? lang : 'text',
-      ...(theme ? { theme } : { themes: themes!, defaultColor }),
+    if (!registered || !colors)
+      throw new Error('[Fumadocs] call `loadLanguage()` before highlighting.');
+    lang = lang.toLowerCase();
+    const result = registered.highlighter.codeToTokens(code, {
+      lang: registered.names.has(lang) ? lang : 'text',
+      ...colors.options,
+      defaultColor,
       cssVariablePrefix: '--shiki-',
     });
-    return { ...result, themeName } as TokensResult;
+    return { ...result, themeName: colors.themeName };
   }
 
+  // the steps of `codeToHast()` in Shiki
   function render(code: string, options: CodeToHastOptions): Root {
     const transformers = (options.transformers ?? []).toSorted((a, b) => order(a) - order(b));
     const context: ShikiTransformerContextCommon = {
@@ -117,27 +151,33 @@ export function createHighlights(highlightsOptions: HighlightsOptions = {}): Hig
     for (const transformer of transformers) {
       code = transformer.preprocess?.call(context, code, options) || code;
     }
-
-    const result = tokenize(code, options.lang);
-    let tokens = mergeTokens(result.tokens);
-    const source: ShikiTransformerContextSource = { ...context, source: code };
+    const { tokens, ...result } = tokenize(code, options.lang);
+    const source = { ...context, source: code };
+    let merged = mergeTokens(tokens);
     for (const transformer of transformers) {
-      tokens = transformer.tokens?.call(source, tokens) || tokens;
+      merged = transformer.tokens?.call(source, merged) || merged;
     }
 
-    return tokensToHast(tokens, { ...result, ...options }, transformers, source);
+    return tokensToHast(merged, { ...options, ...result }, transformers, source);
   }
 
   return {
-    loadLanguage: () =>
-      (loading ??= load().catch((error: unknown) => {
-        loading = undefined;
-        throw error;
-      })),
+    async loadLanguage(...langs) {
+      await Promise.all([(loadingColors ??= loadColors()), register(langs)]);
+    },
     codeToHast: (code, codeOptions) =>
       render(code, { ...codeOptions, transformers: shikiTransformers } as CodeToHastOptions),
     override: (options) => createHighlights({ ...highlightsOptions, ...options }),
   };
+}
+
+// the index of themes loads only for their names
+async function resolveTheme(input: ThemeInput): Promise<Theme> {
+  if (typeof input !== 'string') return input;
+  const { themes } = await import('@pierre/highlights/themes/loader');
+  const load = themes[input];
+  if (!load) throw new Error(`[Fumadocs] Highlights has no theme named "${input}".`);
+  return (await load()).default;
 }
 
 /** the id of a theme like in Shiki, such as `github-light` */
@@ -152,9 +192,8 @@ function order(transformer: ShikiTransformer) {
 }
 
 /**
- * White space tokens join the next token, like the default `mergeWhitespaces` of Shiki: its transformers
- * expect it, the notations find comment-only lines as lines of one token. Neighbours of the same style merge
- * like in Shiki, whose tokens change only where the style does.
+ * Tokens of Shiki: white space joins the next token (its default `mergeWhitespaces`, its transformers expect it), and
+ * neighbours of the same style merge.
  */
 function mergeTokens(lines: ThemedToken[][]): ThemedToken[][] {
   const out: ThemedToken[][] = [];
@@ -207,30 +246,30 @@ function sameStyle(a: Record<string, string> | undefined, b: Record<string, stri
   return size === 0;
 }
 
-function getTokenStyle(token: ThemedToken): string {
-  // tokens of a single theme have their colors in fields, like in Shiki
-  const htmlStyle = token.htmlStyle ?? {
-    color: token.color,
-    'font-style': token.fontStyle! & 1 ? 'italic' : undefined,
-    'font-weight': token.fontStyle! & 2 ? 'bold' : undefined,
+function getTokenStyle({ htmlStyle, color, bgColor, fontStyle = 0 }: ThemedToken): string {
+  // tokens of a single theme have their colors in fields
+  const decoration = `${fontStyle & 4 ? 'underline ' : ''}${fontStyle & 8 ? 'line-through' : ''}`;
+  const styles: Record<string, string | undefined> = htmlStyle ?? {
+    color,
+    'background-color': bgColor,
+    'font-style': fontStyle & 1 ? 'italic' : undefined,
+    'font-weight': fontStyle & 2 ? 'bold' : undefined,
+    'text-decoration': decoration.trimEnd() || undefined,
   };
   let style = '';
-  for (const key in htmlStyle) {
-    const value = htmlStyle[key as keyof typeof htmlStyle];
-    if (value) style += `${style ? ';' : ''}${key}:${value}`;
+  for (const key in styles) {
+    if (styles[key]) style += `${style ? ';' : ''}${key}:${styles[key]}`;
   }
   return style;
 }
 
 function addClassToHast(node: Element, className: string | string[]): Element {
-  if (!className) return node;
   const current = node.properties.class;
   const classes = Array.isArray(current)
     ? current
     : typeof current === 'string'
       ? current.split(/\s+/)
       : [];
-
   for (const name of Array.isArray(className) ? className : className.split(/\s+/)) {
     if (name && !classes.includes(name)) classes.push(name);
   }
@@ -239,7 +278,7 @@ function addClassToHast(node: Element, className: string | string[]): Element {
 }
 
 /**
- * Render Shiki tokens into Shiki's hast structure, with transformers applied.
+ * The `tokensToHast()` of Shiki: its exported one needs `@shikijs/core` and its dependencies at runtime.
  */
 function tokensToHast(
   tokens: ThemedToken[][],
@@ -249,18 +288,18 @@ function tokensToHast(
 ): Root {
   const { structure = 'classic' } = options;
   const properties: Properties = {
-    class: `shiki ${options.themeName ?? ''}`,
+    class: `shiki ${options.themeName}`,
     style: options.rootStyle || `background-color:${options.bg};color:${options.fg}`,
     tabindex: '0',
   };
-  for (const [key, value] of Object.entries(options.meta ?? {})) {
-    if (!key.startsWith('_')) properties[key] = value as never;
+  for (const key in options.meta) {
+    if (!key.startsWith('_')) properties[key] = options.meta[key] as Properties[string];
   }
 
-  const lines: Element[] = [];
   let root: Root = { type: 'root', children: [] };
   let pre: Element = { type: 'element', tagName: 'pre', properties, children: [] };
   let code: Element = { type: 'element', tagName: 'code', properties: {}, children: [] };
+  const lines: Element[] = [];
   const context: ShikiTransformerContext = {
     ...source,
     structure,
@@ -290,7 +329,6 @@ function tokensToHast(
       children: [],
     };
     let col = 0;
-
     for (const token of tokens[i]) {
       let span: Element = {
         type: 'element',
@@ -300,7 +338,6 @@ function tokensToHast(
       };
       const style = getTokenStyle(token);
       if (style) span.properties.style = style;
-
       for (const transformer of transformers) {
         span = transformer.span?.call(context, span, i + 1, col, line, token) || span;
       }
@@ -312,14 +349,13 @@ function tokensToHast(
       for (const transformer of transformers) {
         line = transformer.line?.call(context, line, i + 1) || line;
       }
+      if (i > 0) code.children.push({ type: 'text', value: '\n' });
+      code.children.push(line);
     }
     lines.push(line);
   }
 
-  for (let i = 0; i < lines.length; i++) {
-    if (i > 0 && structure === 'classic') code.children.push({ type: 'text', value: '\n' });
-    code.children.push(lines[i]);
-  }
+  if (structure === 'inline') code.children = lines;
   for (const transformer of transformers) {
     code = transformer.code?.call(context, code) || code;
   }
