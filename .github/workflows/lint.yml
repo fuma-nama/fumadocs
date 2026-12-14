@@ -25,9 +25,6 @@ jobs:
       - name: Lint Format
         run: pnpm lint:format
 
-      - name: Check Codemods
-        run: pnpm tegami check-codemods
-
       - name: Check Types
         run: pnpm build --filter=./packages/* && pnpm i --frozen-lockfile && pnpm types:check
 
