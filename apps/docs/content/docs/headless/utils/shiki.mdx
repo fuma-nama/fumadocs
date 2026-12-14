@@ -10,9 +10,8 @@ Create a highlighter to share its options across the places that highlight code:
 ```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';
 
-export const highlighter = createHighlights({
-  themes: { light: 'github-light', dark: 'github-dark' },
-});
+// GitHub Light and GitHub Dark by default
+export const highlighter = createHighlights();
 ```
 
 ## Usage
@@ -89,7 +88,7 @@ Where Fumadocs adds transformers to code blocks, like `rehypeCodeFromHighlighter
 
 ### Highlighting Code
 
-The highlighter loads Highlights and the themes in `loadLanguage()`, so client bundles fetch them on demand. Call it before `codeToHast()`:
+The highlighter loads Highlights and the languages in `loadLanguage()`, so client bundles fetch them on demand. Call it before `codeToHast()`:
 
 ```ts
 import { highlighter } from '@/lib/highlighter';
@@ -102,15 +101,17 @@ The plugins and components of Fumadocs call `loadLanguage()` themselves.
 
 ## Options
 
-[Rehype Code](/docs/headless/mdx/rehype-code) and the [code block components](/docs/ui/components/dynamic-codeblock) accept the same options, while Rehype Code names `shikiTransformers` as `transformers`.
+`createHighlights()` passes its options to `codeToTokens()` of [Highlights](https://diffs.com/docs#highlights), except `shikiTransformers`. Unlike [Rehype Code](/docs/headless/mdx/rehype-code), it doesn't take theme names.
 
 ### Themes
 
-`themes` sets a theme for each color mode, and Fumadocs UI colors the tokens with CSS variables like `--shiki-light`. To use one theme with inline colors, pass `theme` instead.
+`themes` sets a theme for each color mode, and Fumadocs UI colors the tokens with CSS variables like `--shiki-light`. The defaults are GitHub Light and GitHub Dark. To use one theme with inline colors, pass `theme` instead.
 
-A theme is the name of a [Highlights theme](https://diffs.com/docs#highlights), like `catppuccin-mocha` or `vesper`. Every theme name of Shiki works, while the colors differ slightly from Shiki's.
+A theme is a [Highlights theme](https://diffs.com/docs#highlights) object from `@pierre/highlights/themes`, like Catppuccin or Vesper. Install the package to import one:
 
-To import a theme object instead, install `@pierre/highlights`:
+```package-install
+@pierre/highlights
+```
 
 ```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';

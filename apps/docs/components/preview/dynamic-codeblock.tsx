@@ -1,6 +1,8 @@
 'use client';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { useState } from 'react';
+import catppuccinLatte from '@pierre/highlights/themes/catppuccin-latte';
+import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
 
 const languages = ['js', 'ts', 'tsx', 'json', 'css', 'html', 'bash', 'python', 'rust', 'go'];
 
@@ -32,10 +34,7 @@ export default function Example() {
         lang={lang}
         code={code}
         options={{
-          themes: {
-            light: 'catppuccin-latte',
-            dark: 'catppuccin-mocha',
-          },
+          themes: { light: catppuccinLatte, dark: catppuccinMocha },
         }}
       />
     </div>

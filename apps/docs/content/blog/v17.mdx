@@ -127,19 +127,37 @@ export const highlighter = createShikiHighlighter(
 );
 ```
 
-Otherwise, switch to `createHighlights()`, which takes the same theme names:
+Otherwise, switch to `createHighlights()`, which takes theme objects in place of names. Install `@pierre/highlights` to import them:
 
 ```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';
+import githubLight from '@pierre/highlights/themes/github-light';
+import githubDark from '@pierre/highlights/themes/github-dark';
 
 export const highlighter = createHighlights({
-  themes: { light: 'github-light', dark: 'github-dark' },
+  themes: { light: githubLight, dark: githubDark },
 });
 ```
 
 `createShikiFactory()`, `fumadocs-core/highlight/shiki/full`, `highlight/shiki/react` and `highlight/client` are removed.
 
 To highlight code yourself, call `await highlighter.loadLanguage()` before `codeToHast()`. In place of `useShiki()`, render a [`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock).
+
+`options.themes` of `DynamicCodeBlock` from `fumadocs-ui/components/dynamic-codeblock` takes theme objects in place of names too:
+
+```tsx title="components/codeblock.tsx"
+import githubLight from '@pierre/highlights/themes/github-light'; // [!code ++]
+import githubDark from '@pierre/highlights/themes/github-dark'; // [!code ++]
+
+<DynamicCodeBlock
+  options={{
+    themes: { light: 'github-light', dark: 'github-dark' }, // [!code --]
+    themes: { light: githubLight, dark: githubDark }, // [!code ++]
+  }}
+  lang="ts"
+  code={code}
+/>;
+```
 
 `DynamicCodeBlock` of `fumadocs-ui/components/dynamic-codeblock.core` takes a highlighter, which holds the themes, and `components` as a prop:
 

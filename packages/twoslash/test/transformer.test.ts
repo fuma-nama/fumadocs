@@ -12,7 +12,7 @@ const transformer = transformerTwoslash({
 });
 
 test('render', async () => {
-  const highlighter = createHighlights({ theme: 'github-light', shikiTransformers: [transformer] });
+  const highlighter = createHighlights({ shikiTransformers: [transformer] });
   await highlighter.loadLanguage('ts');
   const code = `// @errors: 2322 2339
 // @log: hello
@@ -26,10 +26,10 @@ value.toUpper
 `;
   const hast = highlighter.codeToHast(code, { lang: 'ts', meta: { __raw: 'twoslash' } });
   expect(toHtml(hast).replaceAll('><', '>\n<')).toMatchInlineSnapshot(`
-    "<pre class="shiki github-light twoslash lsp" style="background-color:#ffffff;color:#24292e" tabindex="0">
+    "<pre class="shiki shiki-themes github-light github-dark twoslash lsp" style="--shiki-dark:#e1e4e8;--shiki-light:#24292e;--shiki-dark-bg:#24292e;--shiki-light-bg:#ffffff" tabindex="0">
     <code>
     <span class="line">
-    <span style="color:#6a737d">/** the value */</span>
+    <span style="--shiki-dark:#6a737d;--shiki-light:#6a737d">/** the value */</span>
     </span>
     <div class="twoslash-tag-line twoslash-tag-log-line nd-copy-ignore">
     <span class="twoslash-tag-icon tag-log-icon">
@@ -41,17 +41,17 @@ value.toUpper
     </svg>
     </span>hello</div>
     <span class="line">
-    <span style="color:#d73a49">const </span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>
     <span class="highlighted-word twoslash-highlighted">
-    <span style="color:#24292e">
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">
     <Popup class="twoslash-hover">
     <PopupContent class="nd-copy-ignore">
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#d73a49">const </span>
-    <span style="color:#24292e">value</span>
-    <span style="color:#d73a49">: </span>
-    <span style="color:#032f62">"x"</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">value</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">: </span>
+    <span style="--shiki-dark:#9ecbff;--shiki-light:#032f62">"x"</span>
     </code>
     </div>
     <div class="prose prose-sm twoslash-popup-docs">
@@ -62,30 +62,30 @@ value.toUpper
     </Popup>
     </span>
     </span>
-    <span style="color:#24292e"> </span>
-    <span style="color:#d73a49">= </span>
-    <span style="color:#032f62">'x'</span>
-    <span style="color:#d73a49">;</span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e"> </span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">= </span>
+    <span style="--shiki-dark:#9ecbff;--shiki-light:#032f62">'x'</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">;</span>
     </span>
     <span class="line">
-    <span style="color:#d73a49">const </span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>
     <span class="twoslash-error">
-    <span style="color:#24292e">
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">
     <span class="twoslash-hover">n</span>
     </span>
     </span>
-    <span style="color:#24292e">: </span>
-    <span style="color:#6f42c1">number </span>
-    <span style="color:#d73a49">= </span>
-    <span style="color:#24292e">
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">: </span>
+    <span style="--shiki-dark:#b392f0;--shiki-light:#6f42c1">number </span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">= </span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">
     <Popup class="twoslash-hover">
     <PopupContent class="nd-copy-ignore">
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#d73a49">const </span>
-    <span style="color:#24292e">value</span>
-    <span style="color:#d73a49">: </span>
-    <span style="color:#032f62">"x"</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">value</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">: </span>
+    <span style="--shiki-dark:#9ecbff;--shiki-light:#032f62">"x"</span>
     </code>
     </div>
     <div class="prose prose-sm twoslash-popup-docs">
@@ -95,7 +95,7 @@ value.toUpper
     <PopupTrigger>value</PopupTrigger>
     </Popup>
     </span>
-    <span style="color:#d73a49">;</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">;</span>
     </span>
     <div class="twoslash-meta-line twoslash-query-line nd-copy-ignore">
     <span>    </span>
@@ -104,24 +104,25 @@ value.toUpper
     </div>
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#d73a49">const </span>
-    <span style="color:#24292e">n: </span>
-    <span style="color:#6f42c1">number</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">n</span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">: </span>
+    <span style="--shiki-dark:#b392f0;--shiki-light:#6f42c1">number</span>
     </code>
     </div>
     </span>
     </div>
     <div class="twoslash-meta-line twoslash-error-line nd-copy-ignore">Type 'string' is not assignable to type 'number'.</div>
     <span class="line">
-    <span style="color:#24292e">
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">
     <Popup class="twoslash-hover">
     <PopupContent class="nd-copy-ignore">
     <div class="twoslash shiki fd-codeblock prose-no-margin">
     <code class="twoslash-popup-code">
-    <span style="color:#d73a49">const </span>
-    <span style="color:#24292e">value</span>
-    <span style="color:#d73a49">: </span>
-    <span style="color:#032f62">"x"</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">const </span>
+    <span style="--shiki-dark:#e1e4e8;--shiki-light:#24292e">value</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">: </span>
+    <span style="--shiki-dark:#9ecbff;--shiki-light:#032f62">"x"</span>
     </code>
     </div>
     <div class="prose prose-sm twoslash-popup-docs">
@@ -131,9 +132,9 @@ value.toUpper
     <PopupTrigger>value</PopupTrigger>
     </Popup>
     </span>
-    <span style="color:#d73a49">.</span>
+    <span style="--shiki-dark:#f97583;--shiki-light:#d73a49">.</span>
     <span class="twoslash-error">
-    <span style="color:#005cc5">
+    <span style="--shiki-dark:#79b8ff;--shiki-light:#005cc5">
     <span>toUpper<span class="twoslash-completion-cursor nd-copy-ignore">
     <ul class="twoslash-completion-list nd-copy-ignore">
     <li>
@@ -167,7 +168,7 @@ value.toUpper
 });
 
 test('prepared blocks', async () => {
-  const highlighter = createHighlights({ theme: 'github-light', shikiTransformers: [transformer] });
+  const highlighter = createHighlights({ shikiTransformers: [transformer] });
   await highlighter.loadLanguage('ts');
   const options = () => ({ lang: 'ts', meta: { __raw: 'twoslash' } });
   const a = options();
