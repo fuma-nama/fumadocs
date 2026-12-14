@@ -41,10 +41,10 @@ export async function highlightHast(
   code: string,
   { lang, structure, meta, highlighter, ...options }: HighlightHastOptions,
 ): Promise<Root> {
-  highlighter ??=
-    Object.keys(options).length > 0
-      ? createHighlights(options)
-      : (defaultHighlighter ??= createHighlights());
+  if (!highlighter) {
+    const base = (defaultHighlighter ??= createHighlights());
+    highlighter = Object.keys(options).length > 0 ? base.override(options) : base;
+  }
 
   await highlighter.loadLanguage?.(lang);
   return highlighter.codeToHast(code, { lang, structure, meta });

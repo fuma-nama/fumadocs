@@ -3,8 +3,6 @@ import type {
   CodeToHastOptions,
   ShikiTransformer,
   ShikiTransformerContext,
-  ShikiTransformerContextCommon,
-  ShikiTransformerContextSource,
   ThemedToken,
   TokensResult,
 } from '@shikijs/types';
@@ -22,7 +20,7 @@ import githubLight from '@pierre/highlights/themes/github-light';
 import githubDark from '@pierre/highlights/themes/github-dark';
 import { themes as themeLoaders } from '@pierre/highlights/themes/loader';
 import type { Highlighter } from '.';
-import { languages as loaders } from './languages';
+import { languages as langLoaders } from './languages';
 
 type ThemeInput = Theme | ThemeFamily | (string & {});
 
@@ -54,32 +52,33 @@ export interface HighlightsHighlighter extends Required<Highlighter> {
   override: (options: HighlightsOptions) => HighlightsHighlighter;
 }
 
-// every highlighter shares the languages, a highlighter of Highlights can't add languages so a new one is created
-const languages = new Set<Language>();
-let registered:
-  | { highlighter: RegisteredHighlighter; names: Set<string>; size: number }
-  | undefined;
-let updating = Promise.resolve();
+interface LangState {
+  highlighter?: RegisteredHighlighter;
+  langs: Set<Language>;
+  names: Set<string>;
+  synced: number;
+}
 
-async function loadLanguages(...langs: string[]): Promise<void> {
-  // loaded languages don't wait for the highlighters being created
-  const names = registered?.size === languages.size ? registered.names : undefined;
-  if (names && langs.every((lang) => names.has(lang.toLowerCase()))) return;
-
-  for (const module of await Promise.all(
-    langs.map((lang) => loaders.get(lang.toLowerCase())?.()),
-  )) {
-    if (module) languages.add(module.default);
+async function loadLanguages(state: LangState, names: string[]): Promise<void> {
+  const missing: string[] = [];
+  for (const name of names) {
+    const lower = name.toLowerCase();
+    if (!state.names.has(lower)) missing.push(lower);
   }
+  if (state.highlighter && state.synced === state.langs.size && missing.length === 0) return;
 
-  // an update creates a highlighter with every language loaded until then, so the next ones skip
-  const update = async () => {
-    if (registered?.size === languages.size) return;
-    const size = languages.size;
-    const highlighter = await createHighlighter({ langs: [...languages], themes: [] });
-    registered = { highlighter, size, names: new Set(highlighter.getLoadedLanguages()) };
-  };
-  await (updating = updating.then(update, update));
+  for (const mod of await Promise.all(missing.map((name) => langLoaders.get(name)?.()))) {
+    if (mod) state.langs.add(mod.default);
+  }
+  if (state.highlighter && state.synced === state.langs.size) return;
+
+  const size = state.langs.size;
+  const next = await createHighlighter({ langs: [...state.langs], themes: [] });
+  if (size > state.synced) {
+    state.highlighter = next;
+    state.names = new Set(next.getLoadedLanguages());
+    state.synced = size;
+  }
 }
 
 async function loadTheme(input: ThemeInput): Promise<Theme | ThemeFamily> {
@@ -89,6 +88,27 @@ async function loadTheme(input: ThemeInput): Promise<Theme | ThemeFamily> {
   return (await load()).default;
 }
 
+async function resolveThemes(
+  theme: ThemeInput | undefined,
+  themes: Record<string, ThemeInput>,
+): Promise<{ options: ThemeOptions; themeName: string }> {
+  if (theme) {
+    const resolved = await loadTheme(theme);
+    return { options: { theme: resolved }, themeName: themeId(resolved) };
+  }
+  const map = Object.fromEntries(
+    await Promise.all(
+      Object.entries(themes).map(async ([k, v]) => [k, await loadTheme(v)] as const),
+    ),
+  );
+  return {
+    options: { themes: map },
+    themeName: `shiki-themes ${Object.values(map).map(themeId).join(' ')}`,
+  };
+}
+
+const enforceOrder = { pre: -1, post: 1 } as const;
+
 /**
  * A highlighter using `@pierre/highlights`, `loadLanguage()` loads the languages. Code in other languages is
  * highlighted as plain text.
@@ -97,6 +117,13 @@ async function loadTheme(input: ThemeInput): Promise<Theme | ThemeFamily> {
  * `--shiki-light`, as Fumadocs UI expects.
  */
 export function createHighlights(highlightsOptions: HighlightsOptions = {}): HighlightsHighlighter {
+  return createHighlightsInstance(highlightsOptions);
+}
+
+function createHighlightsInstance(
+  highlightsOptions: HighlightsOptions,
+  sharedState?: LangState,
+): HighlightsHighlighter {
   const {
     theme,
     themes = { light: githubLight, dark: githubDark },
@@ -106,76 +133,40 @@ export function createHighlights(highlightsOptions: HighlightsOptions = {}): Hig
     langs,
     ...rest
   } = highlightsOptions;
-  if (langs) for (const lang of langs) languages.add(lang);
-  const sorted = transformers.toSorted((a, b) => order(a) - order(b));
-
-  let resolved: ThemeOptions | undefined;
-  let themeName = '';
-
-  async function resolveThemes() {
-    const next: ThemeOptions = theme
-      ? { theme: await loadTheme(theme) }
-      : {
-          themes: Object.fromEntries(
-            await Promise.all(
-              Object.entries(themes).map(async ([k, v]) => [k, await loadTheme(v)] as const),
-            ),
-          ),
-        };
-    themeName = next.theme
-      ? themeId(next.theme)
-      : `shiki-themes ${Object.values(next.themes).map(themeId).join(' ')}`;
-    resolved = next;
-  }
+  const state: LangState = sharedState ?? { langs: new Set(langs), names: new Set(), synced: -1 };
+  const sorted = transformers.toSorted(
+    (a, b) => (a.enforce ? enforceOrder[a.enforce] : 0) - (b.enforce ? enforceOrder[b.enforce] : 0),
+  );
+  let resolved: { options: ThemeOptions; themeName: string } | undefined;
 
   function tokenize(code: string, lang: string): TokensResult {
-    if (!registered || !resolved)
+    if (!state.highlighter || !resolved)
       throw new Error('[Fumadocs] call `loadLanguage()` before highlighting.');
     lang = lang.toLowerCase();
-    const result = registered.highlighter.codeToTokens(code, {
+    const result = state.highlighter.codeToTokens(code, {
       ...rest,
-      ...resolved,
+      ...resolved.options,
       defaultColor,
       cssVariablePrefix,
-      lang: registered.names.has(lang) ? lang : 'text',
+      lang: state.names.has(lang) ? lang : 'text',
     });
-    return { ...result, themeName };
-  }
-
-  // the steps of `codeToHast()` in Shiki
-  function render(code: string, options: CodeToHastOptions): Root {
-    const { transformers = [] } = options;
-    const context: ShikiTransformerContextCommon = {
-      meta: {},
-      options,
-      codeToHast: render,
-      codeToTokens: (code, { lang = 'text' }) => tokenize(code, lang),
-    };
-
-    for (const transformer of transformers) {
-      code = transformer.preprocess?.call(context, code, options) || code;
-    }
-    const { tokens, ...result } = tokenize(code, options.lang);
-    const source = { ...context, source: code };
-    let merged = mergeTokens(tokens);
-    for (const transformer of transformers) {
-      merged = transformer.tokens?.call(source, merged) || merged;
-    }
-
-    return tokensToHast(merged, { ...options, ...result }, transformers, source);
+    return { ...result, themeName: resolved.themeName };
   }
 
   return {
-    async loadLanguage(...langs) {
-      await Promise.all([resolved ? undefined : resolveThemes(), loadLanguages(...langs)]);
+    async loadLanguage(...names) {
+      await Promise.all([
+        resolved ? undefined : resolveThemes(theme, themes).then((r) => (resolved = r)),
+        loadLanguages(state, names),
+      ]);
     },
     codeToHast: (code, options) =>
-      render(code, { ...options, transformers: sorted } as CodeToHastOptions),
+      toHast(code, { ...options, transformers: sorted } as CodeToHastOptions, tokenize),
     override(options) {
       const next = { ...highlightsOptions, ...options };
       if (options.themes) delete next.theme;
       if (options.theme) delete next.themes;
-      return createHighlights(next);
+      return createHighlightsInstance(next, options.langs === undefined ? state : undefined);
     },
   };
 }
@@ -183,12 +174,6 @@ export function createHighlights(highlightsOptions: HighlightsOptions = {}): Hig
 function themeId(input: Theme | ThemeFamily): string {
   const theme = 'themes' in input ? input.themes[0] : input;
   return theme?.id ?? theme?.name?.toLowerCase().replaceAll(' ', '-') ?? '';
-}
-
-function order(transformer: ShikiTransformer) {
-  if (transformer.enforce === 'pre') return -1;
-  if (transformer.enforce === 'post') return 1;
-  return 0;
 }
 
 /**
@@ -218,7 +203,6 @@ function mergeTokens(lines: ThemedToken[][]): ThemedToken[][] {
 }
 
 function getTokenStyle({ htmlStyle, color, bgColor, fontStyle = 0 }: ThemedToken): string {
-  // tokens of a single theme have their colors in fields
   const decoration = `${fontStyle & 4 ? 'underline ' : ''}${fontStyle & 8 ? 'line-through' : ''}`;
   const styles: Record<string, string | undefined> = htmlStyle ?? {
     color,
@@ -249,32 +233,29 @@ function addClassToHast(node: Element, className: string | string[]): Element {
 }
 
 /**
- * The `tokensToHast()` of Shiki: its exported one needs `@shikijs/core` and its dependencies at runtime.
+ * The `codeToHast()` + `tokensToHast()` pipeline of Shiki without pulling in `@shikijs/core`.
  */
-function tokensToHast(
-  tokens: ThemedToken[][],
-  options: CodeToHastOptions & Omit<TokensResult, 'tokens'>,
-  transformers: ShikiTransformer[],
-  source: ShikiTransformerContextSource,
+function toHast(
+  source: string,
+  options: CodeToHastOptions,
+  tokenize: (code: string, lang: string) => TokensResult,
 ): Root {
-  const { structure = 'classic' } = options;
-  const properties: Properties = {
-    class: `shiki ${options.themeName}`,
-    style: options.rootStyle || `background-color:${options.bg};color:${options.fg}`,
-    tabindex: '0',
-  };
-  for (const key in options.meta) {
-    if (!key.startsWith('_')) properties[key] = options.meta[key] as Properties[string];
-  }
-
+  const { structure = 'classic', transformers = [] } = options;
+  let tokens: ThemedToken[][] = [];
   let root: Root = { type: 'root', children: [] };
-  let pre: Element = { type: 'element', tagName: 'pre', properties, children: [] };
-  let code: Element = { type: 'element', tagName: 'code', properties: {}, children: [] };
+  let pre: Element = { type: 'element', tagName: 'pre', properties: {}, children: [] };
+  let codeEl: Element = { type: 'element', tagName: 'code', properties: {}, children: [] };
   const lines: Element[] = [];
   const context: ShikiTransformerContext = {
-    ...source,
+    meta: {},
+    options,
     structure,
     addClassToHast,
+    codeToHast: (raw, opts) => toHast(raw, opts, tokenize),
+    codeToTokens: (raw, { lang = 'text' }) => tokenize(raw, lang),
+    get source() {
+      return source;
+    },
     get tokens() {
       return tokens;
     },
@@ -285,12 +266,27 @@ function tokensToHast(
       return pre;
     },
     get code() {
-      return code;
+      return codeEl;
     },
     get lines() {
       return lines;
     },
   };
+
+  for (const t of transformers) source = t.preprocess?.call(context, source, options) || source;
+  const result = tokenize(source, options.lang);
+  tokens = mergeTokens(result.tokens);
+  for (const t of transformers) tokens = t.tokens?.call(context, tokens) || tokens;
+
+  const properties: Properties = {
+    class: `shiki ${result.themeName}`,
+    style: result.rootStyle || `background-color:${result.bg};color:${result.fg}`,
+    tabindex: '0',
+  };
+  for (const key in options.meta) {
+    if (!key.startsWith('_')) properties[key] = options.meta[key] as Properties[string];
+  }
+  pre.properties = properties;
 
   for (let i = 0; i < tokens.length; i++) {
     let line: Element = {
@@ -309,45 +305,37 @@ function tokensToHast(
       };
       const style = getTokenStyle(token);
       if (style) span.properties.style = style;
-      for (const transformer of transformers) {
-        span = transformer.span?.call(context, span, i + 1, col, line, token) || span;
+      for (const t of transformers) {
+        span = t.span?.call(context, span, i + 1, col, line, token) || span;
       }
       line.children.push(span);
       col += token.content.length;
     }
 
     if (structure === 'classic') {
-      for (const transformer of transformers) {
-        line = transformer.line?.call(context, line, i + 1) || line;
-      }
-      if (i > 0) code.children.push({ type: 'text', value: '\n' });
-      code.children.push(line);
+      for (const t of transformers) line = t.line?.call(context, line, i + 1) || line;
+      if (i > 0) codeEl.children.push({ type: 'text', value: '\n' });
+      codeEl.children.push(line);
     }
     lines.push(line);
   }
 
-  if (structure === 'inline') code.children = lines;
-  for (const transformer of transformers) {
-    code = transformer.code?.call(context, code) || code;
-  }
+  if (structure === 'inline') codeEl.children = lines;
+  for (const t of transformers) codeEl = t.code?.call(context, codeEl) || codeEl;
 
   if (structure === 'classic') {
-    pre.children.push(code);
-    for (const transformer of transformers) {
-      pre = transformer.pre?.call(context, pre) || pre;
-    }
+    pre.children.push(codeEl);
+    for (const t of transformers) pre = t.pre?.call(context, pre) || pre;
     root.children.push(pre);
   } else {
-    for (let i = 0; i < code.children.length; i++) {
-      const line = code.children[i];
+    for (let i = 0; i < codeEl.children.length; i++) {
+      const line = codeEl.children[i];
       if (i > 0)
         root.children.push({ type: 'element', tagName: 'br', properties: {}, children: [] });
       if (line.type === 'element') root.children.push(...line.children);
     }
   }
 
-  for (const transformer of transformers) {
-    root = transformer.root?.call(context, root) || root;
-  }
+  for (const t of transformers) root = t.root?.call(context, root) || root;
   return root;
 }
