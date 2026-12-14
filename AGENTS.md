@@ -130,7 +130,6 @@ packages:
 - The body needs a heading; without one Tegami silently drops the file.
 - One-line, user-facing bullets. No mechanisms, no links to issues closed as not planned.
 - Additive and opt-in features are `patch`; `minor` is for API reshapes and deprecations. Minor release notes say "refactored" and "deprecated", never "breaking".
-- A `major` bump ships the codemod of that major in `packages/cli/src/migrations/<package>-<major>.ts` (`@fumadocs/base-ui` 17 is `fumadocs-base-ui-17.ts`), registered in `migrations`. CI runs `pnpm tegami check-codemods`, and `tegami version` refuses a major without it.
 - Examples, `docs`, `shared` and `tsconfig` are not released.
 - Don't run `tegami version` locally.
 

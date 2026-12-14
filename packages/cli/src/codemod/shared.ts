@@ -278,7 +278,7 @@ export function addElements<C extends Container>(
  * Remove the items of an array or object literal that don't pass the filter
  */
 export function filterElements<C extends Container>(
-  file: Pick<SourceFile, 's'>,
+  file: SourceFile,
   container: C,
   keep: (element: ElementOf<C>) => boolean,
 ) {

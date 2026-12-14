@@ -130,12 +130,6 @@ Fumadocs MDX 16 requires Node.js 22.15+ or 23.5+. Upgrade the packages:
 npm i fumadocs-mdx@latest fumadocs-core@latest
 ```
 
-Then run the [codemod](/docs/cli#codemod). It applies the mechanical steps of this guide, like moving your collections out of `source.config.ts` into a `collections.ts` module next to it, and lists the steps left to you with links to their sections:
-
-```npm
-npx @fumadocs/cli codemod fumadocs-mdx --from 15
-```
-
 The [Node.js loader](/docs/mdx/loader/node) compiles with Rolldown, so install it if you use `register()` from `fumadocs-mdx/node`:
 
 ```npm
@@ -177,7 +171,7 @@ export const source = loader(docs.toFumadocsSource(), {
 });
 ```
 
-The options of collections stay the same, except that doc collections now default to `async: true` as described in [Page Content](#page-content). Write the options inline in the call, with `dir`, `files` and `async` as literals. `defineCollections()` returns an object in place of an array, so read its entries from `entries`.
+The options of collections stay the same. Write them inline in the call, with `dir`, `files` and `async` as literals.
 
 Then remove the path alias of the generated entries, and the `postinstall` script that runs the `fumadocs-mdx` command:
 
@@ -331,7 +325,6 @@ Options and functions:
 - The `workspaces` option: define a collection for each content directory, and pass them to `loader()` as [multiple sources](/docs/headless/source-api/source#multiple-sources).
 - `postInstall()` of `fumadocs-mdx/next` and `fumadocs-mdx/vite`: remove its calls.
 - `frontmatterSchema` and `metaSchema` of `fumadocs-mdx/config`: import `pageSchema` and `metaSchema` from `fumadocs-core/source/schema`.
-- The collection types of `fumadocs-mdx/config`, like `DocsCollection` and `MetaCollection`: use the option types of `fumadocs-mdx/macro`, like `DefineDocsOptions`.
 - `includeMDAST` and `getMDAST()`: use `getText('processed')` for the Markdown of a page.
 - The `components` option of `getText('processed')`: pass components as page props with the `props` option of `source.getPage()`.
 
