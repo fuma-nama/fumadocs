@@ -124,17 +124,7 @@ export const highlighter = createHighlights({
 
 ### Languages
 
-Code in a language that Highlights doesn't have is highlighted as `fallbackLanguage`, plain text by default. Rehype Code fails the build instead, unless you set `fallbackLanguage`.
-
-`langAlias` highlights a language as another:
-
-```ts
-import { createHighlights } from 'fumadocs-core/highlight/highlights';
-
-export const highlighter = createHighlights({
-  langAlias: { 'my-lang': 'ts' },
-});
-```
+Code in a language that Highlights doesn't have is highlighted as plain text. [Rehype Code](/docs/headless/mdx/rehype-code#languages) fails the build instead, unless you set its `fallbackLanguage`, and its `langAlias` option highlights a language as another.
 
 Custom grammars need the [Shiki highlighter](#shiki).
 

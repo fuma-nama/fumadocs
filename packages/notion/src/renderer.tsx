@@ -520,7 +520,7 @@ async function renderCode(
     // invoked rather than rendered as an element, so the highlighted output resolves here
     return highlightCode
       ? createServerCodeBlock({ highlighter: highlightCode })({ code, lang, codeblock })
-      : ServerCodeBlock({ code, lang, fallbackLanguage: 'text', codeblock });
+      : ServerCodeBlock({ code, lang, codeblock });
   }
 
   const highlighted = highlightCode ? await highlightCode(code, block.code.language) : code;
@@ -562,8 +562,8 @@ async function renderTabs(
 }
 
 /**
- * Map Notion's language names onto the highlighter's. Names with no equivalent are left alone and
- * caught by `fallbackLanguage` at highlight time.
+ * Map Notion's language names onto the highlighter's. Names with no equivalent are left alone, the
+ * highlighter shows them as plain text.
  */
 function normalizeCodeLanguage(language: NotionCodeLanguage): string {
   const aliases: Partial<Record<NotionCodeLanguage, string>> = {

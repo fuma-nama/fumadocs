@@ -5,7 +5,10 @@ import { createHighlights, type HighlightsOptions } from '@/highlight/highlights
 import * as base from './rehype-code.core';
 
 export type RehypeCodeOptions = base.RehypeCodeFromHighlighterOptions &
-  Omit<HighlightsOptions, 'shikiTransformers' | 'fallbackLanguage'> & {
+  Omit<HighlightsOptions, 'shikiTransformers'> & {
+    /** Highlight languages as others, like `{ 'my-lang': 'ts' }`. */
+    langAlias?: Record<string, string>;
+
     /**
      * The language of code in languages Highlights doesn't have, they throw an error without it.
      */
@@ -43,17 +46,40 @@ export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Ro
   const extra: ShikiTransformer[] = [];
   if (tab !== false) extra.push(base.transformerTab());
   if (addLanguageClass) extra.push(transformerAddLanguage());
+  let isSupportedLanguage: (lang: string) => boolean;
+
+  // the languages of code blocks, with the language options of Shiki
+  function resolve(lang: string) {
+    lang = langAlias?.[lang] ?? lang;
+    if (isSupportedLanguage(lang)) return lang;
+    if (fallbackLanguage === undefined)
+      throw new Error(
+        `Unknown language "${lang}" in a code block. Correct it, or set \`fallbackLanguage: 'text'\`.`,
+      );
+    return fallbackLanguage;
+  }
 
   return base.rehypeCodeFromHighlighter(
-    ({ transformers }) =>
-      createHighlights({
+    ({ transformers }) => {
+      const highlighter = createHighlights({
         themes,
         theme,
         defaultColor,
-        langAlias,
-        fallbackLanguage: fallbackLanguage ?? false,
         shikiTransformers: transformers,
-      }),
+      });
+
+      return {
+        async loadLanguage() {
+          const [engine] = await Promise.all([
+            import('@pierre/highlights'),
+            highlighter.loadLanguage(),
+          ]);
+          isSupportedLanguage = engine.isSupportedLanguage;
+        },
+        codeToHast: (code, options) =>
+          highlighter.codeToHast(code, { ...options, lang: resolve(options.lang) }),
+      };
+    },
     { ...rest, transformers: [...transformers, ...extra] },
   );
 }

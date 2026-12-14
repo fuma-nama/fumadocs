@@ -32,16 +32,6 @@ export interface HighlightsOptions {
    */
   defaultColor?: string | false;
 
-  /** Highlight languages as others, like `{ 'my-lang': 'ts' }`. */
-  langAlias?: Record<string, string>;
-
-  /**
-   * The language of code in languages Highlights doesn't have, `false` throws an error.
-   *
-   * @defaultValue 'text'
-   */
-  fallbackLanguage?: string | false;
-
   /**
    * Shiki transformers, run on the tokens of Highlights as a compatibility layer.
    */
@@ -55,15 +45,13 @@ export interface HighlightsHighlighter extends Required<Highlighter> {
 
 /**
  * A highlighter using `@pierre/highlights`, it loads Highlights and the themes in `loadLanguage()`. Languages are
- * built in.
+ * built in, code in others is highlighted as plain text.
  */
 export function createHighlights(highlightsOptions: HighlightsOptions = {}): HighlightsHighlighter {
   const {
     theme: themeInput,
     themes: themesInput = themeInput ? undefined : { light: 'github-light', dark: 'github-dark' },
     defaultColor = false,
-    langAlias,
-    fallbackLanguage = 'text',
     shikiTransformers = [],
   } = highlightsOptions;
   let loaded:
@@ -109,17 +97,8 @@ export function createHighlights(highlightsOptions: HighlightsOptions = {}): Hig
   function tokenize(code: string, lang: string): TokensResult {
     if (!loaded) throw new Error('[Fumadocs] call `loadLanguage()` before highlighting.');
     const { engine, theme, themes, themeName } = loaded;
-    lang = langAlias?.[lang] ?? lang;
-    if (!engine.isSupportedLanguage(lang)) {
-      if (fallbackLanguage === false)
-        throw new Error(
-          `Unknown language "${lang}" in a code block. Correct it, or set \`fallbackLanguage: 'text'\`.`,
-        );
-      lang = engine.isSupportedLanguage(fallbackLanguage) ? fallbackLanguage : 'text';
-    }
-
     const result = engine.codeToTokens(code, {
-      lang,
+      lang: engine.isSupportedLanguage(lang) ? lang : 'text',
       ...(theme ? { theme } : { themes: themes!, defaultColor }),
       cssVariablePrefix: '--shiki-',
     });
