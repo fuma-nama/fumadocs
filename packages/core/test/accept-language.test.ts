@@ -35,6 +35,19 @@ describe('negotiate languages', () => {
     expect(negotiateLanguages('*', ['en', 'fr'])).toEqual(['en', 'fr']);
   });
 
+  test('matches language ranges with script and region subtags', () => {
+    expect(negotiateLanguages('zh-Hant', ['en', 'zh-Hans-CN', 'zh-Hant-TW'])).toEqual([
+      'zh-Hant-TW',
+    ]);
+    expect(negotiateLanguages('zh-Hant-TW', ['en', 'zh-Hant'])).toEqual(['zh-Hant']);
+  });
+
+  test('uses the most specific matching range', () => {
+    expect(negotiateLanguages('zh, zh-Hant;q=0', ['zh-Hant-TW', 'zh-Hans-CN'])).toEqual([
+      'zh-Hans-CN',
+    ]);
+  });
+
   test('case-insensitive', () => {
     expect(negotiateLanguages('EN-us', ['en-US'])).toEqual(['en-US']);
   });

@@ -1,3 +1,13 @@
+## fumadocs-ui@16.20.5
+
+### Return focus when the search dialog closes
+
+- Closing the search dialog gives focus back to the element that had it before the dialog opened.
+
+### Table of contents landmark
+
+- The table of contents and its mobile popover are navigation landmarks named "On this page", so screen reader users reach them by landmark navigation.
+
 ## fumadocs-ui@16.20.3
 
 ### Smaller installs

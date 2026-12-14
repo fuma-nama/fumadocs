@@ -1,5 +1,5 @@
 interface LanguageSpec {
-  /** primary subtag, e.g. `en` in `en-US` */
+  /** complete language range followed by a subtag separator */
   prefix: string;
   full: string;
   quality: number;
@@ -31,9 +31,8 @@ function parseAcceptLanguage(header: string): LanguageSpec[] {
       if (!Number.isNaN(parsed)) quality = parsed;
     }
 
-    const dash = full.indexOf('-');
     specs.push({
-      prefix: dash === -1 ? full : full.slice(0, dash),
+      prefix: `${full}-`,
       full,
       quality,
       order: specs.length,
@@ -45,25 +44,30 @@ function parseAcceptLanguage(header: string): LanguageSpec[] {
 
 function matchLanguage(language: string, specs: LanguageSpec[]): Match | undefined {
   const full = language.trim().toLowerCase();
-  const dash = full.indexOf('-');
-  const prefix = dash === -1 ? full : full.slice(0, dash);
+  const prefix = `${full}-`;
 
   const best: Match = { language, quality: 0, specificity: 0, order: -1 };
+  let bestRangeLength = 0;
   for (const spec of specs) {
     let specificity;
     if (spec.full === full) specificity = 4;
     // `en-US` accepts `en`, `en` accepts `en-US`
-    else if (spec.prefix === full) specificity = 2;
-    else if (spec.full === prefix) specificity = 1;
+    else if (spec.full.startsWith(prefix)) specificity = 2;
+    else if (full.startsWith(spec.prefix)) specificity = 1;
     else if (spec.full === '*') specificity = 0;
     else continue;
 
+    const rangeLength = specificity === 1 ? spec.full.length : 0;
     const better =
-      specificity - best.specificity || spec.quality - best.quality || spec.order - best.order;
+      specificity - best.specificity ||
+      rangeLength - bestRangeLength ||
+      spec.quality - best.quality ||
+      spec.order - best.order;
     if (better > 0) {
       best.quality = spec.quality;
       best.specificity = specificity;
       best.order = spec.order;
+      bestRangeLength = rangeLength;
     }
   }
 
