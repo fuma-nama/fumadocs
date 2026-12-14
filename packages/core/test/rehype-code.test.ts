@@ -3,7 +3,9 @@ import { remark } from 'remark';
 import remarkRehype from 'remark-rehype';
 import type { Element, Nodes, Root } from 'hast';
 import type { ShikiTransformer } from '@shikijs/types';
-import { rehypeCode, type RehypeCodeOptions } from '@/mdx-plugins';
+import type { Language } from '@pierre/highlights/core';
+import tsLang from '@pierre/highlights/langs/typescript';
+import { rehypeCode, rehypeCodeDefaultOptions, type RehypeCodeOptions } from '@/mdx-plugins';
 import { walk } from '@/mdx-plugins/utils';
 import { rehypeCodeFromHighlighter } from '@/mdx-plugins/rehype-code.core';
 import { createHighlights } from '@/highlight/highlights';
@@ -86,11 +88,9 @@ describe('Rehype Code (custom highlighter)', () => {
   test('a function is created with the transformers and icons of Fumadocs', async () => {
     const processor = remark()
       .use(remarkRehype)
-      .use(
-        rehypeCodeFromHighlighter,
-        ({ transformers }) => createHighlights({ shikiTransformers: transformers }),
-        { inline: 'tailing-curly-colon' },
-      );
+      .use(rehypeCodeFromHighlighter, ({ transformers }) => createHighlights({ transformers }), {
+        inline: 'tailing-curly-colon',
+      });
     const tree = await processor.run(processor.parse(source));
 
     expect(countTokens(tree, 'pre')).toBeGreaterThan(0);
@@ -102,9 +102,7 @@ describe('Rehype Code (custom highlighter)', () => {
   test('a notation on its own line marks the next line, like with Shiki', async () => {
     const processor = remark()
       .use(remarkRehype)
-      .use(rehypeCodeFromHighlighter, ({ transformers }) =>
-        createHighlights({ shikiTransformers: transformers }),
-      );
+      .use(rehypeCodeFromHighlighter, ({ transformers }) => createHighlights({ transformers }));
     const tree = await processor.run(
       processor.parse(
         ['```js', 'const a = {', '  // [!code ++]', '  b: 1,', '};', '```'].join('\n'),
@@ -145,7 +143,7 @@ describe('Rehype Code (custom highlighter)', () => {
       .use(
         rehypeCodeFromHighlighter,
         ({ transformers }) => {
-          const highlighter = createHighlights({ shikiTransformers: transformers });
+          const highlighter = createHighlights({ transformers });
           return {
             ...highlighter,
             loadLanguage(...langs: string[]) {
@@ -268,6 +266,44 @@ describe('Rehype Code (MDX)', () => {
     await expect(html(unknown, {})).rejects.toThrow('Unknown language "unknown"');
     expect(await html(unknown, { fallbackLanguage: 'text' })).not.toContain('#f97583');
     await expect(html(ts, { theme: 'not-a-theme' })).rejects.toThrow('no theme named');
+  });
+
+  test('forwards Highlights options and recognizes custom langs in resolveLanguage', async () => {
+    expect(rehypeCodeDefaultOptions.themes).toEqual({
+      light: 'github-light',
+      dark: 'github-dark',
+    });
+    expect(rehypeCodeDefaultOptions.defaultColor).toBe(false);
+
+    const customLang: Language = {
+      name: 'custom-dsl',
+      aliases: { 'custom-dsl': 174 },
+      wasm: tsLang.wasm,
+    };
+    const processor = remark()
+      .use(remarkRehype)
+      .use(rehypeCode, {
+        themes: { light: 'github-light', dark: 'catppuccin-mocha' },
+        cssVariablePrefix: '--rc-',
+        defaultColor: 'light',
+        tokenizeMaxLineLength: 20,
+        langs: [customLang],
+        langAlias: { dsl: 'custom-dsl' },
+      });
+
+    const dslTree = await processor.run(processor.parse('```dsl\nconst a = 1;\n```'));
+    const dslJson = JSON.stringify(dslTree);
+    expect(dslJson).toContain('color:#d73a49');
+    expect(dslJson).toContain('--rc-dark:#cba6f7');
+
+    const longTree = await processor.run(
+      processor.parse('```custom-dsl\nconst veryLongVariable = 1;\n```'),
+    );
+    expect(JSON.stringify(longTree)).not.toContain('#d73a49');
+
+    await expect(
+      processor.run(processor.parse('```missing-lang\nconst a = 1;\n```')),
+    ).rejects.toThrow('Unknown language "missing-lang"');
   });
 
   test('Shiki as the highlighter, with TextMate grammars and themes', async () => {

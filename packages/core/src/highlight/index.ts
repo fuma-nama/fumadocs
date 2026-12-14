@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Root } from 'hast';
 import { type Components, toJsx } from '@/utils/hast-to-jsx';
-import { createHighlights, type HighlightsHighlighter } from './highlights';
+import { createHighlights, type HighlightsHighlighter, type HighlightsOptions } from './highlights';
 
 /**
  * A syntax highlighter, like Highlights.
@@ -25,26 +25,40 @@ export interface HighlightCodeOptions {
   meta?: Record<string, unknown>;
 }
 
-export interface HighlightHastOptions extends HighlightCodeOptions {
-  /** @defaultValue Highlights with its default options */
-  highlighter?: Highlighter;
-}
+export type HighlightHastOptions = HighlightCodeOptions &
+  HighlightsOptions & {
+    /** Highlight with your own highlighter; `HighlightsOptions` are ignored when passed. */
+    highlighter?: Highlighter;
+  };
 
-export interface HighlightOptions extends HighlightHastOptions {
+export type HighlightOptions = HighlightHastOptions & {
   components?: Partial<Components>;
-}
+};
 
 let defaultHighlighter: HighlightsHighlighter | undefined;
 
 export async function highlightHast(code: string, options: HighlightHastOptions): Promise<Root> {
-  const { highlighter = (defaultHighlighter ??= createHighlights()), ...codeOptions } = options;
+  const { lang, structure, meta } = options;
+  const highlighter = resolveHighlighter(options);
 
-  await highlighter.loadLanguage?.(codeOptions.lang);
-  return highlighter.codeToHast(code, codeOptions);
+  await highlighter.loadLanguage?.(lang);
+  return highlighter.codeToHast(code, { lang, structure, meta });
 }
 
-export async function highlight(code: string, options: HighlightOptions): Promise<ReactNode> {
-  const { components, ...rest } = options;
+export async function highlight(
+  code: string,
+  { components, ...options }: HighlightOptions,
+): Promise<ReactNode> {
+  return toJsx(await highlightHast(code, options), { components });
+}
 
-  return toJsx(await highlightHast(code, rest), { components });
+function resolveHighlighter(options: HighlightHastOptions): Highlighter {
+  if (options.highlighter) return options.highlighter;
+  const { lang: _, structure: _s, meta: _m, highlighter: _h, ...highlightsOptions } = options;
+  for (const key in highlightsOptions) {
+    if (highlightsOptions[key as keyof typeof highlightsOptions] !== undefined) {
+      return createHighlights(highlightsOptions);
+    }
+  }
+  return (defaultHighlighter ??= createHighlights());
 }

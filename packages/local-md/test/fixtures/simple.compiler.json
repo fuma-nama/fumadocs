@@ -247,7 +247,33 @@
                         "children": [
                           {
                             "type": "text",
-                            "value": "(1)"
+                            "value": "("
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tagName": "span",
+                        "properties": {
+                          "style": "--shiki-dark:#79b8ff;--shiki-light:#005cc5"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": "1"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tagName": "span",
+                        "properties": {
+                          "style": "--shiki-dark:#79b8ff;--shiki-light:#005cc5"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": ")"
                           }
                         ]
                       },
@@ -330,7 +356,33 @@
                             "children": [
                               {
                                 "type": "text",
-                                "value": "(1)"
+                                "value": "("
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tagName": "span",
+                            "properties": {
+                              "style": "--shiki-dark:#79b8ff;--shiki-light:#005cc5"
+                            },
+                            "children": [
+                              {
+                                "type": "text",
+                                "value": "1"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tagName": "span",
+                            "properties": {
+                              "style": "--shiki-dark:#79b8ff;--shiki-light:#005cc5"
+                            },
+                            "children": [
+                              {
+                                "type": "text",
+                                "value": ")"
                               }
                             ]
                           },

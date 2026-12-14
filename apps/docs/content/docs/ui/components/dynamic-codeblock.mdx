@@ -27,22 +27,22 @@ Features:
 - can be pre-rendered on server.
 - load Highlights and languages on browser lazily.
 
+If your site uses a strict Content Security Policy, allow `'wasm-unsafe-eval'` in `script-src` so the browser can compile WebAssembly for Highlights.
+
 #### Options
 
 `options` takes the [options of the highlighter](/docs/headless/utils/shiki#options), read on the first render:
 
 ```tsx
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
-import catppuccinLatte from '@pierre/highlights/themes/catppuccin-latte';
-import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
 
 <DynamicCodeBlock
   lang="ts"
   code='console.log("Hello World")'
   options={{
     themes: {
-      light: catppuccinLatte,
-      dark: catppuccinMocha,
+      light: 'catppuccin-latte',
+      dark: 'catppuccin-mocha',
     },
     components: {
       // override components (e.g. `pre` and `code`)
@@ -53,16 +53,18 @@ import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
 
 ### Server Component
 
-For a server component equivalent, use the RSC version. It highlights with GitHub Light and GitHub Dark, unless you pass a [highlighter](/docs/headless/utils/shiki) of your own:
+For a server component equivalent, use the RSC version. It takes [highlighter options](/docs/headless/utils/shiki#options) like `themes`, or a `highlighter` of your own:
 
 ```tsx
 import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
-import { highlighter } from '@/lib/highlighter';
 
 <ServerCodeBlock
   lang="ts"
   code='console.log("Hello World")'
-  highlighter={highlighter}
+  themes={{
+    light: 'github-light',
+    dark: 'github-dark',
+  }}
   components={
     {
       // override components (e.g. `pre` and `code`)

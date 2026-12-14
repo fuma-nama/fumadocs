@@ -91,7 +91,7 @@ const docs = defineDocs({
               rehypeCodeFromHighlighter(
                 ({ transformers }) =>
                   contentHighlighter.override({
-                    shikiTransformers: [...transformers, transformerEscape()],
+                    transformers: [...transformers, transformerEscape()],
                   }),
                 {
                   inline: 'tailing-curly-colon',
@@ -173,7 +173,7 @@ const blog = defineCollections({
             rehypeCodeFromHighlighter(
               ({ transformers }) =>
                 contentHighlighter.override({
-                  shikiTransformers: [...transformers, transformerEscape()],
+                  transformers: [...transformers, transformerEscape()],
                 }),
               { inline: 'tailing-curly-colon', tokens: 'html' },
             ),

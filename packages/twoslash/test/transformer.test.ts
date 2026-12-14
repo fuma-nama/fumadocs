@@ -12,7 +12,7 @@ const transformer = transformerTwoslash({
 });
 
 test('render', async () => {
-  const highlighter = createHighlights({ shikiTransformers: [transformer] });
+  const highlighter = createHighlights({ transformers: [transformer] });
   await highlighter.loadLanguage('ts');
   const code = `// @errors: 2322 2339
 // @log: hello
@@ -168,7 +168,7 @@ value.toUpper
 });
 
 test('prepared blocks', async () => {
-  const highlighter = createHighlights({ shikiTransformers: [transformer] });
+  const highlighter = createHighlights({ transformers: [transformer] });
   await highlighter.loadLanguage('ts');
   const options = () => ({ lang: 'ts', meta: { __raw: 'twoslash' } });
   const a = options();

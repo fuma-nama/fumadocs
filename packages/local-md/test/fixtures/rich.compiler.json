@@ -660,7 +660,20 @@
                         "children": [
                           {
                             "type": "text",
-                            "value": "value: "
+                            "value": "value"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tagName": "span",
+                        "properties": {
+                          "style": "--shiki-dark:#e1e4e8;--shiki-light:#24292e"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "value": ": "
                           }
                         ]
                       },
@@ -756,7 +769,20 @@
                             "children": [
                               {
                                 "type": "text",
-                                "value": "value: "
+                                "value": "value"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tagName": "span",
+                            "properties": {
+                              "style": "--shiki-dark:#e1e4e8;--shiki-light:#24292e"
+                            },
+                            "children": [
+                              {
+                                "type": "text",
+                                "value": ": "
                               }
                             ]
                           },

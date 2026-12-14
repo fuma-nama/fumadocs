@@ -11,67 +11,103 @@ import type {
 import {
   createHighlighter,
   type CodeToTokensBaseOptions,
+  type HighlighterOptions,
   type Language,
   type RegisteredHighlighter,
   type Theme,
+  type ThemeFamily,
+  type ThemeOptions,
 } from '@pierre/highlights/core';
 import githubLight from '@pierre/highlights/themes/github-light';
 import githubDark from '@pierre/highlights/themes/github-dark';
+import { themes as themeLoaders } from '@pierre/highlights/themes/loader';
 import type { Highlighter } from '.';
 import { languages as loaders } from './languages';
+
+type ThemeInput = Theme | ThemeFamily | (string & {});
 
 /**
  * The options of `codeToTokens()` in Highlights. Fumadocs UI expects the defaults: GitHub Light and GitHub Dark in
  * CSS variables (`defaultColor: false`) with the prefix `--shiki-`.
  */
-export type HighlightsOptions = Omit<CodeToTokensBaseOptions, 'lang'> & {
-  /**
-   * Themes from `@pierre/highlights/themes` by key, like `{ light: githubLight, dark: githubDark }`.
-   *
-   * @defaultValue GitHub Light and GitHub Dark
-   */
-  themes?: Record<string, Theme>;
+export type HighlightsOptions = Omit<CodeToTokensBaseOptions, 'lang'> &
+  Partial<Pick<HighlighterOptions, 'langs'>> & {
+    /**
+     * Themes by key, like `{ light, dark }`, or theme names from `@pierre/highlights/themes` like
+     * `github-light`. Fumadocs UI shows them with CSS variables like `--shiki-light`.
+     *
+     * @defaultValue GitHub Light and GitHub Dark
+     */
+    themes?: Record<string, ThemeInput>;
 
-  /** One theme in place of `themes`, its colors are inline. */
-  theme?: Theme;
+    /** One theme in place of `themes`, its colors are inline. */
+    theme?: ThemeInput;
 
-  /**
-   * Shiki transformers, run on the tokens of Highlights as a compatibility layer.
-   */
-  shikiTransformers?: ShikiTransformer[];
-};
+    /**
+     * Shiki transformers, run on the tokens of Highlights as a compatibility layer.
+     */
+    transformers?: ShikiTransformer[];
+  };
 
 export interface HighlightsHighlighter extends Required<Highlighter> {
   /** Create a highlighter with `options` in place of its own, like Shiki transformers for one pipeline. */
   override: (options: HighlightsOptions) => HighlightsHighlighter;
 }
 
-// every highlighter shares the languages, a highlighter of Highlights can't add languages so a new one is created
+// every highlighter shares the built-in languages, a highlighter of Highlights can't add languages so a new one is created
 const languages = new Set<Language>();
-let registered:
-  | { highlighter: RegisteredHighlighter; names: Set<string>; size: number }
-  | undefined;
-let updating = Promise.resolve();
+type Registered = { highlighter: RegisteredHighlighter; names: Set<string>; size: number };
 
-async function loadLanguages(...langs: string[]): Promise<void> {
-  // loaded languages don't wait for the highlighters being created
-  const names = registered?.names;
-  if (names && langs.every((lang) => names.has(lang.toLowerCase()))) return;
+function createPool(extra?: readonly Language[]) {
+  let registered: Registered | undefined;
+  let updating = Promise.resolve();
 
-  for (const module of await Promise.all(
-    langs.map((lang) => loaders.get(lang.toLowerCase())?.()),
-  )) {
-    if (module) languages.add(module.default);
+  async function loadLanguages(...langs: string[]): Promise<void> {
+    // loaded languages don't wait for the highlighters being created
+    const names = registered?.names;
+    if (names && langs.every((lang) => names.has(lang.toLowerCase()))) return;
+
+    for (const module of await Promise.all(
+      langs.map((lang) => loaders.get(lang.toLowerCase())?.()),
+    )) {
+      if (module) languages.add(module.default);
+    }
+
+    // an update creates a highlighter with every language loaded until then, so the next ones skip
+    const update = async () => {
+      if (registered?.size === languages.size) return;
+      const size = languages.size;
+      const highlighter = await createHighlighter({
+        langs: extra ? [...languages, ...extra] : [...languages],
+        themes: [],
+      });
+      registered = { highlighter, size, names: new Set(highlighter.getLoadedLanguages()) };
+    };
+    await (updating = updating.then(update, update));
   }
 
-  // an update creates a highlighter with every language loaded until then, so the next ones skip
-  const update = async () => {
-    if (registered?.size === languages.size) return;
-    const size = languages.size;
-    const highlighter = await createHighlighter({ langs: [...languages], themes: [] });
-    registered = { highlighter, size, names: new Set(highlighter.getLoadedLanguages()) };
+  return {
+    get: () => registered,
+    loadLanguages,
   };
-  await (updating = updating.then(update, update));
+}
+
+const sharedPool = createPool();
+
+async function loadTheme(input: ThemeInput): Promise<Theme | ThemeFamily> {
+  if (typeof input !== 'string') return input;
+  const load = Object.hasOwn(themeLoaders, input) ? themeLoaders[input] : undefined;
+  if (!load) throw new Error(`[Fumadocs] Highlights has no theme named "${input}".`);
+  return (await load()).default;
+}
+
+function formatResolved(options: ThemeOptions) {
+  return {
+    options,
+    themeName: options.theme
+      ? themeId(options.theme)
+      : `shiki-themes ${Object.values(options.themes).map(themeId).join(' ')}`,
+  };
 }
 
 /**
@@ -82,31 +118,67 @@ async function loadLanguages(...langs: string[]): Promise<void> {
  * `--shiki-light`, as Fumadocs UI expects.
  */
 export function createHighlights(highlightsOptions: HighlightsOptions = {}): HighlightsHighlighter {
+  return createHighlightsWithPool(
+    highlightsOptions,
+    highlightsOptions.langs?.length ? createPool(highlightsOptions.langs) : sharedPool,
+  );
+}
+
+function createHighlightsWithPool(
+  highlightsOptions: HighlightsOptions,
+  pool: ReturnType<typeof createPool>,
+): HighlightsHighlighter {
   const {
     theme,
     themes = { light: githubLight, dark: githubDark },
     defaultColor = false,
     cssVariablePrefix = '--shiki-',
-    shikiTransformers = [],
+    transformers = [],
+    langs: _langs,
     ...rest
   } = highlightsOptions;
-  // the class of Shiki, with theme ids like `github-light`
-  const themeName = theme
-    ? themeId(theme)
-    : `shiki-themes ${Object.values(themes).map(themeId).join(' ')}`;
-  const sorted = shikiTransformers.toSorted((a, b) => order(a) - order(b));
+  const sorted = transformers.toSorted((a, b) => order(a) - order(b));
+
+  function resolveThemesSync() {
+    if (theme !== undefined) {
+      return typeof theme === 'string' ? undefined : formatResolved({ theme });
+    }
+    const map: Record<string, Theme | ThemeFamily> = {};
+    for (const [key, value] of Object.entries(themes)) {
+      if (typeof value === 'string') return undefined;
+      if (value) map[key] = value;
+    }
+    return formatResolved({ themes: map });
+  }
+
+  async function resolveThemesAsync() {
+    if (theme !== undefined) return formatResolved({ theme: await loadTheme(theme) });
+    const map: Record<string, Theme | ThemeFamily> = {};
+    for (const [key, value] of await Promise.all(
+      Object.entries(themes).map(
+        async ([k, v]) => [k, v !== undefined ? await loadTheme(v) : undefined] as const,
+      ),
+    )) {
+      if (value) map[key] = value;
+    }
+    return formatResolved({ themes: map });
+  }
+
+  let resolved = resolveThemesSync();
 
   function tokenize(code: string, lang: string): TokensResult {
-    if (!registered) throw new Error('[Fumadocs] call `loadLanguage()` before highlighting.');
+    const registered = pool.get();
+    if (!registered || !resolved)
+      throw new Error('[Fumadocs] call `loadLanguage()` before highlighting.');
     lang = lang.toLowerCase();
     const result = registered.highlighter.codeToTokens(code, {
       ...rest,
-      ...(theme ? { theme } : { themes }),
+      ...resolved.options,
       defaultColor,
       cssVariablePrefix,
       lang: registered.names.has(lang) ? lang : 'text',
     });
-    return { ...result, themeName };
+    return { ...result, themeName: resolved.themeName };
   }
 
   // the steps of `codeToHast()` in Shiki
@@ -124,7 +196,7 @@ export function createHighlights(highlightsOptions: HighlightsOptions = {}): Hig
     }
     const { tokens, ...result } = tokenize(code, options.lang);
     const source = { ...context, source: code };
-    let merged = mergeTokens(tokens);
+    let merged = mergeWhitespaces(tokens);
     for (const transformer of transformers) {
       merged = transformer.tokens?.call(source, merged) || merged;
     }
@@ -133,15 +205,33 @@ export function createHighlights(highlightsOptions: HighlightsOptions = {}): Hig
   }
 
   return {
-    loadLanguage: loadLanguages,
+    async loadLanguage(...langs) {
+      await Promise.all([
+        resolved ? undefined : resolveThemesAsync().then((res) => (resolved = res)),
+        pool.loadLanguages(...langs),
+      ]);
+    },
     codeToHast: (code, options) =>
       render(code, { ...options, transformers: sorted } as CodeToHastOptions),
-    override: (options) => createHighlights({ ...highlightsOptions, ...options }),
+    override(options) {
+      const next = { ...highlightsOptions, ...options };
+      if (options.themes !== undefined && options.theme === undefined) delete next.theme;
+      if (options.theme !== undefined && options.themes === undefined) delete next.themes;
+      return createHighlightsWithPool(
+        next,
+        options.langs === undefined
+          ? pool
+          : options.langs.length
+            ? createPool(options.langs)
+            : sharedPool,
+      );
+    },
   };
 }
 
-function themeId(theme: Theme): string {
-  return theme.id ?? theme.name.toLowerCase().replaceAll(' ', '-');
+function themeId(input: Theme | ThemeFamily): string {
+  const theme = input && 'themes' in input ? input.themes[0] : input;
+  return theme?.id ?? theme?.name?.toLowerCase().replaceAll(' ', '-') ?? '';
 }
 
 function order(transformer: ShikiTransformer) {
@@ -151,9 +241,10 @@ function order(transformer: ShikiTransformer) {
 }
 
 /**
- * White space joins the next token, as in Shiki (its default `mergeWhitespaces`), its transformers expect it.
+ * White space joins the next token, like the default `mergeWhitespaces` of Shiki: its transformers
+ * expect it, the notations find comment-only lines as lines of one token.
  */
-function mergeTokens(lines: ThemedToken[][]): ThemedToken[][] {
+function mergeWhitespaces(lines: ThemedToken[][]): ThemedToken[][] {
   const out: ThemedToken[][] = [];
   for (const line of lines) {
     const merged: ThemedToken[] = [];
@@ -161,14 +252,19 @@ function mergeTokens(lines: ThemedToken[][]): ThemedToken[][] {
     let offset = 0;
     for (let i = 0; i < line.length; i++) {
       const token = line[i];
-      if (i < line.length - 1 && /^\s+$/.test(token.content)) {
+      // underline and strikethrough show on white space
+      const mergeable = ((token.fontStyle ?? 0) & 12) === 0;
+      if (mergeable && i < line.length - 1 && /^\s+$/.test(token.content)) {
         if (!carry) offset = token.offset;
         carry += token.content;
-      } else if (carry) {
+      } else if (!carry) {
+        merged.push(token);
+      } else if (mergeable) {
         merged.push({ ...token, offset, content: carry + token.content });
         carry = '';
       } else {
-        merged.push(token);
+        merged.push({ content: carry, offset }, token);
+        carry = '';
       }
     }
     out.push(merged);

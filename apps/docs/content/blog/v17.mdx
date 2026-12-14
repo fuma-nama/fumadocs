@@ -106,9 +106,11 @@ export default defineConfig({
 });
 ```
 
-Shiki-only options like `colorReplacements` and `decorations` are removed too. Pass a theme name in place of a TextMate theme object, or import a theme from `@pierre/highlights/themes`.
+Shiki-only options like `colorReplacements`, `decorations`, and Shiki `langs` strings or TextMate grammars are removed too. Pass a theme name or import a theme from `@pierre/highlights/themes`, and pass Highlights `Language` objects for custom `langs`.
 
-Highlights has no custom grammars, and none of these languages of Shiki: jison, jssm, logo, narrat, polar, rel, soy, tasl and wenyan. Code blocks in them fail the build unless `fallbackLanguage` is set. To keep any of them, highlight with the [Shiki highlighter](/docs/headless/utils/shiki#shiki).
+Highlights has no TextMate grammars, and none of these languages of Shiki: jison, jssm, logo, narrat, polar, rel, soy, tasl and wenyan. Code blocks in them fail the build unless `fallbackLanguage` is set. To keep any of them, highlight with the [Shiki highlighter](/docs/headless/utils/shiki#shiki).
+
+Sites with a strict Content Security Policy need `'wasm-unsafe-eval'` in `script-src` when using client-side `<DynamicCodeBlock />`, because Highlights compiles WebAssembly in the browser.
 
 `createShikiHighlighter()` takes a Shiki instance of your own now. To keep Shiki, install `shiki` and create one with its `createHighlighter()`:
 
@@ -127,37 +129,19 @@ export const highlighter = createShikiHighlighter(
 );
 ```
 
-Otherwise, switch to `createHighlights()`, which takes theme objects in place of names. Install `@pierre/highlights` to import them:
+Otherwise, switch to `createHighlights()`, which accepts theme names or `@pierre/highlights/themes` objects, and uses `transformers` in place of `shikiTransformers`:
 
 ```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';
-import githubLight from '@pierre/highlights/themes/github-light';
-import githubDark from '@pierre/highlights/themes/github-dark';
 
 export const highlighter = createHighlights({
-  themes: { light: githubLight, dark: githubDark },
+  themes: { light: 'github-light', dark: 'github-dark' },
 });
 ```
 
-`createShikiFactory()`, `fumadocs-core/highlight/shiki/full`, `highlight/shiki/react` and `highlight/client` are removed.
+`getHighlighter()`, `createShikiFactory()`, `fumadocs-core/highlight/shiki/full`, `highlight/shiki/react` and `highlight/client` are removed.
 
 To highlight code yourself, call `await highlighter.loadLanguage()` before `codeToHast()`. In place of `useShiki()`, render a [`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock).
-
-`options.themes` of `DynamicCodeBlock` from `fumadocs-ui/components/dynamic-codeblock` takes theme objects in place of names too:
-
-```tsx title="components/codeblock.tsx"
-import githubLight from '@pierre/highlights/themes/github-light'; // [!code ++]
-import githubDark from '@pierre/highlights/themes/github-dark'; // [!code ++]
-
-<DynamicCodeBlock
-  options={{
-    themes: { light: 'github-light', dark: 'github-dark' }, // [!code --]
-    themes: { light: githubLight, dark: githubDark }, // [!code ++]
-  }}
-  lang="ts"
-  code={code}
-/>;
-```
 
 `DynamicCodeBlock` of `fumadocs-ui/components/dynamic-codeblock.core` takes a highlighter, which holds the themes, and `components` as a prop:
 
@@ -172,20 +156,20 @@ import githubDark from '@pierre/highlights/themes/github-dark'; // [!code ++]
 />
 ```
 
-`highlight()`, `highlightHast()` and `ServerCodeBlock` take a `highlighter` in place of Shiki options like `themes` and `engine`:
+`highlight()`, `highlightHast()` and `ServerCodeBlock` still take `themes` and Highlights options directly, or a `highlighter` of your own, with Shiki-only options like `engine` removed:
 
 ```tsx
 const node = await highlight(code, {
   lang: 'ts',
-  themes: { light: 'github-light', dark: 'github-dark' }, // [!code --]
-  highlighter, // [!code ++]
+  themes: { light: 'github-light', dark: 'github-dark' },
+  engine: 'oniguruma', // [!code --]
 });
 
 <ServerCodeBlock
   lang="ts"
   code={code}
-  themes={{ light: 'github-light', dark: 'github-dark' }} // [!code --]
-  highlighter={highlighter} // [!code ++]
+  themes={{ light: 'github-light', dark: 'github-dark' }}
+  engine="oniguruma" // [!code --]
 />;
 ```
 

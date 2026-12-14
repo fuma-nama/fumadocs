@@ -31,7 +31,7 @@ export default defineConfig({
       () =>
         rehypeCodeFromHighlighter(
           // created with the transformers of Fumadocs, like notations and icons
-          ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
+          ({ transformers }) => highlighter.override({ transformers }),
         ),
       ...v,
     ],
@@ -51,7 +51,7 @@ export default defineConfig({
     hastPlugins: [
       rehypeCodeFromHighlighter(
         // created with the transformers of Fumadocs, like notations and icons
-        ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
+        ({ transformers }) => highlighter.override({ transformers }),
       ),
     ],
   },
@@ -101,44 +101,40 @@ The plugins and components of Fumadocs call `loadLanguage()` themselves.
 
 ## Options
 
-`createHighlights()` passes its options to `codeToTokens()` of [Highlights](https://diffs.com/docs#highlights), except `shikiTransformers`. Unlike [Rehype Code](/docs/headless/mdx/rehype-code), it doesn't take theme names.
+`createHighlights()` forwards its options (such as `theme`, `themes`, `defaultColor`, `cssVariablePrefix`, `tokenizeMaxLineLength`, and `langs`) to [Highlights](https://diffs.com/docs#highlights), and runs Shiki transformers via `transformers`.
 
 ### Themes
 
 `themes` sets a theme for each color mode, and Fumadocs UI colors the tokens with CSS variables like `--shiki-light`. The defaults are GitHub Light and GitHub Dark. To use one theme with inline colors, pass `theme` instead.
 
-A theme is a [Highlights theme](https://diffs.com/docs#highlights) object from `@pierre/highlights/themes`, like Catppuccin or Vesper. Install the package to import one:
-
-```package-install
-@pierre/highlights
-```
+A theme is a theme name like `catppuccin-latte`, or a [Highlights theme](https://diffs.com/docs#highlights) object (`Theme` or `ThemeFamily`) from `@pierre/highlights/themes`:
 
 ```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';
-import catppuccinLatte from '@pierre/highlights/themes/catppuccin-latte';
-import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
 
 export const highlighter = createHighlights({
-  themes: { light: catppuccinLatte, dark: catppuccinMocha },
+  themes: { light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
 });
 ```
+
+On client components, importing a single theme like `@pierre/highlights/themes/catppuccin-latte` avoids bundling the theme loader.
 
 ### Languages
 
 Code in a language that Highlights doesn't have is highlighted as plain text. [Rehype Code](/docs/headless/mdx/rehype-code#languages) fails the build instead, unless you set its `fallbackLanguage`, and its `langAlias` option highlights a language as another.
 
-Custom grammars need the [Shiki highlighter](#shiki).
+Pass custom lexers built with `@pierre/wat-tools` to `langs`. TextMate grammars need the [Shiki highlighter](#shiki).
 
 ### Transformers
 
-`shikiTransformers` runs Shiki transformers on the tokens, through a compatibility layer. `highlighter.override()` creates a highlighter with other options, like other transformers:
+`transformers` runs Shiki transformers on the tokens, through a compatibility layer. `highlighter.override()` creates a highlighter with other options, like other transformers:
 
 ```ts
 import { transformerNotationDiff } from '@shikijs/transformers';
 import { highlighter } from '@/lib/highlighter';
 
 export const diffHighlighter = highlighter.override({
-  shikiTransformers: [transformerNotationDiff()],
+  transformers: [transformerNotationDiff()],
 });
 ```
 
@@ -167,7 +163,7 @@ export const highlighter = createShikiHighlighter(
 );
 ```
 
-The options are the ones of Shiki's `codeToHast()`. Pass the highlighter to plugins and components like in [Usage](#usage), while `override()` takes `transformers` in place of `shikiTransformers`:
+The options are the ones of Shiki's `codeToHast()`. Pass the highlighter to plugins and components like in [Usage](#usage):
 
 ```ts
 rehypeCodeFromHighlighter(({ transformers }) => highlighter.override({ transformers }));
