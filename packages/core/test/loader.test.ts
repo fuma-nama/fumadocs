@@ -158,6 +158,16 @@ for (const pageTreeTest of pageTreeTests) {
   });
 }
 
+test('Loader: object form', () => {
+  const source = {
+    files: [{ type: 'page' as const, path: 'guide.mdx', data: { title: 'Guide' } }],
+  };
+  const result = loader({ source, baseUrl: '/docs' });
+
+  expect(result.getPage(['guide'])?.url).toBe('/docs/guide');
+  expect(result.getPage(['guide'])?.data.title).toBe('Guide');
+});
+
 test('Loader: base slugs', () => {
   let pluginSlugs: string[] | undefined;
   const result = loader(

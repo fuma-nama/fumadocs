@@ -39,20 +39,6 @@ Code is highlighted with [Highlights](https://diffs.com/highlights), a syntax hi
 
 ## Migration Guide
 
-### `loader()`
-
-`loader(source, options)` is the only form:
-
-```ts title="lib/source.ts"
-// [!code --:2]
-export const source = loader({
-  source: docs.toFumadocsSource(),
-// [!code ++]
-export const source = loader(docs.toFumadocsSource(), {
-  baseUrl: '/docs',
-});
-```
-
 ### Docs Page
 
 Import the page components from your layout:
