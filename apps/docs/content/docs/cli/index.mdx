@@ -131,6 +131,19 @@ On projects with a `components.json`, the CLI follows the aliases of Shadcn UI a
 
 Fumadocs' copies are only installed when you don't have them yet.
 
+### Codemod
+
+Migrate your code after your package manager has installed a new major version of a Fumadocs package:
+
+```package-install
+npx @fumadocs/cli codemod fumadocs-mdx --from 15
+```
+
+- `--from <version>`: the version before the upgrade, like `15`, `15.2.0` or `^15.2.0`.
+- `--to <version>`: the version after the upgrade, the installed version by default.
+
+It applies the migration of each major version between them, and prints the steps left to you with links to their sections of the migration guide. It never installs or updates packages.
+
 ### Tree
 
 Generate files tree for Fumadocs UI `Files` component, using the `tree` command from your terminal.

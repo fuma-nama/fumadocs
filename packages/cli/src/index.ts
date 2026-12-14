@@ -12,6 +12,7 @@ import { add } from '@/commands/add';
 import { exportEpub } from '@/commands/export-epub';
 import { registerFeatureCommands } from '@/commands/feature';
 import { agent } from '@/commands/agent';
+import { codemod, packages } from '@/commands/codemod';
 import { HttpRegistryConnector, LocalRegistryConnector } from 'fuma-cli/registry/connector';
 
 // without a terminal, a spinner prints every frame, Clack's accessible mode prints plain lines instead
@@ -60,6 +61,21 @@ cli
   )
   .action((guide: string | undefined, options: { config?: string }) =>
     agent(guide, options.config),
+  );
+
+cli
+  .command(
+    'codemod <package>',
+    `migrate your code to the major versions of a package (${packages}) between two versions, after installing the new version`,
+  )
+  .option('--from <version>', 'the version before the upgrade')
+  .option('--to <version>', 'the version after the upgrade, the installed version by default')
+  .action(
+    (
+      name: string,
+      // numeric versions like `16` are parsed as numbers
+      { from, to }: { from?: string | number; to?: string | number },
+    ) => codemod(name, { from: from?.toString(), to: to?.toString() }),
   );
 
 cli
