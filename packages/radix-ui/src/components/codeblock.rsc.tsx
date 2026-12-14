@@ -15,12 +15,12 @@ export type ServerCodeBlockProps = HighlightOptions & {
   codeblock?: CodeBlockProps;
 };
 
-export function ServerCodeBlock({ code, codeblock, components, ...options }: ServerCodeBlockProps) {
-  return highlight(code, {
+export async function ServerCodeBlock({ code, codeblock, ...options }: ServerCodeBlockProps) {
+  return await highlight(code, {
     ...options,
     components: {
       pre: createPre(codeblock),
-      ...components,
+      ...options.components,
     },
   });
 }

@@ -117,8 +117,6 @@ export const highlighter = createHighlights({
 });
 ```
 
-On client components, importing a single theme like `@pierre/highlights/themes/catppuccin-latte` avoids bundling the theme loader.
-
 ### Languages
 
 Code in a language that Highlights doesn't have is highlighted as plain text. [Rehype Code](/docs/headless/mdx/rehype-code#languages) fails the build instead, unless you set its `fallbackLanguage`, and its `langAlias` option highlights a language as another.

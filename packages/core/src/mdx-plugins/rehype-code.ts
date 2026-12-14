@@ -62,12 +62,8 @@ export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Ro
   if (addLanguageClass) extra.push(transformerAddLanguage());
 
   const customLangs = new Set<string>();
-  if (langs) {
-    for (const item of langs) {
-      for (const alias of Object.keys(item.aliases)) {
-        customLangs.add(alias.toLowerCase());
-      }
-    }
+  for (const item of langs ?? []) {
+    for (const alias in item.aliases) customLangs.add(alias.toLowerCase());
   }
 
   function resolveLanguage(lang: string): string | undefined {
@@ -80,7 +76,8 @@ export function rehypeCode(options?: Partial<RehypeCodeOptions>): Transformer<Ro
   return base.rehypeCodeFromHighlighter(
     ({ transformers }) => {
       const highlighter = createHighlights({
-        ...(theme !== undefined ? { theme } : { themes }),
+        theme,
+        themes,
         defaultColor,
         cssVariablePrefix,
         tokenizeMaxLineLength,

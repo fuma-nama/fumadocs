@@ -247,12 +247,23 @@ describe('Rehype Code (MDX)', () => {
     expect(html.html).toBe(jsx.html);
   });
 
-  test('Shiki options of themes and languages', async () => {
+  test('Shiki and Highlights options of themes and languages', async () => {
+    expect(rehypeCodeDefaultOptions.themes).toEqual({
+      light: 'github-light',
+      dark: 'github-dark',
+    });
+    expect(rehypeCodeDefaultOptions.defaultColor).toBe(false);
+
     async function html(source: string, options: Partial<RehypeCodeOptions>) {
       const processor = remark().use(remarkRehype).use(rehypeCode, options);
       return JSON.stringify(await processor.run(processor.parse(source)));
     }
     const ts = ['```ts', 'const a = 1;', '```'].join('\n');
+    const customLang: Language = {
+      name: 'custom-dsl',
+      aliases: { 'custom-dsl': 174 },
+      wasm: tsLang.wasm,
+    };
 
     expect(await html(ts, { theme: 'github-dark' })).toContain('color:#f97583');
     expect(await html(ts, { themes: { light: 'github-light', dark: 'github-dark' } })).toContain(
@@ -262,48 +273,27 @@ describe('Rehype Code (MDX)', () => {
       await html(['```my-ts', 'const a = 1;', '```'].join('\n'), { langAlias: { 'my-ts': 'ts' } }),
     ).toContain('--shiki-dark:#f97583');
 
+    const dslHtml = await html(['```dsl', 'const a = 1;', '```'].join('\n'), {
+      themes: { light: 'github-light', dark: 'catppuccin-mocha' },
+      cssVariablePrefix: '--rc-',
+      defaultColor: 'light',
+      tokenizeMaxLineLength: 20,
+      langs: [customLang],
+      langAlias: { dsl: 'custom-dsl' },
+    });
+    expect(dslHtml).toContain('color:#d73a49');
+    expect(dslHtml).toContain('--rc-dark:#cba6f7');
+    expect(
+      await html(['```custom-dsl', 'const veryLongVariable = 1;', '```'].join('\n'), {
+        langs: [customLang],
+        tokenizeMaxLineLength: 20,
+      }),
+    ).not.toContain('#d73a49');
+
     const unknown = ['```unknown', 'const a = 1;', '```'].join('\n');
     await expect(html(unknown, {})).rejects.toThrow('Unknown language "unknown"');
     expect(await html(unknown, { fallbackLanguage: 'text' })).not.toContain('#f97583');
     await expect(html(ts, { theme: 'not-a-theme' })).rejects.toThrow('no theme named');
-  });
-
-  test('forwards Highlights options and recognizes custom langs in resolveLanguage', async () => {
-    expect(rehypeCodeDefaultOptions.themes).toEqual({
-      light: 'github-light',
-      dark: 'github-dark',
-    });
-    expect(rehypeCodeDefaultOptions.defaultColor).toBe(false);
-
-    const customLang: Language = {
-      name: 'custom-dsl',
-      aliases: { 'custom-dsl': 174 },
-      wasm: tsLang.wasm,
-    };
-    const processor = remark()
-      .use(remarkRehype)
-      .use(rehypeCode, {
-        themes: { light: 'github-light', dark: 'catppuccin-mocha' },
-        cssVariablePrefix: '--rc-',
-        defaultColor: 'light',
-        tokenizeMaxLineLength: 20,
-        langs: [customLang],
-        langAlias: { dsl: 'custom-dsl' },
-      });
-
-    const dslTree = await processor.run(processor.parse('```dsl\nconst a = 1;\n```'));
-    const dslJson = JSON.stringify(dslTree);
-    expect(dslJson).toContain('color:#d73a49');
-    expect(dslJson).toContain('--rc-dark:#cba6f7');
-
-    const longTree = await processor.run(
-      processor.parse('```custom-dsl\nconst veryLongVariable = 1;\n```'),
-    );
-    expect(JSON.stringify(longTree)).not.toContain('#d73a49');
-
-    await expect(
-      processor.run(processor.parse('```missing-lang\nconst a = 1;\n```')),
-    ).rejects.toThrow('Unknown language "missing-lang"');
   });
 
   test('Shiki as the highlighter, with TextMate grammars and themes', async () => {

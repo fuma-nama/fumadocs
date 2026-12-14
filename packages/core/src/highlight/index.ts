@@ -37,9 +37,14 @@ export type HighlightOptions = HighlightHastOptions & {
 
 let defaultHighlighter: HighlightsHighlighter | undefined;
 
-export async function highlightHast(code: string, options: HighlightHastOptions): Promise<Root> {
-  const { lang, structure, meta } = options;
-  const highlighter = resolveHighlighter(options);
+export async function highlightHast(
+  code: string,
+  { lang, structure, meta, highlighter, ...options }: HighlightHastOptions,
+): Promise<Root> {
+  highlighter ??=
+    Object.keys(options).length > 0
+      ? createHighlights(options)
+      : (defaultHighlighter ??= createHighlights());
 
   await highlighter.loadLanguage?.(lang);
   return highlighter.codeToHast(code, { lang, structure, meta });
@@ -50,15 +55,4 @@ export async function highlight(
   { components, ...options }: HighlightOptions,
 ): Promise<ReactNode> {
   return toJsx(await highlightHast(code, options), { components });
-}
-
-function resolveHighlighter(options: HighlightHastOptions): Highlighter {
-  if (options.highlighter) return options.highlighter;
-  const { lang: _, structure: _s, meta: _m, highlighter: _h, ...highlightsOptions } = options;
-  for (const key in highlightsOptions) {
-    if (highlightsOptions[key as keyof typeof highlightsOptions] !== undefined) {
-      return createHighlights(highlightsOptions);
-    }
-  }
-  return (defaultHighlighter ??= createHighlights());
 }
