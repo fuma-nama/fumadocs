@@ -36,6 +36,6 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "fumadocs-ui": "workspace:*"
+    "@fumadocs/ui": "workspace:fumadocs-ui@*"
   }
 }

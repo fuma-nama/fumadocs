@@ -29,7 +29,7 @@ const dialogHandle = Dialog.createHandle();
 export interface SharedProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  dialogHandle: Dialog.Handle<unknown>;
+  dialogHandle?: Dialog.Handle<unknown>;
 }
 
 export type SearchLink = [name: string, href: string];

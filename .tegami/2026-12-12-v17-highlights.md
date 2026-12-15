@@ -9,7 +9,7 @@ packages:
   '@fumadocs/graphql': minor
   '@fumadocs/satteri': minor
   '@fumadocs/local-html': patch
-  'fumadocs-python': minor
+  'fumadocs-python': major
   'fumadocs-twoslash': patch
 ---
 

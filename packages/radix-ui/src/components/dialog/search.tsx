@@ -56,6 +56,9 @@ interface TableProps {
   onSelect: (item: SearchItemType) => void;
 }
 
+/** @deprecated import it from `fumadocs-ui/contexts/search` */
+export type { SharedProps };
+
 export interface SearchDialogProps extends SharedProps {
   search: string;
   onSearchChange: (v: string) => void;

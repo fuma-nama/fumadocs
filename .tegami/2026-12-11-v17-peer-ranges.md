@@ -1,6 +1,6 @@
 ---
 packages:
-  '@fumadocs/astro': patch
+  '@fumadocs/astro': minor
   '@fumadocs/content': patch
   'fumadocs-epub': patch
   '@fumadocs/local-content': patch

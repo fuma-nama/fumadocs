@@ -1,6 +1,8 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+// Projects install this package as `fumadocs-ui`, importing that name would resolve to itself.
+const name = '@fumadocs/ui';
 const ui = path.resolve(import.meta.dirname, '../ui');
 const out = path.resolve(import.meta.dirname, 'dist');
 const { exports } = JSON.parse(await readFile(path.join(ui, 'package.json'), 'utf8')) as {
@@ -8,18 +10,18 @@ const { exports } = JSON.parse(await readFile(path.join(ui, 'package.json'), 'ut
 };
 
 await mkdir(path.join(out, 'css'), { recursive: true });
-await writeFile(path.join(out, 'style.css'), `@import 'fumadocs-ui/style.css';\n`);
+await writeFile(path.join(out, 'style.css'), `@import '${name}/style.css';\n`);
 
 for (const file of await readdir(path.join(ui, 'css'))) {
   if (file.endsWith('.css'))
-    await writeFile(path.join(out, 'css', file), `@import 'fumadocs-ui/css/${file}';\n`);
+    await writeFile(path.join(out, 'css', file), `@import '${name}/css/${file}';\n`);
 }
 
 for (const [key, value] of Object.entries(exports)) {
   const target = typeof value === 'string' ? value : value.import;
   if (!target.endsWith('.js')) continue;
 
-  const id = `fumadocs-ui/${key.slice(2)}`;
+  const id = `${name}/${key.slice(2)}`;
   const code = await readFile(path.join(ui, target), 'utf8');
   let content = `export * from '${id}';\n`;
   if (/\bexport default\b|\bas default\b/.test(code))

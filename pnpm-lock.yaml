@@ -2313,8 +2313,8 @@ importers:
 
   packages/base-ui:
     dependencies:
-      fumadocs-ui:
-        specifier: workspace:*
+      '@fumadocs/ui':
+        specifier: workspace:fumadocs-ui@*
         version: link:../ui
 
   packages/changelog:

@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
 import { FrameworkProvider } from 'fumadocs-core/framework';
 import * as base from '../src/components/dialog/search';
-import { useSearchContext } from '../src/contexts/search';
+import { SearchProvider, useSearchContext } from '../src/contexts/search';
+import { FullSearchTrigger, SearchTrigger } from '../src/layouts/shared/slots/search-trigger';
 
 function SearchDialog(props: Omit<ComponentProps<typeof base.SearchDialog>, 'dialogHandle'>) {
   return <base.SearchDialog {...props} dialogHandle={useSearchContext().dialogHandle} />;
@@ -98,4 +99,31 @@ test('closing the dialog returns focus to the element focused before it opened',
   expect(document.activeElement).not.toBe(opener);
   await render(false);
   expect(document.activeElement).toBe(opener);
+});
+
+test('search triggers open a custom dialog that ignores `dialogHandle`', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+  onTestFinished(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  for (const Trigger of [SearchTrigger, FullSearchTrigger]) {
+    await act(async () =>
+      root.render(
+        <SearchProvider
+          key={Trigger.name}
+          SearchDialog={({ open }) => <output>{open ? 'open' : 'closed'}</output>}
+        >
+          <Trigger />
+        </SearchProvider>,
+      ),
+    );
+    expect(container.querySelector('output')?.textContent).toBe('closed');
+    await act(async () => container.querySelector('button')?.click());
+    expect(container.querySelector('output')?.textContent).toBe('open');
+  }
 });

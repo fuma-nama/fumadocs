@@ -18,13 +18,15 @@ export function SearchTrigger({
   variant = color ?? 'ghost',
   ...props
 }: SearchTriggerProps) {
-  const { enabled, dialogHandle } = useSearchContext();
+  const { enabled, setOpenSearch, dialogHandle } = useSearchContext();
   const t = useTranslations({ note: 'search trigger' });
   if (hideIfDisabled && !enabled) return null;
 
   return (
     <Dialog.Trigger
       handle={dialogHandle}
+      // custom dialogs may only use `open`, without the handle
+      onClick={() => setOpenSearch(true)}
       type="button"
       className={cn(
         buttonVariants({
@@ -46,13 +48,14 @@ export interface FullSearchTriggerProps extends ComponentProps<'button'> {
 }
 
 export function FullSearchTrigger({ hideIfDisabled, ...props }: FullSearchTriggerProps) {
-  const { enabled, hotKey, dialogHandle } = useSearchContext();
+  const { enabled, hotKey, setOpenSearch, dialogHandle } = useSearchContext();
   const t = useTranslations({ note: 'search trigger' });
   if (hideIfDisabled && !enabled) return null;
 
   return (
     <Dialog.Trigger
       handle={dialogHandle}
+      onClick={() => setOpenSearch(true)}
       type="button"
       data-search-full=""
       {...props}

@@ -1,6 +1,6 @@
 ---
 packages:
-  '@fumadocs/ai-chat': patch
+  '@fumadocs/ai-chat': minor
   '@fumadocs/notion': patch
 ---
 
