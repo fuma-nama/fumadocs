@@ -1,7 +1,10 @@
 'use client';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import { useState } from 'react';
-import { bundledLanguages } from 'shiki';
+import catppuccinLatte from '@pierre/highlights/themes/catppuccin-latte';
+import catppuccinMocha from '@pierre/highlights/themes/catppuccin-mocha';
+
+const languages = ['js', 'ts', 'tsx', 'json', 'css', 'html', 'bash', 'python', 'rust', 'go'];
 
 export default function Example() {
   const [lang, setLang] = useState('js');
@@ -15,7 +18,7 @@ export default function Example() {
           onChange={(e) => setLang(e.target.value)}
           className="w-fit bg-transparent px-4 py-2 text-sm focus-visible:outline-hidden"
         >
-          {Object.keys(bundledLanguages).map((lang) => (
+          {languages.map((lang) => (
             <option value={lang} key={lang} className="bg-fd-card text-fd-card-foreground">
               {lang}
             </option>
@@ -31,10 +34,7 @@ export default function Example() {
         lang={lang}
         code={code}
         options={{
-          themes: {
-            light: 'catppuccin-latte',
-            dark: 'catppuccin-mocha',
-          },
+          themes: { light: catppuccinLatte, dark: catppuccinMocha },
         }}
       />
     </div>

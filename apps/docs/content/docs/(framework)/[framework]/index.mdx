@@ -146,7 +146,7 @@ Finally, update the base URL of pages in `source.ts`:
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/info', // to the new value [!code highlight]
 });
 ```
@@ -217,7 +217,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   resolve: {
     // add other Fumadocs deps as needed
-    noExternal: ['fumadocs-core', 'fumadocs-ui', 'fumadocs-openapi', '@fumadocs/base-ui'],
+    noExternal: ['fumadocs-core', 'fumadocs-ui', 'fumadocs-openapi'],
   },
 });
 ```

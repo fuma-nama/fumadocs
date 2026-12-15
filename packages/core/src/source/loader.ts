@@ -364,19 +364,9 @@ export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefi
 
 // lets bundlers drop an unused `loader()`, like the one a page imports alongside its collections
 /* @__NO_SIDE_EFFECTS__ */
-export function loader<I extends ResolvedInput, I18n extends I18nConfig | undefined = undefined>(
-  ...args:
-    | [
-        LoaderOptions & {
-          source: I;
-        },
-      ]
-    | [I, LoaderOptions]
-): LoaderOutput<{
-  meta: GenerateMeta<I>;
-  page: GeneratePage<I>;
-  i18n: I18n;
-}> {
+export function loader(
+  ...args: [ResolvedInput, LoaderOptions] | [LoaderOptions & { source: ResolvedInput }]
+): LoaderOutput<LoaderConfig> {
   const loaderConfig =
     args.length === 2 ? resolveConfig(args[0], args[1]) : resolveConfig(args[0].source, args[0]);
   const { i18n } = loaderConfig;

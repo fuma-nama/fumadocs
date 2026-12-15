@@ -56,9 +56,6 @@ interface TableProps {
   onSelect: (item: SearchItemType) => void;
 }
 
-// needed for backward compatible since some previous guides referenced it
-export type { SharedProps };
-
 export interface SearchDialogProps extends SharedProps {
   search: string;
   onSearchChange: (v: string) => void;
@@ -96,10 +93,6 @@ const TagsListContext = createContext<{
 } | null>(null);
 
 const mdComponents = {
-  // from the deprecated `highlightMarkdown()` of custom search clients
-  mark(props: ComponentProps<'mark'>) {
-    return <span {...props} className="text-fd-primary underline" />;
-  },
   a: 'span' as const,
   p(props: ComponentProps<'p'>) {
     return <p {...props} className="min-w-0" />;

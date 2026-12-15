@@ -95,7 +95,7 @@ const locales = [
 
 /** the comment of each package's keys in presets, and its folder: its build writes the keys */
 const packages: Record<string, string> = {
-  'fumadocs-ui': 'base-ui',
+  'fumadocs-ui': 'ui',
   'shared API components': 'shared-api',
   'fumadocs-openapi': 'openapi',
   '@fumadocs/asyncapi': 'asyncapi',

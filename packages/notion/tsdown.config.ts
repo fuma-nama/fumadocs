@@ -6,14 +6,7 @@ import { vendorPlugin } from '../shared/vendor-plugin.ts';
 
 export default defineConfig({
   plugins: [vendorPlugin()],
-  entry: [
-    'src/index.ts',
-    'src/source.ts',
-    'src/renderer.tsx',
-    'src/file.ts',
-    'src/client.ts',
-    'src/press.tsx',
-  ],
+  entry: ['src/index.ts', 'src/source.ts', 'src/renderer.tsx', 'src/file.ts', 'src/press.tsx'],
   format: 'esm',
   target: 'es2023',
   fixedExtension: false,

@@ -1,6 +1,7 @@
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { docsRoute } from './shared';
 import { localMd } from '@fumadocs/local-md';
+import { watchWithDevServer } from '@fumadocs/local-md/dev/ws';
 import { dynamicLoader, llms } from 'fumadocs-core/source';
 
 const docs = localMd({
@@ -8,7 +9,7 @@ const docs = localMd({
 });
 
 if (import.meta.env.DEV) {
-  void docs.devServer();
+  void watchWithDevServer(docs);
 }
 
 const source = dynamicLoader(docs.dynamicSource(), {

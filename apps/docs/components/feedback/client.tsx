@@ -198,7 +198,7 @@ export interface FeedbackTextProps {
 }
 
 /**
- * A feedback component for each content block in page, should be used with `remark-feedback-block`.
+ * A feedback component for each content block in page, should be used with `remarkBlockId({ addDataAttribute: 'feedback' })`.
  *
  * See https://fumadocs.dev/docs/integrations/feedback.
  */

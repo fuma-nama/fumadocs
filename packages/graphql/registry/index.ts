@@ -41,7 +41,7 @@ export const registry: Registry = {
       target: '<dir>/graphql/*',
     },
     'utils/sdl.ts': { type: 'lib', target: '<dir>/graphql/sdl.ts' },
-    'utils/cn.ts': { alias: '../../radix-ui/src/utils/cn' },
+    'utils/cn.ts': { alias: '../../ui/src/utils/cn' },
   },
   dependencies: {
     'fumadocs-core': null,

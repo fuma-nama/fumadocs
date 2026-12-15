@@ -1,4 +1,4 @@
-import type { Params, Source } from 'fumadocs-core/source';
+import type { Params, StaticSource } from 'fumadocs-core/source';
 import type { CompiledMDXProperties } from '@/loaders/mdx/build';
 import { browserMethods, merge, normalizePath, toDocData, track } from '@/utils/page';
 import type {
@@ -70,7 +70,7 @@ function createClient({ entries }: DocArgs, entry = false) {
 }
 
 /** a module that passes its collection to `loader()` runs in the browser too, without files */
-const toFumadocsSource = (): Source => ({ files: [] });
+const toFumadocsSource = (): StaticSource => ({ files: [] });
 
 function getMeta(): never {
   throw new Error('[MDX] meta files are not available in the browser, read them on the server.');

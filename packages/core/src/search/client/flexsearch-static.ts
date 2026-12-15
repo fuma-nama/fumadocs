@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import type { SearchClient } from '../client';
 import { type UseSearchOptions, useSearch } from '../use-search';
 import type { SortedResult } from '@/search';
 import type { ExportedData } from '../flexsearch';
@@ -32,13 +31,6 @@ async function searchFlexsearchStatic(
   const db = (await dbs).get(locale);
   if (!db) return [];
   return search(db, query, tag);
-}
-
-export function flexsearchStaticClient(options: FlexsearchStaticOptions = {}): SearchClient {
-  return {
-    deps: [options.from, options.locale, JSON.stringify(options.tag)],
-    search: (query) => searchFlexsearchStatic(options, query),
-  };
 }
 
 async function init(from: string) {

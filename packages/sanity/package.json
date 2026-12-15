@@ -42,7 +42,7 @@
     "@types/react": "^19.3.3",
     "fuma-cli": "^0.3.4",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "next-sanity": "^13.5.2",
     "react": "^19.3.1",
     "sanity": "^6.27.0",
@@ -55,7 +55,7 @@
     "@sanity/client": "^7.22.0 || ^8.0.0",
     "@sanity/types": "*",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.11",
+    "fumadocs-core": "^16.17.11 || ^17.0.0",
     "next-sanity": "^12.4.0 || ^13.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

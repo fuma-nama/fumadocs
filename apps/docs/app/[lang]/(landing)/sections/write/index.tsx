@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import core from 'fumadocs-core/package.json';
 import { asMarkdown, md } from 'fumadocs-core/server';
-import { bundledLanguagesInfo } from 'shiki';
+import { langs } from '@pierre/highlights/langs';
 import { cn } from '@/lib/cn';
 import { row } from '../../markdown';
 import { Pen, Section, text } from '../../ui/story';
@@ -53,7 +53,8 @@ export async function Write() {
       metrics={[
         { value: plugins, label: 'Markdown plugins', href: '/docs/headless/mdx' },
         {
-          value: bundledLanguagesInfo.length,
+          // each lexer of Highlights, its aliases name the same language
+          value: new Set(Object.values(langs[0].aliases)).size,
           label: 'code languages',
           href: '/docs/headless/mdx/rehype-code',
         },

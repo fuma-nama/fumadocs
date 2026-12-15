@@ -335,7 +335,7 @@ Add the plugin to your `loader()`:
 import { asyncapi } from '@/lib/asyncapi';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   // [!code ++:2] optional: adds the direction of messages to each page item in page tree
   plugins: [asyncapi.loaderPlugin()],
 });

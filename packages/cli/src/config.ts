@@ -25,14 +25,14 @@ async function detect(cwd: string): Promise<Framework | undefined> {
   if (isSupportedFramework(framework)) return framework;
 }
 
-/** templates install Base UI as `fumadocs-ui`, aliased to `@fumadocs/base-ui` */
+/** Radix UI projects install it as `fumadocs-ui`, aliased to `@fumadocs/radix-ui` */
 async function detectUILibrary(cwd: string): Promise<LoadedConfig['uiLibrary']> {
   const packageJson: { dependencies?: Record<string, string> } = await fs
     .readFile(path.join(cwd, 'package.json'), 'utf-8')
     .then(JSON.parse)
     .catch(() => ({}));
   const version = packageJson.dependencies?.['fumadocs-ui'];
-  return version && !version.includes('@fumadocs/base-ui') ? 'radix-ui' : 'base-ui';
+  return version?.includes('@fumadocs/radix-ui') ? 'radix-ui' : 'base-ui';
 }
 
 /** directories from shadcn's `components.json`, so components are installed at the same place */

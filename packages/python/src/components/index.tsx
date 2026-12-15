@@ -5,8 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './collapsib
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { ChevronRight } from 'lucide-react';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
 import { toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { badgeVariants } from '../badge';
 
@@ -132,10 +131,7 @@ export function createPythonComponents({ highlighter }: { highlighter: Highlight
 }
 
 export const { PyFunction, PyAttribute, PyParameter, PyFunctionReturn } = createPythonComponents({
-  highlighter: createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
-    themes: { light: 'github-light', dark: 'github-dark' },
-    defaultColor: false,
-  }),
+  highlighter: createHighlights(),
 });
 
 export function PyAttributes({ children }: { children?: ReactNode }) {

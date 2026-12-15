@@ -82,20 +82,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
 ### Replace Navbar
 
-To replace the navbar in different layouts, set `nav.component` to your own component.
-
-```tsx tab="All" title="lib/layout.shared.tsx"
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-
-export function baseOptions(): BaseLayoutProps {
-  return {
-    nav: {
-      // [!code ++]
-      component: <CustomNavbar />,
-    },
-  };
-}
-```
+To replace the navbar, set the `header` slot of the layout to your own component.
 
 ```tsx tab="Home Layout"
 import { baseOptions } from '@/lib/layout.shared';
@@ -103,14 +90,12 @@ import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { ReactNode } from 'react';
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const base = baseOptions();
   return (
     <HomeLayout
-      {...base}
-      nav={{
-        ...base.nav,
+      {...baseOptions()}
+      slots={{
         // [!code ++]
-        component: <CustomNavbar />,
+        header: CustomNavbar,
       }}
     >
       {children}
@@ -125,14 +110,12 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import type { ReactNode } from 'react';
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const base = baseOptions();
   return (
     <DocsLayout
-      {...base}
-      nav={{
-        ...base.nav,
+      {...baseOptions()}
+      slots={{
         // [!code ++]
-        component: <CustomNavbar />,
+        header: CustomNavbar,
       }}
     >
       {children}

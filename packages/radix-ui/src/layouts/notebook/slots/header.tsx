@@ -33,8 +33,6 @@ export function Header(props: ComponentProps<'header'>) {
   const groups = useTabsGroups(tabs);
   const showLayoutTabs = tabMode === 'navbar' && groups.length > 0;
 
-  if (nav?.component) return nav.component;
-
   return (
     <header
       id="nd-subnav"

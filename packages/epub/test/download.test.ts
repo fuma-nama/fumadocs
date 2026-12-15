@@ -2,12 +2,14 @@ import { loader } from 'fumadocs-core/source';
 import { expect, test } from 'vitest';
 import { createEpubExportAPI } from '../src';
 
-const source = loader({
-  baseUrl: '/docs',
-  source: {
+const source = loader(
+  {
     files: [{ type: 'page', path: 'index.md', data: { title: 'Documentation' } }],
   },
-});
+  {
+    baseUrl: '/docs',
+  },
+);
 
 test.each([
   [undefined, 'attachment; filename="docs.epub"'],

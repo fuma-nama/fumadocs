@@ -47,9 +47,7 @@ describe('@fumadocs/satteri', () => {
     const options = await applySatteriPreset({
       rehypeCodeOptions: false,
       hastPlugins: [
-        rehypeCodeFromHighlighter(({ transformers }) =>
-          createHighlights({ shikiTransformers: transformers }),
-        ),
+        rehypeCodeFromHighlighter(({ transformers }) => createHighlights({ transformers })),
       ],
     })('bundler');
     const source = '```js title="a.js"\nconst a = 1;\n```';
@@ -65,10 +63,9 @@ describe('@fumadocs/satteri', () => {
       const options = await applySatteriPreset({
         rehypeCodeOptions: false,
         hastPlugins: [
-          rehypeCodeFromHighlighter(
-            ({ transformers }) => createHighlights({ shikiTransformers: transformers }),
-            { tokens },
-          ),
+          rehypeCodeFromHighlighter(({ transformers }) => createHighlights({ transformers }), {
+            tokens,
+          }),
         ],
       })('bundler');
       return (await compileMdx({ source, filePath: '/tmp/code.mdx', options })).code;

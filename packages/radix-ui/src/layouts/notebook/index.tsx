@@ -15,28 +15,14 @@ export interface DocsLayoutProps extends Omit<BaseLayoutProps, 'nav'> {
   tree: PageTree.Root;
   tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
   tabMode?: 'sidebar' | 'navbar';
-  sidebar?: SidebarOptions;
+  sidebar?: SidebarProps & SidebarProviderProps;
   nav?: NavOptions & { mode?: 'top' | 'auto' };
   containerProps?: HTMLAttributes<HTMLDivElement>;
   aiChat?: AIChatOptions;
   slots?: Partial<DocsSlots>;
 }
 
-export interface SidebarOptions extends SidebarProps, SidebarProviderProps {
-  /**
-   * @deprecated use layout-level `tabs` option instead.
-   */
-  tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
-}
-
-export function DocsLayout({
-  tree,
-  tabMode = 'sidebar',
-  sidebar: { tabs: defaultTabs, ...sidebarProps } = {},
-  children,
-  tabs = defaultTabs,
-  ...props
-}: DocsLayoutProps) {
+export function DocsLayout({ tree, children, tabs, ...props }: DocsLayoutProps) {
   const resolvedTabs = useMemo(() => {
     if (Array.isArray(tabs)) {
       return tabs;
@@ -51,7 +37,7 @@ export function DocsLayout({
   }, [tabs, tree]);
 
   return (
-    <LayoutBody tree={tree} tabs={resolvedTabs} tabMode={tabMode} sidebar={sidebarProps} {...props}>
+    <LayoutBody tree={tree} tabs={resolvedTabs} {...props}>
       {children}
     </LayoutBody>
   );

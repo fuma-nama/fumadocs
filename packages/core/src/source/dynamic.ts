@@ -144,11 +144,9 @@ export function dynamicLoader<
 
   if (isDynamicSource(input) || isStaticSource(input)) {
     input.configureDynamic?.({ loader: dynamicLoader });
-    if (isDynamicSource(input)) input.configure?.(dynamicLoader, {});
   } else {
     for (const [k, v] of Object.entries(input)) {
       v.configureDynamic?.({ loader: dynamicLoader, source: k });
-      if (isDynamicSource(v)) v.configure?.(dynamicLoader, { source: k });
     }
   }
 

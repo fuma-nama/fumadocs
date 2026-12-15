@@ -5,18 +5,8 @@ import {
   transformerNotationHighlight,
   transformerNotationWordHighlight,
 } from '@shikijs/transformers';
-import type { Processor, Transformer } from 'unified';
-import type {
-  BuiltinLanguage,
-  BuiltinTheme,
-  CodeOptionsMeta,
-  CodeOptionsThemes,
-  CodeToHastOptionsCommon,
-  HighlighterCore,
-  LanguageInput,
-  ShikiTransformer,
-  TransformerOptions,
-} from 'shiki';
+import type { Transformer } from 'unified';
+import type { ShikiTransformer } from '@shikijs/types';
 import type { MdxJsxAttribute, MdxJsxFlowElement } from 'mdast-util-mdx';
 import { valueToEstree } from 'estree-util-value-to-estree';
 import {
@@ -29,11 +19,8 @@ import type { CodeBlockIcon, IconOptions } from './transformer-icon';
 import { transformerIcon } from './transformer-icon';
 import { parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
 import { toAttributeValue, walk } from './utils';
-import type { Awaitable } from '@/types';
 import { toHtml } from '@/utils/hast-to-html';
 import type { Highlighter, HighlightCodeOptions } from '@/highlight';
-import { createShikiHighlighter, type ShikiFactory } from '@/highlight/shiki';
-import { defaultThemes } from '@/highlight/utils';
 
 interface MapLike<K = unknown, V = unknown> {
   get: (key: K) => V | undefined;
@@ -332,191 +319,18 @@ function parseMeta(meta: string): Record<string, unknown> {
   return data;
 }
 
-declare module 'shiki' {
+declare module '@shikijs/types' {
   interface ShikiTransformer {
     /** [Fumadocs: rehype-code] async work before highlighting the code block, resolves to more languages to load */
     _fd_prepare?: (code: string, options: HighlightCodeOptions) => Promise<string[] | void> | void;
   }
 }
 
-interface RehypeShikiExtraOptions extends RehypeCodeFromHighlighterOptions {
-  /**
-   * Add `language-*` class to code element
-   *
-   * @default false
-   */
-  addLanguageClass?: boolean;
-
-  /**
-   * The fallback language to use when specified language is not loaded, or not included in the bundle
-   */
-  fallbackLanguage?: string;
-
-  /**
-   * Load languages and themes on-demand.
-   *
-   * @default true
-   */
-  lazy?: boolean;
-}
-
-type RehypeShikiCoreOptions = CodeOptionsThemes<BuiltinTheme> &
-  TransformerOptions &
-  CodeOptionsMeta &
-  RehypeShikiExtraOptions &
-  Omit<CodeToHastOptionsCommon, 'lang'>;
-
-export function rehypeCodeDefaultOptions(): RehypeCodeOptionsCommon {
+export function rehypeCodeDefaultOptions(): RehypeCodeFromHighlighterOptions {
   return {
-    ...defaultThemes,
     defaultLanguage: 'plaintext',
     transformers: defaultTransformers(),
     parseMetaString: parseMeta,
-  };
-}
-
-export type RehypeCodeOptionsCommon = RehypeShikiCoreOptions & {
-  /**
-   * Language names to include & preload.
-   */
-  langs?: Array<LanguageInput | BuiltinLanguage>;
-  /**
-   * Alias of languages
-   * @example { 'my-lang': 'javascript' }
-   */
-  langAlias?: Record<string, string>;
-
-  /**
-   * Add icon to code blocks
-   */
-  icon?: IconOptions | false;
-
-  /**
-   * Wrap code blocks in `<Tab>` component when "tab" meta string presents
-   *
-   * @defaultValue true
-   */
-  tab?: boolean;
-};
-
-/**
- * @deprecated use `rehypeCodeFromHighlighter()` with `createShikiHighlighter()`
- */
-export function createRehypeCode<
-  Options extends Partial<RehypeCodeOptionsCommon> = Partial<RehypeCodeOptionsCommon>,
->(
-  highlighterFactory:
-    | ShikiFactory
-    | ((options?: Options) => Awaitable<{
-        highlighter: HighlighterCore;
-        options: RehypeCodeOptionsCommon;
-      }>),
-) {
-  async function initTransformer(_options?: Options) {
-    let highlighter: HighlighterCore;
-    let options: RehypeCodeOptionsCommon;
-    if (typeof highlighterFactory === 'function') {
-      const out = await highlighterFactory(_options);
-      highlighter = out.highlighter;
-      options = out.options;
-    } else {
-      // TODO: When newer Shiki supported it, register lang alias dynamically instead of creating new instance
-      highlighter = _options?.langAlias
-        ? await highlighterFactory.init(_options)
-        : await highlighterFactory.getOrInit();
-      options = (_options ?? {}) as RehypeCodeOptionsCommon;
-    }
-
-    const {
-      langs,
-      lazy = true,
-      tab,
-      addLanguageClass,
-      fallbackLanguage,
-      icon,
-      transformers = [],
-      defaultLanguage,
-      stripEndNewline,
-      parseMetaString,
-      filterMetaString,
-      inline,
-      cache,
-      onError,
-      tokens,
-      ...shikiOptions
-    } = options;
-    const [{ isSpecialLang }] = await Promise.all([
-      import('shiki/core'),
-      (langs || !lazy) &&
-        highlighter.loadLanguage(
-          ...((langs ?? Object.keys(highlighter.getBundledLanguages())) as never[]),
-        ),
-    ]);
-
-    const extra: ShikiTransformer[] = [];
-    if (tab !== false) extra.push(transformerTab());
-    if (addLanguageClass) extra.push(transformerAddLanguage());
-
-    return rehypeCodeFromHighlighter(
-      ({ transformers }) => {
-        const shiki = createShikiHighlighter(highlighter, {
-          ...shikiOptions,
-          fallbackLanguage,
-          transformers,
-        });
-        if (fallbackLanguage) return shiki;
-
-        return {
-          ...shiki,
-          codeToHast(code, options) {
-            // without a fallback language, unknown languages fail like in Shiki
-            if (!isSpecialLang(options.lang)) {
-              try {
-                highlighter.getLanguage(options.lang);
-              } catch (error) {
-                throw new Error(
-                  `Unknown language "${options.lang}" in a code block. Correct it, or set \`fallbackLanguage: 'plaintext'\` in the Rehype Code options.`,
-                  { cause: error },
-                );
-              }
-            }
-            return shiki.codeToHast(code, options);
-          },
-        };
-      },
-      {
-        transformers: [...transformers, ...extra],
-        icon,
-        defaultLanguage,
-        stripEndNewline,
-        parseMetaString,
-        filterMetaString,
-        inline,
-        cache,
-        onError,
-        tokens,
-      },
-    );
-  }
-
-  return function rehypeCode(this: Processor, _options?: Options): Transformer<Root, Root> {
-    const transformer = initTransformer(_options);
-
-    return async (tree, file) => {
-      await (
-        await transformer
-      )(tree, file, () => undefined);
-    };
-  };
-}
-
-function transformerAddLanguage(): ShikiTransformer {
-  return {
-    name: 'rehype-shiki:code-language-class',
-    code(node) {
-      this.addClassToHast(node, `language-${this.options.lang}`);
-      return node;
-    },
   };
 }
 

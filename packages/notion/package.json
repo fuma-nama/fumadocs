@@ -36,10 +36,6 @@
       "types": "./dist/file.d.ts",
       "import": "./dist/file.js"
     },
-    "./client": {
-      "types": "./dist/client.d.ts",
-      "import": "./dist/client.js"
-    },
     "./press": {
       "types": "./dist/press.d.ts",
       "import": "./dist/press.js"
@@ -69,7 +65,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -81,8 +77,8 @@
   "peerDependencies": {
     "@notionhq/client": "^5.23.0",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.11",
-    "fumadocs-ui": "^16.8.0",
+    "fumadocs-core": "^16.17.11 || ^17.0.0",
+    "fumadocs-ui": "^16.17.8 || ^17.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

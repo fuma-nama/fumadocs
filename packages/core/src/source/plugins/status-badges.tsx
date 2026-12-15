@@ -27,9 +27,9 @@ export type Node = Item | Folder | Separator;
  * @example
  * ```tsx
  * import { loader } from 'fumadocs-core/source';
- * import { statusBadgesPlugin } from 'fumadocs-core/source/status-badges';
+ * import { statusBadgesPlugin } from 'fumadocs-core/source/plugins/status-badges';
  *
- * export const source = loader({
+ * export const source = loader(docs.toFumadocsSource(), {
  *   plugins: [
  *     statusBadgesPlugin({
  *       renderBadge: (status) => <span>{status}</span>,

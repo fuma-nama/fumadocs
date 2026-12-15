@@ -23,7 +23,7 @@ Unlike Astro content collections, it doesn't go through the bundler, so:
 ## Setup
 
 ```package-install
-@fumadocs/local-md shiki
+@fumadocs/local-md
 ```
 
 Create the source, and get its [loader](/docs/headless/source-api) from `getSource()`:
@@ -475,17 +475,14 @@ if (import.meta.env.DEV) {
 
 ### Deploying with Nitro
 
-Nitro needs two changes to bundle your app:
+Nitro needs an alias to bundle your app:
 
 ```ts title="vite.config.ts"
 import { defineConfig } from 'vite';
 import { nitro } from 'nitro/vite';
 
 export default defineConfig({
-  plugins: [
-    // Nitro can't bundle the Wasm imports of Shiki, its default entry inlines the binary
-    nitro({ wasm: false }),
-  ],
+  plugins: [nitro()],
   resolve: {
     alias: [
       // Nitro keeps the `require('react')` of this shim, which loads a second React at runtime

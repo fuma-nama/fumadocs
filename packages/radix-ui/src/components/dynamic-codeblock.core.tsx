@@ -1,21 +1,18 @@
 'use client';
 import { CodeBlock, type CodeBlockProps, Pre } from '@/components/codeblock';
-import type { UseShikiOptions } from 'fumadocs-core/highlight/shiki/react';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
 import { type Components, toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { cn } from '@/utils/cn';
-import { type ComponentProps, createContext, type FC, Suspense, use, useMemo, useRef } from 'react';
-import type { HighlighterCore } from 'shiki';
+import { type ComponentProps, createContext, type FC, Suspense, use } from 'react';
 
 export interface DynamicCodeblockProps {
-  highlighter: HighlighterCore | (() => HighlighterCore | PromiseLike<HighlighterCore>);
+  highlighter: Highlighter;
   lang: string;
   code: string;
   /**
    * Extra props for the underlying `<CodeBlock />` component.
    *
-   * Ignored if you defined your own `pre` component in `options.components`.
+   * Ignored if you defined your own `pre` component in `components`.
    */
   codeblock?: CodeBlockProps;
   /**
@@ -24,10 +21,9 @@ export interface DynamicCodeblockProps {
    * @defaultValue true
    */
   wrapInSuspense?: boolean;
-  options: DistributiveOmit<UseShikiOptions, 'lang'>;
+  /** Components to render the highlighted code with. */
+  components?: Partial<Components>;
 }
-
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 const PropsContext = createContext<CodeBlockProps | undefined>(undefined);
 
@@ -49,50 +45,20 @@ function DefaultPre(props: ComponentProps<'pre'>) {
  * Create a code block that highlights with your own highlighter.
  */
 export function createDynamicCodeBlock({ highlighter }: { highlighter: Highlighter }) {
-  return function DynamicCodeBlock(props: Omit<DynamicCodeblockProps, 'highlighter' | 'options'>) {
-    return <Base highlighter={highlighter} components={{ pre: DefaultPre }} {...props} />;
-  };
+  return (props: Omit<DynamicCodeblockProps, 'highlighter'>) => (
+    <DynamicCodeBlock highlighter={highlighter} {...props} />
+  );
 }
 
 export function DynamicCodeBlock({
-  highlighter,
-  options,
-  wrapInSuspense = true,
-  ...props
-}: DynamicCodeblockProps) {
-  const initial = useRef({ highlighter, options });
-  const instance = useMemo(
-    () =>
-      createShikiHighlighter(initial.current.highlighter, {
-        defaultColor: false,
-        ...initial.current.options,
-      }),
-    [],
-  );
-  const node = (
-    <Base
-      highlighter={instance}
-      components={{ pre: DefaultPre, ...options?.components }}
-      wrapInSuspense={wrapInSuspense}
-      {...props}
-    />
-  );
-
-  // a parent boundary suspending on it would discard `instance`
-  return wrapInSuspense ? node : <Suspense>{node}</Suspense>;
-}
-
-function Base({
   highlighter,
   lang,
   code,
   codeblock,
   wrapInSuspense = true,
-  components,
-}: Omit<DynamicCodeblockProps, 'highlighter' | 'options'> & {
-  highlighter: Highlighter;
-  components: Partial<Components>;
-}) {
+  components: customComponents,
+}: DynamicCodeblockProps) {
+  const components = { pre: DefaultPre, ...customComponents };
   let node = (
     <Highlighted highlighter={highlighter} lang={lang} code={code} components={components} />
   );
@@ -130,13 +96,7 @@ function Highlighted({
   return toJsx(highlighter.codeToHast(code, { lang }), { components });
 }
 
-function Placeholder({
-  code,
-  components = {},
-}: {
-  code: string;
-  components: UseShikiOptions['components'];
-}) {
+function Placeholder({ code, components }: { code: string; components: Partial<Components> }) {
   const { pre: Pre = 'pre', code: Code = 'code' } = components as Record<string, FC>;
 
   return (

@@ -1,0 +1,225 @@
+---
+title: Fumadocs 17
+description: Deprecated APIs removed, Fumadocs UI on Base UI, code highlighted with Highlights.
+authors: [fuma]
+tags: [Release]
+date: 2026-12-11
+---
+
+We are pleased to announce the release of Fumadocs 17.
+
+This release cleans up deprecated APIs from v16 and ships two major changes across UI and syntax highlighting:
+
+- **Fumadocs UI on Base UI:** `fumadocs-ui` now uses Base UI by default, and the Radix UI version moves to `@fumadocs/radix-ui`.
+- **Highlights for code blocks:** [Highlights](https://diffs.com/highlights) replaces Shiki as the default syntax highlighter, bringing faster builds, smaller client bundles, and zero `shiki` dependency.
+- **API cleanup:** Deprecated entry points and legacy options from v16 are removed.
+
+Upgrading from Fumadocs 16? Follow the [Migration Guide](#migration-guide) below and upgrade all Fumadocs packages together using [Upgrading](/docs/upgrade).
+
+## Fumadocs UI on Base UI
+
+`fumadocs-ui` is now built on [Base UI](https://base-ui.com). If you previously installed it through an alias to `@fumadocs/base-ui`, you can switch back to `fumadocs-ui` directly. `@fumadocs/base-ui` now only re-exports `fumadocs-ui`.
+
+The Radix UI version is now published as `@fumadocs/radix-ui`. Because a plain `fumadocs-ui` install used to pull in Radix UI, add an npm alias if you want to keep using it:
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui"
+  }
+}
+```
+
+`@fumadocs/radix-ui` remains compatible with new `fumadocs-core` releases, though it will not receive new features and does not include the Spacious layout. Fumadocs CLI detects this alias automatically when installing components.
+
+## Highlights for Code Blocks
+
+Code blocks are now highlighted with [Highlights](https://diffs.com/highlights), a syntax highlighter built on WebAssembly. It ships directly with `fumadocs-core`, and Fumadocs packages no longer depend on `shiki`. You can remove `shiki` from your dependencies unless your own code imports it or you choose to [keep Shiki](/docs/headless/utils/shiki#shiki).
+
+Replacing Shiki (`~17 MB` unpacked with its language and theme packages) with `@pierre/highlights` (`8.9 MB` unpacked) cuts install size while speeding up highlighting substantially:
+
+- Across the Fumadocs docs corpus (`168` MDX files, `1,202` code blocks), `rehypeCode` runs `~17x` faster cold (`91 ms` vs `1,568 ms`) and `~21x` faster warm (`42 ms` vs `869 ms`) compared to Shiki's JavaScript regex engine.
+- On large single TypeScript inputs (`0.5` to `5 MB`), highlighting runs `26x` to `46x` faster (`56 ms` vs `1,474 ms` at `0.5 MB`, `322 ms` vs `14,905 ms` at `5 MB`).
+- On the client (`<DynamicCodeBlock />`), languages load on demand. The initial TypeScript highlight downloads `36.5 kB` gzipped (`87.5 kB` raw), down from `86.3 kB` gzipped (`402.7 kB` raw) with Shiki's JavaScript engine.
+
+[Rehype Code](/docs/headless/mdx/rehype-code) keeps its Shiki-style options (`theme`, `themes`, and `transformers`). See [Highlighter](#highlighter) below for what changed.
+
+## Migration Guide
+
+### Docs Page
+
+Import page components directly from your layout package:
+
+```tsx title="page.tsx"
+import { DocsPage, DocsBody } from 'fumadocs-ui/page'; // [!code --]
+import { DocsPage, DocsBody } from 'fumadocs-ui/layouts/docs/page'; // [!code ++]
+```
+
+### Search Dialog
+
+Use the dedicated hook for your search provider, and import `SharedProps` from the search context:
+
+```tsx title="components/search.tsx"
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
+import { SearchDialog, type SharedProps } from 'fumadocs-ui/components/dialog/search'; // [!code --]
+import { SearchDialog } from 'fumadocs-ui/components/dialog/search'; // [!code ++]
+import type { SharedProps } from 'fumadocs-ui/contexts/search'; // [!code ++]
+
+export default function CustomSearchDialog(props: SharedProps) {
+  const search = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+  // ...
+}
+```
+
+Each search provider has its own hook, such as `useStaticSearch()` and `useAlgoliaSearch()`. For custom search backends, pass a search function to [`experimental_useSearch()`](/docs/search#search-hooks).
+
+### Layout Slots
+
+Customize layout and page components through the `slots` prop:
+
+```tsx title="layout.tsx"
+<DocsLayout
+  nav={{ component: <MyHeader /> }} // [!code --]
+  slots={{ header: MyHeader }} // [!code ++]
+/>
+```
+
+The remaining component overrides map to `slots` in the same way:
+
+- `searchToggle.components` → `slots.searchTrigger`
+- `themeSwitch.component` → `slots.themeSwitch`
+- `sidebar.component` → `slots.sidebar`
+- `breadcrumb.component` and `footer.component` on `<DocsPage />` → `slots.breadcrumb` and `slots.footer`
+- `tableOfContent.component` and `tableOfContentPopover.component` on `<DocsPage />` → `slots.toc.main` and `slots.toc.popover`
+
+### Highlighter
+
+Most sites will only notice minor color differences because Highlights uses its own theme definitions.
+
+Remove the Rehype Code options that Highlights does not support:
+
+```ts title="source.config.ts"
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      langs: ['ts', 'tsx'], // [!code --]
+      lazy: false, // [!code --]
+      engine: 'oniguruma', // [!code --]
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
+});
+```
+
+Shiki-specific options such as `colorReplacements` and `decorations`, along with Shiki `langs` strings and TextMate grammars, are also removed. Pass theme names or import theme objects from `@pierre/highlights/themes`, and pass Highlights `Language` objects if you use custom `langs`.
+
+Highlights does not support TextMate grammars and omits a few Shiki languages (`jison`, `jssm`, `logo`, `narrat`, `polar`, `rel`, `soy`, `tasl`, and `wenyan`). Code blocks using unsupported languages fail the build unless `fallbackLanguage` is configured. To keep using TextMate grammars or any of those languages, switch to the [Shiki highlighter](/docs/headless/utils/shiki#shiki).
+
+If your site enforces a strict Content Security Policy and renders client-side `<DynamicCodeBlock />` components, allow `'wasm-unsafe-eval'` in `script-src` so the browser can compile WebAssembly for Highlights.
+
+`createShikiHighlighter()` now expects your own Shiki instance. Install `shiki` and pass `createHighlighter()`:
+
+```ts title="lib/highlighter.ts"
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
+import { createHighlighter } from 'shiki'; // [!code ++]
+
+export const highlighter = createShikiHighlighter(
+  () => defaultShikiFactory.getOrInit(), // [!code --]
+  () => createHighlighter({ themes: [], langs: [] }), // [!code ++]
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+  },
+);
+```
+
+Otherwise, switch to `createHighlights()`, which accepts theme names or `@pierre/highlights/themes` objects and uses `transformers` instead of `shikiTransformers`:
+
+```ts title="lib/highlighter.ts"
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+
+export const highlighter = createHighlights({
+  themes: { light: 'github-light', dark: 'github-dark' },
+});
+```
+
+`getHighlighter()`, `createShikiFactory()`, `fumadocs-core/highlight/shiki/full`, `highlight/shiki/react`, and `highlight/client` are removed.
+
+When highlighting code manually, call `await highlighter.loadLanguage()` before `codeToHast()`. Replace `useShiki()` calls with [`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock).
+
+`DynamicCodeBlock` from `fumadocs-ui/components/dynamic-codeblock.core` now takes a `highlighter` (which holds the theme configuration) and `components` directly:
+
+```tsx title="components/codeblock.tsx"
+<DynamicCodeBlock
+  highlighter={() => myShikiFactory.getOrInit()} // [!code --]
+  options={{ themes, components }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+  components={components} // [!code ++]
+  lang="ts"
+  code={code}
+/>
+```
+
+`highlight()`, `highlightHast()`, and `ServerCodeBlock` still accept `themes` and Highlights options inline or a custom `highlighter` instance, with Shiki-only options like `engine` removed:
+
+```tsx
+const node = await highlight(code, {
+  lang: 'ts',
+  themes: { light: 'github-light', dark: 'github-dark' },
+  engine: 'oniguruma', // [!code --]
+});
+
+<ServerCodeBlock
+  lang="ts"
+  code={code}
+  themes={{ light: 'github-light', dark: 'github-dark' }}
+  engine="oniguruma" // [!code --]
+/>;
+```
+
+### Other Removed APIs
+
+Fumadocs UI:
+
+- `sidebar.tabs` and `sidebar.tabMode`: pass `tabs` and `tabMode` on the layout props directly.
+- `i18n` option on layouts: the language switcher now shows automatically when multiple locales exist. Replace or hide it with `slots.languageSelect`.
+- `type: 'static'` on the default search dialog: build a static search dialog with [`useStaticSearch()`](/docs/search/orama).
+- `preload` search option and the `rmiz` prop on `ImageZoom`: removed as they had no effect.
+- Radix UI: removed `legacy/*`, `css/preset-legacy.css`, `utils/get-sidebar-tabs`, and `components/tabs.unstyled`.
+
+Fumadocs Core:
+
+- `Source`, `configure`, and `multiple()`: use `StaticSource`, `configureDynamic`, and a [record of sources](/docs/headless/source-api/source#multiple-sources).
+- `fumadocs-core/source/slugs`: use the `slugs` and `baseSlugs` options of `loader()`.
+- `remarkAdmonition`: use [`remarkDirectiveAdmonition`](/docs/headless/mdx/remark-admonition) with `remark-directive`.
+- `createRehypeCode`: use `rehypeCodeFromHighlighter()` with [`createHighlights()`](/docs/headless/utils/shiki).
+- `mdxAsPlaceholder` in `remarkLLMs`, `renderPlaceholder()`, and `fumadocs-core/mdx-plugins/remark-llms.runtime`: use `output: 'function'` with [`asMarkdown()`](/docs/headless/utils/markdown#asmarkdown).
+- `remarkFeedbackBlock`: use `remarkBlockId({ addDataAttribute: 'feedback' })`, including on Sätteri.
+- `useDocsSearch()`, search client factories such as `fetchClient()`, and the `SearchClient` type: use the search hooks instead.
+- `fumadocs-core/search/client/mixedbread`: query [`createMixedbreadSearchAPI()`](/docs/headless/search/mixedbread) with `useFetchSearch()`.
+- `HighlightedText` and `createContentHighlighter()`: use [`useHighlightQuery()`](/docs/ui/search#highlights).
+- `localeMap` in `createFromSource()` and `createI18nSearchAPI()`: the default tokenizer now handles all languages.
+- `initOrama`: renamed to `initDB`.
+- `locale` options in Orama Cloud search, and the namespace argument of `add()` in i18n translations.
+
+Other packages:
+
+- Standalone loader plugins in OpenAPI, AsyncAPI, and GraphQL: use `loaderPlugin()` from `createOpenAPI()`, `createAsyncAPI()`, and `createGraphQL()`.
+- `shiki` and `shikiOptions` in OpenAPI, AsyncAPI, and GraphQL, plus `shiki` in Fumadocs TypeScript: use `highlighter`.
+- `writeOnly`, `readOnly`, and `FormValues` in the OpenAPI playground: use `usePlayground().stf`.
+- `imageDir` in MDX Remote: use `remarkImageOptions.publicDir`.
+- `skipRender`, `compileMDX()`, and `executeMdx()` in MDX Remote: use the compiler returned by `createCompiler()`.
+- `devServer()` in Local Markdown, Local HTML, Local Content, Obsidian, and Sätteri Local Markdown: use `watchWithDevServer()` from `dev/ws` or `watchWithVite()` from `dev/vite`.
+- `components` option in `getText()` (`@fumadocs/astro`): pass components as page props using `getPage(slugs, { props })`.
+- `generateStructuredData` in Content Collections: use `remarkStructureOptions`.
+- `remarkInstall` and `remarkShow` in `fumadocs-docgen`: use `remarkNpm` and [`<show when>`](/docs/markdown#show).
+- `@fumadocs/notion/client`: removed, as `NotionRenderer` now hydrates its client components.
+- `HighlightCompileOptions` in `@fumadocs/satteri`.
+- `@fumadocs/basehub`: no longer published.
+
+`frontmatterSchema` and `metaSchema` in Content Collections now support `staticParams` and require `fumadocs-core` 16.18.3 or later.
+
+Thanks for supporting Fumadocs. If you run into issues after upgrading, please open an issue on [GitHub](https://github.com/fuma-nama/fumadocs).

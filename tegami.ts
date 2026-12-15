@@ -48,6 +48,7 @@ const paper = tegami({
   packages: {
     'fumadocs-ui': { group: 'fumadocs' },
     '@fumadocs/base-ui': { group: 'fumadocs' },
+    '@fumadocs/radix-ui': { group: 'fumadocs' },
     'fumadocs-core': { group: 'fumadocs' },
     'create-fumadocs-app': { group: 'cli' },
     'create-fumadocs-versions': { group: 'cli' },
@@ -66,7 +67,7 @@ function updateStackblitzVersions() {
   const packageDirs = {
     'fumadocs-core': 'packages/core',
     'fumadocs-mdx': 'packages/mdx',
-    'fumadocs-ui': 'packages/radix-ui',
+    'fumadocs-ui': 'packages/ui',
   };
 
   const stackblitzPath = join(root, 'examples/stackblitz/package.json');

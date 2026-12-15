@@ -25,11 +25,6 @@ export type ImageZoomProps = ImageProps & {
   zoomInProps?: ComponentProps<'img'>;
 
   /**
-   * @deprecated No effect, the viewer no longer uses `react-medium-image-zoom`
-   */
-  rmiz?: object;
-
-  /**
    * Caption in the viewer
    *
    * @defaultValue `title`
@@ -96,7 +91,6 @@ function Trigger({
   zoomInProps,
   children,
   caption,
-  rmiz: _,
   ...props
 }: ImageZoomProps & { registry: Registry }) {
   const id = useId();

@@ -2,7 +2,6 @@ import path from 'node:path';
 import { render } from 'astro:content';
 import type { DataStore } from 'astro/loaders';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
-import type { MDXComponents } from 'mdx/types';
 import { root } from 'virtual:fumadocs/config';
 import type { MetaData, PageData, StaticSource, VirtualFile } from 'fumadocs-core/source';
 import type { StructuredData } from 'fumadocs-core/mdx-plugins/remark-structure';
@@ -51,22 +50,12 @@ export type AstroPageData<Entry extends PageEntry = PageEntry> = Entry['data'] &
    * - `raw`: the source file, without frontmatter.
    * - `processed`: the Markdown processed by Fumadocs, unless `includeProcessedMarkdown` is disabled.
    */
-  getText: (type: 'raw' | 'processed', options?: GetTextOptions) => Promise<string>;
+  getText: (type: 'raw' | 'processed') => Promise<string>;
   /** the links of content, with `extractLinkReferences` */
   extractedReferences?: ExtractedReference[];
   /** the date of its last commit, with `lastModified` */
   lastModified?: Date;
 };
-
-export interface GetTextOptions {
-  /**
-   * MDX components for JSX elements in the output, when processed Markdown is a component.
-   *
-   * @deprecated pass them as page props, with the `props` option of `getPage()`
-   * @defaultValue the MDX components of the collection
-   */
-  components?: MDXComponents;
-}
 
 /** the config of the source from `toFumadocsSource()` */
 interface AstroSourceConfig<Page extends PageEntry, Meta extends MetaEntry> {
@@ -162,17 +151,13 @@ function pageData<Data extends PageEntry['data']>(
       // with the MDX components of the collection by default
       return renderStructuredData(recordsOf(outputs), { components: outputs.components, ...props });
     },
-    async getText(type, options) {
+    async getText(type) {
       if (type === 'raw') return entry.body ?? '';
       const { markdown, components } = (await compile()).outputs;
       if (markdown === undefined) throw new NoProcessedMarkdownError();
       if (typeof markdown === 'string') return markdown;
       // the components of the page props, then those of the collection
-      return renderMarkdown(markdown, {
-        components,
-        ...props,
-        ...(options?.components && { components: options.components }),
-      });
+      return renderMarkdown(markdown, { components, ...props });
     },
   };
 }

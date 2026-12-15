@@ -43,6 +43,6 @@
   },
   "peerDependencies": {
     "fuma-content": "^1.2.3",
-    "fumadocs-core": "^16.6.17"
+    "fumadocs-core": "^16.6.17 || ^17.0.0"
   }
 }

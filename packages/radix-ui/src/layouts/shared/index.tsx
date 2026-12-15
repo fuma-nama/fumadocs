@@ -1,5 +1,4 @@
 import { type FC, useMemo, type ComponentProps, type ReactNode } from 'react';
-import type { I18nConfig } from 'fumadocs-core/i18n';
 import * as PageTree from 'fumadocs-core/page-tree';
 import { isActive, normalize } from '@/utils/urls';
 import type { BaseSlots } from './client';
@@ -23,11 +22,6 @@ export interface NavOptions {
    * @defaultValue none
    */
   transparentMode?: 'always' | 'top' | 'none';
-
-  /**
-   * @deprecated use `slots.header` instead.
-   */
-  component?: ReactNode;
 }
 
 export interface BaseLayoutProps {
@@ -44,28 +38,16 @@ export interface BaseLayoutProps {
   children?: ReactNode;
   themeSwitch?: ThemeSwitchOptions;
   searchToggle?: SearchToggleOptions;
-
-  /**
-   * @deprecated this is now optional for i18n setups, you can still customize language switch from `slots`.
-   */
-  i18n?: boolean | I18nConfig;
 }
 
 interface SearchToggleOptions {
   enabled?: boolean;
   sm?: SearchTriggerProps;
   full?: FullSearchTriggerProps;
-  /** @deprecated use `slots.searchTrigger` instead */
-  components?: {
-    sm?: ReactNode;
-    lg?: ReactNode;
-  };
 }
 
 interface ThemeSwitchOptions extends ThemeSwitchProps {
   enabled?: boolean;
-  /** @deprecated use `slots.themeSwitch` instead */
-  component?: ReactNode;
 }
 
 export interface AIChatOptions {

@@ -5,7 +5,7 @@ description: Use TypeScript Twoslash in your docs
 
 ## Usage
 
-Thanks to the Twoslash integration of [Shiki](https://github.com/shikijs/shiki), the default code syntax highlighter, it is as simple as adding a transformer.
+`fumadocs-twoslash` adds [Twoslash](https://twoslash.netlify.app) to code blocks with a transformer.
 Type information is resolved by the native TypeScript 7 compiler, from the working directory of your project.
 
 ```package-install
@@ -26,7 +26,7 @@ const config = {
 
 </show>
 
-`transformerTwoslash` is a Shiki transformer. Add it to the transformers of the rehype code plugin:
+`transformerTwoslash` is a Shiki transformer. Add it to the `transformers` of [Rehype Code](/docs/headless/mdx/rehype-code#transformers):
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -36,10 +36,6 @@ import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
       transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
     },
   },
@@ -54,10 +50,6 @@ import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 export default defineConfig({
   satteriOptions: {
     rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
       transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
     },
   },

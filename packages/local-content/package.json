@@ -54,7 +54,7 @@
   },
   "peerDependencies": {
     "@types/react": "*",
-    "fumadocs-core": "^16.15.0",
+    "fumadocs-core": "^16.15.0 || ^17.0.0",
     "react": "^19.2.0",
     "vite": "^7.0.0 || ^8.0.0"
   },
