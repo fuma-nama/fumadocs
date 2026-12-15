@@ -1,11 +1,11 @@
 ---
 title: Markdown
-description: Fumadocs のページで使用する Markdown 構文について説明します。
+description: Fumadocs のページで使える Markdown 構文です。
 ---
 
 import { Building, HomeIcon, Rocket } from 'lucide-react';
 
-ページは [MDX](https://mdxjs.com/docs/what-is-mdx)(JSX を使える Markdown)で記述でき、表や自動リンクなどの [GitHub Flavored Markdown](https://github.github.com/gfm) にも対応しています。
+ページは [MDX](https://mdxjs.com/docs/what-is-mdx) (JSX を使える Markdown) で記述し、テーブルや自動リンクなどの [GitHub Flavored Markdown](https://github.github.com/gfm) の記法にも対応しています。
 
 ```mdx
 import { Chart } from '@/components/chart';
@@ -15,7 +15,7 @@ Read the [guide](/docs/guide), or visit https://github.com.
 <Chart data={[1, 2, 3]} />
 ```
 
-外部リンクは新しいタブで開き、内部リンクにはフレームワークの `Link` コンポーネントが使われます。
+外部リンクは新しいタブで開かれ、内部リンクにはお使いのフレームワークの `Link` コンポーネントが使用されます。
 
 ## フロントマター [#frontmatter]
 
@@ -30,7 +30,7 @@ description: Deploy your site.
 ## Requirements
 ```
 
-MDX ページでは、フロントマターをコードでエクスポートすることもできます。エクスポートした値は YAML フロントマターに上書きする形でマージされ、[props](#props) を参照することもできます。
+MDX ページでは、フロントマターをコードからエクスポートすることもできます。エクスポートした値は YAML フロントマターより優先してマージされ、[props](#props) を参照することもできます。
 
 ```mdx
 ---
@@ -43,7 +43,7 @@ export const frontmatter = {
 ```
 
 <show when={props.framework !== 'astro'}>
-  コード内のフロントマターでは、`icon: <RocketIcon />` のように、ページの[アイコン](/docs/headless/page-conventions#icons)を React 要素として設定することもできます。
+  コード内のフロントマターでは、`icon: <RocketIcon />` のように、ページの[アイコン](/docs/headless/page-conventions#icons)に React 要素を指定することもできます。
 
   フロントマターにプロパティを追加するには、コレクションの [`schema`](/docs/mdx/collections#schema) を定義してください。
 </show>
@@ -54,12 +54,12 @@ export const frontmatter = {
 
 ## 見出し [#headings]
 
-各見出しにはテキストを元にIDが付与されるため、`/docs/page#hello-world` のようなリンクで参照できます。
+各見出しにはテキストをもとに ID が自動で付与されるため、`/docs/page#hello-world` のようなリンクで参照できます。
 
 ```md
 ## Hello World
 
-<!-- カスタム ID: #install -->
+<!-- カスタムID: #install -->
 
 ## Installation [#install]
 
@@ -67,14 +67,14 @@ export const frontmatter = {
 
 ## Changelog [!toc]
 
-<!-- 目次にのみ表示されます（コンポーネントでレンダリングされる見出し用） -->
+<!-- 目次にのみ表示されます（コンポーネントでレンダリングする見出し用） -->
 
 ## API Reference [toc]
 ```
 
 ## コードブロック [#code-blocks]
 
-コードブロックは Shiki でハイライトされます。
+コードブロックは [Rehype Code](/docs/headless/mdx/rehype-code) でハイライトされます。
 
 ````mdx
 ```js title="config.js" lineNumbers
@@ -86,11 +86,11 @@ console.log('Hello World');
 console.log('Hello World');
 ```
 
-`lineNumbers=4` を指定すると行番号が4から始まり、`noCopy` を指定するとコピーボタンが非表示になります。
+`lineNumbers=4` を指定すると行番号が 4 から始まり、`noCopy` を指定するとコピーボタンが非表示になります。
 
 ### 行のハイライト [#highlighting-lines]
 
-コメントを使って行をマークします。これらのコメントは出力時に削除されます。
+コメントで対象の行を指定します。このコメントは出力からは削除されます：
 
 ````md tab="Input"
 ```tsx
@@ -118,7 +118,7 @@ console.log('hello'); // [!code ++]
 return new ResizeObserver(() => {}) // [!code focus]
 ```
 
-これらは [Shiki トランスフォーマーの記法](https://shiki.style/packages/transformers)です。
+これらは [Shiki Transformers のノーテーション](https://shiki.style/packages/transformers)です。
 
 ### タブグループ [#tab-groups]
 
@@ -227,7 +227,7 @@ console.log('B');
 
 ### インストールコマンド [#install-commands]
 
-`npm` のコードブロックは、パッケージマネージャーごとのタブグループに変換されます。
+`npm` のコードブロックは、各パッケージマネージャー用のタブグループに変換されます。
 
 ````md
 ```npm
@@ -246,7 +246,7 @@ npm i next -D
 ### コールアウト [#callouts]
 
 ```mdx
-{/* type: info(デフォルト)、warn、error、success、idea のいずれか */}
+{/* type: info (デフォルト)、warn、error、success、idea のいずれか */}
 
 <Callout>Hello World</Callout>
 
@@ -291,14 +291,14 @@ import { HomeIcon } from 'lucide-react';
 
 ### Steps [#steps]
 
-[Remark Steps](/docs/headless/mdx/remark-steps) を有効にすると、`[step]` を付けた見出しが番号付きのステップになります：
+[Remark Steps](/docs/headless/mdx/remark-steps) を有効にすると、`[step]` を付けた見出しが番号付きのステップとして表示されます：
 
 ```md
-### Install [step]
+### インストール [step]
 
-### Write Code [step]
+### コードを書く [step]
 
-### Deploy [step]
+### デプロイ [step]
 ```
 
 #### インストール [step] [#install]
@@ -309,7 +309,7 @@ import { HomeIcon } from 'lucide-react';
 
 ## インクルード [#include]
 
-`<include>` を使うと、別のファイルを埋め込めます。パスは現在のファイルからの相対パスで指定します:
+`<include>` を使うと、別のファイルを埋め込めます。パスは現在のファイルからの相対パスで指定します。
 
 ```mdx title="page.mdx"
 <include>./shared/requirements.mdx</include>
@@ -319,7 +319,7 @@ import { HomeIcon } from 'lucide-react';
 
 ## Props [#props]
 
-ページは、[パスパラメーター](/docs/page-conventions#path-params)を `props` として受け取ります。たとえば、`[framework]` フォルダー内のページは `framework` を受け取ります。
+ページは、[パスパラメーター](/docs/page-conventions#path-params)を `props` として受け取ります。たとえば、`[framework]` フォルダー内のページは `framework` を受け取ります：
 
 ```mdx title="[framework]/deploy.mdx"
 {/* Astro のページでは ID は `deploy-on-astro` になります */}
@@ -329,11 +329,11 @@ import { HomeIcon } from 'lucide-react';
 Deploy your {props.framework} site.
 ```
 
-目次、検索インデックス、LLM 向けの Markdown にも、レンダリング後のテキストが反映されます。また、ページに[カスタム props](/docs/headless/source-api#custom-props)を渡すこともできます。
+目次、検索インデックス、LLM 向けの Markdown にも、レンダリング後のテキストが使われます。また、ページに[カスタム props](/docs/headless/source-api#custom-props) を渡すこともできます。
 
 ### Show [#show]
 
-`<show>` は、`when` の式が true のときに内容をレンダリングします。
+`<show>` は、`when` の式が true のときにその内容をレンダリングします。
 
 ```mdx title="[framework]/deploy.mdx"
 ### Build [step]
@@ -346,9 +346,9 @@ Add an adapter to your Astro config.
 
 </show>
 
-{/* Astro のページではステップ 3、それ以外のページではステップ 2 */}
+{/* Astro のページではステップ 3、それ以外ではステップ 2 */}
 
 ### Deploy [step]
 ```
 
-レンダリングされないコンテンツは、目次、検索インデックス、LLM 向けの Markdown にも含まれません。[タブグループ](#tab-groups)のコードブロックも同様で、そのタブはコードブロックがレンダリングされる場合にのみ表示されます。
+レンダリングされないコンテンツは、目次、検索インデックス、LLM 向けの Markdown にも含まれません。[タブグループ](#tab-groups)内のコードブロックも同様で、そのタブはコードブロックがレンダリングされる場合にのみ表示されます。

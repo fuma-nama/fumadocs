@@ -3,11 +3,11 @@ title: コレクション
 description: アプリのコンテンツファイルとそのスキーマを定義します。
 ---
 
-コレクションとは、同じ種類のコンテンツファイルの集まりです。コレクションは、`lib/source.ts` などのアプリ内のモジュールで [Macro API](/docs/mdx/macro) を使って定義します。
+コレクションとは、同じ種類のコンテンツファイルをまとめたものです。コレクションは、`lib/source.ts` などのアプリ内のモジュールで [Macro API](/docs/mdx/macro) を使って定義します。
 
 ## `defineDocs()` [#definedocs]
 
-`defineDocs()` は、コンテンツディレクトリ内のページファイルとメタファイルを定義します。これらのファイルは `loader()` によってドキュメントに変換されます。
+`defineDocs()` は、コンテンツディレクトリ内のページファイルとメタファイルを定義します。定義したファイルは、`loader()` によってドキュメントに変換されます。
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -23,19 +23,18 @@ const docs = defineDocs({
   },
 });
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
 });
 ```
 
 <auto-type-table path="./props.ts" name="DefineDocsOptions" />
 
-`docs` と `meta` には、[doc および meta コレクション](#definecollections)のオプションから `type` と `dir` を除いたものを指定します。
+`docs` と `meta` には、[doc コレクションと meta コレクション](#definecollections)のオプションから `type` と `dir` を除いたものを指定できます。
 
 ## `defineCollections()` [#definecollections]
 
-`defineCollections()` は、ブログ記事のような単一タイプのコレクションを定義します。デフォルトのスキーマはないため、フロントマターに型を付けるにはスキーマを渡してください。Zod など、[Standard Schema](https://standardschema.dev) に対応したライブラリであれば何でも使用できます。
+`defineCollections()` は、ブログの投稿のように 1 種類のコンテンツからなるコレクションを定義します。デフォルトのスキーマはないため、フロントマターに型を付けるにはスキーマを渡してください。Zod など、[Standard Schema](https://standardschema.dev) に対応したライブラリであればどれでも使用できます。
 
 ```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -51,21 +50,20 @@ const blog = defineCollections({
   }),
 });
 
-export const blogSource = loader({
+export const blogSource = loader(blog.toFumadocsSource(), {
   baseUrl: '/blog',
-  source: blog.toFumadocsSource(),
 });
 ```
 
 <Tabs items={['doc', 'meta']}>
   <Tab value="doc">
-    Markdown ファイルと MDX ファイルです。
+    Markdown ファイルと MDX ファイルが対象です。
 
     <auto-type-table path="./props.ts" name="DefineDocCollectionsOptions" />
   </Tab>
 
   <Tab value="meta">
-    JSON ファイルと YAML ファイル、および `meta.ts` のような[コードで記述するメタファイル](/docs/page-conventions#meta)です。
+    JSON ファイルと YAML ファイル、および `meta.ts` のような[コードで記述したメタファイル](/docs/page-conventions#meta)が対象です。
 
     <auto-type-table path="./props.ts" name="DefineMetaCollectionsOptions" />
   </Tab>
@@ -73,7 +71,7 @@ export const blogSource = loader({
 
 ## スキーマ [#schema]
 
-スキーマは、ページのフロントマターとメタファイルのデータを検証します。`defineDocs()` はデフォルトで `pageSchema` と `metaSchema` を使用します。プロパティを追加するには、次のようにこれらを拡張します。
+スキーマは、ページのフロントマターとメタファイルのデータを検証します。`defineDocs()` はデフォルトで `pageSchema` と `metaSchema` を使用します。プロパティを追加するには、これらを拡張します。
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -97,14 +95,14 @@ export const docs = defineDocs({
 
 ### バリデーション [#validation]
 
-スキーマはコレクションをインポートした場所で実行されます。そのため、コレクションをインポートするとすべてのファイルが検証され、無効なデータがある場合はエラーがスローされます。
+スキーマはコレクションをインポートした場所で実行されます。そのため、コレクションをインポートするとすべてのファイルが検証され、無効なデータがあるとエラーがスローされます。
 
 ```txt
 [MDX] invalid frontmatter in content/docs/index.mdx:
 - title: Invalid input: expected string, received number
 ```
 
-スキーマでは、Zodの非同期リファインメント (async refinements) のように、非同期でバリデーションを行うこともできます：
+スキーマでは、Zod の非同期リファインメントのように、非同期で検証を行うこともできます：
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -124,7 +122,7 @@ export const docs = defineDocs({
 
 ### ファイルごとのスキーマ [#schema-per-file]
 
-関数を渡すと、ファイルごとにスキーマを選択できます。`path` は、プロジェクトルートを基準としたファイルのパスです。
+関数を渡すと、ファイルごとにスキーマを選択できます。`path` は、プロジェクトルートからのファイルのパスです。
 
 ```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -144,11 +142,11 @@ export const blog = defineCollections({
 
 ## コンパイル [#compilation]
 
-doc コレクションは、独自にオプションを設定していない限り、[グローバルオプション](/docs/mdx/global)を使用してコンパイルされます。
+doc コレクションは、独自のオプションを設定していない限り、[グローバルオプション](/docs/mdx/global)でコンパイルされます。
 
 ### `mdxOptions` [#mdxoptions]
 
-コレクション単位で指定した `mdxOptions` は、グローバルオプションとデフォルトのプリセットを上書きします。プリセットを維持するには、[`applyMdxPreset`](/docs/mdx/mdx) でラップしてください：
+コレクション単位で指定した `mdxOptions` は、グローバルオプションとデフォルトのプリセットを上書きします。プリセットを維持するには、[`applyMdxPreset`](/docs/mdx/mdx) でラップしてください。
 
 ```ts title="lib/blog.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -181,7 +179,7 @@ export const blog = defineCollections({
 });
 ```
 
-コレクション単位で指定した `satteriOptions` はグローバルの設定を置き換えますが、`preset: 'minimal'` を渡さない限り、デフォルトのプリセットはそのまま維持されます。
+コレクションレベルの `satteriOptions` はグローバル設定を置き換えますが、`preset: 'minimal'` を渡さない限り、デフォルトのプリセットはそのまま維持されます。
 
 ## ポストプロセス [#postprocessing]
 
@@ -189,7 +187,7 @@ doc コレクションの `postprocess` オプションを使うと、ビルド�
 
 ### `includeProcessedMarkdown` [#includeprocessedmarkdown]
 
-doc コレクションは、[Remark LLMs](/docs/headless/mdx/remark-llms) で生成された各ページの Markdown をエクスポートします。この Markdown は `getText('processed')` で読み取れます。
+doc コレクションは、[Remark LLMs](/docs/headless/mdx/remark-llms) で生成された各ページの Markdown をエクスポートします。これは `getText('processed')` で取得できます。
 
 ```ts
 import { source } from '@/lib/source';
@@ -198,11 +196,11 @@ const page = source.getPage(['...']);
 console.log(await page?.data.getText('processed'));
 ```
 
-カスタマイズする場合は Remark LLMs のオプションを、無効にする場合は `false` を渡します。
+カスタマイズするには Remark LLMs のオプションを、無効にするには `false` を渡します。
 
 ### `valueToExport` [#valuetoexport]
 
-remark プラグインは出力を `vfile.data` に保存することがありますが、そこにはコードからアクセスできません。各ページからエクスポートするには、プロパティ名を列挙してください。
+remark プラグインは出力を `vfile.data` に保存する場合がありますが、そこにはコードからアクセスできません。各ページからエクスポートするには、対象のプロパティ名を列挙してください。
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';

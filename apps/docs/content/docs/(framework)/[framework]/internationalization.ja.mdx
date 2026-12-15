@@ -8,9 +8,9 @@ export const frontmatter = {
   description: `${frameworkName(props.framework)}のドキュメントを多言語に対応させます。`,
 };
 
-Fumadocs は、ドキュメントとその UI を多言語で提供します。アプリのそれ以外の部分では、任意の i18n ライブラリを使用できます。
+Fumadocs は、ドキュメントとその UI を多言語で提供します。アプリのその他の部分では、任意の i18n ライブラリを使用できます。
 
-アプリで Fumadocs の i18n をセットアップするには、次のコマンドを実行します。
+アプリに i18n 対応の Fumadocs をセットアップするには、次のコマンドを実行してください。
 
 ```package-install
 npx @fumadocs/cli init --i18n
@@ -29,7 +29,7 @@ npx @fumadocs/cli init --i18n
   export const i18n = defineI18n({
     defaultLanguage: 'en',
     languages: ['en', 'cn'],
-    // デフォルト言語はプレフィックスなしで配信します(例: `/en/docs` ではなく `/docs`)
+    // デフォルト言語をプレフィックスなしで配信します（例：`/en/docs` ではなく `/docs`）
     hideLocale: 'default-locale',
   });
   ```
@@ -45,7 +45,7 @@ npx @fumadocs/cli init --i18n
   });
   ```
 
-  Waku にはオプショナルなルートセグメントがないため、すべての URL に `/en/docs` のようなロケールのプレフィックスが付きます。
+  Waku にはオプションのルートセグメントがないため、すべての URL に `/en/docs` のようなロケールのプレフィックスが付きます。
 </show>
 
 フォールバック言語などのその他のオプションについては、[設定](/docs/headless/internationalization/config)を参照してください。
@@ -53,7 +53,7 @@ npx @fumadocs/cli init --i18n
 ### ロケールセグメントを追加する [step] [#add-a-locale-segment]
 
 <show when={props.framework === 'next'}>
-  ページとレイアウトを `app/[lang]` に移動します。ルートハンドラーは移動せず、そのまま外側に置きます。
+  ページとレイアウトを `app/[lang]` に移動します。ルートハンドラーはその外側に置いたままにします。
 
   <Files>
     <Folder name="app" defaultOpen>
@@ -73,7 +73,7 @@ npx @fumadocs/cli init --i18n
 
   #### プロキシ &#91;#middleware&#93;
 
-  ロケールを含まないリクエストを `hideLocale` の設定に従ってリダイレクトまたはリライトするプロキシを追加します。
+  `hideLocale` の設定に従い、ロケールを含まないリクエストをリダイレクトまたはリライトするプロキシを追加します。
 
   ```ts title="proxy.ts"
   import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware';
@@ -87,11 +87,11 @@ npx @fumadocs/cli init --i18n
   };
   ```
 
-  `hideLocale` を同様に扱えるのであれば、i18n ライブラリが提供するものなど、別のプロキシを使うこともできます。`output: 'export'` の場合はプロキシが実行されないため、`hideLocale` を削除し、すべての URL にロケールを含めるようにしてください。
+  `hideLocale` を同じように処理できるのであれば、i18n ライブラリが提供するプロキシなど、別のプロキシを使用することもできます。`output: 'export'` の場合はプロキシが実行されないため、`hideLocale` を削除して、すべての URL にロケールを含めてください。
 </show>
 
 <show when={props.framework === 'react-router'}>
-  ページにオプションの `:lang?` セグメントを追加します。
+  ページに省略可能な `:lang?` セグメントを追加します。
 
   ```ts title="app/routes.ts"
   import { route, type RouteConfig } from '@react-router/dev/routes';
@@ -105,7 +105,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  ページをオプションの `{-$lang}` セグメントに移動します。ルートハンドラーは移動せず、そのまま外側に置きます。
+  ページを省略可能な `{-$lang}` セグメントに移動します。ルートハンドラーはその外側に置いたままにします。
 
   <Files>
     <Folder name="src/routes" defaultOpen>
@@ -141,7 +141,7 @@ npx @fumadocs/cli init --i18n
 </show>
 
 <show when={props.framework === 'astro'}>
-  ページを `[...lang]` セグメントに移動します。デフォルト言語では、残余パラメーターは空になります。
+  ページを `[...lang]` セグメントに移動します。デフォルト言語では、このレストパラメーターは空になります。
 
   <Files>
     <Folder name="src/pages" defaultOpen>
@@ -158,7 +158,7 @@ npx @fumadocs/cli init --i18n
 
 ### UI を翻訳する [step] [#translations]
 
-レイアウトオプションと同じ場所で UI の翻訳を定義し、`baseOptions()` がロケールを受け取るようにします。
+レイアウトオプションと同じ場所で UI の翻訳を定義し、`baseOptions()` でロケールを受け取るようにします。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
   ```tsx title="lib/layout.shared.tsx"
@@ -171,7 +171,7 @@ npx @fumadocs/cli init --i18n
     .extend(uiTranslations())
     .add({
       cn: {
-        // 言語スイッチに表示される名前
+        // 言語切り替えに表示される名前
         displayName: '中文',
         'Search(search trigger)': '搜尋文檔',
       },
@@ -199,7 +199,7 @@ npx @fumadocs/cli init --i18n
     .extend(uiTranslations())
     .add({
       cn: {
-        // 言語スイッチに表示される名前
+        // 言語切り替えに表示される名前
         displayName: '中文',
         'Search(search trigger)': '搜尋文檔',
       },
@@ -216,7 +216,7 @@ npx @fumadocs/cli init --i18n
   ```
 </show>
 
-[言語パック](/docs/ui/translations#language-packs)を使うと、UI 全体をまとめて翻訳できます。
+[言語パック](/docs/ui/translations#language-packs)を使えば、UI 全体をまとめて翻訳できます。
 
 翻訳を `<RootProvider />` に渡します。
 
@@ -382,7 +382,7 @@ i18n の設定を `loader()` に追加します。
 ```ts title="lib/source.ts"
 import { i18n } from '@/lib/i18n';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   i18n, // [!code ++]
   // ...
 });
@@ -424,7 +424,7 @@ export const source = loader({
   }
 
   export function generateStaticParams() {
-    // `[lang]` 以外のセグメント名を使う場合は、その名前を渡します: `generateParams('slug', 'locale')`
+    // `[lang]` 以外のセグメントを使う場合は、その名前を渡します: `generateParams('slug', 'locale')`
     return source.generateParams();
   }
   ```
@@ -460,7 +460,7 @@ export const source = loader({
   }
   ```
 
-  `index.cn.mdx` は `/cn/docs` で配信されるため、ドキュメントページをプリレンダリングする際は、コンテンツファイルを glob で探索するのではなく、`source.getPages()` から URL を取得してください。
+  ドキュメントページをプリレンダリングする際は、コンテンツファイルを glob で取得するのではなく、`source.getPages()` から URL を取得してください。たとえば `index.cn.mdx` は `/cn/docs` で配信されるためです。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
@@ -679,9 +679,9 @@ export const source = loader({
   ```
 </show>
 
-## 翻訳済みページ [#translated-pages]
+## ページの翻訳 [#translated-pages]
 
-ページまたは meta ファイルを翻訳するには、ファイル名にロケールを付け加えます。
+ページまたはメタファイルを翻訳するには、そのファイル名にロケールを追加します。
 
 <Files>
   <Folder name="content/docs" defaultOpen>
@@ -695,14 +695,14 @@ export const source = loader({
   </Folder>
 </Files>
 
-翻訳がないページは、デフォルト言語にフォールバックします。ファイルを言語ごとのフォルダーにまとめたい場合は、[i18n ルーティング](/docs/page-conventions#i18n-routing)を参照してください。
+翻訳のないページは、デフォルト言語にフォールバックします。ファイル名ではなく、言語ごとのフォルダーでファイルをまとめたい場合は、[i18n ルーティング](/docs/page-conventions#i18n-routing)を参照してください。
 
 ## リンク [#links]
 
-Fumadocs のレイアウトは、リンクにロケールを自動で付加します。
+Fumadocs のレイアウトは、リンクにロケールを付加します。
 
 <show when={props.framework !== 'waku'}>
-  独自のコンポーネントや MDX コンテンツでは、`DynamicLink` を使うと、`[lang]` が現在のルートのロケールに置き換えられます。
+  独自のコンポーネントや MDX コンテンツでは、`DynamicLink` が `[lang]` を現在のルートのロケールに置き換えます。
 
   ```tsx
   import { DynamicLink } from 'fumadocs-core/dynamic-link';
@@ -756,4 +756,4 @@ Fumadocs のレイアウトは、リンクにロケールを自動で付加し�
 
 ## 検索 [#search]
 
-[組み込みの検索](/docs/headless/search/orama#internationalization)は、追加の設定なしですべての言語をインデックス化します。また、デフォルトの検索ダイアログでは現在のロケールを対象に検索が行われます。
+[組み込みの検索](/docs/headless/search/orama#internationalization)は、追加の設定なしですべての言語をインデックス化します。また、デフォルトの検索ダイアログは現在のロケールを対象に検索します。

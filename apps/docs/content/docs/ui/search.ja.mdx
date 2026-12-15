@@ -33,7 +33,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
 ### ホットキー [#hot-keys]
 
-検索ダイアログを開くホットキーをカスタマイズできます。デフォルトは <kbd>⌘</kbd> <kbd>K</kbd> または <kbd>Ctrl</kbd> <kbd>K</kbd> です。
+検索ダイアログを開くホットキーはカスタマイズできます。デフォルトは <kbd>⌘</kbd> <kbd>K</kbd> または <kbd>Ctrl</kbd> <kbd>K</kbd> です。
 
 ```tsx
 import { RootProvider } from 'fumadocs-ui/provider/<framework>';
@@ -58,9 +58,9 @@ import { RootProvider } from 'fumadocs-ui/provider/<framework>';
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="SearchProps" />
 
-## カスタムUI [#custom-ui]
+## カスタム UI [#custom-ui]
 
-Fumadocs UI は、高度な用途向けに低レベルな `<SearchDialog />` コンポーネントも公開しています。これを使えば、独自の検索ダイアログを作成してデフォルトの検索ダイアログと置き換えられます。
+Fumadocs UI では、高度な用途向けに低レベルの `<SearchDialog />` コンポーネントも公開しています。これを使って独自の検索ダイアログを作成し、デフォルトの検索ダイアログと置き換えることができます。
 
 ```tsx twoslash
 'use client';
@@ -105,7 +105,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
 
 ### コンテンツレンダラー [#content-renderer]
 
-検索アイテムの Markdown コンテンツを独自にレンダリングしたい場合は、`renderMarkdown` を渡してください。
+代わりに検索アイテムの Markdown コンテンツを独自にレンダリングする場合は、`renderMarkdown` を渡してください。
 
 ```tsx title="components/search.tsx"
 <SearchDialogList
@@ -123,11 +123,11 @@ export default function DefaultSearchDialog(props: SharedProps) {
 
 ### テーブル [#tables]
 
-結果に含まれるテーブルのレンダリング方法をカスタマイズできます。カスタムの `Table` を使うと、行のレンダリングを独自に行えます。
+結果に含まれるテーブルのレンダリング方法をカスタマイズできます。カスタムの `Table` は、行を自身でレンダリングします。
 
 ```tsx title="components/search.tsx"
 <SearchDialogList
-  // カードを使わずに行を表示する
+  // カードなしで行を表示する
   Table={({ table, Item, onSelect }) =>
     table.rows.map((row) => (
       <Fragment key={row.id}>{Item({ item: row, onClick: () => onSelect(row) })}</Fragment>
@@ -138,7 +138,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
 
 ### ハイライト [#highlights]
 
-検索クエリに一致した箇所は [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) でハイライトされます。スタイルは `::highlight(fd-search)` で指定してください。
+検索クエリに一致した箇所は [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) でハイライトされます。スタイルは `::highlight(fd-search)` で指定できます。
 
 ```css title="global.css"
 ::highlight(fd-search) {
@@ -147,9 +147,9 @@ export default function DefaultSearchDialog(props: SharedProps) {
 }
 ```
 
-`<SearchDialogList />` は、`<SearchDialog />` から渡された `data` のクエリをハイライトします。`data` がない場合は、検索入力の内容をハイライトします。
+`<SearchDialogList />` は、`<SearchDialog />` の `data` に含まれるクエリをハイライトします。`data` がない場合は、検索入力の内容をハイライトします。
 
-結果を独自にレンダリングする場合は、`useHighlightQuery()` を使ってハイライトしてください。
+結果を独自にレンダリングする場合は、`useHighlightQuery()` でハイライトしてください。
 
 ```tsx title="components/search-result.tsx"
 'use client';
@@ -163,4 +163,4 @@ export function SearchResult({ query, children }: { query: string; children: Rea
 }
 ```
 
-コンポーネントのバッジのように、`data-highlight-ignore` を持つ要素内のテキストはハイライトされません。
+コンポーネントのバッジなど、`data-highlight-ignore` を指定した要素内のテキストはハイライトされません。

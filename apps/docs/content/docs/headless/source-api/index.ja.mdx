@@ -11,9 +11,9 @@ description: コンテンツソースを統一されたインターフェース�
 * 各ページに URL を割り当てます。
 * コンテンツを扱うための便利なユーティリティを提供します。
 
-<Callout type="warn" title="重要な注意点">
-  - `loader()` はサーバーサイドの API です。ビルド時に働く特別な仕組みでも、ブラウザで動作する API でもありません。
-  - インメモリストレージを使用しており、ファイルはコンテンツソースから渡されます。
+<Callout type="warn" title="知っておくべき重要事項">
+  - `loader()` はサーバーサイドの API です。ビルド時に魔法のように動作するものでも、ブラウザで動作する API でもありません。
+  - インメモリストレージを使用し、ファイルはコンテンツソースから渡されます。
 </Callout>
 
 ## 使い方 [#usage]
@@ -28,8 +28,7 @@ const docs = defineDocs({
   dir: 'content/docs',
 });
 
-export const source = loader({
-  source: docs.toFumadocsSource(),
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
 });
 ```
@@ -41,7 +40,7 @@ export const source = loader({
 ```ts
 import { loader } from 'fumadocs-core/source';
 
-loader({
+loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
   // または関数でカスタマイズすることもできます
   url(slugs, locale) {
@@ -53,17 +52,18 @@ loader({
 
 ### スラッグ [#slugs]
 
-ページファイルからスラッグを生成するカスタム関数を定義します。
+ページファイルからスラッグを生成するカスタム関数を定義できます。
 
 ```ts
 import { loader } from 'fumadocs-core/source';
 
-loader({
+loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   slugs(file, next) {
     console.log(file.path, file.data);
     // `next()` を使うと、デフォルトのスラッグをベースに拡張できます
     if (file.path.startsWith('blog/')) return ['blog', ...next()];
-    // `undefined` を返すと、デフォルト値にフォールバックします
+    // または `undefined` を返すと、デフォルト値にフォールバックします
     return ['my', 'slug'];
   },
 });
@@ -71,17 +71,18 @@ loader({
 
 ### アイコン [#icons]
 
-ページおよび meta ファイルの[アイコン](/docs/headless/page-conventions#icons)名を React 要素に解決します。コード内で定義したフロントマターのアイコンなど、すでに要素になっているものには `icon` ハンドラーは適用されません。
+ページおよびメタファイルの[アイコン](/docs/headless/page-conventions#icons)名を React 要素に解決します。コード内のフロントマターで指定したものなど、すでに要素になっているアイコンは `icon` ハンドラーで処理されません。
 
 ```ts
 import { loader } from 'fumadocs-core/source';
 import { icons } from 'lucide-react';
 import { createElement } from 'react';
 
-loader({
+loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   icon(icon) {
     if (!icon) {
-      // デフォルトのアイコンを設定することもできます
+      // ここでデフォルトのアイコンを設定できます
       return;
     }
 
@@ -98,22 +99,23 @@ loader({
 import { i18n } from '@/lib/i18n';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   i18n, // [!code highlight]
 });
 ```
 
 i18n を有効にすると、ローダーはロケールごとにページツリーを生成します。
 
-ページの翻訳がない場合は、[`fallbackLanguage`](/docs/headless/internationalization/config#fallback-language) にフォールバックします。
+ページの翻訳が存在しない場合は、[`fallbackLanguage`](/docs/headless/internationalization/config#fallback-language) にフォールバックします。
 
 ## 出力 [#output]
 
-コンテンツローダーのインスタンスを出力します。
+コンテンツローダーのインスタンスを返します。
 
 ### ページの取得 [#get-page]
 
-スラッグを指定してページを取得します。
+slug を指定してページを取得します。
 
 ```ts
 import { source } from '@/lib/source';
@@ -126,7 +128,7 @@ source.getPage(['slug', 'of', 'page'], 'locale');
 
 #### カスタム props [#custom-props]
 
-読者が選択したバージョンなど、ページのコンテンツに props を渡せます。コンテンツ側では、[パスパラメーター](/docs/headless/page-conventions#path-params)と同じように、これらを `props` として受け取ります。
+読者が選択したバージョンなど、ページのコンテンツに props を渡せます。コンテンツ側では、[パスパラメータ](/docs/headless/page-conventions#path-params)と同じように、これらを `props` として受け取ります。
 
 ```ts
 import { source } from '@/lib/source';
@@ -138,9 +140,9 @@ const page = source.getPage(['slug', 'of', 'page'], {
 });
 ```
 
-コンテンツと、目次などその出力は、これらの props を使ってレンダリングされます。コード内のフロントマターが受け取るのは、パスの params だけです。
+コンテンツと、目次などの出力は、これらの props を使ってレンダリングされます。コード内のフロントマターが受け取るのは、パスの params のみです。
 
-MDX コンポーネントも props として扱われます。処理済みの Markdown で独自のコンポーネントをレンダリングしたい場合は、それらを渡してください。
+MDX コンポーネントも props の一つです。処理済みの Markdown で独自のコンポーネントをレンダリングしたい場合は、それらを渡してください。
 
 ```ts
 import { getMDXComponents } from '@/components/mdx';
@@ -152,7 +154,7 @@ const markdown = await page.data.getText('processed');
 ```
 
 <Callout title="補足">
-  検索ルートと LLM ルートは `getPages()` からページを読み込みますが、これらのページが持つのはパスパラメーター (path params) だけです。検索や LLM から参照できるようにしたいバリアントは、パスパラメーターにする必要があります。
+  検索ルートと LLM ルートは `getPages()` からページを読み込みますが、これらのページが持つのはパスパラメーターのみです。検索や LLM から参照できるようにしたいバリアントは、パスパラメーターとして定義する必要があります。
 </Callout>
 
 ### ページの取得 [#get-pages]
@@ -162,10 +164,10 @@ const markdown = await page.data.getText('processed');
 ```ts
 import { source } from '@/lib/source';
 
-// すべてのロケールのページを取得
+// すべてのロケールのページ
 source.getPages();
 
-// 特定のロケールのページを取得
+// 特定のロケールのページ
 source.getPages('locale');
 ```
 
@@ -181,10 +183,10 @@ source.getPageTree();
 source.getPageTree('locale');
 ```
 
-### ノードから取得 [#get-from-node]
+### ノードから取得する [#get-from-node]
 
 ページツリーのノードには、元のファイルパスへの参照が含まれています。
-ツリーのノードから、元のページファイルやメタファイルを見つけることができます。
+ツリーのノードから、元のページファイルやメタファイルを取得できます。
 
 ```ts
 import { source } from '@/lib/source';
@@ -196,7 +198,7 @@ source.getNodeMeta(folderNode);
 ### Params [#params]
 
 ページの事前レンダリング用に、すべてのページのパスパラメータを生成します。
-生成されるパラメータ名は `slug: string[]` と `lang: string` (i18n 使用時のみ) です。
+生成されるパラメータ名は `slug: string[]` と `lang: string`(i18n 使用時のみ)です。
 
 ```ts tab="Next.js" title="app/docs/[[...slug]]/page.tsx"
 import { source } from '@/lib/source';
@@ -237,7 +239,7 @@ export const getStaticPaths = (() => {
 ---
 ```
 
-React Router と TanStack Start は URL ごとにプリレンダリングを行います。そのため、代わりに `source.getPages()` の `url` を列挙してください。
+React Router と TanStack Start は URL 単位でプリレンダリングを行います。そのため、代わりに `source.getPages()` の `url` を列挙してください。
 
 ### 言語エントリ [#language-entries]
 
@@ -252,14 +254,14 @@ const entries = source.getLanguages();
 
 ## クライアント API [#client-api]
 
-ローダー API は、サーバーとクライアントの境界を越えて JSX ノードを渡せる RSC 環境で使うのが最適です。
+ローダー API は RSC 環境での使用に最適です。RSC 環境では、サーバーとクライアントの境界を越えて JSX ノードを渡せます。
 
-RSC 以外の環境向けには、軽量なシリアライズレイヤーが用意されています。
+RSC 以外の環境向けには、軽量なシリアライズ層を提供しています。
 
 ```ts tab="Server"
 import { source } from '@/lib/source';
 
-// loader のデータを渡す箇所
+// ローダーデータを渡す箇所
 async function loader() {
   const pageTree = source.getPageTree();
 
@@ -273,17 +275,17 @@ async function loader() {
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 
 function MyComponent() {
-  // `useLoaderData()` でローダーのデータを受け取ります(React フレームワークが提供)
+  // `useLoaderData()` でローダーのデータを受け取ります(React フレームワークが提供するもの)
   const { pageTree, ...data } = useFumadocsLoader(useLoaderData());
 
-  // 取得したデータをレンダリングします(例: Fumadocs UI を使用)
+  // 受け取ったデータをレンダリングします(例: Fumadocs UI を使用)
   return <DocsLayout tree={pageTree}>...</DocsLayout>;
 }
 ```
 
 ## 動的ローダー [#dynamic-loader]
 
-`dynamicLoader()` は、コンテンツソースに再検証機能を追加します。[動的ソース](/docs/headless/source-api/source#dynamic-source)と組み合わせて使用してください。
+`dynamicLoader()` は、コンテンツソースに再検証のための追加機能を提供します。[動的ソース](/docs/headless/source-api/source#dynamic-source)と組み合わせて使用してください。
 
 ```ts
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -310,7 +312,7 @@ const page = docs.getPage(['...']);
 
 動的ソースはローダーによってキャッシュされます。
 
-ソースが随時変更される場合は、`invalidate()` を呼び出してキャッシュを破棄するか、`revalidate()` を呼び出してキャッシュを更新してください。
+ソースの内容が随時変化する場合は、`invalidate()` を呼び出してキャッシュをクリアするか、`revalidate()` を呼び出してキャッシュを更新してください。
 
 ```ts
 source.invalidate();
@@ -318,7 +320,7 @@ source.invalidate();
 await source.revalidate();
 ```
 
-[マルチソース](/docs/headless/source-api/source#multiple-sources)構成の場合は、特定のソースのみを無効化/再検証することもできます。
+[マルチソース](/docs/headless/source-api/source#multiple-sources)構成の場合は、特定のソースだけを無効化または再検証できます。
 
 ```ts
 source.invalidate('docs');

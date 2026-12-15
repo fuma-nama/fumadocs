@@ -1,19 +1,19 @@
 ---
 title: Twoslash
-description: ドキュメントで TypeScript Twoslash を使用する
+description: ドキュメントで TypeScript Twoslash を使う
 ---
 
 ## 使い方 [#usage]
 
-デフォルトのコードシンタックスハイライターである [Shiki](https://github.com/shikijs/shiki) には Twoslash 連携が用意されているため、トランスフォーマーを追加するだけで簡単に利用できます。
-型情報は、プロジェクトの作業ディレクトリを起点として、ネイティブ版の TypeScript 7 コンパイラによって解決されます。
+`fumadocs-twoslash` は、トランスフォーマーを使ってコードブロックに [Twoslash](https://twoslash.netlify.app) を追加します。
+型情報は、ネイティブの TypeScript 7 コンパイラによって、プロジェクトの作業ディレクトリを基準に解決されます。
 
 ```package-install
 fumadocs-twoslash
 ```
 
 <show when={props.framework === 'next'}>
-  `typescript` をサーバーバンドルから外部化します。
+  サーバーバンドルから `typescript` を除外して、外部パッケージとして扱うようにします。
 
   ```js title="next.config.mjs"
   const config = {
@@ -24,7 +24,7 @@ fumadocs-twoslash
   ```
 </show>
 
-`transformerTwoslash` は Shiki のトランスフォーマーです。rehype code プラグインの transformers に追加してください。
+`transformerTwoslash` は Shiki のトランスフォーマーです。[Rehype Code](/docs/headless/mdx/rehype-code#transformers) の `transformers` に追加してください。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -34,10 +34,6 @@ import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
       transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
     },
   },
@@ -52,10 +48,6 @@ import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 export default defineConfig({
   satteriOptions: {
     rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
       transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
     },
   },
@@ -85,7 +77,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-これで、コードブロックに `twoslash` メタ文字列を指定できるようになります。
+これで、コードブロックに `twoslash` メタ文字列を追加できます。
 
 ````md
 ```ts twoslash
@@ -108,7 +100,7 @@ transformerTwoslash({
 
 ### 例 [#example]
 
-[Twoslash の記法(notations)](https://twoslash.netlify.app/refs/notations)について、詳しくはリンク先をご覧ください。
+詳しくは、[Twoslash のノーテーション](https://twoslash.netlify.app/refs/notations)をご覧ください。
 
 ````ts twoslash tab="Output" lineNumbers
 type Player = {

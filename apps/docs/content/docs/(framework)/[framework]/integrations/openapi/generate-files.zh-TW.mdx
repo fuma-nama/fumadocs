@@ -3,7 +3,7 @@ title: 產生頁面
 description: 從 OpenAPI schema 產生頁面。
 ---
 
-`staticSource()` 與 `dynamicSource()` 會為您的 [`loader()`](/docs/integrations/openapi#generate-pages) 產生頁面，而 `generateFiles()` 則會將頁面以 MDX 檔案的形式寫入您的內容目錄。這幾個函式接受相同的選項。
+`staticSource()` 與 `dynamicSource()` 會為您的 [`loader()`](/docs/integrations/openapi#generate-pages) 產生頁面，而 `generateFiles()` 則會將頁面以 MDX 檔案的形式寫入您的內容目錄。這三者接受相同的選項。
 
 頁面內容仍由 `<OpenAPIPage />` 負責算繪，產生器只負責編排每個頁面中的端點與 webhook。
 
@@ -13,14 +13,14 @@ description: 從 OpenAPI schema 產生頁面。
 
 自訂每個頁面包含的內容，預設為 `operation`。
 
-<Callout>Operation 指的是採用特定 HTTP 方法的 API 端點，例如 `/api/weather:GET`。</Callout>
+<Callout>Operation 指的是使用特定 HTTP 方法的 API 端點，例如 `/api/weather:GET`。</Callout>
 
 | 模式        | 內容                        | 檔案路徑                                 |
 | --------- | ------------------------- | ------------------------------------ |
 | tag       | 具有相同標籤的 operation         | `{tag_name}.mdx`                     |
 | file      | 同一個 schema 檔案中的 operation | `{file_name}.mdx`                    |
-| operation | 每個 operation 各自一頁         | `{operationId ?? endpoint_path}.mdx` |
-| custom    | 請參閱下文                     | 不適用                                  |
+| operation | 每個 operation              | `{operationId ?? endpoint_path}.mdx` |
+| custom    | 請參閱下方說明                   | 不適用                                  |
 
 ```ts
 import { openapi } from '@/lib/openapi';
@@ -30,7 +30,7 @@ await openapi.staticSource({
 });
 ```
 
-設為 `custom` 時，您可以傳入一個函式，完整自訂產生流程：
+設為 `custom` 時，您可以傳入一個函式，完全自訂產生流程：
 
 ```ts title="Example"
 import type { OperationOutput } from 'fumadocs-openapi';
@@ -61,7 +61,7 @@ await openapi.staticSource({
 });
 ```
 
-設為 `tag` 時，您可以在標籤定義中加入 `x-displayName`，藉此控制每個頁面的標題。
+設為 `tag` 時，可在標籤定義中加入 `x-displayName`，以控制各頁面的標題。
 
 ```yaml title="openapi.yaml"
 tags:
@@ -70,7 +70,7 @@ tags:
     x-displayName: My Test Name
 ```
 
-頁面會依照 OpenAPI 3.2 的標籤階層排列 (與 [`groupBy`](#groupby) 相同) ，沒有任何 operation 的標籤則不會產生頁面。
+頁面會比照 [`groupBy`](#groupby)，依循 OpenAPI 3.2 的標籤階層；沒有任何 operation 的標籤不會產生頁面。
 
 ```yaml title="openapi.yaml"
 tags:
@@ -100,7 +100,7 @@ await openapi.staticSource({
 });
 ```
 
-依 `tag` 分組時，會遵循 OpenAPI 3.2 的標籤階層：標籤會巢狀放在其 `parent` 標籤的資料夾中，而 `kind` 不是 `nav` 的標籤則會被忽略。
+依 `tag` 分組時，會遵循 OpenAPI 3.2 的標籤階層：每個標籤會巢狀置於其 `parent` 標籤的資料夾內，而 `kind` 不為 `nav` 的標籤則會被忽略。
 
 ```yaml title="openapi.yaml"
 tags:
@@ -118,11 +118,11 @@ paths:
       tags: [products]
 ```
 
-未設定標籤的 operation 會歸類到 `unknown` 資料夾下。
+未設定標籤的 operation 會歸入 `unknown` 資料夾。
 
 ### `name` [#name]
 
-用來控制所產生頁面檔名的函式。
+用來控制所產生頁面檔案名稱的函式。
 
 ```ts
 import { openapi } from '@/lib/openapi';
@@ -160,7 +160,7 @@ await openapi.staticSource({
 });
 ```
 
-或者，您也可以自訂資料夾的呈現方式：
+或自訂資料夾的呈現方式：
 
 ```ts
 import { openapi } from '@/lib/openapi';
@@ -184,7 +184,7 @@ void generateFiles({
   input: openapi,
   output: './content/docs',
   // 建議您啟用此選項
-  // 請確保端點描述不會破壞 MDX 語法。
+  // 請確認端點描述不會破壞 MDX 語法。
   includeDescription: true,
 });
 ```
@@ -340,17 +340,17 @@ bun ./scripts/generate-docs.ts
 import { openapi } from '@/lib/openapi';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
-  // [!code ++:2] 選用：在頁面樹中為每個頁面項目加上徽章
+export const source = loader(docs.toFumadocsSource(), {
+  // [!code ++:2] 選用：為頁面樹中的每個頁面項目加上徽章
   plugins: [openapi.loaderPlugin()],
 });
 ```
 
-`generateFiles()` 也支援下列選項。
+`generateFiles()` 也支援以下選項。
 
 ### `index` [#index]
 
-產生索引檔案，內含連結至已產生頁面的卡片。
+產生索引檔案，以卡片連結至已產生的頁面。
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';
@@ -378,7 +378,7 @@ void generateFiles({
 
 ### `imports` [#imports]
 
-在產生的 MDX 檔案中加入自訂匯入。適合用來在產生的文件中引入元件、工具函式或其他相依套件。
+在產生的 MDX 檔案中加入自訂匯入。若要在產生的文件中引入元件、工具函式或其他相依套件，這個選項會很實用。
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';
@@ -405,12 +405,12 @@ import { API_BASE_URL } from '@/constants';
 
 預設包含以下欄位：
 
-| 屬性            | 說明                        |
-| ------------- | ------------------------- |
-| `title`       | 頁面標題                      |
-| `description` | 頁面說明                      |
-| `full`        | 一律為 true，供 Fumadocs UI 使用 |
-| `_openapi`    | 內部屬性                      |
+| 屬性            | 說明                         |
+| ------------- | -------------------------- |
+| `title`       | 頁面標題                       |
+| `description` | 頁面描述                       |
+| `full`        | 一律為 true，為 Fumadocs UI 而加入 |
+| `_openapi`    | 內部屬性                       |
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';
@@ -424,7 +424,7 @@ void generateFiles({
 
 ### `addGeneratedComment` [#addgeneratedcomment]
 
-在產生的檔案開頭加入註解，標明該檔案為自動產生。
+在產生的檔案頂端加入註解，標示該檔案為自動產生。
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';

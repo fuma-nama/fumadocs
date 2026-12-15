@@ -35,7 +35,7 @@ description: 在 Next.js 中使用 Fumadocs MDX
     <Callout title="僅支援 ESM" type="warn">
       Fumadocs MDX 僅支援 ESM，建議使用 `next.config.mjs`，以確保 ESM 能正確解析。
 
-      若要使用 TypeScript 設定檔，則需搭配 Node.js 原生 TypeScript 解析器，詳情請參閱 [Next.js 文件](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)。
+      若使用 TypeScript 設定檔，則需搭配 Node.js 原生 TypeScript 解析器，詳情請參閱 [Next.js 文件](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)。
     </Callout>
 
     ### 與 Fumadocs 整合 [#integrate-with-fumadocs]
@@ -50,9 +50,8 @@ description: 在 Next.js 中使用 Fumadocs MDX
       dir: 'content/docs',
     });
 
-    export const source = loader({
+    export const source = loader(docs.toFumadocsSource(), {
       baseUrl: '/docs',
-      source: docs.toFumadocsSource(),
     });
     ```
 
@@ -66,7 +65,7 @@ description: 在 Next.js 中使用 Fumadocs MDX
 
 <Cards>
   <Card title="Macro API" href="/docs/mdx/macro">
-    使用 `fumadocs-mdx/macro` 在您的應用程式模組中定義集合。
+    使用 `fumadocs-mdx/macro` 在應用程式模組中定義集合。
   </Card>
 
   <Card title="集合" href="/docs/mdx/collections">

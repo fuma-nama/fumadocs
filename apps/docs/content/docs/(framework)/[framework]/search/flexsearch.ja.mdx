@@ -1,13 +1,13 @@
 ---
 title: FlexSearch
-description: 高速で軽量な検索エンジンです。
+description: 高速かつ軽量な検索エンジンです。
 ---
 
 ## 概要 [#overview]
 
-セットアップ手順については、[FlexSearch の統合](/docs/headless/search/flexsearch)を参照してください。
+セットアップ方法については、[FlexSearch の統合](/docs/headless/search/flexsearch)を参照してください。
 
-サーバー上で動作する API エンドポイント経由で検索するか、静的サイトの場合は静的にキャッシュされた JSON ファイルを使って検索します。
+サーバー上で動作する API エンドポイント経由で検索します。静的サイトの場合は、静的にキャッシュされた JSON ファイルを使って検索します。
 
 ## セットアップ [#setup]
 
@@ -19,7 +19,7 @@ description: 高速で軽量な検索エンジンです。
   </Tab>
 
   <Tab id="static">
-    静的サイトの場合は、検索サーバーで[静的モード](/docs/headless/search/flexsearch#static-export)を設定したうえで、検索クライアントを次のように変更してください。
+    静的サイトの場合は、検索サーバーで[静的モード](/docs/headless/search/flexsearch#static-export)を設定し、検索クライアントを次のように変更します。
 
     <include meta="title=&#x22;components/search.tsx&#x22;">flexsearch.tsx</include>
   </Tab>
@@ -29,7 +29,7 @@ description: 高速で軽量な検索エンジンです。
 
 ### タグフィルター [#tag-filter]
 
-必要に応じて、検索結果をタグで絞り込むための UI を追加できます。検索サーバー側で[タグフィルター](/docs/headless/search/flexsearch#tag-filter)を設定したうえで、以下を追加してください。
+必要に応じて、検索結果をタグで絞り込むためのUIを追加できます。検索サーバーで[タグフィルター](/docs/headless/search/flexsearch#tag-filter)を設定したうえで、次のコードを追加してください。
 
 ```tsx
 'use client';
@@ -39,10 +39,10 @@ import {
   SearchDialogContent,
   SearchDialogFooter,
   SearchDialogOverlay,
-  type SharedProps,
   TagsList,
   TagsListItem,
 } from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import { useState } from 'react';
 import { useFlexsearchStatic } from 'fumadocs-core/search/client/flexsearch-static';
 
