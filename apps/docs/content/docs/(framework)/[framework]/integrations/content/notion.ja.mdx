@@ -1,6 +1,6 @@
 ---
 title: Notion
-description: Fumadocs を使って Notion データベースのページを公開します。
+description: Fumadocs で Notion データベースのページを公開します。
 staticParams:
   - framework: next
   - framework: waku
@@ -14,7 +14,7 @@ staticParams:
 @fumadocs/notion @notionhq/client
 ```
 
-Fumadocs UI のスタイルの後に、そのスタイルを追加してください。
+Fumadocs UI のスタイルの後に、このパッケージのスタイルを追加します。
 
 ```css title="Tailwind CSS"
 @import 'fumadocs-ui/css/neutral.css';
@@ -25,7 +25,7 @@ Fumadocs UI のスタイルの後に、そのスタイルを追加してくだ�
 
 ### Notion データベース [step] [#notion-database]
 
-[Notion インテグレーションを作成](https://developers.notion.com/docs/getting-started)し、ページを格納しているデータベースに接続します。データベースの各行が1つのページに対応し、以下のプロパティを持ちます。
+[Notion インテグレーションを作成](https://developers.notion.com/docs/getting-started)し、ページを管理するデータベースに接続します。データベースの各行が 1 つのページに対応し、次のプロパティを持ちます。
 
 * タイトルプロパティはページのタイトルです。
 * `Slug` は URL パスです。ネストされたページであれば `guides/install` のように指定します。指定しない場合、スラッグはタイトルから生成されます。
@@ -33,17 +33,17 @@ Fumadocs UI のスタイルの後に、そのスタイルを追加してくだ�
 
 別のプロパティ名を使用する場合は、`dynamicSource()` の `properties` オプションを設定してください。
 
-インテグレーショントークンとデータベースの[データソース ID](https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03) を環境変数に追加します。
+インテグレーショントークンと、データベースの[データソース ID](https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03)を環境変数に追加します。
 
 ```ini title=".env.local"
 NOTION_TOKEN=ntn_...
-# データベース URL 内のデータベース ID ではない点に注意してください
+# データベース URL 内のデータベース ID ではありません
 NOTION_DATA_SOURCE_ID=...
 ```
 
 ### コンテンツソース [step] [#content-source]
 
-ソースを作成し、`getSource()` からローダーを取得します。
+ソースを作成し、`getSource()` からそのローダーを取得します。
 
 ```ts title="lib/source.ts"
 import { Client } from '@notionhq/client';
@@ -57,7 +57,7 @@ export const notion = createNotion({
 
 const source = dynamicLoader(
   notion.dynamicSource({
-    // `Published` にチェックが入っている行のみを公開します
+    // `Published` にチェックが入った行のみを公開します
     query: {
       filter: { property: 'Published', checkbox: { equals: true } },
     },
@@ -72,7 +72,7 @@ export async function getSource() {
 
 ### ページのレンダリング [step] [#rendering-pages]
 
-`page.data.load()` はページのブロックを取得します。取得したブロックは `NotionRenderer` でレンダリングしてください：
+`page.data.load()` はページのブロックを取得します。取得したブロックは `NotionRenderer` でレンダリングします。
 
 <show when={props.framework === 'next'}>
   ```tsx tab="app/docs/layout.tsx"
@@ -171,7 +171,7 @@ export async function getSource() {
 
 ### ファイルルート [step] [#file-route]
 
-画像や PDF など、Notion 上でホストされているファイルの URL は約 1 時間で有効期限が切れます。`createNotionFileUrlResolver()` は、これらのファイルの URL を、新しい URL へリダイレクトするルートに置き換えます。
+画像や PDF など、Notion でホストされているファイルの URL は約1時間で期限切れになります。`createNotionFileUrlResolver()` は、これらの URL を、最新の URL へリダイレクトするルートに振り向けます。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/notion/file/route.ts"
@@ -199,7 +199,7 @@ createNotionFileUrlResolver({ pageId: page.data.id, path: '/notion/file' });
 
 ## 再検証 [#revalidation]
 
-ローダーはページをメモリ上に保持します。Notion で編集した後は、Webhook などからローダーを再検証してください。
+ローダーはページをメモリ上に保持します。Notion でコンテンツを編集した後は、Webhook などからローダーを再検証してください。
 
 ```ts title="lib/source.ts"
 export function revalidateNotion() {
@@ -207,7 +207,7 @@ export function revalidateNotion() {
 }
 ```
 
-プレビューなどでリクエストごとに最新のコンテンツを取得するには、読み込む前にキャッシュを無効化します。
+プレビューなどでリクエストごとに最新のコンテンツを取得したい場合は、読み込む前にキャッシュを無効化してください。
 
 ```ts title="lib/source.ts"
 export async function getSource() {
@@ -218,7 +218,7 @@ export async function getSource() {
 
 ## ブロックのカスタマイズ [#customizing-blocks]
 
-ブロックタイプのレンダリングをオーバーライドするには、`components` を渡します。
+ブロックタイプのレンダリングを上書きするには `components` を、独自の[ハイライター](/docs/headless/utils/shiki)でコードブロックをハイライトするには `highlightCode` を渡します。
 
 ```tsx
 <NotionRenderer
@@ -233,12 +233,12 @@ export async function getSource() {
       );
     },
   }}
-  // デフォルトは Shiki。ハイライトなしのプレーンなコードにするには `false`、または `(code, language) => ReactNode` を指定します
-  highlightCode={false}
+  // デフォルトでハイライトされます。ハイライトしない場合は `false`、独自に処理する場合は `(code, language) => ReactNode` を指定します
+  highlightCode={highlighter}
 />
 ```
 
 ## 制限事項 [#limitations]
 
-* サイト上のページになるのはデータベースの行だけであるため、サブページやその他の Notion ページへのリンクは Notion 上のページを指します。
-* ファイルルートにはサーバーが必要です。静的エクスポートする場合は、ファイルを Notion 以外の場所でホストし、`getFileUrl` は指定しないでください。
+* サイト上のページになるのはデータベースの行だけであるため、サブページや他の Notion ページへのリンクは Notion 上のページを指します。
+* ファイルルートにはサーバーが必要です。静的エクスポートを行う場合は、ファイルを Notion 以外の場所でホストし、`getFileUrl` は指定しないでください。

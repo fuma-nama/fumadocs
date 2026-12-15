@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import type { ShikiTransformer } from 'shiki';
+import type { ShikiTransformer } from '@shikijs/types';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import { rehypeCode, type RehypeCodeOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
 import {
@@ -46,14 +46,14 @@ export type PythonConfig = {
   rehypePlugins?: PluggableList;
 } & (
   | {
-      /** options for Shiki, `false` to leave code blocks as they are */
+      /** options for code blocks, `false` to leave them as they are */
       rehypeCodeOptions?: Partial<RehypeCodeOptions> | false;
       highlighter?: undefined;
     }
   | {
       /** options for code blocks, `false` to leave them as they are */
       rehypeCodeOptions?: RehypeCodeFromHighlighterOptions | false;
-      /** highlight code with your own highlighter instead of Shiki, a function is created with the transformers of code blocks */
+      /** highlight code with your own highlighter, a function is created with the transformers of code blocks */
       highlighter?: Highlighter | ((options: { transformers: ShikiTransformer[] }) => Highlighter);
     }
 );

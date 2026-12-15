@@ -75,12 +75,12 @@ export class FumadocsComponentInstaller extends ComponentInstaller {
         lib: aliases.libDir,
         ui: aliases.uiDir,
       },
-      // other registries are compiled against Radix UI
-      registryAliases: { [UIRegistries['radix-ui']]: UIRegistries[config.uiLibrary] },
+      // other registries are compiled against Base UI
+      registryAliases: { [UIRegistries['base-ui']]: UIRegistries[config.uiLibrary] },
       // `components/ui/*` follow the API of Shadcn UI, reuse the ones of project along with its `cn`
       plugins: [
         reuseUI({ files: aliases.utils ? { 'utils/cn.ts': aliases.utils } : undefined }),
-        baseUIPackage(),
+        radixUIPackage(),
         ...(config.framework === 'astro' ? [astroEndpoints()] : []),
       ],
     });
@@ -164,18 +164,18 @@ export class FumadocsComponentInstaller extends ComponentInstaller {
 }
 
 /**
- * Projects install Base UI as `fumadocs-ui`, which other registries import. Its registry is compiled under the real package name, a second dependency on it would duplicate the package.
+ * Projects install Radix UI as `fumadocs-ui`, which other registries import. Its registry is compiled under the real package name, a second dependency on it would duplicate the package.
  */
-function baseUIPackage(): InstallerPlugin {
+function radixUIPackage(): InstallerPlugin {
   return {
-    name: 'base-ui-package',
+    name: 'radix-ui-package',
     resolveId({ info: { dependencies } }) {
-      if (dependencies && '@fumadocs/base-ui' in dependencies) {
-        delete dependencies['@fumadocs/base-ui'];
-        dependencies['fumadocs-ui'] = 'npm:@fumadocs/base-ui';
+      if (dependencies && '@fumadocs/radix-ui' in dependencies) {
+        delete dependencies['@fumadocs/radix-ui'];
+        dependencies['fumadocs-ui'] = 'npm:@fumadocs/radix-ui';
       }
     },
-    transform: (code) => code.replaceAll(`'@fumadocs/base-ui/`, `'fumadocs-ui/`),
+    transform: (code) => code.replaceAll(`'@fumadocs/radix-ui/`, `'fumadocs-ui/`),
   };
 }
 

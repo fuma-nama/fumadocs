@@ -258,7 +258,7 @@ export default ({ framework }: { framework: string }) => ({ title: \`Framework \
       '---\nstaticParams:\n  - framework: waku\n---\n\nexport const frontmatter = { title: { waku: "Waku" }[props.framework].toUpperCase() };\n',
     );
 
-    const source = loader({ baseUrl: '/', source: await localMd({ dir }).staticSource() });
+    const source = loader(await localMd({ dir }).staticSource(), { baseUrl: '/' });
     expect(source.getPage([])?.data.title).toBe('Welcome');
     expect(source.getPage(['waku', 'deploy'])?.data.description).toBe('Deploy on waku');
     expect(source.getPageTree().children.map((node) => node.name)).toContain('Framework waku');
@@ -292,14 +292,16 @@ export default ({ framework }: { framework: string }) => ({ title: \`Framework \
         },
       },
     };
-    const transformed = loader({
-      baseUrl: '/',
-      source: await localMd({
+    const transformed = loader(
+      await localMd({
         dir,
         frontmatterSchema: exclaim,
         metaSchema: exclaim,
       }).staticSource(),
-    });
+      {
+        baseUrl: '/',
+      },
+    );
     expect(transformed.getPage(['waku', 'deploy'])?.data.title).toBe('Deploy!');
     // the meta schema validates the data of a meta file in code at each params
     expect(transformed.getPageTree().children.map((node) => node.name)).toContain(

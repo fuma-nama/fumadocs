@@ -9,7 +9,7 @@ description: 著者、タグ、記事間のナビゲーションを備えたブ�
 npx @fumadocs/cli@latest add blog
 ```
 
-`blogPageSchema` を使ってコレクションを定義し、著者を登録します。
+`blogPageSchema` を使ってコレクションを定義し、著者を登録します:
 
 <show when={props.framework !== 'astro'}>
   ```ts title="lib/source.ts"
@@ -23,9 +23,8 @@ npx @fumadocs/cli@latest add blog
     schema: blogPageSchema,
   });
 
-  export const blogSource = loader({
+  export const blogSource = loader(blog.toFumadocsSource(), {
     baseUrl: '/blog',
-    source: blog.toFumadocsSource(),
   });
 
   export const blogAuthors: Record<string, BlogAuthor> = {
@@ -76,9 +75,8 @@ npx @fumadocs/cli@latest add blog
   import { toFumadocsSource } from '@fumadocs/astro/source';
   import type { BlogAuthor } from './blog';
 
-  export const blogSource = loader({
+  export const blogSource = loader(toFumadocsSource(await getCollection('blog')), {
     baseUrl: '/blog',
-    source: toFumadocsSource(await getCollection('blog')),
   });
 
   export const blogAuthors: Record<string, BlogAuthor> = {
@@ -94,31 +92,31 @@ npx @fumadocs/cli@latest add blog
 
 ## 記事の作成 [#writing-posts]
 
-`content/blog` 配下の各ファイルがそれぞれ1件の記事になります。
+`content/blog` 配下の各ファイルが、それぞれ1つの記事になります。次のとおりです。
 
 ```mdx title="content/blog/hello-world.mdx"
 ---
 title: Hello World
 description: My first post.
 date: 2026-10-12 # 投稿は日付の新しい順に並びます
-tags: [Announcement] # タグごとに /blog/tags 以下にページが作成されます
-authors: [fuma] # blogAuthors のキー。それ以外の値は名前として表示されます
+tags: [Announcement] # タグごとに /blog/tags 配下のページが作成されます
+authors: [fuma] # blogAuthors のキーを指定。それ以外の値はそのまま名前として表示されます
 image: /blog/hello-world.png # 投稿カードのカバー画像
 ---
 ```
 
-投稿には下書き用のフィールドがないため、執筆中の投稿は `content/blog` の外に置いてください。
+投稿には下書き用のフィールドがないため、未完成の投稿は `content/blog` の外に置いてください。
 
 <show when={props.framework === 'next'}>
   <Callout title="リモート画像">
-    カバー画像とアバターは `next/image` でレンダリングされるため、画像のホストを
+    カバー画像とアバターは `next/image` でレンダリングされるため、各画像のホストを
     `images.remotePatterns` で許可してください。
   </Callout>
 </show>
 
 ## ルート [#routes]
 
-[Home Layout](/docs/ui/layouts/home-layout) の配下にブログのルートを追加します。`getPosts()` は、ブログページを著者とタグの情報を含む投稿に変換します。投稿のフィードを作成する方法については、[RSS フィード](/docs/guides/rss)を参照してください。
+ブログのルートは [Home Layout](/docs/ui/layouts/home-layout) の配下に追加します。`getPosts()` は、ブログページを著者とタグの情報を含む投稿に変換します。投稿のフィードを配信する方法については、[RSS フィード](/docs/guides/rss)を参照してください。
 
 ### 記事一覧 [#post-list]
 
@@ -266,10 +264,10 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ### 記事ページ [#post-page]
 
-`findPost()` は、記事とその前後の記事(新しい記事と古い記事)を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が追加されます。
+`findPost()` は、記事とその前後の新しい記事・古い記事を返します。`BlogPage` の `toc` prop を指定すると、共有ボタン付きのフローティング目次が追加されます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  記事ページはコンテンツをブラウザ上でレンダリングします。そのため、コレクションの `client()` をエクスポートしてください。
+  記事ページはコンテンツをブラウザ上でレンダリングするため、コレクションの `client()` をエクスポートしておきます。
 
   ```ts title="lib/source.ts"
   export const blogClient = blog.client();
@@ -599,7 +597,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ### タグページ [#tag-pages]
 
-`getTags()` はすべてのタグの一覧を返します。
+`getTags()` はすべてのタグを取得します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/page.tsx"
@@ -753,7 +751,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
   ```
 </show>
 
-`getTagPosts()` は、指定したタグが付いた投稿の一覧を返します。
+`getTagPosts()` は、指定したタグの投稿一覧を返します。
 
 <show when={props.framework === 'next'}>
   ```tsx title="app/(home)/blog/tags/[tag]/page.tsx"
@@ -782,7 +780,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
   }
   ```
 
-  `output: 'export'` を使用している場合、`generateStaticParams()` が空の配列を返すと Next.js のビルドが失敗します。このルートは、タグ付きの投稿を作成してから追加してください。
+  `output: 'export'` を使用している場合、`generateStaticParams()` が空の配列を返すと Next.js のビルドが失敗します。そのため、このルートはタグ付きの投稿を作成してから追加してください。
 </show>
 
 <show when={props.framework === 'react-router'}>
@@ -952,7 +950,7 @@ image: /blog/hello-world.png # 投稿カードのカバー画像
 
 ## 国際化 [#internationalization]
 
-タグの URL を生成する `getBlogUrl` に、i18n の設定を渡してください。
+タグの URL を生成する `getBlogUrl` に、i18n の設定を渡してください：
 
 ```ts title="lib/blog.ts"
 import { i18n } from '@/lib/i18n';

@@ -19,15 +19,19 @@ export function MyComp() {
 ```
 
 MDX の [`CodeBlock`](/docs/ui/components/codeblock) コンポーネントとは異なり、これは MDX なしで使用できるクライアントコンポーネントです。
-Shiki でコードをハイライトし、デフォルトのコンポーネントでレンダリングします。
+[Highlights](/docs/headless/utils/shiki) でコードをハイライトし、デフォルトのコードブロックでレンダリングします。
 
 特徴:
 
-* React.js 19 の Suspense を使用します。
-* サーバー上で事前レンダリングできます。
-* 言語とテーマはブラウザ上で遅延読み込みされます。
+* React.js 19 の Suspense を使用
+* サーバー上で事前レンダリング可能
+* Highlights と言語をブラウザ上で遅延読み込み
+
+サイトで厳格な Content Security Policy を適用している場合は、ブラウザが Highlights 用の WebAssembly をコンパイルできるよう、`script-src` で `'wasm-unsafe-eval'` を許可してください。
 
 #### オプション [#options]
+
+`options` には[ハイライターのオプション](/docs/headless/utils/shiki#options)を指定します。この値は初回レンダリング時に読み込まれます。
 
 ```tsx
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
@@ -37,20 +41,19 @@ import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
   code='console.log("Hello World")'
   options={{
     themes: {
-      light: 'github-light',
-      dark: 'github-dark',
+      light: 'catppuccin-latte',
+      dark: 'catppuccin-mocha',
     },
     components: {
-      // コンポーネントを上書き（例: `pre` や `code`）
+      // コンポーネントを上書きします(例: `pre` や `code`)
     },
-    // その他の Shiki オプション
   }}
 />;
 ```
 
 ### サーバーコンポーネント [#server-component]
 
-サーバーコンポーネント版が必要な場合は、RSC 版を使用できます。
+サーバーコンポーネントで使用する場合は、RSC 版を使用してください。`themes` などの[ハイライターのオプション](/docs/headless/utils/shiki#options)や、独自の `highlighter` を渡すことができます。
 
 ```tsx
 import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
@@ -64,11 +67,10 @@ import { ServerCodeBlock } from 'fumadocs-ui/components/codeblock.rsc';
   }}
   components={
     {
-      // コンポーネントを上書き（例: `pre` や `code`）
+      // コンポーネントを上書きします（例: `pre` や `code`）
     }
   }
-  // その他の Shiki オプション
 />;
 ```
 
-独自のハイライターでハイライトする場合は、[Highlighter](/docs/headless/utils/shiki#usage) を参照してください。
+ハイライターを一度だけ設定するには、[ハイライター](/docs/headless/utils/shiki#usage)で示しているように、`createServerCodeBlock()` でコンポーネントを作成します。

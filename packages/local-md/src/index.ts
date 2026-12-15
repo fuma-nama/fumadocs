@@ -34,6 +34,9 @@ export interface LocalMarkdown<
   /**
    * Connect to the standalone dev server for hot reload. On Vite, prefer
    * `watchWithVite()` from `@fumadocs/local-content/dev/vite`.
+   *
+   * @deprecated import `watchWithDevServer` from `@fumadocs/local-md/dev/ws`,
+   * or `watchWithVite` from `@fumadocs/local-md/dev/vite`, instead.
    */
   devServer: (url?: string) => Promise<void>;
   staticSource: <ModuleExports = Record<string, unknown>>(

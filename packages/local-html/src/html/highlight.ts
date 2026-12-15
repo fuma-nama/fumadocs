@@ -42,10 +42,10 @@ function prepareCodeBlocks(tree: Root): boolean {
 }
 
 /**
- * Highlight the `<pre><code>` blocks of a cleaned tree with Shiki or `highlighter`, reading the
+ * Highlight the `<pre><code>` blocks of a cleaned tree with Highlights or `highlighter`, reading the
  * language from the `language-*` class kept through style adaptation.
  *
- * Shiki and its languages are loaded lazily, so content without code blocks never pays for it.
+ * The highlighter is loaded lazily, so content without code blocks never pays for it.
  */
 export async function highlightCode(tree: Root, options: ProcessHtmlOptions): Promise<Root> {
   if (options.rehypeCodeOptions === false || !prepareCodeBlocks(tree)) return tree;

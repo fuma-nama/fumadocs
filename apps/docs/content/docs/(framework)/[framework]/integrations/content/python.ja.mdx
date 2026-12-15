@@ -8,15 +8,15 @@ staticParams:
 
 <Callout type="warn">Python のサポートは実験的な機能です。</Callout>
 
-`fumadocs-python` は、Python パッケージのソースコードと docstring からドキュメントを生成し、モジュールとクラスごとにページを作成します。Python コマンドでパッケージの情報を JSON ファイルに出力し、それをコンテンツソースとして読み込むか、MDX ファイルに変換して利用します。
+`fumadocs-python` は、Python パッケージのソースコードと docstring からドキュメントを生成し、モジュールとクラスごとにページを作成します。Python コマンドでパッケージの情報を JSON ファイルに収集し、そのファイルをコンテンツソースとして読み込むか、MDX ファイルに変換して利用します。
 
 ## セットアップ [#setup]
 
 ```package-install
-fumadocs-python shiki
+fumadocs-python
 ```
 
-Python コマンドで JSON ファイルを生成します。
+Python のコマンドで JSON ファイルを生成します。
 
 ```bash
 # パッケージの Python 環境にインストールします
@@ -25,11 +25,11 @@ pip install ./node_modules/fumadocs-python
 # httpx.json を書き出します。`--dir` で出力ディレクトリを変更できます
 fumapy-generate httpx
 
-# Google スタイルではなく、NumPy または Sphinx スタイルで docstring のセクションを解析します
+# Google スタイルの代わりに NumPy または Sphinx スタイルで docstring のセクションをパースします
 fumapy-generate httpx --docstring-style numpy
 ```
 
-コンポーネントのスタイルを追加します：
+コンポーネントのスタイルを追加します。
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -49,14 +49,14 @@ import { createPython } from 'fumadocs-python';
 
 const python = createPython({
   file: './httpx.json',
-  // `httpx._client.Client` は `/docs/httpx/_client/Client` で配信され、
-  // `none` にすると `/docs/_client/Client` で配信されます
+  // `httpx._client.Client` は `/docs/httpx/_client/Client` で配信されます
+  // `none` の場合は `/docs/_client/Client` で配信されます
   groupBy: 'module',
 });
 
 export const source = loader(await python.staticSource(), {
   baseUrl: '/docs',
-  // サイドバーのページに `module` または `class` のバッジを付けます
+  // サイドバーのページに `module` または `class` のバッジを追加します
   plugins: [python.loaderPlugin()],
 });
 ```
@@ -121,7 +121,7 @@ export const source = loader(await python.staticSource(), {
 
 ### コンパイラオプション [#compiler-options]
 
-docstring は Markdown なので、remark や rehype のプラグインを適用できます：
+docstring は Markdown であるため、remark や rehype のプラグインをそのまま適用できます。
 
 ```ts title="lib/source.ts"
 import { createPython } from 'fumadocs-python';
@@ -130,7 +130,7 @@ import rehypeKatex from 'rehype-katex';
 
 const python = createPython({
   file: './httpx.json',
-  // ソースコードや docstring の例など、コードブロック用の Shiki オプション
+  // コードブロック (ソースコードや docstring の例など) 向けの Rehype Code オプション
   rehypeCodeOptions: {
     themes: {
       light: 'github-light',
@@ -144,7 +144,7 @@ const python = createPython({
 
 ### 動的ソース [#dynamic-source]
 
-`staticSource()` は JSON ファイルを一度だけ読み込みます。サーバーを再起動せずに、再生成されたファイルを読み込むには、`dynamicSource()` と `dynamicLoader()` を組み合わせて使用します。
+`staticSource()` はJSONファイルを一度だけ読み込みます。サーバーを再起動せずに、再生成されたファイルを読み込むには、`dynamicSource()` と `dynamicLoader()` を組み合わせて使用します。
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -159,11 +159,11 @@ export function getSource() {
 }
 ```
 
-`source` の代わりに `await getSource()` を使用してください。`pythonLoader.invalidate()` を呼び出した後は、次の `getSource()` の呼び出し時にファイルが再度読み込まれます。
+`source` の代わりに `await getSource()` を使用してください。`pythonLoader.invalidate()` を呼び出した後は、次回の `getSource()` の呼び出し時にファイルが再度読み込まれます。
 
 ## MDX ファイル [#mdx-files]
 
-ページを他のコンテンツと同じ場所で管理するには、スクリプトで JSON を MDX ファイルに変換します。ページ間のリンクは `baseUrl` から始まるため、`baseUrl` には出力ディレクトリの URL を設定してください。
+ページを他のコンテンツと同じ場所に置くには、スクリプトで JSON を MDX ファイルに変換します。ページ間のリンクは `baseUrl` から始まるため、`baseUrl` には出力ディレクトリの URL を設定してください。
 
 ```js tab="scripts/generate-docs.mjs"
 import * as fs from 'node:fs/promises';

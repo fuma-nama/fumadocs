@@ -1,24 +1,13 @@
-import type {
-  BundledLanguage,
-  BundledTheme,
-  CodeOptionsMeta,
-  CodeOptionsThemes,
-  CodeToHastOptionsCommon,
-  LanguageRegistration,
-  ThemeRegistrationAny,
-} from 'shiki';
 import type { ReactNode } from 'react';
 import type { Root } from 'hast';
-import { defaultShikiFactory, wasmShikiFactory } from './shiki/full';
 import { type Components, toJsx } from '@/utils/hast-to-jsx';
-import { highlightHast as highlightHastBase } from './shiki';
-import { applyDefaultThemes, loadMissingLanguage, loadMissingTheme } from './utils';
+import { createHighlights, type HighlightsHighlighter, type HighlightsOptions } from './highlights';
 
 /**
- * A syntax highlighter, like Shiki or Highlights.
+ * A syntax highlighter, like Highlights.
  */
 export interface Highlighter {
-  /** Load languages before highlighting, for highlighters loading them on demand. Unsupported languages are highlighted as plain text. */
+  /** Load what highlighting the languages needs, for highlighters loading it on demand. Unsupported languages are highlighted as plain text. */
   loadLanguage?: (...langs: string[]) => Promise<void>;
   /** Highlight code into `pre > code > span.line`, with `meta` added to `<pre>`. */
   codeToHast: (code: string, options: HighlightCodeOptions) => Root;
@@ -36,52 +25,34 @@ export interface HighlightCodeOptions {
   meta?: Record<string, unknown>;
 }
 
+export type HighlightHastOptions = HighlightCodeOptions &
+  HighlightsOptions & {
+    /** Highlight with your own highlighter; `HighlightsOptions` are ignored when passed. */
+    highlighter?: Highlighter;
+  };
+
 export type HighlightOptions = HighlightHastOptions & {
   components?: Partial<Components>;
 };
 
-export type HighlightHastOptions = CodeToHastOptionsCommon<BundledLanguage> &
-  CodeOptionsMeta & {
-    fallbackLanguage?: BundledLanguage | (string & {});
-    /**
-     * The Regex Engine for Shiki
-     *
-     * @defaultValue 'js'
-     */
-    engine?: 'js' | 'oniguruma';
-  } & (CodeOptionsThemes<BundledTheme> | Record<never, never>);
+let defaultHighlighter: HighlightsHighlighter | undefined;
 
-export async function highlightHast(code: string, options: HighlightHastOptions): Promise<Root> {
-  const engine = options.engine ?? 'js';
-  const factory = engine === 'js' ? defaultShikiFactory : wasmShikiFactory;
-  const instance = await factory.getOrInit();
+export async function highlightHast(
+  code: string,
+  { lang, structure, meta, highlighter, ...options }: HighlightHastOptions,
+): Promise<Root> {
+  if (!highlighter) {
+    const base = (defaultHighlighter ??= createHighlights());
+    highlighter = Object.keys(options).length > 0 ? base.override(options) : base;
+  }
 
-  return highlightHastBase(instance, code, applyDefaultThemes(options));
+  await highlighter.loadLanguage?.(lang);
+  return highlighter.codeToHast(code, { lang, structure, meta });
 }
 
-/**
- * Get Shiki highlighter instance of Fumadocs (mostly for internal use, you should use Shiki directly over this).
- *
- * @param engineType - Shiki Regex engine to use.
- * @param options - Shiki options.
- */
-export async function getHighlighter(
-  engineType: 'js' | 'oniguruma',
-  options: {
-    langs?: (BundledLanguage | LanguageRegistration)[];
-    themes?: (BundledTheme | ThemeRegistrationAny)[];
-  } = {},
-) {
-  const factory = engineType === 'js' ? defaultShikiFactory : wasmShikiFactory;
-  const instance = await factory.getOrInit();
-
-  await Promise.all([
-    options.langs && loadMissingLanguage(instance, options.langs),
-    options.themes && loadMissingTheme(instance, options.themes),
-  ]);
-  return instance;
-}
-
-export async function highlight(code: string, options: HighlightOptions): Promise<ReactNode> {
-  return toJsx(await highlightHast(code, options), { components: options.components });
+export async function highlight(
+  code: string,
+  { components, ...options }: HighlightOptions,
+): Promise<ReactNode> {
+  return toJsx(await highlightHast(code, options), { components });
 }

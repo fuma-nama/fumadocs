@@ -14,7 +14,6 @@ const files = await glob('./fixtures/*.mdx', {
 const compiler = createCompiler({
   development: true,
   rehypeCodeOptions: {
-    lazy: true,
     themes: {
       light: 'github-light',
       dark: 'github-dark',
@@ -25,7 +24,6 @@ const compiler = createCompiler({
 const compilerProduction = createCompiler({
   development: false,
   rehypeCodeOptions: {
-    lazy: true,
     themes: {
       light: 'github-light',
       dark: 'github-dark',

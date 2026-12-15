@@ -31,9 +31,9 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-### 快捷鍵 [#hot-keys]
+### 快速鍵 [#hot-keys]
 
-您可以自訂開啟搜尋對話方塊的快捷鍵，預設為 <kbd>⌘</kbd> <kbd>K</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd>。
+自訂開啟搜尋對話方塊的快速鍵，預設為 <kbd>⌘</kbd> <kbd>K</kbd> 或 <kbd>Ctrl</kbd> <kbd>K</kbd>。
 
 ```tsx
 import { RootProvider } from 'fumadocs-ui/provider/<framework>';
@@ -52,15 +52,15 @@ import { RootProvider } from 'fumadocs-ui/provider/<framework>';
 </RootProvider>;
 ```
 
-### 參考 [#references]
+### 參考資料 [#references]
 
-完整的選項清單。
+所有選項的完整清單。
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="SearchProps" />
 
 ## 自訂 UI [#custom-ui]
 
-Fumadocs UI 也提供較底層的 `<SearchDialog />` 元件供進階使用，您可以藉此建立自己的搜尋對話方塊，取代預設的搜尋對話方塊。
+Fumadocs UI 也提供較低階的 `<SearchDialog />` 元件供進階使用，您可以藉此建立自己的搜尋對話方塊，取代預設的版本。
 
 ```tsx twoslash
 'use client';
@@ -76,12 +76,12 @@ import {
   SearchDialogInput,
   SearchDialogList,
   SearchDialogOverlay,
-  type SharedProps,
 } from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import { useI18n } from 'fumadocs-ui/contexts/i18n';
 
 export default function DefaultSearchDialog(props: SharedProps) {
-  const { locale } = useI18n(); // （選用）用於 i18n
+  const { locale } = useI18n(); // （選用）用於 i18n 多語系
   const search = useFetchSearch({
     locale,
   });
@@ -105,7 +105,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
 
 ### 內容算繪器 [#content-renderer]
 
-若想改為自行算繪搜尋項目的 Markdown 內容，請傳入 `renderMarkdown`。
+若想自行算繪搜尋項目的 Markdown 內容，請傳入 `renderMarkdown`。
 
 ```tsx title="components/search.tsx"
 <SearchDialogList
@@ -123,7 +123,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
 
 ### 表格 [#tables]
 
-自訂結果中表格的算繪方式。自訂的 `Table` 會自行算繪各列：
+自訂結果中表格的算繪方式。自訂的 `Table` 會自行算繪每一列：
 
 ```tsx title="components/search.tsx"
 <SearchDialogList
@@ -138,7 +138,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
 
 ### 醒目標示 [#highlights]
 
-搜尋關鍵字的相符內容會透過 [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) 醒目標示，您可以使用 `::highlight(fd-search)` 設定其樣式。
+搜尋查詢的相符結果會透過 [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) 醒目標示，您可以使用 `::highlight(fd-search)` 自訂其樣式。
 
 ```css title="global.css"
 ::highlight(fd-search) {
@@ -147,9 +147,9 @@ export default function DefaultSearchDialog(props: SharedProps) {
 }
 ```
 
-`<SearchDialogList />` 會突顯 `<SearchDialog />` 的 `data` 中的查詢字詞；若未提供，則改為突顯搜尋輸入的內容。
+`<SearchDialogList />` 會突顯 `<SearchDialog />` 中 `data` 的查詢字詞；若未提供 `data`，則突顯搜尋輸入框中的內容。
 
-若您要自行算繪搜尋結果，請使用 `useHighlightQuery()` 加以突顯。
+若您自行算繪結果，請使用 `useHighlightQuery()` 突顯查詢字詞。
 
 ```tsx title="components/search-result.tsx"
 'use client';
@@ -163,4 +163,4 @@ export function SearchResult({ query, children }: { query: string; children: Rea
 }
 ```
 
-設有 `data-highlight-ignore` 屬性的元素，其中的文字不會被突顯，例如元件的徽章。
+設有 `data-highlight-ignore` 的元素，其中的文字不會被突顯，例如元件的徽章。

@@ -275,7 +275,7 @@ This also applies to **Static Mode**, pass `locale` to `useStaticSearch()` inste
     The `multilingual` mode doesn't apply language-specific stemming or stop-words.
     Without stemming, a plural query like `recordings` won't match a page containing `recording`.
 
-    To attach a stemmer while keeping multilingual segmentation and a single database, pass a `tokenizer`:
+    To attach a stemmer while keeping multilingual segmentation, pass a `tokenizer`:
 
     ```ts
     import { source } from '@/lib/source';
@@ -286,23 +286,6 @@ This also applies to **Static Mode**, pass `locale` to `useStaticSearch()` inste
       tokenizer: { language: 'multilingual', stemming: true, stemmer }, // [!code ++]
     });
     ```
-
-    Alternatively, use a language on the [supported languages](https://www.zbsearch.dev/docs/zbsearch/supported-languages) list per locale with `localeMap`:
-
-    ```ts
-    import { source } from '@/lib/source';
-    import { createFromSource } from 'fumadocs-core/search/server';
-
-    const server = createFromSource(source, {
-      localeMap: {
-        // [locale]: search options [!code ++:3]
-        ru: { language: 'russian' },
-        en: { language: 'english' },
-      },
-    });
-    ```
-
-    Note that a separate search database is created for each locale when `localeMap` is enabled.
 
     <Callout type="warn" title="Static Mode">
       A custom `tokenizer` must also be given to the client, since it needs to tokenize the query the same way.

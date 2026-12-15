@@ -18,8 +18,8 @@ function _createMdxContent(props) {
               children: _jsx(_components.code, {
                 children: _jsx(_components.span, {
                   style: {
-                    "--shiki-light": "#24292E",
-                    "--shiki-dark": "#E1E4E8"
+                    "--shiki-dark": "#e1e4e8",
+                    "--shiki-light": "#24292e"
                   },
                   children: "string"
                 })
@@ -30,8 +30,8 @@ function _createMdxContent(props) {
               children: _jsx(_components.code, {
                 children: _jsx(_components.span, {
                   style: {
-                    "--shiki-light": "#24292E",
-                    "--shiki-dark": "#E1E4E8"
+                    "--shiki-dark": "#e1e4e8",
+                    "--shiki-light": "#24292e"
                   },
                   children: "string"
                 })
@@ -43,8 +43,8 @@ function _createMdxContent(props) {
               children: _jsx(_components.code, {
                 children: _jsx(_components.span, {
                   style: {
-                    "--shiki-light": "#24292E",
-                    "--shiki-dark": "#E1E4E8"
+                    "--shiki-dark": "#b392f0",
+                    "--shiki-light": "#6f42c1"
                   },
                   children: "Henry"
                 })
@@ -62,8 +62,8 @@ function _createMdxContent(props) {
               children: _jsx(_components.code, {
                 children: _jsx(_components.span, {
                   style: {
-                    "--shiki-light": "#24292E",
-                    "--shiki-dark": "#E1E4E8"
+                    "--shiki-dark": "#e1e4e8",
+                    "--shiki-light": "#24292e"
                   },
                   children: "timestamp"
                 })
@@ -74,8 +74,8 @@ function _createMdxContent(props) {
               children: _jsx(_components.code, {
                 children: _jsx(_components.span, {
                   style: {
-                    "--shiki-light": "#24292E",
-                    "--shiki-dark": "#E1E4E8"
+                    "--shiki-dark": "#e1e4e8",
+                    "--shiki-light": "#24292e"
                   },
                   children: "number"
                 })

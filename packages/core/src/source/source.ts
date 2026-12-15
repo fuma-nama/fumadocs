@@ -8,11 +8,6 @@ export type SourceUnion<Config extends SourceConfig = SourceConfig> =
   | StaticSource<Config>
   | DynamicSource<Config>;
 
-/**
- * @deprecated use `StaticSource<Config>` instead
- */
-export type Source<Config extends SourceConfig = SourceConfig> = StaticSource<Config>;
-
 export interface GenericSourceOptions {
   /** the base directory for generated virtual files */
   baseDir?: string;
@@ -48,8 +43,6 @@ export type DynamicSource<Config extends SourceConfig = SourceConfig> = GenericS
    **/
   cache?: 'memory' | 'custom';
   files: () => Awaitable<VirtualFile<Config>[]>;
-  /** @deprecated use `configureDynamic` instead */
-  configure?: (loader: DynamicLoader, opts: { source?: string }) => void;
   /** when the source is invalidated */
   invalidate?: () => void;
 } & (
@@ -142,32 +135,6 @@ interface VirtualMeta<Data extends MetaData> extends BaseVirtualFile {
   data: Data;
   /** for a meta file of a dynamic folder, like `[framework]/meta.ts`, its data in the folder filled with some params */
   dataAt?: (params: Params) => Data;
-}
-
-/**
- * @deprecated you can directly pass a record of source objects to `loader()`.
- */
-export function multiple<T extends Record<string, StaticSource>>(
-  sources: T,
-): T extends Record<infer K extends string, StaticSource>
-  ? {
-      [k in K]: T[k] extends StaticSource<infer C>
-        ? StaticSource<{
-            metaData: C['metaData'] & { type: k };
-            pageData: C['pageData'] & { type: k };
-          }>
-        : never;
-    }
-  : never {
-  const out: Record<string, StaticSource> = {};
-  for (const k in sources) {
-    out[k] = {
-      // keep the options of each source, like `baseDir`
-      ...sources[k],
-      files: sources[k].files.map((file) => ({ ...file, data: { ...file.data, type: k } })),
-    };
-  }
-  return out as never;
 }
 
 interface SourceUpdater<Config extends SourceConfig> {

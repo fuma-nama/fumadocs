@@ -126,7 +126,7 @@ Run the installer of {props.version}.`,
     data: { title: 'Install', staticParams: [{ version: 'v1' }, { version: 'v2' }] },
   };
   await compile(entry);
-  const source = loader({ source: toFumadocsSource([entry]), baseUrl: '/docs' });
+  const source = loader(toFumadocsSource([entry]), { baseUrl: '/docs' });
 
   for (const version of ['v1', 'v2']) {
     const { toc, structuredData } = await source.getPage([version, 'install'])!.data.load();
@@ -149,7 +149,7 @@ Run the installer of {props.version}.`,
 it('renders the compiled content without props', async () => {
   const entry: PageEntry = { id: 'index.mdx', body: 'Hello', data: { title: 'Home' } };
   await compile(entry);
-  const source = loader({ source: toFumadocsSource([entry]), baseUrl: '/docs' });
+  const source = loader(toFumadocsSource([entry]), { baseUrl: '/docs' });
   const { body } = await source.getPage([], { props: {} })!.data.load();
   expect(body).toBe((rendered.get(entry.id) as { Content: unknown }).Content);
 });
@@ -228,7 +228,7 @@ $$`,
     ]),
   } as unknown as LoaderContext);
 
-  const source = loader({ source: toFumadocsSource(entries, meta), baseUrl: '/docs' });
+  const source = loader(toFumadocsSource(entries, meta), { baseUrl: '/docs' });
   expect(source.pageTree.children.map((node) => node.name)).toEqual(['v1', 'Latest']);
   // each params listed in the meta file
   expect(source.getPage(['v1', 'install'])!.data).toMatchObject({

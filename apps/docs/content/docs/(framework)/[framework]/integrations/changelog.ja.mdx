@@ -5,7 +5,7 @@ description: プロジェクトのリリース情報を表示します。
 
 ## インストール [#installation]
 
-タイムラインコンポーネントをインストールします。これにより、`@fumadocs/changelog` が依存関係に追加されます。
+タイムラインコンポーネントをインストールします。依存関係に `@fumadocs/changelog` が追加されます。
 
 ```npm
 npx @fumadocs/cli@latest add changelog
@@ -188,7 +188,7 @@ npx @fumadocs/cli@latest add changelog
   import Layout from '@/layouts/Layout.astro';
   import { Changelog } from '@/components/changelog-page';
 
-  // リクエストごとにレンダリングします（アダプターが必要です）
+  // リクエストごとにレンダリングするため、アダプターが必要です
   export const prerender = false;
 
   const page = Number(Astro.params.page ?? 1);
@@ -248,23 +248,23 @@ npx @fumadocs/cli@latest add changelog
 
 ### GitHub Releases [#github-releases]
 
-`githubReleases()` は、リポジトリで公開されているリリースを1ページ分返します。さらに古いリリースがある場合は `nextPage` も返します。
+`githubReleases()` は、リポジトリで公開されているリリースを1ページ分返します。さらに古いリリースがある場合は `nextPage` も返されます。
 
 * バージョンは、`fumadocs-ui@16.17.0` のようなリリース名、またはそのタグから読み取られます。
-* 各エントリには、プレリリースかどうかを示す `prerelease` プロパティがあります。
-* GitHub では、認証なしのリクエストは1時間あたり60回に制限されています。`token` を渡し、ページをキャッシュしてください<show when={props.framework === 'next'}>(例: `export const revalidate = 3600`)</show>。
-* GitHub で取得できるのは最初の1000件のリリースまでで、トークンを使用した場合は10000件までです。それ以降のページにはエントリが含まれません。
+* プレリリースのエントリには `prerelease` プロパティがあります。
+* GitHub では、認証されていないリクエストは1時間あたり60回に制限されています。`token` を渡し、ページをキャッシュしてください<show when={props.framework === 'next'}> (例: `export const revalidate = 3600`) </show>。
+* GitHub が一覧表示するのは最初の1000件のリリースまでです (トークンを使用する場合は10000件) 。それ以降のページにはエントリがありません。
 
 <auto-type-table type="import('@fumadocs/changelog/github').GitHubReleasesOptions" />
 
 ### カスタムエントリー [#custom-entries]
 
-エントリーはプレーンなオブジェクトです。任意のソースから作成できます。
+エントリーはプレーンなオブジェクトです。どのようなソースからでも作成できます。
 
 <auto-type-table type="import('@fumadocs/changelog').ChangelogEntry" />
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  たとえば、フロントマターに `date` を持つ MDX ファイルのコレクションから作成できます。コンテンツを自分でレンダリングする場合は `body` を渡します。
+  たとえば、フロントマターに `date` を持つ MDX ファイルのコレクションから作成できます。`body` を渡すと、コンテンツを自分でレンダリングできます。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -284,9 +284,8 @@ npx @fumadocs/cli@latest add changelog
     }),
   });
 
-  export const changelogSource = loader({
+  export const changelogSource = loader(changelog.toFumadocsSource(), {
     baseUrl: '/changelog',
-    source: changelog.toFumadocsSource(),
   });
   ```
 
@@ -333,9 +332,8 @@ npx @fumadocs/cli@latest add changelog
     }),
   });
 
-  export const changelogSource = loader({
+  export const changelogSource = loader(changelog.toFumadocsSource(), {
     baseUrl: '/changelog',
-    source: changelog.toFumadocsSource(),
   });
   ```
 

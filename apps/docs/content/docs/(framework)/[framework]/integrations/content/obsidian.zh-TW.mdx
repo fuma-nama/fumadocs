@@ -1,30 +1,30 @@
 ---
 title: Obsidian
-description: 使用 Fumadocs 直接算繪 Obsidian vault。
+description: 使用 Fumadocs 直接算繪 Obsidian 儲存庫。
 ---
 
-`fumadocs-obsidian` 提供執行階段的內容來源。它會直接讀取並編譯 vault，因此不會產生中介 MDX 檔案，也不需要 Fumadocs MDX 的 remark 外掛。
+`fumadocs-obsidian` 提供執行階段內容來源。它會直接讀取並編譯儲存庫，因此不會產生中介 MDX 檔案，也不需要 Fumadocs MDX 的 remark 外掛。
 
-支援的 Obsidian 語法包括：
+支援的 Obsidian 語法包含：
 
-* Wikilink 與嵌入 (embed) 。
-* Callout。
+* Wikilinks 與嵌入內容。
+* 提示區塊 (Callouts)。
 * 區塊 ID。
 * 註解。
 
-名稱有歧義的 wikilink 會比照 Obsidian 的方式解析：筆記優先於附件，若仍有多個符合，則以路徑最短者為準。未知語言 (例如 `dataview`) 的程式碼區塊會以純文字算繪。
+有歧義的 Wikilink 名稱會比照 Obsidian 的方式解析：筆記優先於附件，接著以最短路徑為準。未知語言的程式碼區塊 (例如 `dataview`) 會算繪為純文字。
 
 ## 設定 [#setup]
 
-請安裝套件：
+安裝套件：
 
 ```package-install
-fumadocs-obsidian shiki
+fumadocs-obsidian
 ```
 
 ### 產生樣式 [#generate-styles]
 
-`fumadocs-obsidian/ui` 中的元件使用 Tailwind CSS 設定樣式。請加入以下這一行，以產生這些元件所需的 class：
+來自 `fumadocs-obsidian/ui` 的元件使用 Tailwind CSS 設定樣式。請加入以下這行，以便產生對應的 class：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -36,7 +36,7 @@ fumadocs-obsidian shiki
 
 ### 設定來源 [#configure-source]
 
-建立 Obsidian 來源，並將它傳給 `dynamicLoader()`：
+建立一個 Obsidian 來源，並將其傳遞給 `dynamicLoader()`：
 
 ```ts title="lib/source.ts"
 import { dynamicLoader } from 'fumadocs-core/source';
@@ -44,7 +44,7 @@ import { obsidian } from 'fumadocs-obsidian';
 
 const vault = obsidian({
   dir: 'public/vault',
-  // 將 vault 附件對應到其公開 URL
+  // 將 vault 附件對應至其公開 URL
   url: (path) => `/vault/${path}`,
 });
 
@@ -57,16 +57,16 @@ export function getSource() {
 }
 ```
 
-此範例將 vault 存放在 `public/vault`，讓您的框架能透過 `url` 回傳的 URL 提供附件。若您的應用程式會另行提供或上傳附件，也可以將 vault 放在其他位置。
+這個範例將 vault 放在 `public/vault` 中，讓您的框架可以透過 `url` 傳回的 URL 提供附件。如果您的應用程式會另外提供或上傳附件，您可以將 vault 放在其他地方。
 
-接著載入並算繪頁面。`page.data.load()` 會回傳已編譯頁面的算繪器。
+接著載入並算繪頁面。`page.data.load()` 會傳回已編譯頁面的算繪器。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  在載入器中將其序列化，再於用戶端算繪：
+  在載入器中將其序列化，並在用戶端算繪：
 </show>
 
 <show when={props.framework === 'astro'}>
-  在頁面中將其序列化，再於 React island 中算繪：
+  在頁面中將其序列化，並在 React island 中算繪：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -117,7 +117,7 @@ export function getSource() {
     if (!page) throw new Response('Not found', { status: 404 });
 
     return {
-      // 語法樹，於用戶端算繪
+      // 語法樹，在用戶端算繪
       render: (await page.data.load()).serialize(),
       pageTree: await source.serializePageTree(source.getPageTree()),
     };
@@ -151,7 +151,7 @@ export function getSource() {
   import { getSource } from '@/lib/source';
 
   // server function 結果的型別層級檢查無法驗證語法樹，
-  // 因此將其註冊為可序列化（若無法解析 `@tanstack/router-core`，請先安裝）
+  // 請將其註冊為可序列化（如果無法解析，請安裝 `@tanstack/router-core`）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       fumadocsObsidianRenderer: ObsidianRendererOptions;
@@ -173,7 +173,7 @@ export function getSource() {
       if (!page) throw notFound();
 
       return {
-        // 語法樹，於用戶端算繪
+        // 語法樹，在用戶端已渲染
         render: (await page.data.load()).serialize(),
       };
     });
@@ -191,7 +191,7 @@ export function getSource() {
   }
   ```
 
-  此頁面會在[手動安裝](/docs/manual-installation#routes)所建立的 `src/routes/docs/route.tsx` 版面配置中算繪，並使用 `await getSource()` 提供的頁面樹。
+  頁面會在 [手動安裝](/docs/manual-installation#routes) 的 `src/routes/docs/route.tsx` 版面配置中算繪，並使用來自 `await getSource()` 的頁面樹。
 </show>
 
 <show when={props.framework === 'waku'}>
@@ -276,7 +276,7 @@ export function getSource() {
 
   export interface DocsProps extends ProviderProps {
     tree: SerializedPageTree;
-    // 語法樹，在 island 中算繪
+    // 語法樹，在 island 中已渲染
     render: ObsidianRendererOptions;
   }
 
@@ -298,12 +298,12 @@ export function getSource() {
   ```
 </show>
 
-對於同一個 vault 快照，`page.data.load()` 每個頁面最多只會編譯一次。Vault 內容會當作純 Markdown 編譯：算繪時只會將其對應成 JSX 並解析元件名稱，因此內容中的 JavaScript 絕不會被執行。媒體檔案則透過 URL 參照，不會讀入記憶體。
+`page.data.load()` 針對每個 vault 快照，最多只會將每個頁面編譯一次。Vault 內容會被編譯為純 Markdown：算繪只會將其對應至 JSX 並解析元件名稱，因此內容中的 JavaScript 永遠不會被執行。媒體檔案會透過 URL 參照，且永遠不會被讀取至記憶體中。
 
 ## 熱重載 [#hot-reload]
 
 <show when={props.framework === 'next'}>
-  開發期間，請在執行應用程式的同時，一併執行內建的內容監看器：
+  在開發期間，請與應用程式一併執行隨附的內容監看器：
 
   ```json title="package.json"
   {
@@ -313,17 +313,19 @@ export function getSource() {
   }
   ```
 
-  接著將 vault 連接至監看器：
+  將 vault 連接至監看器：
 
   ```ts title="lib/source.ts"
+  import { watchWithDevServer } from 'fumadocs-obsidian/dev/ws';
+
   if (process.env.NODE_ENV === 'development') {
-    void vault.devServer();
+    void watchWithDevServer(vault);
   }
   ```
 </show>
 
 <show when={props.framework !== 'next'}>
-  開發期間，Vite 外掛會透過 Vite 的檔案監看器監看 vault。請將外掛加入設定檔，並連接 vault：
+  在開發期間，Vite 外掛會透過 Vite 的檔案監看器來監看 vault。請將該外掛加入設定中，並連接 vault：
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -369,11 +371,11 @@ export function getSource() {
   ```
 </show>
 
-由於 Wikilink 與別名可能在檔案之間產生相依關係，因此任何一處變更都會使整個來源快照失效。
+Wikilinks 與別名可能會在檔案之間建立相依性，因此任何變更都會使整個來源快照失效。
 
 ## 靜態來源 [#static-source]
 
-若 vault 只需讀取一次，請使用 `staticSource()`：
+當 vault 只需要讀取一次時，請使用 `staticSource()`：
 
 ```ts title="lib/source.ts"
 import { loader } from 'fumadocs-core/source';
@@ -391,7 +393,7 @@ export const source = loader(await vault.staticSource(), {
 
 ## Schema [#schema]
 
-您可以使用與 Standard Schema 相容的驗證器，自訂頁面的 frontmatter 與 `meta.json` 檔案：
+使用相容於 Standard Schema 的驗證器來自訂頁面 frontmatter 與 `meta.json` 檔案：
 
 ```ts title="lib/source.ts"
 import { frontmatterSchema, obsidian } from 'fumadocs-obsidian';
@@ -407,14 +409,14 @@ const vault = obsidian({
 });
 ```
 
-預設的 `frontmatterSchema` 對結構較鬆散的 vault 相當寬容：像 `title: 2024` 這類純量標題會自動轉換為字串，而 `aliases` 可以是單一名稱，也可以是清單。未通過驗證的筆記會被回報並略過，不影響 vault 中的其他筆記。
+預設的 `frontmatterSchema` 對結構鬆散的儲存庫較為寬容：像是 `title: 2024` 這樣的純量標題會被強制轉換為字串，而 `aliases` 則同時接受單一名稱和列表。未通過驗證的筆記會被回報並略過，不會影響儲存庫的其餘部分。
 
-### 額外功能 [#additions]
+### 附加項目 [#additions]
 
-傳入 remark/rehype 外掛，即可個別啟用對應的語法功能：
+傳入 remark/rehype 外掛以分別啟用語法功能：
 
 * [Mermaid](/docs/markdown/mermaid)。
-* [數學公式](/docs/markdown/math)。
+* [Math](/docs/markdown/math)。
 
 ```ts title="lib/source.ts"
 import { obsidian } from 'fumadocs-obsidian';

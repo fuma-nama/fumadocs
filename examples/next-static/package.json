@@ -1,6 +1,6 @@
 {
   "name": "example-next-static",
-  "version": "0.0.78",
+  "version": "0.0.82",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -12,7 +12,7 @@
     "cn": "^0.5.2",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "next": "16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

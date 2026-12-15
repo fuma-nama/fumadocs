@@ -2,7 +2,6 @@ import { useCallback, useRef } from 'react';
 import type { BaseIndex } from '@/search/algolia';
 import type { Hit, LiteClient, SearchResponse } from 'algoliasearch/lite';
 import type { SortedResult } from '@/search';
-import type { SearchClient } from '../client';
 import { type UseSearchOptions, useSearch } from '../use-search';
 
 export interface AlgoliaOptions {
@@ -81,13 +80,6 @@ async function searchAlgolia(options: AlgoliaOptions, query: string): Promise<So
       });
 
   return groupResults(result.results[0].hits);
-}
-
-export function algoliaClient(options: AlgoliaOptions): SearchClient {
-  return {
-    deps: [options.indexName, options.client, options.locale, options.tag],
-    search: (query) => searchAlgolia(options, query),
-  };
 }
 
 export function useAlgoliaSearch({

@@ -28,6 +28,9 @@ export interface LocalHtml<MetaSchema extends StandardSchemaV1> extends Watchabl
   /**
    * Connect to the standalone dev server for hot reload. On Vite, prefer
    * `watchWithVite()` from `@fumadocs/local-content/dev/vite`.
+   *
+   * @deprecated import `watchWithDevServer` from `@fumadocs/local-html/dev/ws`,
+   * or `watchWithVite` from `@fumadocs/local-html/dev/vite`, instead.
    */
   devServer: (url?: string) => Promise<void>;
   staticSource: (options?: SourceOptions) => Promise<

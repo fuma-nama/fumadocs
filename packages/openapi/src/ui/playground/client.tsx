@@ -31,21 +31,7 @@ import { builtinAuthProviders } from './components/auth';
 import { type ParameterFieldContext, RequestPanel } from './components/request-panel';
 import { ResponsePanel } from './components/response-panel';
 
-export interface PlaygroundClientProps extends ComponentProps<'div'>, PlaygroundClientOptions {
-  /** @deprecated it defaults to `true` for requests */
-  writeOnly?: boolean;
-  /** @deprecated it defaults to `false` for requests */
-  readOnly?: boolean;
-}
-
-/** @deprecated use `usePlayground().stf` for the form */
-export interface FormValues extends Record<string, unknown> {
-  path: Record<string, unknown>;
-  query: Record<string, unknown>;
-  header: Record<string, unknown>;
-  cookie: Record<string, unknown>;
-  body: unknown;
-}
+export type PlaygroundClientProps = ComponentProps<'div'> & PlaygroundClientOptions;
 
 export type { ParameterFieldContext, ResultDisplayProps };
 export { DefaultResultDisplay };
@@ -80,8 +66,6 @@ export interface PlaygroundClientOptions extends PlaygroundOptions {
 }
 
 export default function PlaygroundClient({
-  writeOnly = true,
-  readOnly = false,
   authProviders,
   transformAuthInputs,
   fetchOptions,
@@ -108,8 +92,8 @@ export default function PlaygroundClient({
     <StfProvider value={playground.stf}>
       <SchemaProvider
         docRoot={doc.dereferenced as never}
-        writeOnly={writeOnly}
-        readOnly={readOnly}
+        writeOnly
+        readOnly={false}
         Markdown={Markdown}
       >
         <Dialog.Root open={open} onOpenChange={setOpen}>

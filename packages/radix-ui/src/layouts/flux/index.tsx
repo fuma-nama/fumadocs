@@ -52,10 +52,6 @@ export interface DocsLayoutProps extends BaseLayoutProps {
 
 interface SidebarOptions extends SidebarProps, SidebarProviderProps {
   enabled?: boolean;
-  /**
-   * @deprecated use layout-level `tabs` instead.
-   */
-  tabs?: LayoutTab[] | GetLayoutTabsOptions | false;
 }
 
 const LayoutContext = createContext<{
@@ -84,14 +80,8 @@ export function DocsLayout(props: DocsLayoutProps) {
   const {
     tree,
     nav = {},
-    sidebar: {
-      enabled: sidebarEnabled = true,
-      tabs: _tabs,
-      defaultOpenLevel,
-      prefetch,
-      ...sidebarProps
-    } = {},
-    tabs: defaultTabs = _tabs,
+    sidebar: { enabled: sidebarEnabled = true, defaultOpenLevel, prefetch, ...sidebarProps } = {},
+    tabs: defaultTabs,
     children,
     containerProps,
     renderNavigationPanel = (props) => <NavigationPanel {...props} />,

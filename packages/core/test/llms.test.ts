@@ -9,7 +9,7 @@ const source: StaticSource = {
   ],
 };
 
-const docs = loader({ baseUrl: '/docs', source });
+const docs = loader(source, { baseUrl: '/docs' });
 const renderPage = (page: (typeof docs)['$inferPage']) =>
   `# ${page.data.title}\n\n${page.data.description}`;
 
@@ -59,25 +59,26 @@ test('loader: get page by url', () => {
   expect(docs.getPageByUrl('/docs/missing')).toBeUndefined();
 
   const i18n = defineI18n({ defaultLanguage: 'en', languages: ['en', 'cn'] });
-  const localized = loader({
-    baseUrl: '/docs',
-    i18n,
-    source: {
+  const localized = loader(
+    {
       files: [
         { type: 'page', path: 'index.mdx', data: { title: 'Index' } },
         { type: 'page', path: 'index.cn.mdx', data: { title: '索引' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n,
+    },
+  );
 
   // without a language, every language is looked up
   expect(localized.getPageByUrl('/cn/docs')?.data.title).toBe('索引');
   expect(localized.getPageByUrl('/en/docs')?.data.title).toBe('Index');
 });
 
-const guideDocs = loader({
-  baseUrl: '/docs',
-  source: {
+const guideDocs = loader(
+  {
     files: [
       { type: 'page', path: 'index.mdx', data: { title: 'Index' } },
       { type: 'page', path: 'guide/index.mdx', data: { title: 'Guide', description: 'learn' } },
@@ -90,7 +91,10 @@ const guideDocs = loader({
       { type: 'page', path: 'api/get.mdx', data: { title: 'Get' } },
     ],
   },
-});
+  {
+    baseUrl: '/docs',
+  },
+);
 const renderTitle = (page: (typeof guideDocs)['$inferPage']) => `# ${page.data.title}`;
 
 test('llms: full follows the page tree order', async () => {
@@ -204,9 +208,8 @@ test('llms: section', async () => {
 
 test('llms: files without root folders', async () => {
   const output = llms(
-    loader({
-      baseUrl: '/docs',
-      source: {
+    loader(
+      {
         files: [
           { type: 'page', path: 'one.mdx', data: { title: 'One' } },
           // only in the fallback page tree
@@ -214,7 +217,10 @@ test('llms: files without root folders', async () => {
           { type: 'page', path: 'api/x.mdx', data: { title: 'X' } },
         ],
       },
-    }),
+      {
+        baseUrl: '/docs',
+      },
+    ),
     { renderPage: (page) => `# ${page.data.title}` },
   );
 
@@ -228,10 +234,8 @@ test('llms: files without root folders', async () => {
 
 test('llms: files of i18n & encoded URLs', async () => {
   const output = llms(
-    loader({
-      baseUrl: '/docs',
-      i18n: defineI18n({ defaultLanguage: 'en', languages: ['en', 'cn'] }),
-      source: {
+    loader(
+      {
         files: [
           { type: 'page', path: 'guide/index.mdx', data: { title: 'Guide' } },
           { type: 'page', path: 'guide/start.mdx', data: { title: 'Start' } },
@@ -241,7 +245,11 @@ test('llms: files of i18n & encoded URLs', async () => {
           { type: 'page', path: '进阶/b.cn.mdx', data: { title: 'B' } },
         ],
       },
-    }),
+      {
+        baseUrl: '/docs',
+        i18n: defineI18n({ defaultLanguage: 'en', languages: ['en', 'cn'] }),
+      },
+    ),
     { renderPage: (page) => `# ${page.data.title}`, section: () => true },
   );
   const text = async (path: string) => (await output.serve(path))!.text();
@@ -257,10 +265,8 @@ test('llms: files of i18n & encoded URLs', async () => {
 
 test('llms: languages without the locale in URLs', async () => {
   const output = llms(
-    loader({
-      baseUrl: '/docs',
-      i18n: defineI18n({ defaultLanguage: 'en', languages: ['en', 'cn'], hideLocale: 'always' }),
-      source: {
+    loader(
+      {
         files: [
           { type: 'page', path: 'guide/a.mdx', data: { title: 'A' } },
           { type: 'page', path: 'guide/b.mdx', data: { title: 'B' } },
@@ -268,7 +274,11 @@ test('llms: languages without the locale in URLs', async () => {
           { type: 'page', path: 'guide/b.cn.mdx', data: { title: '乙' } },
         ],
       },
-    }),
+      {
+        baseUrl: '/docs',
+        i18n: defineI18n({ defaultLanguage: 'en', languages: ['en', 'cn'], hideLocale: 'always' }),
+      },
+    ),
     { renderPage: (page) => `# ${page.data.title}`, section: () => true },
   );
   const text = async (path: string, lang: string) => (await output.serve(path, lang))!.text();

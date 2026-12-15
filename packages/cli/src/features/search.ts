@@ -43,10 +43,10 @@ const dialogImports = `import {
   SearchDialogInput,
   SearchDialogList,
   SearchDialogOverlay,
-  type SharedProps,
-} from 'fumadocs-ui/components/dialog/search';`;
+} from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';`;
 
-/** `legacy` for hooks in the shape of the deprecated `useDocsSearch()`, like the Typesense adapter */
+/** `legacy` for hooks returning `{ search, setSearch, query }`, like the Typesense adapter */
 const dialogBody = (footer: string, url: string, legacy = false) => `  return (
     <SearchDialog ${legacy ? 'search={search} onSearchChange={setSearch} isLoading={query.isLoading}' : '{...search}'} {...props}>
       <SearchDialogOverlay />

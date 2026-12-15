@@ -6,7 +6,7 @@ import type {
   LoaderPlugin,
   PageData,
   MetaData,
-  Source,
+  StaticSource,
   VirtualFile,
   Page,
 } from 'fumadocs-core/source';
@@ -45,7 +45,7 @@ export interface AsyncAPIServer {
   readonly options: AsyncAPIOptions;
   staticSource: (
     options?: AsyncAPISourceOptions,
-  ) => Promise<Source<{ metaData: MetaData; pageData: AsyncAPIPageData }>>;
+  ) => Promise<StaticSource<{ metaData: MetaData; pageData: AsyncAPIPageData }>>;
   dynamicSource: (
     options?: AsyncAPISourceOptions,
   ) => DynamicSource<{ metaData: MetaData; pageData: AsyncAPIPageData }>;
@@ -192,13 +192,6 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
 export interface InternalAsyncAPIMeta {
   action?: 'send' | 'receive';
   preload?: string[];
-}
-
-/**
- * @deprecated use `loaderPlugin()` of `createAsyncAPI()` instead
- */
-export function asyncapiPlugin(): LoaderPlugin {
-  return loaderPlugin();
 }
 
 function loaderPlugin(): LoaderPlugin {

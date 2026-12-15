@@ -5,7 +5,7 @@ description: 搭配 Vite 使用 Fumadocs MDX
 
 ## 設定 [#setup]
 
-此外掛適用於 React Router、TanStack Start、Waku 及其他 Vite 應用程式。Next.js 有[專屬的設定方式](/docs/mdx/next)。Astro 則是搭配 [`@fumadocs/astro`](/docs/astro/manual-installation) 使用其本身的內容集合，而非 Fumadocs MDX。
+此外掛適用於 React Router、TanStack Start、Waku 及其他 Vite 應用程式。Next.js 有[專屬的設定方式](/docs/mdx/next)。Astro 則是透過 [`@fumadocs/astro`](/docs/astro/manual-installation) 使用其本身的內容集合，而非 Fumadocs MDX。
 
 <div className="fd-steps [&_h3]:fd-step">
   ### 安裝 [#installation]
@@ -74,9 +74,8 @@ description: 搭配 Vite 使用 Fumadocs MDX
     dir: 'content/docs',
   });
 
-  export const source = loader({
+  export const source = loader(docs.toFumadocsSource(), {
     baseUrl: '/docs',
-    source: docs.toFumadocsSource(),
   });
   ```
 

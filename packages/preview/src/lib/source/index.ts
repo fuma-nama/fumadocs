@@ -7,16 +7,18 @@ import type { ParsedAppConfig } from '@/config/global';
 export const getSource = revalidable({
   async create(config: ParsedAppConfig) {
     const out = await getPages(config.content);
-    return loader({
-      source: {
+    return loader(
+      {
         files: [...out.metas, ...out.pages],
       } as StaticSource<{
         metaData: RawMeta['data'];
         pageData: RawPage['data'];
       }>,
-      plugins: [lucideIconsPlugin()],
-      baseUrl: '/',
-    });
+      {
+        plugins: [lucideIconsPlugin()],
+        baseUrl: '/',
+      },
+    );
   },
 });
 

@@ -3,15 +3,15 @@ title: ページの生成
 description: OpenAPI スキーマからページを生成します。
 ---
 
-`staticSource()` と `dynamicSource()` は [`loader()`](/docs/integrations/openapi#generate-pages) 用のページを生成し、`generateFiles()` はそれらを MDX ファイルとしてコンテンツディレクトリに書き出します。これらはいずれも同じオプションを受け付けます。
+`staticSource()` と `dynamicSource()` は [`loader()`](/docs/integrations/openapi#generate-pages) 用のページを生成し、`generateFiles()` はそれらを MDX ファイルとしてコンテンツディレクトリに書き出します。いずれも同じオプションを受け付けます。
 
-ページのコンテンツをレンダリングするのは、これまでどおり `<OpenAPIPage />` です。ジェネレーターが行うのは、各ページのエンドポイントと Webhook の構成だけです。
+ページのコンテンツをレンダリングするのは引き続き `<OpenAPIPage />` です。ジェネレーターが行うのは、各ページのエンドポイントと Webhook の配置だけです。
 
 ## オプション [#options]
 
 ### `per` [#per]
 
-各ページにまとめる内容をカスタマイズします。デフォルトは `operation` です。
+各ページに含める内容をカスタマイズします。デフォルトは `operation` です。
 
 <Callout>オペレーションとは、`/api/weather:GET` のように特定のメソッドを持つ API エンドポイントを指します。</Callout>
 
@@ -19,8 +19,8 @@ description: OpenAPI スキーマからページを生成します。
 | --------- | ------------------- | ------------------------------------ |
 | tag       | 同じタグを持つオペレーション      | `{tag_name}.mdx`                     |
 | file      | 同じスキーマファイル内のオペレーション | `{file_name}.mdx`                    |
-| operation | 各オペレーション            | `{operationId ?? endpoint_path}.mdx` |
-| custom    | 以下を参照               | N/A                                  |
+| operation | 個々のオペレーション          | `{operationId ?? endpoint_path}.mdx` |
+| custom    | 下記を参照               | N/A                                  |
 
 ```ts
 import { openapi } from '@/lib/openapi';
@@ -30,7 +30,7 @@ await openapi.staticSource({
 });
 ```
 
-`custom` に設定すると、関数を渡して生成処理を自由にカスタマイズできます。
+`custom` に設定すると、関数を渡して生成処理を完全にカスタマイズできます。
 
 ```ts title="Example"
 import type { OperationOutput } from 'fumadocs-openapi';
@@ -61,7 +61,7 @@ await openapi.staticSource({
 });
 ```
 
-`tag` に設定した場合は、タグ定義に `x-displayName` を追加することで、各ページのタイトルを指定できます。
+`tag` に設定した場合は、タグの定義に `x-displayName` を追加すると、各ページのタイトルを指定できます。
 
 ```yaml title="openapi.yaml"
 tags:
@@ -70,13 +70,13 @@ tags:
     x-displayName: My Test Name
 ```
 
-ページは [`groupBy`](#groupby) と同様に OpenAPI 3.2 のタグ階層に従います。オペレーションを持たないタグのページは生成されません。
+ページは [`groupBy`](#groupby) と同様に OpenAPI 3.2 のタグ階層に従って生成されます。オペレーションを持たないタグにはページは生成されません。
 
 ```yaml title="openapi.yaml"
 tags:
   - name: store
     kind: nav
-  # 出力先: store/products.mdx
+  # 出力: store/products.mdx
   - name: products
     parent: store
 ```
@@ -100,7 +100,7 @@ await openapi.staticSource({
 });
 ```
 
-`tag` でグループ化する場合は、OpenAPI 3.2 のタグ階層に従います。各タグは `parent` タグのフォルダー内にネストされ、`kind` が `nav` 以外のタグは無視されます。
+`tag` でグループ化する場合は、OpenAPI 3.2 のタグ階層に従います。各タグは親タグ (`parent`) のフォルダー内にネストされ、`kind` が `nav` 以外のタグは無視されます。
 
 ```yaml title="openapi.yaml"
 tags:
@@ -118,7 +118,7 @@ paths:
       tags: [products]
 ```
 
-タグが指定されていないオペレーションは、`unknown` フォルダーにまとめられます。
+タグが付いていないオペレーションは、`unknown` フォルダーにまとめられます。
 
 ### `name` [#name]
 
@@ -150,7 +150,7 @@ await openapi.staticSource({
 
 [`meta.json`](/docs/page-conventions#meta) ファイルを自動生成します。
 
-より柔軟に設定したい場合は、いつでも `meta.json` ファイルを手動で定義できます。
+柔軟性を最大限に確保したい場合は、`meta.json` ファイルをいつでも手動で定義できます。
 
 ```ts
 import { openapi } from '@/lib/openapi';
@@ -174,7 +174,7 @@ await openapi.staticSource({
 
 ## MDX ファイル [#mdx-files]
 
-ページを MDX ファイルとして書き出すには、次のようなスクリプトを作成します。
+ページを MDX ファイルとして書き出すには、スクリプトを作成します。
 
 ```ts title="scripts/generate-docs.ts"
 import { generateFiles } from 'fumadocs-openapi';
@@ -184,12 +184,12 @@ void generateFiles({
   input: openapi,
   output: './content/docs',
   // 有効にすることをおすすめします
-  // エンドポイントの説明が MDX の構文を崩さないようにしてください。
+  // エンドポイントの説明によって MDX の構文が崩れないようにしてください。
   includeDescription: true,
 });
 ```
 
-スクリプトを実行してドキュメントを生成します：
+スクリプトを実行してドキュメントを生成します。
 
 ```bash
 bun ./scripts/generate-docs.ts
@@ -331,7 +331,7 @@ bun ./scripts/generate-docs.ts
   });
   ```
 
-  MDX コンポーネントのモジュールはすべてのページで共有されるため、ページごとにドキュメントをプリロードすることはできません。代わりに [`loadDocument`](/docs/integrations/openapi/server#loading-documents-once) を渡して、ドキュメントを読み込むようにしてください。
+  MDXコンポーネントのモジュールはすべてのページで共有されるため、ページごとにドキュメントをプリロードすることはできません。代わりに [`loadDocument`](/docs/integrations/openapi/server#loading-documents-once) を渡してドキュメントを読み込んでください。
 </show>
 
 `loader()` にプラグインを追加します。
@@ -340,8 +340,8 @@ bun ./scripts/generate-docs.ts
 import { openapi } from '@/lib/openapi';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
-  // [!code ++:2] 任意:ページツリーの各ページ項目にバッジを追加します
+export const source = loader(docs.toFumadocsSource(), {
+  // [!code ++:2] 任意: ページツリーの各ページ項目にバッジを追加します
   plugins: [openapi.loaderPlugin()],
 });
 ```
@@ -350,14 +350,14 @@ export const source = loader({
 
 ### `index` [#index]
 
-生成されたページにリンクするカードを含むインデックスファイルを生成します。
+生成されたページへのリンクをカードとして並べたインデックスファイルを生成します。
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';
 
 void generateFiles({
   index: {
-    // `href` の生成用
+    // `href` の生成に使用
     url: {
       baseUrl: '/docs',
       contentDir: './content/docs',
@@ -366,7 +366,7 @@ void generateFiles({
       {
         // 出力パス
         path: 'index.mdx',
-        // 任意: 入力ファイルを制限します(サーバー側の `input` フィールドと同じ)
+        // 任意: 入力ファイルを限定します(サーバー側の `input` フィールドと同じ)
         only: ['petstore.yaml'],
         // 任意: フロントマターを設定します
         description: 'All available pages',
@@ -378,7 +378,7 @@ void generateFiles({
 
 ### `imports` [#imports]
 
-生成される MDX ファイルに任意のインポートを追加します。生成されるドキュメントでコンポーネントやユーティリティ、その他の依存関係を利用したい場合に便利です。
+生成される MDX ファイルにカスタムのインポートを追加します。生成されるドキュメントにコンポーネントやユーティリティ、その他の依存関係を含めたい場合に便利です。
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';
@@ -393,7 +393,7 @@ void generateFiles({
 });
 ```
 
-これにより、生成されるすべてのMDXファイルに次のインポートが追加されます。
+これにより、生成されるすべての MDX ファイルに次のインポートが追加されます。
 
 ```ts
 import { API_BASE_URL } from '@/constants';
@@ -403,14 +403,14 @@ import { API_BASE_URL } from '@/constants';
 
 MDX ファイルのフロントマターをカスタマイズします。
 
-デフォルトでは、以下のプロパティが含まれます。
+デフォルトでは、以下が含まれます。
 
-| プロパティ         | 説明                           |
-| ------------- | ---------------------------- |
-| `title`       | ページタイトル                      |
-| `description` | ページの説明                       |
-| `full`        | 常に true。Fumadocs UI 用に追加されます |
-| `_openapi`    | 内部プロパティ                      |
+| プロパティ         | 説明                             |
+| ------------- | ------------------------------ |
+| `title`       | ページのタイトル                       |
+| `description` | ページの説明                         |
+| `full`        | 常に `true`。Fumadocs UI 用に追加されます |
+| `_openapi`    | 内部プロパティ                        |
 
 ```ts
 import { generateFiles } from 'fumadocs-openapi';

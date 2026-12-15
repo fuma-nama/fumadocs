@@ -6,8 +6,7 @@ const docs = defineDocs({
   dir: 'content/docs',
 });
 
-export const source = loader({
-  source: docs.toFumadocsSource(),
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
   i18n,
 });

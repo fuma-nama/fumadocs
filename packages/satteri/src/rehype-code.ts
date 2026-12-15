@@ -1,4 +1,4 @@
-import type { ShikiTransformer } from 'shiki';
+import type { ShikiTransformer } from '@shikijs/types';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import {
   rehypeCode as createRehypeCodeTransformer,
@@ -13,15 +13,8 @@ import { highlightPlugin } from './utils';
 export type { RehypeCodeOptions } from 'fumadocs-core/mdx-plugins/rehype-code';
 export type { RehypeCodeFromHighlighterOptions } from 'fumadocs-core/mdx-plugins/rehype-code.core';
 
-/** @deprecated use `RehypeCodeFromHighlighterOptions` */
-export type HighlightCompileOptions = Pick<RehypeCodeFromHighlighterOptions, 'tokens'>;
-
 export function rehypeCode(options: Partial<RehypeCodeOptions> = {}) {
-  return highlightPlugin(
-    'rehype-code',
-    createRehypeCodeTransformer.call({} as never, options),
-    options,
-  );
+  return highlightPlugin('rehype-code', createRehypeCodeTransformer(options), options);
 }
 
 /**

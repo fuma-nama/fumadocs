@@ -1,13 +1,13 @@
 ---
 title: Macro API
-description: fumadocs-mdx/macro を使って、アプリ内でコレクションを定義します。
+description: fumadocs-mdx/macro を使用して、アプリ内でコレクションを定義します。
 ---
 
 `fumadocs-mdx/macro` を使うと、アプリのモジュール内でコレクションを定義できます。バンドラープラグインが各呼び出しをコンテンツファイルのインポートにコンパイルするため、ファイルは生成されません。
 
 ## 使い方 [#usage]
 
-コレクションを定義し、`loader()` に渡します。
+コレクションを定義して、`loader()` に渡します。
 
 ```ts title="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -17,9 +17,8 @@ const docs = defineDocs({
   dir: 'content/docs',
 });
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   baseUrl: '/docs',
-  source: docs.toFumadocsSource(),
 });
 ```
 
@@ -27,12 +26,12 @@ export const source = loader({
 
 ### 制約 [#constraints]
 
-バンドラープラグインは Macro の呼び出しを静的に読み取ります。
+バンドラープラグインは Macro の呼び出しを静的に解析します。
 
 * コレクションは変数名で識別されるため、各呼び出しはトップレベルの `const` に代入してください。
 * `defineDocs()` の `docs` オブジェクトや `meta` オブジェクトも含め、オプションはインラインで記述してください。
-* `dir`、`files`、`async` にはリテラルを指定する必要があります。動的なロジックは `schema` や `mdxOptions` などのオプションに記述してください。
-* 関数は `fumadocs-mdx/macro` から名前付きでインポートしてください。再エクスポートには対応していません。
+* `dir`、`files`、`async` はリテラルで指定する必要があります。動的なロジックは `schema` や `mdxOptions` などのオプションに記述してください。
+* 関数は `fumadocs-mdx/macro` から名前付きインポートしてください。再エクスポートには対応していません。
 
 ```ts
 // ✓
@@ -43,20 +42,20 @@ export function create() {
   return defineDocs({ dir: 'content/docs' });
 }
 
-// ✗ オプションを変数経由で渡している
+// ✗ 変数経由でオプションを渡している
 const options = { dir: 'content/docs' };
 const guides = defineDocs(options);
 ```
 
 ### ブラウザ [#browser]
 
-クライアントコンポーネントは、コレクションの `client()` を使ってページをレンダリングします。クライアントコンポーネントから使えるよう、これをエクスポートしてください。
+クライアントコンポーネントは、コレクションの `client()` からページをレンダリングします。クライアントコンポーネントで使えるよう、これをエクスポートしてください。
 
 ```ts title="lib/source.ts"
 export const docsClient = docs.client();
 ```
 
-ページの `body` はコンテンツが読み込まれるまでサスペンドするため、ルートローダーでプリロードしておいてください。
+ページの `body` はコンテンツが読み込まれるまでサスペンドするため、ルートローダーでプリロードしてください。
 
 ```tsx
 import { use } from 'react';
@@ -84,9 +83,9 @@ export default function Page({ path }: { path: string }) {
 }
 ```
 
-`client()` が持つのはページのコンテンツのみです。`page.data.title` などのその他のデータは、ルートローダーから返してください。
+`client()` に含まれるのはページのコンテンツのみです。`page.data.title` などその他のデータは、ルートローダーから返してください。
 
-プリロードしない場合は、ページを `<Suspense>` バウンダリでラップしてください。[パスパラメーター](/docs/page-conventions#path-params)を持つページでは、その params も渡します：`docsClient.getPage(page.path, page.params)`。
+プリロードを行わない場合は、ページを `<Suspense>` バウンダリでラップしてください。[パスパラメーター](/docs/page-conventions#path-params)を持つページでは、その params も渡します (`docsClient.getPage(page.path, page.params)`) 。
 
 <Callout type="warn">
   `docsClient` のインポート元のモジュールは、ブラウザでモジュール全体が実行されます。`loader()` に
@@ -96,7 +95,7 @@ export default function Page({ path }: { path: string }) {
 
 ### モノレポ [#monorepos]
 
-アプリ間でコレクションを共有するには、ワークスペースパッケージ内でコレクションを定義します。`dir` はコレクションをインポートするアプリを基準とした相対パスになるため、各アプリはそれぞれ自身のコンテンツを読み込みます。
+アプリ間でコレクションを共有するには、ワークスペースパッケージでコレクションを定義します。`dir` はコレクションをインポートするアプリを基準とした相対パスになるため、各アプリはそれぞれ自身のコンテンツを読み込みます。
 
 ```ts tab="packages/content/index.ts"
 import { defineCollections } from 'fumadocs-mdx/macro';
@@ -113,15 +112,14 @@ export const blog = defineCollections({
 import { loader } from 'fumadocs-core/source';
 import { blog } from '@acme/content';
 
-export const blogSource = loader({
+export const blogSource = loader(blog.toFumadocsSource(), {
   baseUrl: '/blog',
-  source: blog.toFumadocsSource(),
 });
 ```
 
 ## 設定 [#configuration]
 
-`node_modules` 以外にあるすべての JS および TS モジュールで Macro API を使用できます。対象を一部のモジュールに限定するにはプラグインに `macro` を渡し、無効化するには `false` を渡します。React Router と TanStack Start では、Vite プラグインに渡してください。
+`node_modules` 以外にあるすべての JS および TS モジュールで Macro API を使用できます。一部のモジュールに限定するにはプラグインに `macro` を渡し、無効にするには `false` を渡してください。React Router と TanStack Start では、Vite プラグインに渡してください。
 
 ```js tab="Next.js" title="next.config.mjs"
 import { createMDX } from 'fumadocs-mdx/next';

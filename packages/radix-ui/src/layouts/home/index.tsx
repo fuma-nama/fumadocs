@@ -49,7 +49,6 @@ export function HomeLayout(props: HomeLayoutProps) {
     nav: { enabled: navEnabled = true } = {},
     slots: defaultSlots,
     children,
-    i18n: _i18n,
     githubUrl: _githubUrl,
     links: _links,
     themeSwitch: _themeSwitch,

@@ -1,12 +1,12 @@
 ---
 title: Twoslash
-description: 在文件中使用 TypeScript Twoslash
+description: 在您的文件中使用 TypeScript Twoslash
 ---
 
 ## 使用方式 [#usage]
 
-由於預設的程式碼語法突顯器 [Shiki](https://github.com/shikijs/shiki) 提供 Twoslash 整合，您只需新增一個 transformer 即可。
-型別資訊由原生的 TypeScript 7 編譯器，以您專案的工作目錄為基準進行解析。
+`fumadocs-twoslash` 透過 transformer 為程式碼區塊加入 [Twoslash](https://twoslash.netlify.app)。
+型別資訊由原生 TypeScript 7 編譯器以您專案的工作目錄為基準進行解析。
 
 ```package-install
 fumadocs-twoslash
@@ -24,7 +24,7 @@ fumadocs-twoslash
   ```
 </show>
 
-`transformerTwoslash` 是一個 Shiki transformer，請將它加入 rehype code 外掛的 transformer 中：
+`transformerTwoslash` 是一個 Shiki transformer。請將它加入 [Rehype Code](/docs/headless/mdx/rehype-code#transformers) 的 `transformers` 中：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -34,10 +34,6 @@ import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
       transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
     },
   },
@@ -52,10 +48,6 @@ import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 export default defineConfig({
   satteriOptions: {
     rehypeCodeOptions: {
-      themes: {
-        light: 'github-light',
-        dark: 'github-dark',
-      },
       transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
     },
   },
@@ -95,7 +87,7 @@ console.log('Hello World');
 
 ### 快取 [#cache]
 
-您可以視需要透過 `typesCache` 選項啟用檔案系統快取：
+您也可以透過 `typesCache` 選項啟用檔案系統快取 (選用) ：
 
 ```ts twoslash title="source.config.ts"
 import { transformerTwoslash } from 'fumadocs-twoslash';

@@ -1,6 +1,6 @@
 {
   "name": "example-i18n",
-  "version": "0.0.80",
+  "version": "0.0.84",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -12,7 +12,7 @@
     "@fumadocs/language": "workspace:*",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "next": "16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

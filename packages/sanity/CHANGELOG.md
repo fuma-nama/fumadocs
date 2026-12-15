@@ -1,3 +1,9 @@
+## @fumadocs/sanity@0.3.3
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/sanity@0.3.2
 
 ### Fix `baseDir` with the `dir` parser

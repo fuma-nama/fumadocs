@@ -22,6 +22,18 @@ const paper = tegami({
     }),
     {
       name: 'custom',
+      // 17.0.0 was published by accident, and npm never accepts a version twice. Remove this once
+      // 17.0.1 is released.
+      initDraft(draft) {
+        for (const pkg of this.graph.getGroup('fumadocs')?.packages ?? []) {
+          const packageDraft = draft.getOrInitPackage(pkg);
+          const { bumpVersion } = packageDraft;
+          packageDraft.bumpVersion = (pkg) => {
+            const version = bumpVersion.call(packageDraft, pkg);
+            return version === '17.0.0' ? '17.0.1' : version;
+          };
+        }
+      },
       applyCliDraft() {
         updateStackblitzVersions();
       },
@@ -48,6 +60,7 @@ const paper = tegami({
   packages: {
     'fumadocs-ui': { group: 'fumadocs' },
     '@fumadocs/base-ui': { group: 'fumadocs' },
+    '@fumadocs/radix-ui': { group: 'fumadocs' },
     'fumadocs-core': { group: 'fumadocs' },
     'create-fumadocs-app': { group: 'cli' },
     'create-fumadocs-versions': { group: 'cli' },
@@ -66,7 +79,7 @@ function updateStackblitzVersions() {
   const packageDirs = {
     'fumadocs-core': 'packages/core',
     'fumadocs-mdx': 'packages/mdx',
-    'fumadocs-ui': 'packages/radix-ui',
+    'fumadocs-ui': 'packages/ui',
   };
 
   const stackblitzPath = join(root, 'examples/stackblitz/package.json');

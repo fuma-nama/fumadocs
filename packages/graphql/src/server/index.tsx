@@ -3,7 +3,7 @@ import type {
   LoaderPlugin,
   MetaData,
   PageData,
-  Source,
+  StaticSource,
   VirtualFile,
   LoaderOutput,
 } from 'fumadocs-core/source';
@@ -55,7 +55,7 @@ export interface GraphQLServer {
   readonly options: GraphQLOptions;
   staticSource: (
     options?: GraphQLSourceOptions,
-  ) => Promise<Source<{ metaData: MetaData; pageData: GraphQLPageData }>>;
+  ) => Promise<StaticSource<{ metaData: MetaData; pageData: GraphQLPageData }>>;
   dynamicSource: (
     options?: GraphQLSourceOptions,
   ) => DynamicSource<{ metaData: MetaData; pageData: GraphQLPageData }>;
@@ -257,13 +257,6 @@ export interface InternalGraphQLMeta {
 }
 
 const OperationKindSet = new Set(['query', 'mutation', 'subscription']);
-
-/**
- * @deprecated use `loaderPlugin()` of `createGraphQL()` instead
- */
-export function graphqlPlugin(): LoaderPlugin {
-  return loaderPlugin();
-}
 
 function loaderPlugin(): LoaderPlugin {
   return {

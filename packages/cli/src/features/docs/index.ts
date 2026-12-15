@@ -51,7 +51,7 @@ export const docs: Feature<{ i18n: boolean }> = {
 
     ctx.addDependencies({
       'fumadocs-core': null,
-      'fumadocs-ui': config.uiLibrary === 'base-ui' ? 'npm:@fumadocs/base-ui' : null,
+      'fumadocs-ui': config.uiLibrary === 'radix-ui' ? 'npm:@fumadocs/radix-ui' : null,
     });
     // the language pack of `cn`
     if (i18n) ctx.addDependencies({ '@fumadocs/language': null });

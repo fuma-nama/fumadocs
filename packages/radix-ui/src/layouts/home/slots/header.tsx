@@ -48,7 +48,6 @@ export function Header(props: ComponentProps<'header'>) {
     props: { nav },
   } = useHomeLayout();
   const t = useTranslations({ note: 'home layout header' });
-  if (nav?.component) return nav.component;
 
   return (
     <HeaderNavigationMenu transparentMode={nav?.transparentMode} {...props}>

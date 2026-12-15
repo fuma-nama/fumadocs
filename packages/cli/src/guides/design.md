@@ -41,27 +41,7 @@ When the product already has a website, redirect the home page to the docs and l
 
 ## Colors
 
-The global CSS file, which the root layout imports, has a color preset:
-
-```css
-@import 'fumadocs-ui/css/neutral.css';
-```
-
-| Preset       | Look                             |
-| ------------ | -------------------------------- |
-| `neutral`    | Gray, the default                |
-| `black`      | Gray with a pure black dark mode |
-| `vitepress`  | Indigo                           |
-| `ocean`      | Blue, with a navy dark mode      |
-| `solar`      | Muted blue                       |
-| `emerald`    | Teal green                       |
-| `aspen`      | Olive green                      |
-| `ruby`       | Red                              |
-| `dusk`       | Pink, with a purple dark mode    |
-| `purple`     | Purple                           |
-| `catppuccin` | Pastel purple                    |
-
-Pick the preset closest to the brand: `neutral` or `black` fits most. Then set the primary color to the brand color, after the imports, where it also replaces the color an art style sets in `theme.css`. It colors the active sidebar item, buttons and highlighted lines of code:
+Keep the gray preset that the global CSS file imports, `fumadocs-ui/css/neutral.css`. Set the primary color to the brand color after the imports, where it also replaces the color an art style sets in `theme.css`. It colors the active sidebar item, buttons and highlighted lines of code:
 
 ```css
 @theme {
@@ -75,7 +55,7 @@ Pick the preset closest to the brand: `neutral` or `black` fits most. Then set t
 }
 ```
 
-Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. All variables: https://fumadocs.dev/docs/ui/theme.md
+Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. Other presets and all variables: https://fumadocs.dev/docs/ui/theme.md
 
 Open Graph images have their own color. In the file that imports `fumadocs-ui/og`, pass a translucent tint of the brand color as `primaryColor`, like `rgba(37, 99, 235, 0.3)`, and the logo as `icon`.
 

@@ -11,7 +11,7 @@ export const registry: Registry = {
   name: 'ai-chat',
   dir,
   files: {
-    'cn.ts': { alias: '../../radix-ui/src/utils/cn' },
+    'cn.ts': { alias: '../../ui/src/utils/cn' },
     '**': { type: 'components', target: '<dir>/ai/chat/*' },
   },
   dependencies: {

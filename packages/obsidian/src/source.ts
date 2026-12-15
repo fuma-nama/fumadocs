@@ -81,6 +81,9 @@ export interface ObsidianSource<
   /**
    * Connect to the standalone local-content dev server. On Vite, prefer
    * `watchWithVite()` from `fumadocs-obsidian/dev/vite`.
+   *
+   * @deprecated import `watchWithDevServer` from `fumadocs-obsidian/dev/ws`,
+   * or `watchWithVite` from `fumadocs-obsidian/dev/vite`, instead.
    */
   devServer: (url?: string) => Promise<void>;
 }

@@ -399,7 +399,7 @@ Add your i18n config to `loader()`:
 ```ts title="lib/source.ts"
 import { i18n } from '@/lib/i18n';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
   i18n, // [!code ++]
   // ...
 });

@@ -5,7 +5,6 @@ import { searchAdvanced } from '@/search/zbsearch/search/advanced';
 import type { advancedSchema, simpleSchema } from '@/search/zbsearch/create-db';
 import type { ExportedData } from '@/search/server';
 import type { SortedResult } from '@/search';
-import type { SearchClient } from '../client';
 import { type UseSearchOptions, useSearch } from '../use-search';
 import { BASE_PATH, join } from '@/utils/url';
 
@@ -19,15 +18,8 @@ export interface StaticOptions {
 
   /**
    * Customize how the search database is initialized (advanced).
-   *
-   * For legacy per-locale exports, it is called once per locale.
    */
-  initDB?: (locale?: string) => AnyZBSearch | Promise<AnyZBSearch>;
-
-  /**
-   * @deprecated Renamed to `initDB`, note that the search engine is now ZBSearch.
-   */
-  initOrama?: (locale?: string) => AnyZBSearch | Promise<AnyZBSearch>;
+  initDB?: () => AnyZBSearch | Promise<AnyZBSearch>;
 
   /**
    * Filter results with specific tag(s).
@@ -47,19 +39,12 @@ export interface StaticOptions {
 
 const cache = new Map<string, Promise<Database>>();
 
-interface LoadedDB {
+interface Database {
   type: 'simple' | 'advanced';
   db: AnyZBSearch;
-}
-
-interface Database {
-  // locale -> db (legacy per-locale exports, empty key otherwise)
-  map: Map<string, LoadedDB>;
-
   /**
-   * a single database is shared by all locales, results can be filtered by their `locale` property.
+   * results can be filtered by their `locale` property.
    */
-  unified: boolean;
   i18n: boolean;
 }
 
@@ -75,91 +60,39 @@ async function loadDB(
     );
 
   const data = (await res.json()) as ExportedData;
-  const map = new Map<string, LoadedDB>();
-
-  if (data.type === 'i18n') {
-    await Promise.all(
-      Object.entries(data.data).map(async ([k, v]) => {
-        const db = await initDB(k);
-
-        load(db, v);
-        map.set(k, {
-          type: v.type,
-          db,
-        });
-      }),
-    );
-
-    return { map, unified: false, i18n: true };
-  }
-
   const db = await initDB();
   load(db, data);
-  map.set('', {
-    type: data.type,
-    db,
-  });
-
-  return { map, unified: true, i18n: data.i18n === true };
+  return { type: data.type, db, i18n: data.i18n === true };
 }
 
 function getDBCached({
   from = join(BASE_PATH, '/api/search'),
   initDB,
-  initOrama,
 }: StaticOptions): Promise<Database> {
   const cacheKey = from;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const result = loadDB(from, initDB ?? initOrama);
+  const result = loadDB(from, initDB);
   cache.set(cacheKey, result);
   return result;
 }
 
 async function searchStatic(options: StaticOptions, query: string): Promise<SortedResult[]> {
   const { tag, locale, search } = options;
-  const { map, unified, i18n } = await getDBCached(options);
-  let db: LoadedDB | undefined;
-  let filterLocale: string | undefined;
+  const { type, db, i18n } = await getDBCached(options);
+  const filterLocale = i18n ? locale : undefined;
 
-  if (unified) {
-    db = map.get('');
-    if (i18n) filterLocale = locale;
-  } else {
-    db = map.get(locale ?? '');
-
-    if (!db) {
-      console.warn(
-        `failed to find search data for "${locale}", available: ${Array.from(map.keys())}.`,
-      );
-      db = map.values().next().value;
-    }
-  }
-
-  if (!db) return [];
-  if (db.type === 'simple')
-    return searchSimple(
-      db.db as ZBSearch<typeof simpleSchema>,
-      query,
-      search as never,
-      filterLocale,
-    );
+  if (type === 'simple')
+    return searchSimple(db as ZBSearch<typeof simpleSchema>, query, search as never, filterLocale);
 
   return searchAdvanced(
-    db.db as ZBSearch<typeof advancedSchema>,
+    db as ZBSearch<typeof advancedSchema>,
     query,
     tag,
     search as never,
     filterLocale,
   );
-}
-
-export function staticClient(options: StaticOptions = {}): SearchClient {
-  return {
-    deps: [JSON.stringify(options.tag), options.locale],
-    search: (query) => searchStatic(options, query),
-  };
 }
 
 /**
@@ -182,8 +115,3 @@ export function useStaticSearch({
   );
   return useSearch(run, rest);
 }
-
-/**
- * @deprecated Renamed to `staticClient`, note that the search engine is now ZBSearch.
- */
-export const oramaStaticClient = staticClient;

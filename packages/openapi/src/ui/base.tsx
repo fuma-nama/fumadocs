@@ -6,7 +6,7 @@ import { Operation } from '@/ui/operation';
 import type { CreateOpenAPIPageOptions, OpenAPIPageProps } from '.';
 
 /**
- * Create `<OpenAPIPage />` (a client component) without the full Shiki bundle.
+ * Create `<OpenAPIPage />` (a client component) with nothing built in, it highlights through the `highlighter` you pass.
  */
 export function createOpenAPIPageBase(options: CreateOpenAPIPageOptions): FC<OpenAPIPageProps> {
   return createRenderer({

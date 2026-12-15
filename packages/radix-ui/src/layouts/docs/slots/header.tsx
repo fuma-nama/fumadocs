@@ -13,7 +13,6 @@ export function Header(props: ComponentProps<'header'>) {
     props: { nav },
   } = useDocsLayout();
 
-  if (nav?.component) return nav.component;
   return (
     <header
       id="nd-subnav"

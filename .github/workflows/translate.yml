@@ -8,7 +8,7 @@ on:
       - '!apps/docs/content/docs/**/*.zh-TW.*'
       - '!apps/docs/content/docs/**/*.ja.*'
       # the packages with UI strings, see `packages/language/scripts/translate.ts`
-      - 'packages/base-ui/src/**'
+      - 'packages/ui/src/**'
       - 'packages/shared-api/src/**'
       - 'packages/json-schema/src/react.ts'
       - 'packages/openapi/src/**'

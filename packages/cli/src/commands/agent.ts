@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { x } from 'tinyexec';
 import { createConfigSchema } from '@/config';
 import { loadProject, type Project } from '@/project';
 import { assertSupported } from '@/features';
@@ -144,6 +145,42 @@ const pageChecks: { test: (content: string) => boolean; hint: (pages: string) =>
       `Has a hand-written table with a column of types: ${pages}. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`${cli} feature type-table\`.`,
   },
   {
+    // a word that reads as code, unlike `GitHub` or `Node.js`, and that the page uses as a name:
+    // inline code, or a name in a code block that is called, assigned or a key
+    test: (content) => {
+      const names = new Set<string>();
+      for (const [block, , inline] of content.matchAll(
+        /^(`{3,})[\s\S]*?^\1$|`(--[\w-]+|[A-Za-z_$][\w$.]*)(\(\))?`/gm,
+      )) {
+        if (inline) names.add(inline);
+        else
+          for (const [name] of block.matchAll(
+            /--[\w-]+|[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*(?=[ \t]*[(:=<])/g,
+          ))
+            names.add(name);
+      }
+
+      for (const [, heading] of prose(content).matchAll(/^#{2,6} (.+)$/gm)) {
+        const words = heading
+          .replace(/`[^`]*`/g, ' ')
+          .trim()
+          .split(/\s+/);
+        const isCode = (word: string, i: number) => {
+          word = word.replace(/(\(\))?[,:?!]?$/, '');
+          return (
+            names.has(word) &&
+            ((i === 0 && /^[a-z]/.test(word)) ||
+              /^--|^[a-z]\w*\.|[a-z][A-Z]|[A-Z]{2}[a-z]|_/.test(word))
+          );
+        };
+        if (words.some(isCode)) return true;
+      }
+      return false;
+    },
+    hint: (pages) =>
+      `Has a heading with a name from the code in plain text, like \`## beforeRequest\`: ${pages}. Write the name as inline code: \`\`## \`beforeRequest\` \`\`.`,
+  },
+  {
     test: (content) => {
       const text = prose(content);
       return !/^### /m.test(text) && (text.match(/^## /gm)?.length ?? 0) >= 8;
@@ -175,10 +212,31 @@ async function findHints(project: Project): Promise<string[]> {
   const shared = await fs.readFile(path.join(cwd, sharedFile), 'utf-8').catch(() => '');
   const templateName = /appName = '(My App|Astro|React Router|Tanstack Start|Waku)'/.exec(shared);
   if (templateName) hints.push(`\`${sharedFile}\` still names the site "${templateName[1]}".`);
+  const repo = /user:\s*['"]([^'"]+)['"],\s*repo:\s*['"]([^'"]+)['"]/.exec(shared);
   if (/user:\s*'fuma-nama'/.test(shared))
     hints.push(
       `\`gitConfig\` in \`${sharedFile}\` still points to the repository of Fumadocs: the navbar links to it, and so do the links to edit a page.`,
     );
+  else if (repo) {
+    const name = `${repo[1]}/${repo[2]}`;
+    const remotes = await x('git', ['remote', '-v'], { nodeOptions: { cwd } }).then(
+      (result) => result.stdout,
+      () => '',
+    );
+    const routes = path.join(cwd, baseDir, project.info.routesDir);
+    const entries = remotes.toLowerCase().includes(name.toLowerCase())
+      ? []
+      : await fs.readdir(routes, { recursive: true, withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      const file = path.join(entry.parentPath, entry.name);
+      if (!entry.isFile() || !/\.(tsx|astro)$/.test(entry.name)) continue;
+      if (!(await fs.readFile(file, 'utf-8')).includes('/blob/')) continue;
+      hints.push(
+        `\`${path.relative(cwd, file)}\` links each page to "edit on GitHub" in \`${name}\`, but no git remote of this site points to that repository, so the links lead to missing files. Delete the \`githubUrl\` prop of the page, unless the site goes in that repository.`,
+      );
+      break;
+    }
+  }
   const homeFile = path.join(baseDir, 'components/home-page.tsx');
   const home = await fs.readFile(path.join(cwd, homeFile), 'utf-8').catch(() => '');
   if (/'Say (what|who)|'Name (the|another)|name: 'Product'/.test(home))

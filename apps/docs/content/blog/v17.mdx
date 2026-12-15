@@ -1,0 +1,206 @@
+---
+title: Fumadocs 17
+description: Fumadocs UI on Base UI, Highlights for code blocks, and deprecated APIs removed.
+authors: [fuma]
+tags: [Release]
+date: 2026-12-11
+ogImage: /blog/v17.png
+---
+
+Fumadocs 17 moves Fumadocs UI to Base UI, switches syntax highlighting from Shiki to [Highlights](https://diffs.com/highlights), and removes deprecated v16 APIs.
+
+Upgrade all Fumadocs packages together. See [Upgrading](/docs/upgrade).
+
+## Fumadocs UI on Base UI
+
+`fumadocs-ui` now runs on [Base UI](https://base-ui.com) by default. If you used `@fumadocs/base-ui`, switch back to `fumadocs-ui` directly.
+
+The Radix UI version moved to `@fumadocs/radix-ui`. Alias it in `package.json` to stay on Radix UI:
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui"
+  }
+}
+```
+
+`@fumadocs/radix-ui` stays compatible with `fumadocs-core`, without new features or the Spacious layout.
+
+### Moving from Radix UI
+
+Update the styles and props that came from Radix UI. Old `data-state` selectors stop matching without an error:
+
+| Radix UI                                  | Base UI                    |
+| ----------------------------------------- | -------------------------- |
+| `data-state="active"` on tabs             | `data-active`              |
+| `data-state="open"` on accordion triggers | `data-panel-open`          |
+| `data-state="open"` on content            | `data-open`                |
+| `--radix-accordion-content-height`        | `--accordion-panel-height` |
+| `--radix-popover-trigger-width`           | `--anchor-width`           |
+| `asChild`                                 | `render`                   |
+| `forceMount` on tabs                      | `keepMounted`              |
+| `<Accordions type="multiple">`            | `<Accordions multiple>`    |
+
+If you installed layouts with the CLI, set `uiLibrary` to `base-ui` in `cli.json` and install them again.
+
+## Highlights Replaces Shiki
+
+[Highlights](https://diffs.com/highlights) replaces Shiki as the default highlighter. Builds are faster, client bundles are smaller, and `shiki` is no longer installed.
+
+Drop Shiki-only options from your MDX config:
+
+```ts title="source.config.ts"
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      langs: ['ts', 'tsx'], // [!code --]
+      lazy: false, // [!code --]
+      engine: 'oniguruma', // [!code --]
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
+});
+```
+
+Under a strict CSP, allow `'wasm-unsafe-eval'` in `script-src` for client-side `<DynamicCodeBlock />`.
+
+### Custom Highlighters
+
+Use `createHighlights()` for manual highlighting:
+
+```ts title="lib/highlighter.ts"
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+
+const highlighter = createHighlights({
+  themes: { light: 'github-light', dark: 'github-dark' },
+  transformers: [],
+});
+
+await highlighter.loadLanguage('ts');
+const hast = highlighter.codeToHast(code, { lang: 'ts' });
+```
+
+To keep Shiki for TextMate grammars or themes, install `shiki` and pass your own instance to [`createShikiHighlighter()`](/docs/headless/utils/shiki#shiki):
+
+```ts title="lib/highlighter.ts"
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
+import { createHighlighter } from 'shiki'; // [!code ++]
+
+export const highlighter = createShikiHighlighter(
+  () => defaultShikiFactory.getOrInit(), // [!code --]
+  () => createHighlighter({ themes: [], langs: [] }), // [!code ++]
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+  },
+);
+```
+
+`<DynamicCodeBlock />` from `dynamic-codeblock.core` now takes `highlighter` and `components` directly:
+
+```tsx
+<DynamicCodeBlock
+  highlighter={() => myShikiFactory.getOrInit()} // [!code --]
+  options={{ themes, components }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+  components={components} // [!code ++]
+  lang="ts"
+  code={code}
+/>
+```
+
+## Breaking Changes
+
+### Fumadocs UI
+
+Import page components from your layout:
+
+```tsx title="page.tsx"
+import { DocsPage, DocsBody } from 'fumadocs-ui/page'; // [!code --]
+import { DocsPage, DocsBody } from 'fumadocs-ui/layouts/docs/page'; // [!code ++]
+```
+
+Use `slots` for layout overrides, and pass `tabs` / `tabMode` on the layout directly:
+
+```tsx title="layout.tsx"
+<DocsLayout
+  nav={{ component: <MyHeader /> }} // [!code --]
+  sidebar={{ tabs: false }} // [!code --]
+  slots={{ header: MyHeader }} // [!code ++]
+  tabs={false} // [!code ++]
+/>
+```
+
+| Removed                                           | Replacement                                       |
+| ------------------------------------------------- | ------------------------------------------------- |
+| Layout `i18n` option                              | Shown automatically for multi-locale sites        |
+| Default search dialog `type: 'static'`            | [`useStaticSearch()`](/docs/search/orama)         |
+| `isLayoutTabActive(tab, pathname)`                | `isLayoutTabActive(tab, useTreePath(), pathname)` |
+| `@fumadocs/radix-ui` `legacy/*` & `tabs.unstyled` | Standard components and `preset.css`              |
+
+### Fumadocs Core
+
+Use per-provider search hooks instead of `useDocsSearch()` and search client factories:
+
+```tsx title="components/search.tsx"
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
+
+export default function CustomSearchDialog(props: SharedProps) {
+  const { search, setSearch, query } = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+
+  return (
+    <SearchDialog
+      search={search} // [!code --]
+      onSearchChange={setSearch} // [!code --]
+      isLoading={query.isLoading} // [!code --]
+      {...search} // [!code ++]
+      {...props}
+    >
+      {/* ... */}
+      <SearchDialogList items={query.data !== 'empty' ? query.data : null} /> {/* [!code --] */}
+      <SearchDialogList /> {/* [!code ++] */}
+    </SearchDialog>
+  );
+}
+```
+
+| Removed                                                   | Replacement                                                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Source`, `configure`, `multiple()`                       | `StaticSource`, `configureDynamic`, [source record](/docs/headless/source-api/source#multiple-sources) |
+| `fumadocs-core/source/plugins/slugs`                      | `slugs` and `baseSlugs` in `loader()`                                                                  |
+| `remarkAdmonition`                                        | `remarkDirectiveAdmonition`                                                                            |
+| `remarkFeedbackBlock`                                     | `remarkBlockId` (`addDataAttribute: 'feedback'`)                                                       |
+| `createRehypeCode`                                        | `rehypeCodeFromHighlighter()` + `createHighlights()`                                                   |
+| `mdxAsPlaceholder`, `remark-llms.runtime`                 | `output: 'function'` + `asMarkdown()`                                                                  |
+| Legacy Shiki (`highlight/shiki/full`, `highlight/client`) | `createHighlights()` or `createShikiHighlighter()`                                                     |
+| `search/client/mixedbread`                                | `createMixedbreadSearchAPI()` + `useFetchSearch()`                                                     |
+| `HighlightedText`, `createContentHighlighter()`           | `useHighlightQuery()`                                                                                  |
+| `initOrama`                                               | `initDB`                                                                                               |
+
+### Integrations
+
+| Package                    | Removed                                                              | Replacement                                  |
+| -------------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| OpenAPI, AsyncAPI, GraphQL | Standalone plugins, `shiki`, `shikiOptions`                          | `loaderPlugin()`, `highlighter`              |
+| OpenAPI Playground         | `writeOnly`, `readOnly`, `FormValues`                                | `usePlayground().stf`                        |
+| TypeScript                 | `shiki`                                                              | `highlighter`                                |
+| Sätteri                    | `remarkAdmonition`, `remarkFeedbackBlock`, `HighlightCompileOptions` | `remarkDirectiveAdmonition`, `remarkBlockId` |
+
+`fumadocs-python` now defaults to Highlights and requires `fumadocs-core` 17.
+
+### Docgen
+
+`fumadocs-docgen` is discontinued, as Fumadocs Core covers its features. Remove it from your dependencies:
+
+| Removed                           | Replacement                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `fumadocs-docgen/remark-ts2js`    | [`fumadocs-core/mdx-plugins/remark-ts2js`](/docs/headless/mdx/remark-ts2js) with `@fumari/oxc-wasm` |
+| `remarkDocGen`, `fileGenerator()` | [`<include>`](/docs/mdx/include)                                                                    |
+| `remarkInstall`                   | [`remarkNpm`](/docs/headless/mdx/remark-npm)                                                        |
+| `remarkShow`                      | [`<show when>`](/docs/headless/mdx/remark-show)                                                     |
+
+If you run into issues after upgrading, please open an issue on [GitHub](https://github.com/fuma-nama/fumadocs).

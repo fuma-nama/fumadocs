@@ -28,17 +28,10 @@ export interface SharedIndex {
 }
 
 export async function buildIndexDefault(page: Page): Promise<SharedIndex> {
-  let structuredData: StructuredData | undefined;
-
-  if (page.data.structuredData) {
-    structuredData =
-      typeof page.data.structuredData === 'function'
-        ? await page.data.structuredData()
-        : page.data.structuredData;
-    // TODO: remove on next major
-  } else if ('load' in page.data && typeof page.data.load === 'function') {
-    structuredData = (await page.data.load()).structuredData;
-  }
+  const structuredData =
+    typeof page.data.structuredData === 'function'
+      ? await page.data.structuredData()
+      : page.data.structuredData;
 
   if (!structuredData)
     throw new Error(

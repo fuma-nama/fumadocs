@@ -37,6 +37,7 @@ export function findNeighbour(
 
   for (const root of roots) {
     const list = flattenTree(root.children);
+    if (root.type === 'folder' && root.index) list.unshift(root.index);
     const idx = list.findIndex((item) => item.url === url);
     if (idx === -1) continue;
 

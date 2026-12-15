@@ -2,6 +2,7 @@ import { createCore } from '@/core';
 import { type ConfigLoader, createStandaloneConfigLoader } from '@/loaders/config';
 import { MacroCollector } from '@/macro/eval';
 import { createNextEvaluator, type NextEvaluatorOptions } from '@/next/evaluate';
+import { createBunEvaluator } from '@/bun/evaluate';
 
 export interface WebpackLoaderOptions extends NextEvaluatorOptions {
   type: 'webpack' | 'turbopack';
@@ -31,7 +32,10 @@ export function getConfigLoader(options: WebpackLoaderOptions): ConfigLoader {
     environment: 'webpack',
     outDir: options.outDir,
     configPath: options.configPath,
-    evaluate: createNextEvaluator(process.cwd(), options),
+    // `bun --bun` runs the loaders on Bun, which has no `module.registerHooks`
+    evaluate: process.versions.bun
+      ? createBunEvaluator(options.outDir, options.tsconfigPath)
+      : createNextEvaluator(process.cwd(), options),
     plugins: [{ config: (config) => ({ experimentalBuildCache: options.sharedDir, ...config }) }],
   });
 

@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/content",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The Fuma Content adapter for Fumadocs",
   "keywords": [
     "Docs",
@@ -43,6 +43,6 @@
   },
   "peerDependencies": {
     "fuma-content": "^1.2.3",
-    "fumadocs-core": "^16.6.17"
+    "fumadocs-core": "^16.6.17 || ^17.0.0"
   }
 }

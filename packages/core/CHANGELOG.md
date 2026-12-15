@@ -1,3 +1,55 @@
+## fumadocs-core@17.0.1
+
+### Removed deprecated APIs
+
+- Removed `Source`, `configure` and `multiple()`: use `StaticSource`, `configureDynamic` and a record of sources in `loader()`.
+- Removed `remarkAdmonition`: use `remarkDirectiveAdmonition` with `remark-directive`.
+- Removed `createRehypeCode`: use `rehypeCodeFromHighlighter()` with `createHighlights()`.
+- Removed `mdxAsPlaceholder` of `remarkLLMs`, `renderPlaceholder()` and `fumadocs-core/mdx-plugins/remark-llms.runtime`: use `output: 'function'` with `asMarkdown()`.
+- Removed `useDocsSearch()`: use the hook of your search provider, like `useFetchSearch()`.
+- Removed `fumadocs-core/search/client/mixedbread`: query `createMixedbreadSearchAPI()` with `useFetchSearch()`.
+- Removed `HighlightedText` and `createContentHighlighter()`: use `useHighlightQuery()`.
+- Removed `localeMap` of the ZBSearch server, as the default tokenizer supports every language.
+- Removed `initOrama`: use `initDB`.
+- Removed the `locale` options of Orama Cloud search.
+- Removed the namespace argument of `add()` in i18n translations.
+
+### Removed legacy APIs
+
+- Removed the search client factories, like `fetchClient()`, and the `SearchClient` type: use the search hooks, or `experimental_useSearch()` with a search function.
+- Removed `fumadocs-core/source/plugins/slugs`: use the `slugs` and `baseSlugs` options of `loader()`.
+- Removed `remarkFeedbackBlock`: use `remarkBlockId({ addDataAttribute: 'feedback' })`.
+
+### Dropped `fumadocs-docgen`
+
+- Moved `remarkTypeScriptToJavaScript` to `fumadocs-core/mdx-plugins/remark-ts2js`, which needs `@fumari/oxc-wasm` installed.
+- Replaced `remarkDocGen` and `fileGenerator()` with `<include>`.
+- Replaced `remarkInstall` and `remarkShow` with `remarkNpm` and `<show when>`.
+
+### Highlights replaces Shiki
+
+- Code is highlighted with [Highlights](https://diffs.com/highlights) instead of Shiki, which is no longer installed.
+- `rehypeCode` keeps its options, including `theme`, `themes`, `defaultColor`, `fallbackLanguage`, `langAlias`, and Shiki `transformers`.
+- Removed `lazy` and `engine` from `rehypeCode`, along with Shiki TextMate themes and grammars (`langs` now takes custom Highlights `Language` objects): use Shiki through `createShikiHighlighter()` to keep TextMate themes or grammars.
+- `createShikiHighlighter()` from `fumadocs-core/highlight/shiki` needs `shiki` installed, and takes your own Shiki instance.
+- Removed `getHighlighter()`, `createShikiFactory()`, `highlight/shiki/full`, `highlight/shiki/react` and `highlight/client`: use `createHighlights()`, or Shiki's `createHighlighter()` with `createShikiHighlighter()`.
+- `createHighlights()` loads only the languages in use, also in the browser: call `loadLanguage()` before `codeToHast()`.
+- `createHighlights()` passes its options to Highlights (`theme`, `themes`, `defaultColor`, `cssVariablePrefix`, `tokenizeMaxLineLength`, `langs`), accepts theme names or `@pierre/highlights` theme objects, and renames `shikiTransformers` to `transformers`.
+- `highlight()`, `highlightHast()` and `ServerCodeBlock` accept `HighlightsOptions` directly or a `highlighter` instance, removing Shiki-only options like `engine`.
+- Refactored `DynamicCodeBlock` of `dynamic-codeblock.core` to take a `highlighter` and `components`.
+- `fumadocs-python` highlights with Highlights by default and requires `fumadocs-core` 17.
+- `@fumadocs/local-html` and `fumadocs-twoslash` no longer need `shiki`.
+
+## fumadocs-core@16.20.6
+
+### Match language ranges with script and region subtags
+
+- Select a matching documentation locale when the browser sends a shorter language range.
+
+### Keep root index pages in their own navigation sequence
+
+- Link a root section's first child back to the section index.
+
 ## fumadocs-core@16.20.4
 
 ### Search records and processed Markdown

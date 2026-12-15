@@ -19,15 +19,8 @@ import type { JsonSchema } from '@fumadocs/json-schema';
 import type { SchemaUIOptions } from 'shared-api/components/schema';
 import { createDocumentCache } from 'shared-api/utils/document-cache';
 import type { PlaygroundClientOptions } from '@/ui/playground/client';
-import type { ShikiFactory } from 'fumadocs-core/highlight/shiki';
 import type { Highlighter } from 'fumadocs-core/highlight';
-import {
-  createPageComponents,
-  defaultShikiOptions,
-  type PageComponents,
-  resolveHighlighter,
-  type ShikiOptions,
-} from 'shared-api/components/defaults';
+import { createPageComponents, type PageComponents } from 'shared-api/components/defaults';
 import { ServerProvider } from './use-server';
 
 /** components the UI renders through, so a page can replace them */
@@ -121,12 +114,8 @@ export interface PageLayoutProps {
  * The options the UI renders with, read from `useRenderContext()`.
  */
 export interface OpenAPIRenderOptions {
-  /** the highlighter of code blocks, defaults to Shiki */
+  /** the highlighter of code blocks, defaults to Highlights with the GitHub themes */
   highlighter?: Highlighter;
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shiki?: ShikiFactory;
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shikiOptions?: ShikiOptions;
 
   /**
    * Show full response schema instead of only example response & Typescript definitions.
@@ -231,8 +220,6 @@ export interface OpenAPIRenderOptions {
  * The render options of the page with their defaults applied, read from `useRenderContext()`.
  */
 export interface RenderContext extends OpenAPIRenderOptions {
-  /** @deprecated use `highlighter` */
-  shikiOptions: ShikiOptions;
   highlighter: Highlighter;
 }
 
@@ -320,8 +307,6 @@ function OpenAPIProvider({
   proxyUrl,
   storageKeyPrefix = 'fumadocs-openapi-',
   oauthRedirectUrl,
-  shiki,
-  shikiOptions = defaultShikiOptions,
   highlighter,
   showResponseSchema,
   content,
@@ -354,8 +339,8 @@ function OpenAPIProvider({
     ],
   );
   const render = useMemo<RenderContext>(
-    () => ({ shiki, shikiOptions, highlighter, showResponseSchema, content, schemaUI, playground }),
-    [shiki, shikiOptions, highlighter, showResponseSchema, content, schemaUI, playground],
+    () => ({ highlighter, showResponseSchema, content, schemaUI, playground }),
+    [highlighter, showResponseSchema, content, schemaUI, playground],
   );
 
   return (
@@ -395,7 +380,8 @@ const defaultTypeScriptDefinitions: OpenAPIRuntimeOptions['generateTypeScriptDef
 };
 
 /**
- * `createOpenAPIRenderer()` without the full Shiki bundle.
+ * `createOpenAPIRenderer()` with its code usages and TypeScript definitions, it highlights through the `highlighter`
+ * you pass.
  */
 export function createRenderer(options: CreateOpenAPIRendererOptions): FC<OpenAPIPageProps> {
   return createOpenAPIBaseRenderer({
@@ -417,7 +403,8 @@ export function createOpenAPIBaseRenderer({
   loadDocument,
   ...rest
 }: CreateOpenAPIRendererOptions): FC<OpenAPIPageProps> {
-  const highlighter = resolveHighlighter(rest);
+  const { highlighter } = rest;
+  if (!highlighter) throw new Error('[Fumadocs] pass a `highlighter` for code blocks');
   const options = { ...rest, highlighter };
   const { Operation, Layout = DefaultLayout } = components;
   const load = createDocumentCache<Document>();

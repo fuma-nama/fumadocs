@@ -1,5 +1,5 @@
 import * as radixUi from '../../../../packages/radix-ui/registry/index.ts';
-import * as baseUi from '../../../../packages/base-ui/registry/index.ts';
+import * as ui from '../../../../packages/ui/registry/index.ts';
 import * as sanity from '../../../../packages/sanity/registry/index.ts';
 import * as openapi from '../../../../packages/openapi/registry/index.ts';
 import * as asyncapi from '../../../../packages/asyncapi/registry/index.ts';
@@ -18,8 +18,8 @@ export const registry: Registry = {
   // source object & MDX components are external
   external: ['lib/source', 'components/mdx.tsx'],
   subRegistries: [
+    ui.registry,
     radixUi.registry,
-    baseUi.registry,
     sanity.registry,
     openapi.registry,
     asyncapi.registry,
@@ -86,7 +86,7 @@ export const registry: Registry = {
     'lib/{openrouter,llmgateway,inkeep}/route.ts': { type: 'route-handler', route: 'api/chat' },
     'lib/inkeep/*': { type: 'lib', target: '<dir>/ai/*' },
     'lib/og/*': { type: 'lib', target: '<dir>/og/*' },
-    'lib/cn.ts': { alias: '../../packages/radix-ui/src/utils/cn' },
+    'lib/cn.ts': { alias: '../../packages/ui/src/utils/cn' },
   },
   dependencies: {
     'fumadocs-core': null,

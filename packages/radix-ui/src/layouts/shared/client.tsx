@@ -120,19 +120,16 @@ export interface BaseSlotsProps<P extends BaseLayoutProps = BaseLayoutProps> ext
 export function baseSlots({ useProps }: { useProps: () => BaseSlotsProps }) {
   function InlineThemeSwitch(props: ThemeSwitchProps) {
     const { themeSwitch } = useProps();
-    if (themeSwitch.component) return themeSwitch.component;
     return <ThemeSwitch {...props} {...themeSwitch} />;
   }
 
   function InlineSearchTrigger(props: SearchTriggerProps) {
     const { searchToggle } = useProps();
-    if (searchToggle.components?.sm) return searchToggle.components.sm;
     return <SearchTrigger {...props} {...searchToggle.sm} />;
   }
 
   function InlineSearchTriggerFull(props: FullSearchTriggerProps) {
     const { searchToggle } = useProps();
-    if (searchToggle.components?.lg) return searchToggle.components.lg;
     return <FullSearchTrigger {...props} {...searchToggle.full} />;
   }
 
@@ -156,7 +153,6 @@ export function baseSlots({ useProps }: { useProps: () => BaseSlotsProps }) {
       const {
         nav,
         slots = {},
-        i18n = locales.length > 1,
         searchToggle: { enabled: searchToggleEnabled = true, ...searchToggle } = {},
         themeSwitch: { enabled: themeSwitchEnabled = true, ...themeSwitch } = {},
       } = options;
@@ -165,12 +161,9 @@ export function baseSlots({ useProps }: { useProps: () => BaseSlotsProps }) {
         baseSlots: {
           navTitle: slots.navTitle ?? InlineNavTitle,
           themeSwitch: themeSwitchEnabled && (slots.themeSwitch ?? InlineThemeSwitch),
-          languageSelect: i18n
-            ? (slots.languageSelect ?? {
-                root: LanguageSelect,
-                text: LanguageSelectText,
-              })
-            : false,
+          languageSelect:
+            slots.languageSelect ??
+            (locales.length > 1 && { root: LanguageSelect, text: LanguageSelectText }),
           searchTrigger:
             searchToggleEnabled &&
             (slots.searchTrigger ?? {

@@ -1,11 +1,4 @@
-import {
-  create,
-  save,
-  type Language,
-  type RawData,
-  type SearchParams,
-  type ZBSearch,
-} from 'zbsearch';
+import { create, save, type RawData, type SearchParams, type ZBSearch } from 'zbsearch';
 import type { QueryOptions, SearchAPI, SearchServer } from '@/search/server';
 import type { I18nConfig } from '@/i18n';
 import { createEndpoint, defaultReadOptions } from '../server/endpoint';
@@ -79,12 +72,7 @@ export interface Index {
   locale?: string;
 }
 
-export type ExportedData =
-  | (RawData & { type: 'simple' | 'advanced'; i18n?: boolean })
-  | {
-      type: 'i18n';
-      data: Record<string, RawData & { type: 'simple' | 'advanced' }>;
-    };
+export type ExportedData = RawData & { type: 'simple' | 'advanced'; i18n?: boolean };
 
 export function initSimpleSearch(options: SimpleOptions): SearchServer<EngineQueryOptions> {
   const doc = createDBSimple(options);
@@ -178,14 +166,6 @@ type I18nOptions<O extends SimpleOptions | AdvancedOptions, Idx> = Omit<
 > & {
   i18n: I18nConfig;
 
-  /**
-   * Map locale name from i18n config to a compatible `language` or options.
-   *
-   * @deprecated No longer needed - the default `multilingual` tokenizer supports every language with zero config.
-   * When specified, a separate database is created for each locale (legacy behaviour).
-   */
-  localeMap?: Record<string, Language | Partial<O> | undefined>;
-
   indexes: WithLocale<Idx>[] | Dynamic<WithLocale<Idx>>;
 };
 
@@ -208,8 +188,6 @@ export function createI18nSearchAPI(
 export function createI18nSearchAPI(
   ...[type, options]: ['simple', I18nSimpleOptions] | ['advanced', I18nAdvancedOptions]
 ): SearchAPI<EngineQueryOptions> {
-  if (options.localeMap) return createI18nSearchAPILegacy(type, options);
-
   const server =
     type === 'simple'
       ? initSimpleSearch({
@@ -232,90 +210,7 @@ export function createI18nSearchAPI(
   });
 }
 
-function createI18nSearchAPILegacy(
-  type: 'simple' | 'advanced',
-  options: I18nSimpleOptions | I18nAdvancedOptions,
-): SearchAPI<EngineQueryOptions> {
-  async function initSearchServers() {
-    const map = new Map<string, SearchServer<EngineQueryOptions>>();
-    if (options.i18n.languages.length === 0) {
-      return map;
-    }
-
-    const indexes =
-      typeof options.indexes === 'function' ? await options.indexes() : options.indexes;
-
-    for (const locale of options.i18n.languages) {
-      const localeIndexes = indexes.filter((index) => index.locale === locale);
-      const mapped = options.localeMap?.[locale] ?? 'multilingual';
-
-      if (type === 'simple') {
-        map.set(
-          locale,
-          typeof mapped === 'object'
-            ? initSimpleSearch({
-                ...options,
-                ...mapped,
-                indexes: localeIndexes,
-              } as SimpleOptions)
-            : initSimpleSearch({
-                ...options,
-                language: mapped,
-                indexes: localeIndexes,
-              } as SimpleOptions),
-        );
-      } else {
-        map.set(
-          locale,
-          typeof mapped === 'object'
-            ? initAdvancedSearch({
-                ...options,
-                indexes: localeIndexes,
-                ...mapped,
-              } as AdvancedOptions)
-            : initAdvancedSearch({
-                ...options,
-                language: mapped,
-                indexes: localeIndexes,
-              } as AdvancedOptions),
-        );
-      }
-    }
-
-    return map;
-  }
-
-  const get = initSearchServers();
-  return toAPI({
-    async export() {
-      const map = await get;
-      const entries = Array.from(map.entries()).map(async ([k, v]) => [k, await v.export()]);
-
-      return {
-        type: 'i18n',
-        data: Object.fromEntries(await Promise.all(entries)),
-      };
-    },
-    async search(query, searchOptions) {
-      const map = await get;
-      const locale = searchOptions?.locale ?? options.i18n.defaultLanguage;
-      const handler = map.get(locale);
-
-      if (handler) return handler.search(query, searchOptions);
-      return [];
-    },
-  });
-}
-
 interface Options<C extends LoaderConfig> extends Omit<AdvancedOptions, 'indexes'> {
-  /**
-   * @deprecated No longer needed - the default `multilingual` tokenizer supports every language with zero config.
-   */
-  localeMap?: {
-    [K in C['i18n'] extends I18nConfig<infer Languages> ? Languages : string]?:
-      | Partial<AdvancedOptions>
-      | Language;
-  };
   buildIndex?: (page: C['page']) => Awaitable<AdvancedIndex>;
 }
 

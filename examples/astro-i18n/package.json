@@ -1,6 +1,6 @@
 {
   "name": "example-astro-i18n",
-  "version": "0.0.24",
+  "version": "0.0.27",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,7 +17,7 @@
     "@fumadocs/language": "workspace:*",
     "astro": "^7.4.14",
     "fumadocs-core": "workspace:*",
-    "fumadocs-ui": "workspace:@fumadocs/base-ui@*",
+    "fumadocs-ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6"

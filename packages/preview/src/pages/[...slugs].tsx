@@ -38,9 +38,7 @@ const compiler = createMarkdownCompiler({
   },
   rehypePlugins: [
     rehypeKatex,
-    plugin(rehypeCodeFromHighlighter, ({ transformers }) =>
-      createHighlights({ shikiTransformers: transformers }),
-    ),
+    plugin(rehypeCodeFromHighlighter, ({ transformers }) => createHighlights({ transformers })),
     plugin(rehypeToc, { exportToc: { as: 'data' } }),
   ],
 });

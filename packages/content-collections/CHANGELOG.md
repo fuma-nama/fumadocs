@@ -1,3 +1,10 @@
+## @fumadocs/content-collections@2.0.0
+
+### Support `staticParams` and Fumadocs 17
+
+- Support `staticParams` in `frontmatterSchema` and `metaSchema`.
+- Support Fumadocs 17, and require `fumadocs-core` 16.18.3 or later.
+
 ## @fumadocs/content-collections@1.3.3
 
 ### Smaller highlighted code in MDX

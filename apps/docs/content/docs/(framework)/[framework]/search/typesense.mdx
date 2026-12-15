@@ -31,8 +31,8 @@ Or manually:
      SearchDialogInput,
      SearchDialogList,
      SearchDialogOverlay,
-     type SharedProps,
    } from 'fumadocs-ui/components/dialog/search';
+   import type { SharedProps } from 'fumadocs-ui/contexts/search';
    import { useI18n } from 'fumadocs-ui/contexts/i18n';
    import { Client } from 'typesense';
    import { useTypesenseSearch } from 'typesense-fumadocs-adapter/client';
@@ -93,10 +93,10 @@ import {
   SearchDialogContent,
   SearchDialogFooter,
   SearchDialogOverlay,
-  type SharedProps,
   TagsList,
   TagsListItem,
 } from 'fumadocs-ui/components/dialog/search';
+import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import { useState } from 'react';
 import { useTypesenseSearch } from 'typesense-fumadocs-adapter/client';
 

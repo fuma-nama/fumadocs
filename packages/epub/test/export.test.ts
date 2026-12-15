@@ -3,16 +3,18 @@ import { expect, test } from 'vitest';
 import { exportEpub } from '../src';
 
 test('exports the chapters for the requested source language', async () => {
-  const source = loader({
-    baseUrl: '/docs',
-    i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
-    source: {
+  const source = loader(
+    {
       files: [
         { type: 'page', path: 'guide.md', data: { title: 'English guide' } },
         { type: 'page', path: 'guide.fr.md', data: { title: 'Guide français' } },
       ],
     },
-  });
+    {
+      baseUrl: '/docs',
+      i18n: { languages: ['en', 'fr'], defaultLanguage: 'en' },
+    },
+  );
   const titles: string[] = [];
 
   const book = await exportEpub({

@@ -47,24 +47,21 @@ const pages = defineCollections({
     rehypeCodeOptions: false,
     mdastPlugins: [remarkManuscript],
     hastPlugins: [
-      rehypeCodeFromHighlighter(
-        ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
-        {
-          transformers: [
-            ...(rehypeCodeDefaultOptions().transformers ?? []),
-            transformerTwoslash({
-              typesCache: createFileSystemTypesCache(),
-              onTwoslashError(error) {
-                const message = error instanceof Error ? error.message : String(error);
-                // the compiler's own line in Twoslash's report, `[2345] index.ts:116 - Argument …`,
-                // printed the way `tsc` prints it
-                const diagnostic = /\[(\d+)\] \S+ - (.+)/.exec(message);
-                raised = diagnostic ? `error TS${diagnostic[1]}: ${diagnostic[2]}` : message.trim();
-              },
-            }),
-          ],
-        },
-      ),
+      rehypeCodeFromHighlighter(({ transformers }) => highlighter.override({ transformers }), {
+        transformers: [
+          ...(rehypeCodeDefaultOptions().transformers ?? []),
+          transformerTwoslash({
+            typesCache: createFileSystemTypesCache(),
+            onTwoslashError(error) {
+              const message = error instanceof Error ? error.message : String(error);
+              // the compiler's own line in Twoslash's report, `[2345] index.ts:116 - Argument …`,
+              // printed the way `tsc` prints it
+              const diagnostic = /\[(\d+)\] \S+ - (.+)/.exec(message);
+              raised = diagnostic ? `error TS${diagnostic[1]}: ${diagnostic[2]}` : message.trim();
+            },
+          }),
+        ],
+      }),
       rehypeRaised,
     ],
   },

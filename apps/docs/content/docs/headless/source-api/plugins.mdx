@@ -15,7 +15,7 @@ A list of built-in plugins:
   import { loader } from 'fumadocs-core/source';
   import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 
-  export const source = loader({
+  export const source = loader(docs.toFumadocsSource(), {
     // ...
     plugins: [lucideIconsPlugin()],
   });
@@ -28,7 +28,8 @@ Each plugin is an object:
 ```ts tab="Strictly Typed"
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   plugins: ({ typedPlugin }) => [
     typedPlugin({
       // plugin config
@@ -40,7 +41,8 @@ export const source = loader({
 ```ts tab="Simple"
 import { loader, type LoaderPlugin } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   plugins: [myPlugin()],
 });
 
@@ -68,7 +70,8 @@ To perform virtual file-system operations before processing, you can hook `trans
 ```ts
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   plugins: ({ typedPlugin }) => [
     typedPlugin({
       transformStorage({ storage }) {
@@ -88,7 +91,8 @@ You can customize it using the `transformPageTree`, such as attaching custom pro
 ```tsx
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
   plugins: ({ typedPlugin }) => [
     typedPlugin({
       transformPageTree: {

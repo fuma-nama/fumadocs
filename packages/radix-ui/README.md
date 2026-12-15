@@ -1,5 +1,13 @@
-# Fumadocs UI
+# Fumadocs Radix UI
 
-The React.js docs framework.
+Fumadocs UI on Radix UI, kept working with new versions of Fumadocs but not receiving new features. [`fumadocs-ui`](https://fumadocs.dev/docs/ui) is built on Base UI.
 
-[Read Documentation](https://fumadocs.dev/docs/ui)
+Install it as `fumadocs-ui`, so integrations use it too:
+
+```json
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui"
+  }
+}
+```

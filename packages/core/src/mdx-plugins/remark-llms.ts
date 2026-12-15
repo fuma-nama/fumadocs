@@ -1,9 +1,7 @@
 import type { Transformer } from 'unified';
 import { isStaticOutput } from '../../../shared/show';
-import { createCodeOutput, esmScope, isJsxElement } from './utils';
+import { createCodeOutput, esmScope } from './utils';
 import type { Nodes, Root } from 'mdast';
-import type { MdxJsxFlowElement, MdxJsxTextElement } from 'mdast-util-mdx';
-import type { PlaceholderData } from './remark-llms.runtime';
 import { stringifyHeadingId } from '../../../shared/heading-id';
 
 export interface LLMsOptions {
@@ -33,13 +31,6 @@ export interface LLMsOptions {
   filterElement?: (node: Nodes) => boolean | 'children-only';
 
   /**
-   * Tag names of MDX components to be output as placeholders, render them with `renderPlaceholder()`.
-   *
-   * @deprecated Use `output: 'function'`, and define the Markdown form of components with `asMarkdown()` from `fumadocs-core/server`.
-   */
-  mdxAsPlaceholder?: string[];
-
-  /**
    * Form of the export:
    *
    * - `string`: the output Markdown, authored expressions keep their source.
@@ -57,8 +48,6 @@ export interface LLMsOptions {
   _data?: boolean;
 }
 
-type JsxElement = MdxJsxFlowElement | MdxJsxTextElement;
-
 /**
  * Generate Markdown for LLMs from the authored source, other plugins can edit it with
  * `replaceSource()` from `fumadocs-core/mdx-plugins/stringifier`.
@@ -69,7 +58,6 @@ export function remarkLLMs({
   as = '_markdown',
   headingIds = true,
   _data = false,
-  mdxAsPlaceholder,
   output,
   filterElement,
 }: LLMsOptions = {}): Transformer<Root, Root> {
@@ -95,8 +83,6 @@ export function remarkLLMs({
             node,
             headingIds && (isStatic ? undefined : file.data._headingIds),
           );
-        } else if (isJsxElement(node) && node.name && mdxAsPlaceholder?.includes(node.name)) {
-          s.replace(node, (s) => toPlaceholder(node, out.toStatic(s.inner(node))));
         } else out.edit(node);
       }
     };
@@ -114,18 +100,4 @@ export function remarkLLMs({
     );
     if (_data) file.data.markdown = out.toStatic(value);
   };
-}
-
-function toPlaceholder(node: JsxElement, children: string): string {
-  const attributes: Record<string, unknown> = {};
-  for (const attr of node.attributes) {
-    if (attr.type === 'mdxJsxExpressionAttribute') continue;
-    attributes[attr.name] = attr.value;
-  }
-
-  return `\0${JSON.stringify({
-    name: node.name,
-    children,
-    attributes,
-  } satisfies PlaceholderData)}\0`;
 }

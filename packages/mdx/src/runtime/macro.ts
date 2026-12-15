@@ -6,7 +6,7 @@ import {
   type MetaData,
   type PageData,
   type Params,
-  type Source,
+  type StaticSource,
   type VirtualFile,
 } from 'fumadocs-core/source';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
@@ -155,7 +155,7 @@ export interface MacroDocCollection<Frontmatter = unknown, Extra = unknown> exte
    * get an entry by its file path (relative to collection directory)
    */
   get: (path: string) => MacroDocEntry<Frontmatter, Extra> | undefined;
-  toFumadocsSource: (options?: ToFumadocsSourceOptions) => Source<{
+  toFumadocsSource: (options?: ToFumadocsSourceOptions) => StaticSource<{
     pageData: MacroDocEntry<Frontmatter, Extra>;
     metaData: MetaData;
   }>;
@@ -171,7 +171,7 @@ export interface MacroAsyncDocCollection<
    * get an entry by its file path (relative to collection directory)
    */
   get: (path: string) => MacroAsyncDocEntry<Frontmatter, Extra> | undefined;
-  toFumadocsSource: (options?: ToFumadocsSourceOptions) => Source<{
+  toFumadocsSource: (options?: ToFumadocsSourceOptions) => StaticSource<{
     pageData: MacroAsyncDocEntry<Frontmatter, Extra>;
     metaData: MetaData;
   }>;
@@ -203,7 +203,7 @@ export interface MacroDocsCollection<
   getPage: (path: string, params?: Params) => MacroDocEntry<Frontmatter, Extra> | undefined;
   getMeta: (path: string) => MacroMetaEntry<Meta> | undefined;
 
-  toFumadocsSource: (options?: ToFumadocsSourceOptions) => Source<{
+  toFumadocsSource: (options?: ToFumadocsSourceOptions) => StaticSource<{
     pageData: MacroDocEntry<Frontmatter, Extra>;
     metaData: MacroMetaEntry<Meta>;
   }>;
@@ -221,7 +221,7 @@ export interface MacroAsyncDocsCollection<
   getPage: (path: string, params?: Params) => MacroAsyncDocEntry<Frontmatter, Extra> | undefined;
   getMeta: (path: string) => MacroMetaEntry<Meta> | undefined;
 
-  toFumadocsSource: (options?: ToFumadocsSourceOptions) => Source<{
+  toFumadocsSource: (options?: ToFumadocsSourceOptions) => StaticSource<{
     pageData: MacroAsyncDocEntry<Frontmatter, Extra>;
     metaData: MacroMetaEntry<Meta>;
   }>;
@@ -524,7 +524,7 @@ function toFumadocsSource<Page extends DocMethods & PageData, Meta extends MetaM
   pages: Page[],
   metas: Meta[],
   options?: ToFumadocsSourceOptions,
-): Source<{
+): StaticSource<{
   pageData: Page;
   metaData: Meta;
 }> {

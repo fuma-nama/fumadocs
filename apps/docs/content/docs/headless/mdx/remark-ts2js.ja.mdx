@@ -1,6 +1,6 @@
 ---
 title: Remark TS to JS
-description: TypeScript のコードブロックを、TypeScript 版と JavaScript 版の 2 つのタブで表示するコードブロックに変換する remark プラグインです。
+description: TypeScript のコードブロックを、TypeScript 版と JavaScript 版の 2 つのタブで構成されたコードブロックに変換する remark プラグインです。
 ---
 
 ## 使い方 [#usage]
@@ -8,7 +8,7 @@ description: TypeScript のコードブロックを、TypeScript 版と JavaScri
 依存関係をインストールします。
 
 ```package-install tab="unified"
-fumadocs-docgen
+@fumari/oxc-wasm
 ```
 
 ```package-install tab="Sätteri"
@@ -18,7 +18,7 @@ fumadocs-docgen
 Remark TS to JS は remark プラグインです。次のように設定に追加してください。
 
 ```ts tab="unified" title="source.config.ts"
-import { remarkTypeScriptToJavaScript } from 'fumadocs-docgen/remark-ts2js';
+import { remarkTypeScriptToJavaScript } from 'fumadocs-core/mdx-plugins/remark-ts2js';
 import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
@@ -39,7 +39,7 @@ export default defineConfig({
 });
 ```
 
-[Remark NPM](/docs/headless/mdx/remark-npm#usage) と同じ `CodeBlockTabs` コンポーネントを生成します。このコンポーネントは、Fumadocs UI にデフォルトで含まれています。
+[Remark NPM](/docs/headless/mdx/remark-npm#usage) と同じ `CodeBlockTabs` コンポーネントを生成します。このコンポーネントは Fumadocs UI にデフォルトで含まれています。
 
 これで、次のように TypeScript/TSX のコードブロックで有効にできます。
 

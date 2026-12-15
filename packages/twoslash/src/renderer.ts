@@ -2,8 +2,7 @@ import type { Element, ElementContent, Text } from 'hast';
 import type { Code } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { defaultHandlers, toHast } from 'mdast-util-to-hast';
-import type { ShikiTransformerContext } from 'shiki';
-import { ShikiError } from 'shiki/core';
+import { ShikiError, type ShikiTransformerContext } from '@shikijs/types';
 import { completionIcons, tagIcons } from './icons';
 import type { NodeCompletion, NodeError, NodeHover, NodeQuery, NodeTag } from './notations';
 

@@ -59,7 +59,6 @@ describe('transports', () => {
     renderToString(
       <AsyncAPIProvider
         document={document}
-        shiki={undefined as never}
         components={{} as never}
         playground={{ transports: page }}
       >

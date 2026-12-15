@@ -6,14 +6,12 @@ import { type BaseTypeTableProps, type GenerateTypeTableOptions } from '@/lib/ty
 import { type Generator } from '@/lib/base';
 import type { Nodes } from 'hast';
 import { parseTags } from '@/lib/parse-tags';
-import { markdownRenderer, type ShikiOptions } from '@/markdown';
+import { markdownRenderer } from '@/markdown';
 import type { Highlighter } from 'fumadocs-core/highlight';
 
 export interface AutoTypeTableProps extends BaseTypeTableProps, ComponentProps<'div'> {
   generator: Generator;
 
-  /** @deprecated use `highlighter`, like `createShikiHighlighter()` */
-  shiki?: ShikiOptions;
   /** highlight code with your own highlighter when using default `renderMarkdown` & `renderType` */
   highlighter?: Highlighter;
   options?: GenerateTypeTableOptions;
@@ -27,7 +25,6 @@ export async function AutoTypeTable({
   options,
   renderType,
   renderMarkdown,
-  shiki,
   highlighter,
   name,
   path,
@@ -35,7 +32,7 @@ export async function AutoTypeTable({
   ...props
 }: AutoTypeTableProps) {
   if (!renderType || !renderMarkdown) {
-    const renderer = markdownRenderer(highlighter, shiki);
+    const renderer = markdownRenderer(highlighter);
     renderType ??= async (v) => render(await renderer.renderTypeToHast(v));
     renderMarkdown ??= async (v) => render(await renderer.renderMarkdownToHast(v));
   }

@@ -1,3 +1,21 @@
+## fumadocs-mdx@16.1.4
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
+## fumadocs-mdx@16.1.3
+
+### Compile virtual MDX modules again
+
+- An `.mdx` module that a Vite plugin serves as a virtual module, with an id that starts with `\0`, compiles instead of throwing in `statSync()`.
+
+## fumadocs-mdx@16.1.2
+
+### Next.js builds on Bun
+
+- The Next.js loader runs on Bun, so `bun --bun run build` no longer fails with `module.registerHooks is not a function`.
+
 ## fumadocs-mdx@16.1.1
 
 ### Frontmatter of `client()` pages
