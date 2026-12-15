@@ -7,7 +7,7 @@ import { Wrench } from 'lucide-static';
 
 export const frontmatter = {
   icon: Wrench,
-  description: `將 Fumadocs 加入現有的 ${frameworks.find((item) => item.value === props.framework)?.name} 專案。`,
+  description: `在現有的 ${frameworks.find((item) => item.value === props.framework)?.name} 專案中加入 Fumadocs。`,
 };
 
 您也可以讓 [Fumadocs CLI](/docs/cli#init) 自動幫您完成設定：
@@ -31,7 +31,7 @@ npx @fumadocs/cli init
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start' || props.framework === 'waku'}>
   * Tailwind CSS 4。
-  * Fumadocs MDX：請依照 [Vite 設定指南](/docs/mdx/vite) 操作，並建立 `lib/source.ts` 等必要檔案。
+  * Fumadocs MDX：請依照 [Vite 設定指南](/docs/mdx/vite)操作，並建立 `lib/source.ts` 等必要檔案。
 </show>
 
 <show when={props.framework !== 'astro'}>
@@ -44,7 +44,7 @@ npx @fumadocs/cli init
   * Node.js 22.23.4 或更新版本 (Astro 的需求) 。
   * Tailwind CSS 4。
 
-  本指南使用 Astro 內容集合作為內容來源。`@fumadocs/astro` 會透過 Fumadocs 編譯這些內容，並將其中的 MDX 算繪為 React islands。
+  本指南使用 Astro 內容集合作為內容來源。`@fumadocs/astro` 會透過 Fumadocs 編譯這些集合，並將其中的 MDX 算繪為 React islands。
 </show>
 
 ## 開始使用 [#getting-started]
@@ -53,17 +53,17 @@ npx @fumadocs/cli init
 
 <show when={props.framework !== 'astro'}>
   ```npm
-  npm i fumadocs-core fumadocs-ui@npm:@fumadocs/base-ui
+  npm i fumadocs-core fumadocs-ui
   ```
 </show>
 
 <show when={props.framework === 'astro'}>
   ```npm
-  npm i fumadocs-core fumadocs-ui@npm:@fumadocs/base-ui @fumadocs/astro @astrojs/react react react-dom @types/mdx
+  npm i fumadocs-core fumadocs-ui @fumadocs/astro @astrojs/react react react-dom @types/mdx
   ```
 </show>
 
-與範本相同，此指令會將 `fumadocs-ui` 安裝為 `@fumadocs/base-ui` 的別名，也就是 Fumadocs UI 的 [Base UI](/docs/ui/component-library) 版本。若要使用 Radix UI，請直接安裝 `fumadocs-ui`，不要設定別名。
+若要改用 Radix UI 取代 Base UI，請參閱[元件庫](/docs/ui/component-library)。
 
 ### 樣式 [#styles]
 
@@ -77,7 +77,7 @@ npx @fumadocs/cli init
 ```
 
 <show when={props.framework === 'next'}>
-  > Fumadocs UI 沒有預設字型，請從 `next/font` 中挑選一個。
+  > Fumadocs UI 沒有預設字型，請從 `next/font` 中自行挑選。
 </show>
 
 <show when={props.framework !== 'astro'}>
@@ -85,7 +85,7 @@ npx @fumadocs/cli init
 </show>
 
 <show when={props.framework === 'next' || props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  請用 [Root Provider](/docs/ui/layouts/root-provider) 包裹整個應用程式，並為 `body` 加上必要的樣式。
+  請用 [Root Provider](/docs/ui/layouts/root-provider) 包住整個應用程式，並為 `body` 加上必要的樣式。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -171,7 +171,7 @@ npx @fumadocs/cli init
 </show>
 
 <show when={props.framework === 'waku'}>
-  請在用戶端元件中，用 [Root Provider](/docs/ui/layouts/root-provider) 包裹整個應用程式：
+  請在用戶端元件中，用 [Root Provider](/docs/ui/layouts/root-provider) 包住整個應用程式：
 
   <include cwd meta="tab=&#x22;src/components/provider.tsx&#x22;">
     ../../examples/waku/src/components/provider.tsx
@@ -227,13 +227,13 @@ npx @fumadocs/cli init
     ../../examples/astro-min/src/lib/source.ts
   </include>
 
-  若要在同一個 `loader()` 中搭配其他來源使用，請將 `{ baseDir }` 作為 `toFumadocsSource()` 的第三個引數傳入，將其檔案放在指定目錄下。
+  若要在同一個 `loader()` 中與其他來源合併使用，請將 `{ baseDir }` 作為 `toFumadocsSource()` 的第三個引數傳入，將其檔案置於指定目錄下。
 </show>
 
 ### 路由 [#routes]
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  將各版面配置的共用選項集中放在同一個檔案中：
+  將各版面配置共用的選項放在同一個檔案中：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -292,7 +292,7 @@ npx @fumadocs/cli init
     ../../examples/react-router-min/app/routes/search.ts
   </include>
 
-  在 [RSC 模式](https://reactrouter.com/how-to/react-server-components)下，docs 路由會匯出 `ServerComponent`，而不是 loader 和頁面元件：
+  在 [RSC 模式](https://reactrouter.com/how-to/react-server-components)下，docs 路由改為匯出 `ServerComponent`，而不是匯出載入器與頁面元件：
 
   <include cwd meta="title=&#x22;app/routes/docs.tsx&#x22;">
     ../../examples/react-router-rsc/app/routes/docs.tsx
@@ -348,7 +348,7 @@ npx @fumadocs/cli init
 </show>
 
 <show when={props.framework === 'astro'}>
-  請建立下列檔案：
+  請建立以下檔案：
 
   <include cwd meta="tab=&#x22;src/components/mdx.tsx&#x22;">
     ../../examples/astro-min/src/components/mdx.tsx
@@ -383,7 +383,7 @@ npx @fumadocs/cli init
   </include>
 </show>
 
-搜尋路由使用 ZBSearch，設定方式請參閱[文件搜尋](/docs/headless/search)。
+搜尋路由使用的是 ZBSearch。如需進行設定，請參閱[文件搜尋](/docs/headless/search)。
 
 ### 完成 [#finish]
 

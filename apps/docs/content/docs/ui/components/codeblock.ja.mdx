@@ -1,6 +1,6 @@
 ---
 title: コードブロック
-description: Shiki でハイライトしたコードブロックを表示します
+description: ハイライトされたコードブロックを表示します
 ---
 
 <Wrapper>
@@ -24,19 +24,19 @@ description: Shiki でハイライトしたコードブロックを表示しま�
 
 <Installation name="codeblock" />
 
-これは、[Rehype Code](/docs/headless/mdx/rehype-code) と組み合わせてハイライト済みのコードブロックを表示するための **MDX コンポーネント**です。
-コードブロックの書き方については、[Markdown](/docs/markdown#code-blocks) を参照してください。
+これは、[Rehype Code](/docs/headless/mdx/rehype-code) と組み合わせて、ハイライトされたコードブロックを表示するための **MDX コンポーネント**です。
+コードブロックの記述方法については、[Markdown](/docs/markdown#code-blocks) を参照してください。
 
-主な機能:
+対応している機能:
 
 * コピーボタン
-* タイトルとアイコンのカスタマイズ
+* カスタムタイトルとアイコン
 
-> ランタイムでシンタックスハイライトを行うコンポーネントが必要な場合は、[Dynamic Code Block](/docs/ui/components/dynamic-codeblock) を参照してください。
+> ランタイムでシンタックスハイライトを行うコンポーネントをお探しの場合は、[Dynamic Code Block](/docs/ui/components/dynamic-codeblock) を参照してください。
 
 ## 使い方 [#usage]
 
-pre 要素を、コードブロックのラッパーとして機能する `<CodeBlock />` で囲みます。
+pre 要素を `<CodeBlock />` で囲みます。`<CodeBlock />` はコードブロックのラッパーとして機能します。
 
 ```tsx title="components/mdx.tsx"
 import defaultComponents from 'fumadocs-ui/mdx';
@@ -59,7 +59,7 @@ export function getMDXComponents(components?: MDXComponents) {
 
 ### 背景を維持する [#keep-background]
 
-Shiki が生成した背景色をそのまま使用します。
+テーマの背景色を使用します。
 
 ```tsx
 import { Pre, CodeBlock } from 'fumadocs-ui/components/codeblock';
@@ -73,7 +73,7 @@ import { Pre, CodeBlock } from 'fumadocs-ui/components/codeblock';
 
 `CodeBlock` コンポーネントに `icon` prop を渡すと、カスタムアイコンを指定できます。
 
-デフォルトでは、アイコンはカスタムの Shiki トランスフォーマーによって挿入されます。
+デフォルトでは、Rehype Code によってコードブロックの言語に応じたアイコンが追加されます。
 
 ```js title="config.js"
 console.log('js');

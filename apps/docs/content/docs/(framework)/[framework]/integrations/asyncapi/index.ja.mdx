@@ -14,12 +14,12 @@ AsyncAPI ドキュメントから API リファレンスページを生成しま
 必要なパッケージをインストールします。
 
 ```npm
-npm i @fumadocs/asyncapi shiki
+npm i @fumadocs/asyncapi
 ```
 
 ### スタイルの生成 [#generate-styles]
 
-次の行を追加します。
+次の行を追加してください。
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -31,14 +31,14 @@ npm i @fumadocs/asyncapi shiki
 
 ### プラグインの設定 [#configure-plugin]
 
-AsyncAPI サーバーインスタンスと `<AsyncAPIPage />` コンポーネントを作成します。
+AsyncAPI サーバーのインスタンスと `<AsyncAPIPage />` コンポーネントを作成します。
 
 ```ts tab="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
-// 注: これはサーバーサイドの API です
+// 注意: これはサーバーサイドの API です
 export const asyncapi = createAsyncAPI({
-  // AsyncAPI スキーマ (外部 URL も指定できます)
+  // AsyncAPI スキーマ(外部 URL も指定できます)
   input: ['./asyncapi.yaml'],
 });
 ```
@@ -50,14 +50,14 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage();
 ```
 
-各オプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
+それぞれのオプションについては、[`createAsyncAPI()`](/docs/integrations/asyncapi/server) と [`createAsyncAPIPage()`](/docs/integrations/asyncapi/api-page) を参照してください。
 
 ### ページを生成する [#generate-pages]
 
 [`loader()`](/docs/headless/source-api/source) に `staticSource()` を渡します。ファイルを書き出すことなくページが生成されます。
 
 <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
-  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアントのコードからインポートできるよう、`docs` と `docsClient` を `collections.ts` に移動してください。
+  `staticSource()` はファイルを読み込むため、`source.ts` はサーバー専用になります。クライアント側のコードからインポートできるように、`docs` と `docsClient` を `collections.ts` に移動してください。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -217,16 +217,16 @@ export const AsyncAPIPage = createAsyncAPIPage();
     },
     {
       baseUrl: '/docs',
-      // [!code ++:2] 任意: ページツリーの各ページ項目にメッセージの方向を追加します
+      // [!code ++:2] 任意: ページツリー内の各ページアイテムにメッセージの方向を追加します
       plugins: [asyncapi.loaderPlugin()],
     },
   );
   ```
 </show>
 
-`staticSource()` は、デフォルトでオペレーションごとに1ページを生成します。生成されるページをカスタマイズするには、[ページの生成](/docs/integrations/asyncapi/generate-files)を参照してください。
+`staticSource()` は、デフォルトでオペレーションごとに 1 ページを生成します。カスタマイズ方法については [ページの生成](/docs/integrations/asyncapi/generate-files) を参照してください。
 
-**`source` のページは、`docs` と `asyncapi` の2種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
+**`source` のページは、`docs` と `asyncapi` の 2 種類になりました。** LLM 向けのテキストを返す箇所など、`source` を使用しているすべての箇所を更新してください。
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -245,11 +245,11 @@ export const docsLlms = llms(source, {
 ```
 
 <show when={props.framework !== 'astro'}>
-  docs ページで `<AsyncAPIPage />` を使い、AsyncAPI ページをレンダリングします:
+  ドキュメントページで `<AsyncAPIPage />` を使用して、AsyncAPI ページをレンダリングします。
 </show>
 
 <show when={props.framework === 'astro'}>
-  AsyncAPI ページは専用のアイランドでレンダリングします。このアイランドでは `<AsyncAPIPage />` を Docs レイアウトでラップします:
+  AsyncAPI ページは専用のアイランドでレンダリングします。このアイランドで、`<AsyncAPIPage />` を docs レイアウトでラップします。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -338,7 +338,7 @@ export const docsLlms = llms(source, {
 
   // [!code ++:7]
   // サーバー関数の戻り値に対する型レベルのチェックでは AsyncAPI ドキュメントを検証できないため、
-  // シリアライズ可能な型として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
+  // シリアライズ可能として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       asyncapiDocument: AsyncAPI.AsyncAPIObject;
@@ -504,4 +504,4 @@ export const docsLlms = llms(source, {
   ```
 </Callout>
 
-MDX ファイルとしてコンテンツディレクトリに書き出したい場合は、[MDX ファイル](/docs/integrations/asyncapi/generate-files#mdx-files)を参照してください。
+MDXファイルとしてコンテンツディレクトリに書き出したい場合は、[MDXファイル](/docs/integrations/asyncapi/generate-files#mdx-files)を参照してください。

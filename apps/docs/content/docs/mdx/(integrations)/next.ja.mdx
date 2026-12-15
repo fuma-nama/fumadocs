@@ -32,10 +32,10 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
     export default withMDX(config);
     ```
 
-    <Callout title="ESM 専用" type="warn">
-      Fumadocs MDX は ESM 専用です。ESM を正しく解決するために、`next.config.mjs` の使用をおすすめします。
+    <Callout title="ESM のみ" type="warn">
+      Fumadocs MDX は ESM のみに対応しています。ESM を正しく解決するため、`next.config.mjs` の使用をおすすめします。
 
-      TypeScript の設定ファイルを使う場合は、Node.js ネイティブの TypeScript リゾルバーが必要です。詳しくは [Next.js のドキュメント](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)を参照してください。
+      TypeScript の設定ファイルを使用する場合は、Node.js ネイティブの TypeScript リゾルバーが必要です。詳しくは [Next.js のドキュメント](https://nextjs.org/docs/app/api-reference/config/typescript#using-nodejs-native-typescript-resolver-for-nextconfigts)を参照してください。
     </Callout>
 
     ### Fumadocs との統合 [#integrate-with-fumadocs]
@@ -50,9 +50,8 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
       dir: 'content/docs',
     });
 
-    export const source = loader({
+    export const source = loader(docs.toFumadocsSource(), {
       baseUrl: '/docs',
-      source: docs.toFumadocsSource(),
     });
     ```
 
@@ -74,6 +73,6 @@ Next.js アプリケーションに Fumadocs MDX をセットアップします�
   </Card>
 
   <Card title="遅延読み込み" href="/docs/mdx/async">
-    ドキュメントのコンテンツをオンデマンドで読み込みます。
+    ドキュメントのコンテンツを必要に応じて読み込みます。
   </Card>
 </Cards>

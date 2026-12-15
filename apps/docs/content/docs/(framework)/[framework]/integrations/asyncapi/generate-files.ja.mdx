@@ -5,7 +5,7 @@ description: AsyncAPI スキーマからページを生成します。
 
 `staticSource()` と `dynamicSource()` は [`loader()`](/docs/integrations/asyncapi#generate-pages) 向けにページを生成し、`generateFiles()` はそれらを MDX ファイルとしてコンテンツディレクトリに書き出します。いずれも同じオプションを受け付けます。
 
-ページのコンテンツは、これまでどおり `<AsyncAPIPage />` がレンダリングします。ジェネレーターが行うのは、各ページのオペレーションの構成だけです。
+ページのコンテンツは、これまでどおり `<AsyncAPIPage />` がレンダリングします。ジェネレーターが行うのは、各ページのオペレーションの配置だけです。
 
 ## オプション [#options]
 
@@ -14,14 +14,14 @@ description: AsyncAPI スキーマからページを生成します。
 ページの内容をカスタマイズします。デフォルトは `operation` です。
 
 <Callout>
-  オペレーションとは、`receiveLightMeasurement:receive` のように特定のアクションを持つ AsyncAPI のオペレーションのことです。
+  オペレーションとは、`receiveLightMeasurement:receive` のように特定のアクションを持つ AsyncAPI オペレーションを指します。
 </Callout>
 
 | モード       | 内容                  | ファイルパス              |
 | --------- | ------------------- | ------------------- |
 | tag       | 同じタグを持つオペレーション      | `{tag_name}.mdx`    |
 | file      | 同じスキーマファイル内のオペレーション | `{file_name}.mdx`   |
-| operation | オペレーションごと           | `{operationId}.mdx` |
+| operation | 個々のオペレーション          | `{operationId}.mdx` |
 | custom    | 下記を参照               | N/A                 |
 
 ```ts
@@ -58,7 +58,7 @@ await asyncapi.staticSource({
 });
 ```
 
-`tag` に設定すると、タグは名前で照合されます。タグのページに説明を付けるには `info.tags` でタグを定義し、タイトルは `x-displayName` で指定します。タグのないオペレーションは `unknown` に分類されます。
+`tag` に設定すると、タグは名前で照合されます。タグのページに説明を付けるには `info.tags` でタグを定義し、タイトルを指定するには `x-displayName` を使用します。タグのないオペレーションは `unknown` に分類されます。
 
 ```yaml title="asyncapi.yaml"
 info:
@@ -72,11 +72,11 @@ info:
 
 `operation` モードでは、出力ファイルをフォルダーでグループ化できます。
 
-| 値            | 出力                                |
-| ------------ | --------------------------------- |
-| tag          | `{tag}/{operationId}.mdx`         |
-| channel      | `{channel key}/{operationId}.mdx` |
-| none (デフォルト) | `{operationId}.mdx`               |
+| 値           | 出力                                |
+| ----------- | --------------------------------- |
+| tag         | `{tag}/{operationId}.mdx`         |
+| channel     | `{channel key}/{operationId}.mdx` |
+| none(デフォルト) | `{operationId}.mdx`               |
 
 ```ts
 import { asyncapi } from '@/lib/asyncapi';
@@ -114,8 +114,8 @@ await asyncapi.staticSource({
 import { asyncapi } from '@/lib/asyncapi';
 
 await asyncapi.staticSource({
-  // v2（デフォルト）: オペレーション ID を使用
-  // v1: `{operationId}/{action}` を使用
+  // v2(デフォルト):operation ID を使用
+  // v1:`{operationId}/{action}` を使用
   name: { algorithm: 'v1' },
 });
 ```
@@ -157,13 +157,13 @@ import { asyncapi } from '@/lib/asyncapi';
 void generateFiles({
   input: asyncapi,
   output: './content/docs',
-  // 有効にすることを推奨します
-  // オペレーションの説明が MDX の構文を壊さないように注意してください。
+  // 有効にすることをおすすめします
+  // オペレーションの説明が MDX の構文を崩さないように注意してください。
   includeDescription: true,
 });
 ```
 
-スクリプトを使ってドキュメントを生成します。
+スクリプトを実行してドキュメントを生成します:
 
 ```bash
 bun ./scripts/generate-docs.ts
@@ -241,7 +241,7 @@ bun ./scripts/generate-docs.ts
 
   // [!code ++:7]
   // サーバー関数の戻り値に対する型レベルのチェックでは AsyncAPI ドキュメントを検証できないため、
-  // シリアライズ可能として登録します(`@tanstack/router-core` を解決できない場合はインストールしてください)
+  // シリアライズ可能な型として登録します（`@tanstack/router-core` を解決できない場合はインストールしてください）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       asyncapiDocument: AsyncAPI.AsyncAPIObject;
@@ -315,7 +315,7 @@ bun ./scripts/generate-docs.ts
   });
   ```
 
-  MDXコンポーネントのモジュールはすべてのページで共有されるため、ページ単位でドキュメントをプリロードすることはできません。代わりに [`loadDocument`](/docs/integrations/asyncapi/server#loading-documents-once) を渡して、ドキュメントを読み込んでください。
+  MDX コンポーネントのモジュールはすべてのページで共有されるため、ページごとにドキュメントをプリロードできません。代わりに [`loadDocument`](/docs/integrations/asyncapi/server#loading-documents-once) を渡して、ドキュメントを読み込むようにしてください。
 </show>
 
 `loader()` にプラグインを追加します。
@@ -324,13 +324,13 @@ bun ./scripts/generate-docs.ts
 import { asyncapi } from '@/lib/asyncapi';
 import { loader } from 'fumadocs-core/source';
 
-export const source = loader({
-  // [!code ++:2] 任意: ページツリーの各ページアイテムにメッセージの方向を追加します
+export const source = loader(docs.toFumadocsSource(), {
+  // [!code ++:2] 任意: ページツリー内の各ページ項目にメッセージの方向を追加します
   plugins: [asyncapi.loaderPlugin()],
 });
 ```
 
-`generateFiles()` では、以下のオプションも指定できます。
+`generateFiles()` には、以下のオプションも指定できます。
 
 ### `index` [#index]
 
@@ -350,7 +350,7 @@ void generateFiles({
       {
         // 出力パス
         path: 'index.mdx',
-        // 任意: 入力ファイルを制限します（サーバー側の `input` フィールドと同じです）
+        // 任意: 入力ファイルを制限します（サーバー側の `input` フィールドと同じ）
         only: ['streetlights.yaml'],
         // 任意: フロントマターを設定します
         description: 'All available pages',
@@ -362,7 +362,7 @@ void generateFiles({
 
 ### `imports` [#imports]
 
-生成される MDX ファイルに任意のインポートを追加します。生成されるドキュメントでコンポーネントやユーティリティ、その他の依存関係を利用したい場合に便利です。
+生成される MDX ファイルにカスタムインポートを追加します。生成されるドキュメントでコンポーネントやユーティリティ、その他の依存関係を使用したい場合に便利です。
 
 ```ts
 import { generateFiles } from '@fumadocs/asyncapi';
@@ -377,7 +377,7 @@ void generateFiles({
 });
 ```
 
-これにより、生成されるすべてのMDXファイルに次のインポートが追加されます。
+これにより、生成されるすべての MDX ファイルに次のインポートが追加されます。
 
 ```ts
 import { API_BASE_URL } from '@/constants';
@@ -387,7 +387,7 @@ import { API_BASE_URL } from '@/constants';
 
 MDX ファイルのフロントマターをカスタマイズします。
 
-デフォルトでは、以下のプロパティが含まれます。
+デフォルトでは、以下の項目が含まれます。
 
 | プロパティ         | 説明                             |
 | ------------- | ------------------------------ |
@@ -408,7 +408,7 @@ void generateFiles({
 
 ### `addGeneratedComment` [#addgeneratedcomment]
 
-生成されたファイルの先頭に、自動生成されたものであることを示すコメントを追加します。
+生成されたファイルの先頭に、自動生成されたファイルであることを示すコメントを追加します。
 
 ```ts
 import { generateFiles } from '@fumadocs/asyncapi';

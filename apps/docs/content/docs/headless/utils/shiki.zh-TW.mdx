@@ -1,39 +1,22 @@
 ---
 title: 語法突顯器
-description: 使用 Shiki 或您選擇的語法突顯器來突顯程式碼語法。
+description: 使用 Highlights、Shiki 或您自選的語法突顯器為程式碼進行語法突顯。
 ---
 
-Fumadocs 預設使用 [Shiki](https://shiki.style) 突顯程式碼語法。您也可以改為建立自己的語法突顯器，並將它傳入各個需要突顯程式碼語法的地方，這樣就不會載入 Shiki。
+Fumadocs 使用 [Highlights](https://diffs.com/highlights) 為程式碼進行語法突顯。Highlights 是以 WebAssembly 撰寫的語法突顯器，會隨 `fumadocs-core` 一併安裝，並內建約 190 種語言。
 
-```ts tab="Highlights" title="lib/highlighter.ts"
-// npm i @pierre/highlights
+建立一個語法突顯器，即可在各個需要語法突顯程式碼的地方共用其選項：
+
+```ts title="lib/highlighter.ts"
 import { createHighlights } from 'fumadocs-core/highlight/highlights';
-import githubLight from '@pierre/highlights/themes/github-light';
-import githubDark from '@pierre/highlights/themes/github-dark';
 
-export const highlighter = createHighlights({
-  themes: { light: githubLight, dark: githubDark },
-});
+// 預設使用 GitHub Light 與 GitHub Dark
+export const highlighter = createHighlights();
 ```
-
-```ts tab="Shiki" title="lib/highlighter.ts"
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full';
-
-export const highlighter = createShikiHighlighter(() => defaultShikiFactory.getOrInit(), {
-  themes: { light: 'github-light', dark: 'github-dark' },
-  // Fumadocs UI 使用 CSS 變數為 token 上色
-  defaultColor: false,
-});
-```
-
-[Highlights](https://diffs.com/highlights) 以 WebAssembly 撰寫，速度比 Shiki 快上許多倍。它內建 80 種語言 (其他語言會以純文字呈現) ，使用來自 `@pierre/highlights/themes` 的[專屬主題](https://diffs.com/docs#highlights)，並透過相容層 `shikiTransformers` 執行 Shiki transformer。
-
-`highlighter.override()` 可使用不同的選項 (例如不同的 transformer) 建立語法突顯器。
 
 ## 使用方式 [#usage]
 
-`rehypeCodeFromHighlighter` 是一個 rehype 外掛。請用它取代 Fumadocs MDX 預設的 Shiki 外掛：
+`rehypeCodeFromHighlighter` 是一個 rehype 外掛。請用它取代 Fumadocs MDX 預設的 [Rehype Code](/docs/headless/mdx/rehype-code) 外掛：
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -42,13 +25,13 @@ import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   mdxOptions: {
-    // 停用預設的 Shiki 外掛
+    // 停用預設外掛
     rehypeCodeOptions: false,
     rehypePlugins: (v) => [
       () =>
         rehypeCodeFromHighlighter(
           // 搭配 Fumadocs 的 transformer（例如標記法與圖示）建立
-          ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
+          ({ transformers }) => highlighter.override({ transformers }),
         ),
       ...v,
     ],
@@ -63,12 +46,12 @@ import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   satteriOptions: {
-    // 停用預設的 Shiki 外掛
+    // 停用預設外掛
     rehypeCodeOptions: false,
     hastPlugins: [
       rehypeCodeFromHighlighter(
-        // 以 Fumadocs 的 transformer（例如標記法與圖示）建立
-        ({ transformers }) => highlighter.override({ shikiTransformers: transformers }),
+        // 搭配 Fumadocs 的 transformer（例如標記法與圖示）建立
+        ({ transformers }) => highlighter.override({ transformers }),
       ),
     ],
   },
@@ -92,58 +75,96 @@ import { highlighter } from '@/lib/highlighter';
 export const DynamicCodeBlock = createDynamicCodeBlock({ highlighter });
 ```
 
-各整合會在其主要進入點接收語法突顯器：
+各項整合會透過 `highlighter` 參數接收它：
 
-| 整合                                                                                           | 選項                                                                                    |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [本機 Markdown (Sätteri) ](/docs/integrations/content/satteri-local-md)                        | 在 `hastPlugins` 中使用 `@fumadocs/satteri/rehype-code` 提供的 `rehypeCodeFromHighlighter()` |
-| [Python](/docs/integrations/content/python)、[本機 HTML](/docs/integrations/content/local-html) | `createPython({ highlighter })`、`localHtml({ highlighter })`                          |
-| [OpenAPI](/docs/integrations/openapi)、GraphQL、AsyncAPI                                       | `createOpenAPIPage({ highlighter })`                                                  |
-| [型別表格](/docs/ui/components/auto-type-table)                                                  | `remarkAutoTypeTable({ highlighter })`、`<AutoTypeTable highlighter />`                |
+* [OpenAPI](/docs/integrations/openapi)、[GraphQL](/docs/integrations/graphql/api-page#syntax-highlighting) 與 [AsyncAPI](/docs/integrations/asyncapi/api-page#syntax-highlighting) 頁面，例如 `createOpenAPIPage({ highlighter })`。
+* [Python](/docs/integrations/content/python) 與 [Local HTML](/docs/integrations/content/local-html)：`createPython({ highlighter })` 與 `localHtml({ highlighter })`。
+* [型別表格](/docs/ui/components/auto-type-table)：`remarkAutoTypeTable({ highlighter })` 與 `<AutoTypeTable highlighter />`。
+* [本機 Markdown (Sätteri) ](/docs/integrations/content/satteri-local-md)：在 `hastPlugins` 中使用 `@fumadocs/satteri/rehype-code` 提供的 `rehypeCodeFromHighlighter()`。
+* [AI 聊天](/docs/integrations/llms#ask-ai)：`<AIChatProvider highlighter />`。
+* [Notion](/docs/integrations/content/notion#customizing-blocks)：`<NotionRenderer highlightCode={highlighter} />`。
 
-在 Fumadocs 會為程式碼區塊加入 transformer 的地方 (例如 `rehypeCodeFromHighlighter()`，以及 Python 與本機 HTML 的整合) ，會改由一個函式來接收這些 transformer。
+若 Fumadocs 會為程式碼區塊加入 transformer (例如 `rehypeCodeFromHighlighter()`，以及 Python 與 Local HTML 的整合) ，這些 transformer 會由一個函式接收。
 
-## Shiki Factory [#shiki-factory]
+### 程式碼語法突顯 [#highlighting-code]
 
-Fumadocs 透過 Shiki factory 管理 Shiki 實例。您也可以針對特殊用途自行建立 factory，例如使用細粒度的 bundle：
+語法突顯器會在 `loadLanguage()` 中載入 Highlights 與各個語言，因此用戶端 bundle 會隨需取得這些資源。請在呼叫 `codeToHast()` 之前先呼叫它：
 
 ```ts
-import { createShikiFactory } from 'fumadocs-core/highlight/shiki';
+import { highlighter } from '@/lib/highlighter';
 
-export const myShikiFactory = createShikiFactory({
-  async init(options) {
-    const { createHighlighter, createJavaScriptRegexEngine } = await import('shiki');
+await highlighter.loadLanguage('ts');
+const hast = highlighter.codeToHast('const a = 1;', { lang: 'ts' });
+```
 
-    return createHighlighter({
-      langs: [],
-      themes: [],
-      langAlias: options?.langAlias,
-      engine: createJavaScriptRegexEngine(),
-    });
-  },
+Fumadocs 的外掛與元件會自行呼叫 `loadLanguage()`。
+
+## 選項 [#options]
+
+`createHighlights()` 會將其選項 (例如 `theme`、`themes`、`defaultColor`、`cssVariablePrefix`、`tokenizeMaxLineLength` 和 `langs`) 傳遞給 [Highlights](https://diffs.com/docs#highlights)，並透過 `transformers` 執行 Shiki transformer。
+
+### 主題 [#themes]
+
+`themes` 會為每種色彩模式各設定一個主題，Fumadocs UI 則透過 `--shiki-light` 等 CSS 變數為各個 token 上色。預設主題為 GitHub Light 與 GitHub Dark。若只想使用單一主題並以行內方式套用顏色，請改為傳入 `theme`。
+
+主題可以是主題名稱 (例如 `catppuccin-latte`) ，也可以是來自 `@pierre/highlights/themes` 的 [Highlights 主題](https://diffs.com/docs#highlights)物件 (`Theme` 或 `ThemeFamily`) ：
+
+```ts title="lib/highlighter.ts"
+import { createHighlights } from 'fumadocs-core/highlight/highlights';
+
+export const highlighter = createHighlights({
+  themes: { light: 'catppuccin-latte', dark: 'catppuccin-mocha' },
 });
 ```
 
-接著將它傳入各個模組或功能：
+### 語言 [#languages]
 
-```tsx tab="Dynamic CodeBlock (UI)"
-'use client';
-import * as Base from 'fumadocs-ui/components/dynamic-codeblock.core';
+若程式碼使用的語言不在 Highlights 支援範圍內，會以純文字進行語法突顯。[Rehype Code](/docs/headless/mdx/rehype-code#languages) 則會直接讓建置失敗，除非您設定了它的 `fallbackLanguage`；此外，它的 `langAlias` 選項可將某個語言視為另一個語言來進行語法突顯。
 
-export type DynamicCodeblockProps = Omit<Base.DynamicCodeblockProps, 'highlighter'>;
+請將使用 `@pierre/wat-tools` 建立的自訂 lexer 傳入 `langs`。若要使用 TextMate 語法，則需搭配 [Shiki 語法突顯器](#shiki)。
 
-export function DynamicCodeBlock(props: DynamicCodeblockProps) {
-  return <Base.DynamicCodeBlock highlighter={() => myShikiFactory.getOrInit()} {...props} />;
-}
+### Transformer [#transformers]
+
+`transformers` 會透過相容層，對 token 執行 Shiki transformer。`highlighter.override()` 可以建立一個套用其他選項 (例如其他 transformer) 的語法突顯器：
+
+```ts
+import { transformerNotationDiff } from '@shikijs/transformers';
+import { highlighter } from '@/lib/highlighter';
+
+export const diffHighlighter = highlighter.override({
+  transformers: [transformerNotationDiff()],
+});
 ```
 
-```ts tab="Highlighter"
+## Shiki [#shiki]
+
+若需要 Highlights 所缺少的功能，請改用 [Shiki](https://shiki.style)：自訂 TextMate 語法與主題、部分僅 Shiki 支援的語言，以及 `decorations` 等 Shiki 專屬選項。請先安裝：
+
+```package-install
+shiki
+```
+
+請將 Shiki 實例或用來建立實例的函式傳入 `createShikiHighlighter()`：
+
+```ts title="lib/highlighter.ts"
 import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { createHighlighter } from 'shiki';
 
-export const highlighter = createShikiHighlighter(() => myShikiFactory.getOrInit(), {
-  themes: { light: 'github-light', dark: 'github-dark' },
-  defaultColor: false,
-});
+export const highlighter = createShikiHighlighter(
+  // 將自訂語法加入 `langs`；內建的語言與主題會隨需載入
+  () => createHighlighter({ themes: [], langs: [] }),
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    // Fumadocs UI 會使用 CSS 變數為 token 上色
+    defaultColor: false,
+  },
+);
+```
+
+這些選項與 Shiki 的 `codeToHast()` 相同。請依照[使用方式](#usage)中的做法，將語法突顯器傳給外掛與元件：
+
+```ts
+rehypeCodeFromHighlighter(({ transformers }) => highlighter.override({ transformers }));
 ```
 
 ## 自訂語法突顯器 [#custom-highlighter]
@@ -155,14 +176,14 @@ import type { Highlighter } from 'fumadocs-core/highlight';
 
 export const highlighter: Highlighter = {
   codeToHast(code, { lang, structure, meta }) {
-    // 回傳 `pre > code > span.line`，並將 `meta` 加在 `<pre>` 上；當 `structure` 為 `inline` 時，則回傳 `<code>` 的內容
+    // 回傳 `pre > code > span.line`，並將 `meta` 放在 `<pre>` 上；當 `structure` 為 `inline` 時，則回傳 `<code>` 的內容
   },
-  // 選用，供隨需載入的語言使用
+  // 選用，適用於隨需載入的語言
   async loadLanguage(...langs) {},
 };
 ```
 
-Fumadocs UI 會透過 `--shiki-light` 與 `--shiki-dark` 等 CSS 變數為 token 上色。您可以像其他語法突顯器一樣將它傳入，或使用 `rehypeCodeFromHighlighter` 在您自己的 rehype 管線中進行語法突顯：
+Fumadocs UI 會透過 `--shiki-light`、`--shiki-dark` 等 CSS 變數為 token 上色。您可以像其他語法突顯器一樣直接傳入它，或使用 `rehypeCodeFromHighlighter` 為您自己的 rehype 管線進行語法突顯：
 
 ```ts
 import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';

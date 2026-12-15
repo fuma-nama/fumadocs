@@ -3,14 +3,14 @@ title: 本機 Markdown
 description: 在執行階段從資料夾載入 Markdown 與 MDX 檔案。
 ---
 
-`@fumadocs/local-md` 會從資料夾讀取 Markdown 與 MDX 檔案，並在執行階段編譯，與其他內容來源一樣支援 frontmatter、meta 檔案與搜尋資料。
+`@fumadocs/local-md` 會從資料夾讀取 Markdown 與 MDX 檔案，並在執行階段編譯；與其他內容來源一樣，支援 frontmatter、meta 檔案與搜尋資料。
 
 <show when={props.framework !== 'astro'}>
-  與 [Fumadocs MDX](/docs/mdx) 不同，它不經過打包工具，因此：
+  與 [Fumadocs MDX](/docs/mdx) 不同，它不會經過打包工具，因此：
 </show>
 
 <show when={props.framework === 'astro'}>
-  與 Astro 內容集合不同，它不經過打包工具，因此：
+  與 Astro 內容集合不同，它不會經過打包工具，因此：
 </show>
 
 * 圖片不會在建置時最佳化。
@@ -19,7 +19,7 @@ description: 在執行階段從資料夾載入 Markdown 與 MDX 檔案。
 ## 設定 [#setup]
 
 ```package-install
-@fumadocs/local-md shiki
+@fumadocs/local-md
 ```
 
 建立來源，並透過 `getSource()` 取得它的[載入器](/docs/headless/source-api)：
@@ -43,7 +43,7 @@ export async function getSource() {
 
 ### 算繪頁面 [#rendering-pages]
 
-`page.data.load()` 會編譯頁面，並回傳對應的算繪器。
+`page.data.load()` 會編譯頁面並回傳對應的算繪器。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
   在您的頁面中進行算繪：
@@ -180,7 +180,7 @@ export async function getSource() {
   import { useMDXComponents } from '@/components/mdx';
 
   // server function 回傳結果的型別層級檢查無法驗證語法樹，
-  // 因此需將其註冊為可序列化（若無法解析 `@tanstack/router-core`，請先安裝）
+  // 因此將其註冊為可序列化（若無法解析 `@tanstack/router-core`，請先安裝）
   declare module '@tanstack/router-core' {
     interface SerializableExtensions {
       fumadocsMarkdownRenderer: MarkdownRendererSerializedOptions;
@@ -346,10 +346,10 @@ export async function getSource() {
 
 ### 熱重載 [#hot-reload]
 
-開發期間，監看器會在內容檔案變更時通知來源。
+在開發期間，監看器會在內容檔案變更時通知來源。
 
 <show when={props.framework === 'next'}>
-  請將 `local-md` 開發伺服器與 Next.js 一同執行，並將您的來源連接至該伺服器：
+  請在執行 Next.js 的同時執行 `local-md` 開發伺服器，並將您的來源連接到該伺服器：
 
   ```json title="package.json"
   {
@@ -390,7 +390,7 @@ export async function getSource() {
 </show>
 
 <show when={props.framework !== 'next'}>
-  請新增 Vite 外掛，並將您的來源連接至該外掛：
+  請加入 Vite 外掛，並將您的來源連接到該外掛：
 
   <show when={props.framework === 'react-router' || props.framework === 'tanstack-start'}>
     ```ts tab="vite.config.ts"
@@ -398,7 +398,7 @@ export async function getSource() {
     import { localContentPlugin } from '@fumadocs/local-md/dev/vite';
 
     export default defineConfig({
-      // 內容變更後會重新載入瀏覽器，若要停用請傳入 `{ reload: false }`
+      // 內容變更後會重新載入瀏覽器，若要停用，請傳入 `{ reload: false }`
       plugins: [localContentPlugin()],
     });
     ```
@@ -411,7 +411,7 @@ export async function getSource() {
 
     export default defineConfig({
       vite: {
-        // 內容變更後會重新載入瀏覽器，若要停用請傳入 `{ reload: false }`
+        // 內容變更後會重新載入瀏覽器，若要停用，請傳入 `{ reload: false }`
         plugins: [localContentPlugin()],
       },
     });
@@ -425,7 +425,7 @@ export async function getSource() {
 
     export default defineConfig({
       vite: {
-        // 內容變更後會重新載入瀏覽器，若要停用請傳入 `{ reload: false }`
+        // 內容變更後會重新載入瀏覽器，若要停用，請傳入 `{ reload: false }`
         plugins: [localContentPlugin()],
       },
     });
@@ -444,20 +444,17 @@ export async function getSource() {
 <show when={props.framework === 'tanstack-start'}>
   ### 使用 Nitro 部署 [#deploying-with-nitro]
 
-  Nitro 需要進行兩項調整，才能打包您的應用程式：
+  Nitro 需要設定別名才能打包您的應用程式：
 
   ```ts title="vite.config.ts"
   import { defineConfig } from 'vite';
   import { nitro } from 'nitro/vite';
 
   export default defineConfig({
-    plugins: [
-      // Nitro 無法打包 Shiki 的 Wasm 匯入，而 Shiki 的預設進入點會內嵌二進位檔
-      nitro({ wasm: false }),
-    ],
+    plugins: [nitro()],
     resolve: {
       alias: [
-        // Nitro 會保留此 shim 中的 `require('react')`，導致執行階段載入第二份 React
+        // Nitro 會保留此 shim 中的 `require('react')`，導致在執行階段載入第二份 React
         { find: /^use-sync-external-store\/shim$/, replacement: 'react' },
       ],
     },
@@ -467,7 +464,7 @@ export async function getSource() {
 
 ## 設定 [#configuration]
 
-Markdown 與 MDX 檔案會使用不同的外掛進行編譯，因此兩種格式各有其選項：
+Markdown 與 MDX 檔案分別由不同的外掛編譯，因此兩種格式各有其選項：
 
 ```ts title="lib/source.ts"
 import { localMd } from '@fumadocs/local-md';
@@ -499,14 +496,14 @@ const docs = localMd({
 
 ### 程式碼執行 [#code-execution]
 
-MDX 檔案會透過 `new Function` 以 JavaScript 執行，因此請勿將不受信任的 MDX 檔案放在 `dir` 中。在不支援 `eval()` 的執行階段 (例如 Cloudflare Workers) 上，請改用 Markdown 檔案。
+MDX 檔案會透過 `new Function` 以 JavaScript 形式執行，因此請勿將不受信任的 MDX 檔案放在 `dir` 中。若執行階段不支援 `eval()` (例如 Cloudflare Workers) ，請改用 Markdown 檔案。
 
 <show when={props.framework === 'next' || props.framework === 'waku'}>
-  Markdown 檔案會根據語法樹算繪，外掛所產生的 JSX 則由虛擬 JavaScript 引擎進行求值。您可以透過 `rendererOptions.executor` 替換此引擎。
+  Markdown 檔案會直接從語法樹算繪，外掛產生的 JSX 則交由虛擬 JavaScript 引擎求值。您可以透過 `rendererOptions.executor` 替換此引擎。
 </show>
 
 <show when={props.framework !== 'next' && props.framework !== 'waku'}>
-  Markdown 檔案會根據語法樹算繪，外掛所產生的 JSX 則由虛擬 JavaScript 引擎進行求值。
+  Markdown 檔案會直接從語法樹算繪，外掛產生的 JSX 則交由虛擬 JavaScript 引擎求值。
 </show>
 
 ### 靜態來源 [#static-source]
@@ -524,7 +521,7 @@ export const source = loader(await docs.staticSource(), {
 <show when={props.framework !== 'astro'}>
   ## 從 Fumadocs MDX 遷移 [#migrating-from-fumadocs-mdx]
 
-  請將您的 `lib/source.ts` 替換為[設定](#setup)中的版本，然後：
+  請將您的 `lib/source.ts` 替換為[設定](#setup)中的版本，接著：
 
   <show when={props.framework === 'next'}>
     * 刪除 `source.config.ts`，並從 `next.config.mjs` 中移除 `createMDX()`。
@@ -551,7 +548,7 @@ export const source = loader(await docs.staticSource(), {
   await page.data.getText('raw'); // [!code --]
   page.data.content; // [!code ++]
 
-  // 已算繪的內容
+  // 算繪後的內容
   const { body: MDX, toc } = await page.data.load(); // [!code --]
   const { render } = await page.data.load(); // [!code ++]
   const { body, toc } = await render(getMDXComponents()); // [!code ++]

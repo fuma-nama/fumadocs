@@ -1,11 +1,11 @@
 ---
 title: Markdown
-description: Fumadocs 頁面的 Markdown 語法。
+description: Fumadocs 頁面所使用的 Markdown 語法。
 ---
 
 import { Building, HomeIcon, Rocket } from 'lucide-react';
 
-頁面使用 [MDX](https://mdxjs.com/docs/what-is-mdx) (即支援 JSX 的 Markdown) 撰寫，並支援 [GitHub Flavored Markdown](https://github.github.com/gfm) 的語法，例如表格與自動連結。
+頁面以 [MDX](https://mdxjs.com/docs/what-is-mdx) (即支援 JSX 的 Markdown) 撰寫，並支援 [GitHub Flavored Markdown](https://github.github.com/gfm) 的語法，例如表格與自動連結。
 
 ```mdx
 import { Chart } from '@/components/chart';
@@ -19,7 +19,7 @@ Read the [guide](/docs/guide), or visit https://github.com.
 
 ## Frontmatter [#frontmatter]
 
-文件頁面會將 `title` 和 `description` 算繪為頁面的標題區，因此內容開頭不需要再加上 `# Heading`。
+文件頁面會將 `title` 與 `description` 算繪為頁首，因此內容開頭不需要 `# Heading`。
 
 ```mdx
 ---
@@ -30,7 +30,7 @@ description: Deploy your site.
 ## Requirements
 ```
 
-MDX 頁面也可以透過程式碼匯出 frontmatter。匯出的內容會合併並覆寫 YAML frontmatter，也可以讀取 [props](#props)：
+MDX 頁面也可以透過程式碼匯出 frontmatter。匯出的內容會合併並覆寫 YAML frontmatter，而且可以讀取 [props](#props)：
 
 ```mdx
 ---
@@ -43,18 +43,18 @@ export const frontmatter = {
 ```
 
 <show when={props.framework !== 'astro'}>
-  在程式碼中定義的 frontmatter 還可以將頁面的[圖示](/docs/headless/page-conventions#icons)設為 React 元素，例如 `icon: <RocketIcon />`。
+  在程式碼中定義的 frontmatter 也可以將頁面的 [圖示](/docs/headless/page-conventions#icons) 設為 React 元素，例如 `icon: <RocketIcon />`。
 
   若要新增 frontmatter 屬性，請定義集合的 [`schema`](/docs/mdx/collections#schema)。
 </show>
 
 <show when={props.framework === 'astro'}>
-  若要新增 frontmatter 屬性，請為內容集合指定一個 `schema`，並讓它擴充 `fumadocs-core/source/schema` 中的 `pageSchema`。
+  若要新增 frontmatter 屬性，請為內容集合設定一個 `schema`，並擴充 `fumadocs-core/source/schema` 中的 `pageSchema`。
 </show>
 
 ## 標題 [#headings]
 
-每個標題都會依據其文字產生 ID，供 `/docs/page#hello-world` 這類連結使用。
+每個標題都會依據其文字產生 ID，以便使用 `/docs/page#hello-world` 這類連結。
 
 ```md
 ## Hello World
@@ -63,7 +63,7 @@ export const frontmatter = {
 
 ## Installation [#install]
 
-<!-- 不顯示於目錄中 -->
+<!-- 在目錄中隱藏 -->
 
 ## Changelog [!toc]
 
@@ -74,7 +74,7 @@ export const frontmatter = {
 
 ## 程式碼區塊 [#code-blocks]
 
-程式碼區塊使用 Shiki 進行語法突顯。
+程式碼區塊會透過 [Rehype Code](/docs/headless/mdx/rehype-code) 進行語法突顯。
 
 ````mdx
 ```js title="config.js" lineNumbers
@@ -88,9 +88,9 @@ console.log('Hello World');
 
 `lineNumbers=4` 會讓行號從 4 開始，`noCopy` 則會隱藏複製按鈕。
 
-### 醒目標示程式碼行 [#highlighting-lines]
+### 突顯指定行 [#highlighting-lines]
 
-使用註解標記程式碼行，這些註解不會出現在輸出結果中：
+使用註解標記要突顯的行，這些註解不會出現在輸出結果中：
 
 ````md tab="Input"
 ```tsx
@@ -118,11 +118,11 @@ console.log('hello'); // [!code ++]
 return new ResizeObserver(() => {}) // [!code focus]
 ```
 
-這些是 [Shiki Transformers 提供的標記法](https://shiki.style/packages/transformers)。
+這些是 [Shiki Transformers 的標記法](https://shiki.style/packages/transformers)。
 
 ### 頁籤群組 [#tab-groups]
 
-設有 `tab` 的相鄰程式碼區塊會組成一個頁籤群組：
+相鄰且帶有 `tab` 的程式碼區塊會組成一個頁籤群組：
 
 ````mdx
 ```ts tab="Tab 1"
@@ -142,7 +142,7 @@ console.log('A');
 console.log('B');
 ```
 
-若多個頁籤群組的第一個程式碼區塊設有相同的 `tab-group`，這些群組會同步切換，並在每次造訪時記住所選的頁籤：
+若多個頁籤群組的第一個程式碼區塊設有相同的 `tab-group`，這些群組會同步切換，並在每次造訪時記住先前選取的頁籤：
 
 ````mdx
 ```bash tab="npm" tab-group="package-manager"
@@ -227,7 +227,7 @@ console.log('B');
 
 ### 安裝指令 [#install-commands]
 
-`npm` 程式碼區塊會轉換為包含各個套件管理器的頁籤群組：
+`npm` 程式碼區塊會轉換成一組頁籤，分別對應各個套件管理器：
 
 ````md
 ```npm
@@ -291,7 +291,7 @@ import { HomeIcon } from 'lucide-react';
 
 ### 步驟 [#steps]
 
-啟用 [Remark 步驟](/docs/headless/mdx/remark-steps)後，加上 `[step]` 的標題會轉換為帶編號的步驟：
+啟用 [Remark 步驟](/docs/headless/mdx/remark-steps) 後，加上 `[step]` 的標題會轉為帶編號的步驟：
 
 ```md
 ### 安裝 [step]
@@ -309,13 +309,13 @@ import { HomeIcon } from 'lucide-react';
 
 ## 引入 [#include]
 
-`<include>` 可嵌入另一個檔案，路徑以目前檔案為基準：
+`<include>` 會嵌入另一個檔案，路徑相對於目前的檔案：
 
 ```mdx title="page.mdx"
 <include>./shared/requirements.mdx</include>
 ```
 
-它也能嵌入程式碼檔案及文件中的特定段落，詳見[引入](/docs/mdx/include)。
+它也能嵌入程式碼檔案及文件中的特定段落，詳情請參閱[引入](/docs/mdx/include)。
 
 ## Props [#props]
 
@@ -329,7 +329,7 @@ import { HomeIcon } from 'lucide-react';
 Deploy your {props.framework} site.
 ```
 
-目錄、搜尋索引以及提供給 LLM 的 Markdown 也會取得已渲染的文字。您也可以傳入[自訂 props](/docs/headless/source-api#custom-props) 給頁面。
+目錄、搜尋索引以及供 LLM 使用的 Markdown 同樣會取得已渲染的文字。您也可以將[自訂 props](/docs/headless/source-api#custom-props) 傳給頁面。
 
 ### Show [#show]
 
@@ -351,4 +351,4 @@ Add an adapter to your Astro config.
 ### Deploy [step]
 ```
 
-未算繪的內容也不會出現在目錄、搜尋索引以及提供給 LLM 的 Markdown 中。[頁籤群組](#tab-groups)中的程式碼區塊同理：只有在該程式碼區塊有算繪時，對應的頁籤才會顯示。
+未算繪的內容也不會出現在目錄、搜尋索引以及提供給 LLM 的 Markdown 中。[頁籤群組](#tab-groups)中的程式碼區塊也是同樣的道理：只有在該程式碼區塊有算繪時，對應的頁籤才會顯示。

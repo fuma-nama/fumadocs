@@ -1,11 +1,11 @@
 ---
-title: AIとLLM
-description: ドキュメントをAIエージェントが読み取れる形式で提供し、AIチャットを追加します。
+title: AI と LLM
+description: ドキュメントを AI エージェントが読み取れる形にし、AI チャットを追加します。
 ---
 
 ## LLM向けのMarkdown [#markdown-for-llms]
 
-ドキュメントをMarkdown形式でAIエージェントに提供します：
+AIエージェント向けに、ドキュメントをMarkdown形式で配信します。
 
 ```package-install
 npx @fumadocs/cli feature llms
@@ -13,36 +13,36 @@ npx @fumadocs/cli feature llms
 
 これにより、サイトで次のファイルが配信されます。
 
-* `/llms.txt`：ドキュメントのインデックスです。各ページの Markdown へのリンクが含まれます。
-* `/llms-full.txt`：すべてのページを 1 つのファイルにまとめたものです。
-* `/docs/ui.md`：ページの Markdown です。`/` のページの場合は `/index.md` になります。
+* `/llms.txt`: ドキュメントのインデックスです。各ページの Markdown へのリンクを含みます。
+* `/llms-full.txt`: すべてのページを 1 つのファイルにまとめたものです。
+* `/docs/ui.md`: 各ページの Markdown です。`/` のページは `/index.md` になります。
 
-CLI は `lib/source.ts` に `docsLlms` を追加し、これらのファイルをレンダリングします。
+CLI は `lib/source.ts` に `docsLlms` を追加します。これらのファイルは `docsLlms` によってレンダリングされます。
 
 ```ts title="lib/source.ts"
 import { llms } from 'fumadocs-core/source';
 
 export const docsLlms = llms(source, {
-  // ページの Markdown
+  // 各ページのMarkdown
   renderPage: async (page) => `# ${page.data.title} (${page.url})
 
 ${await page.data.getText('processed')}`,
-  // 下書きは除外し、`llms.txt` では代わりに HTML ページへリンクします
+  // 下書きは除外します。`llms.txt` では代わりに各下書きのHTMLページへリンクします
   filter: (page) => page.slugs[0] !== 'drafts',
 });
 ```
 
 <show when={props.framework !== 'astro'}>
-  MDX コンポーネントは、Markdown 内では JSX のまま出力されます。Markdown としてレンダリングするには、コンポーネントに [Markdown 形式](/docs/headless/utils/markdown#asmarkdown)を定義したうえで、[ページの props として渡して](/docs/headless/mdx/remark-llms#jsx-elements)ください。
+  MDX コンポーネントは、Markdown 内では JSX のまま出力されます。Markdown としてレンダリングするには、コンポーネントに [Markdown 形式](/docs/headless/utils/markdown#asmarkdown)を定義し、[ページの props として渡してください](/docs/headless/mdx/remark-llms#jsx-elements)。
 </show>
 
 <show when={props.framework === 'astro'}>
-  MDX コンポーネントは、[Markdown 形式](/docs/headless/utils/markdown#asmarkdown)を定義していない限り、Markdown 内では JSX のまま出力されます。
+  MDX コンポーネントは、[Markdown 形式](/docs/headless/utils/markdown#asmarkdown)を定義しない限り、Markdown 内では JSX のまま出力されます。
 </show>
 
 ### セクション [#sections]
 
-各ルートフォルダーは、`/docs/ui/llms-full.txt` のように独自の `llms-full.txt` を持つセクションになります。そのため、エージェントは大規模なドキュメントを1つのセクションずつ読み込めます。別のセクションを選ぶには `section` を使用します。
+各ルートフォルダーは、`/docs/ui/llms-full.txt` のように独自の `llms-full.txt` を持つセクションになります。そのため、エージェントは大規模なドキュメントを少しずつ分けて読み込めます。別のセクションを選ぶには `section` を指定します:
 
 ```ts title="lib/source.ts"
 export const docsLlms = llms(source, {
@@ -58,12 +58,12 @@ export const docsLlms = llms(source, {
 
 ### ページアクション [#page-actions]
 
-ページアクションを使うと、読者はページの Markdown をコピーしたり、AI アプリでページを開いたりできます。
+ページアクションを使うと、読者はページの Markdown をコピーしたり、AI アプリで開いたりできます。
 
 ![AI ページアクション](/docs/ai-page-actions.png)
 
 <show when={props.framework === 'next'}>
-  docs ページに次のように追加します。
+  ドキュメントページにページアクションを追加します。
 
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -82,7 +82,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'waku'}>
-  docs ページに次のように追加します。
+  ドキュメントページにページアクションを追加します。
 
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -101,7 +101,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'react-router'}>
-  ローダーから Markdown の URL を返し、docs ページに次のように追加します。
+  ローダーから Markdown の URL を返し、ドキュメントページにページアクションを追加します。
 
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -124,7 +124,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  ローダーから Markdown の URL を返し、docs ページに次のように追加します。
+  ローダーから Markdown の URL を返し、ドキュメントページにページアクションを追加します。
 
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -147,7 +147,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  docs ページの React アイランドに次のように追加します。
+  ドキュメントページの React アイランドにページアクションを追加します。
 
   ```astro tab="src/pages/docs/[...slug].astro"
   <Docs
@@ -172,7 +172,7 @@ export const docsLlms = llms(source, {
 ### Accept ヘッダー [#accept]
 
 <show when={props.framework === 'react-router' || props.framework === 'waku'}>
-  エージェントは `Accept: text/markdown` を指定して、ページの Markdown をリクエストできます。CLI で生成されたミドルウェアがこれに応答します。ただし、プリレンダリングされたページは静的ファイルとして配信されるため対象外です。
+  エージェントは `Accept: text/markdown` を指定して、ページの Markdown をリクエストできます。CLI が生成するミドルウェアがこれに応答します。ただし、プリレンダリングされたページは静的ファイルとして配信されるため対象外です。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -191,7 +191,7 @@ export const docsLlms = llms(source, {
 
     if (result) {
       return NextResponse.rewrite(new URL(result, request.nextUrl), {
-        // この URL には 2 つの表現があるため、キャッシュで混同されないようにする
+        // この URL には 2 つの表現があるため、キャッシュで混同されないようにします
         headers: { Vary: 'Accept' },
       });
     }
@@ -200,7 +200,7 @@ export const docsLlms = llms(source, {
   }
   ```
 
-  Next.js はページの HTML レスポンスから `Vary` を削除します。共有キャッシュ経由でドキュメントを配信している場合は、CDN 側で `Vary` を設定してください。
+  Next.js はページの HTML レスポンスから `Vary` を削除します。共有キャッシュでドキュメントを配信している場合は、CDN 側で `Vary` を設定してください。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
@@ -220,7 +220,7 @@ export const docsLlms = llms(source, {
       isMarkdownPreferred(request)
     ) {
       url.pathname += '.md';
-      // この URL には 2 つの表現があるため、キャッシュで混同されないようにする
+      // この URL には 2 つの表現があるため、キャッシュで混同されないようにします
       throw redirect({ href: url.href, headers: { Vary: 'Accept' } });
     }
 
@@ -242,11 +242,11 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'next'}>
-  `output: 'export'` を使用する場合、ページのファイルは `/llms.mdx/docs/ui.md` のように `/llms.mdx` 以下で配信されます。
+  `output: 'export'` を使用する場合、ページのファイルは `/llms.mdx/docs/ui.md` のように `/llms.mdx` 配下で配信されます。
 </show>
 
 <show when={props.framework === 'waku'}>
-  静的デプロイでは、ページのファイルは `/llms.mdx/docs/ui.md` のように `/llms.mdx` 以下でのみ配信されます。
+  静的デプロイでは、ページのファイルは `/llms.mdx/docs/ui.md` のように `/llms.mdx` 配下でのみ配信されます。
 </show>
 
 <show when={props.framework === 'react-router'}>
@@ -261,7 +261,7 @@ export const docsLlms = llms(source, {
     ssr: false,
     async prerender({ getStaticPaths }) {
       const paths = getStaticPaths();
-      // この設定ファイルは Vite プラグインなしで読み込まれる
+      // 設定ファイルは Vite プラグインなしで読み込まれます
       const { docsLlms } = (
         await runnerImport<typeof import('./app/lib/source')>('./app/lib/source.ts', {
           plugins: [fumadocsMdx()],
@@ -278,14 +278,14 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  SPA モードの場合は、Nitro を使ってファイルをプリレンダリングします。
+  SPA モードの場合は、Nitro でファイルをプリレンダリングしてください。
 
   ```ts title="vite.config.ts"
   import { defineConfig, runnerImport } from 'vite';
   import { fumadocsMdx } from 'fumadocs-mdx/vite';
   import { nitro } from 'nitro/vite';
 
-  // この設定ファイルは Vite プラグインが適用されない状態で読み込まれます
+  // この設定ファイルは Vite プラグインを適用せずに読み込まれます
   const { docsLlms } = (
     await runnerImport<typeof import('./src/lib/source')>('./src/lib/source.ts', {
       plugins: [fumadocsMdx()],
@@ -306,14 +306,14 @@ export const docsLlms = llms(source, {
 
 ## MCP サーバー [#mcp-server]
 
-[MCP](https://modelcontextprotocol.io) サーバーを介して、AIエージェントがドキュメントを一覧表示、検索、閲覧できるようにします。
+[MCP](https://modelcontextprotocol.io) サーバーを介して、AIエージェントがドキュメントの一覧取得、検索、読み取りを行えるようにします：
 
 ```package-install
 npx @fumadocs/cli feature mcp
 ```
 
 <show when={props.framework === 'astro'}>
-  サーバーはリクエストに応じてレンダリングを行うため、プロジェクトには[アダプター](https://docs.astro.build/en/guides/on-demand-rendering/)が必要です。
+  サーバーはリクエスト時にレンダリングを行うため、プロジェクトには[アダプター](https://docs.astro.build/en/guides/on-demand-rendering/)が必要です。
 </show>
 
 次に、エージェントをサーバーに接続します。
@@ -326,7 +326,7 @@ npx @fumadocs/cli feature mcp
 }
 ```
 
-ツールをカスタマイズするには、[`fumadocs-core/mcp`](/docs/headless/utils/mcp) を参照してください。
+ツールをカスタマイズする方法については、[`fumadocs-core/mcp`](/docs/headless/utils/mcp) を参照してください。
 
 ## WebMCP [#webmcp]
 
@@ -341,21 +341,21 @@ WebMCP を使うと、読者のブラウザ内で動作する AIエージェン�
 npx @fumadocs/cli feature webmcp
 ```
 
-生成された `WebMCP` コンポーネントを `<RootProvider />` 内でレンダリングしてください。
+生成された `WebMCP` コンポーネントを `<RootProvider />` の中でレンダリングします。
 
 ## AIに質問 [#ask-ai]
 
-![AI検索](/docs/ai-search.png)
+![AI 検索](/docs/ai-search.png)
 
-Docs レイアウトにAIチャットを追加するには、次のようにします。
+Docs レイアウトに AI チャットを追加します。
 
 ```package-install
 npx @fumadocs/cli feature ai
 ```
 
-プロバイダーを選択し、その API キーを `.env.local` に設定してください (OpenRouter の場合は `OPENROUTER_API_KEY`) 。別のモデルを使用する場合は、生成された `/api/chat` ルートを編集してください。
+プロバイダーを選択し、その API キーを `.env.local` に設定してください (OpenRouter の場合は `OPENROUTER_API_KEY`) 。別のモデルを使用するには、生成された `/api/chat` ルートを編集します。
 
-CLI は Docs レイアウトにチャットを追加します。CLI がレイアウトを見つけられない場合は、次のように手動でチャットを追加してください。
+CLI はチャットを Docs レイアウトに追加します。CLI がレイアウトを見つけられない場合は、次のように手動でチャットを追加してください。
 
 ```tsx tab="components/ai/layout.tsx"
 'use client';
@@ -416,3 +416,17 @@ function ChatLayout(props: DocsLayoutProps) {
   import { DocsLayout } from '@/components/ai/layout'; // [!code ++]
   ```
 </show>
+
+回答内のコードブロックは Highlights でハイライトされます。独自の[ハイライター](/docs/headless/utils/shiki)を使う場合は、`<AIChatProvider />` に渡してください。
+
+```tsx title="components/ai/search.tsx"
+import { highlighter } from '@/lib/highlighter';
+
+<AIChatProvider
+  chat={chat}
+  renderPart={renderPart}
+  highlighter={highlighter} // [!code ++]
+>
+  {children}
+</AIChatProvider>;
+```

@@ -5,7 +5,7 @@ description: GraphQL ドキュメントのコンテンツをレンダリング�
 
 ## 概要 [#overview]
 
-Fumadocs GraphQL は、ページコンテンツのレンダリングに `<GraphQLPage />` コンポーネントを使用します。このコンポーネントはクライアントコンポーネントにする必要があります。
+Fumadocs GraphQLは、ページコンテンツのレンダリングに`<GraphQLPage />`コンポーネントを使用します。このコンポーネントはクライアントコンポーネントにする必要があります。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -18,7 +18,7 @@ export const GraphQLPage = createGraphQLPage({
 
 ### プレイグラウンド [#playground]
 
-エンドポイントを設定すると、オペレーションページにプレイグラウンドが表示されます。読者はオペレーションを編集し、変数をフォームまたは JSON で入力して、必要なヘッダーを付けて送信できます。
+エンドポイントを設定すると、オペレーションページにプレイグラウンドが表示されます。読者はオペレーションを編集し、変数をフォームまたは JSON で入力して、任意のヘッダーを付けて送信できます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -27,7 +27,7 @@ import { createGraphQLPage } from '@fumadocs/graphql/ui';
 export const GraphQLPage = createGraphQLPage({
   playground: {
     url: 'https://api.example.com/graphql',
-    // ユーザーによるエンドポイントURLの編集を許可する (デフォルト: true)
+    // ユーザーによるエンドポイント URL の編集を許可します (デフォルト: true)
     allowUrlEdit: false,
     // プレイグラウンドから送信するリクエストのデフォルトヘッダー
     headers: {
@@ -38,10 +38,10 @@ export const GraphQLPage = createGraphQLPage({
 ```
 
 <Callout type="warn">
-  `headers` にシークレットを含めないでください。ヘッダーはブラウザに送信され、コードサンプルにも表示されるほか、エンドポイントのオリジンごとにブラウザのローカルストレージに保存されます。
+  `headers` にシークレットを含めないでください。`headers` の内容はブラウザに送信され、コードサンプルにも表示されるほか、エンドポイントのオリジンごとにブラウザのローカルストレージに保存されます。
 </Callout>
 
-クエリとミューテーションは HTTP POST で送信されます。fetcher を置き換えれば、たとえばリクエストをプロキシ経由で送信することもできます。
+クエリとミューテーションは HTTP POST で送信されます。リクエストをプロキシする場合などは、fetcher を置き換えることができます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -71,7 +71,7 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-また、`render` を使うとプレイグラウンドの UI 全体を置き換えることもできます。この場合、シグネチャバーの代わりに表示されます。
+または、`render` を使ってプレイグラウンドの UI 全体を置き換えることもできます。この場合、シグネチャバーの代わりに表示されます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -90,10 +90,10 @@ export const GraphQLPage = createGraphQLPage({
 
 サブスクリプションのページでは、プレイグラウンドが `subscriptionUrl` をサブスクライブし、受信したイベントをログに出力します。デフォルトでは、`url` のスキームを `ws(s)://` に置き換えたものが使用されます。
 
-| `subscriptionUrl`    | プロトコル                                      |
-| -------------------- | ------------------------------------------ |
-| `ws://`、`wss://`     | graphql-ws(`graphql-transport-ws`)         |
-| `http://`、`https://` | GraphQL over SSE(distinct connections モード) |
+| `subscriptionUrl`    | プロトコル                                        |
+| -------------------- | -------------------------------------------- |
+| `ws://`、`wss://`     | graphql-ws (`graphql-transport-ws`)          |
+| `http://`、`https://` | GraphQL over SSE (distinct connections モード)  |
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -108,16 +108,16 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-<Callout title="ブラウザーの制限">
-  ブラウザーでは WebSocket 接続のヘッダーを設定できないため、graphql-ws はヘッダーを代わりに
+<Callout title="ブラウザの制限">
+  ブラウザでは WebSocket 接続のヘッダーを設定できないため、graphql-ws は代わりにヘッダーを
   `connection_init` のペイロードに含めて送信します。
 </Callout>
 
 ### コードサンプル [#code-samples]
 
-リクエストの例は GraphQL で表示されるほか、cURL、JavaScript、Go、Python、Java、C#、Rust のコードとしても表示されます。これらのコードは `playground.headers` を付けて `playground.url`(未設定の場合はプレースホルダー)にリクエストを送信します。プレイグラウンドでも、編集中のリクエストについて同じコードが表示されます。サブスクリプションのページでは、例は GraphQL でのみ表示されます。
+リクエストの例は、GraphQL 形式、または `playground.url`(未設定の場合はプレースホルダー)に `playground.headers` を付けて送信する cURL、JavaScript、Go、Python、Java、C#、Rust のコードとして表示されます。プレイグラウンドでも、編集中のリクエストに対応する同じコードが表示されます。サブスクリプションのページでは、例は GraphQL 形式のみで表示されます。
 
-`codeUsages` でジェネレーターを追加したり、デフォルトのジェネレーターを削除したりできます。
+`codeUsages` を使うと、ジェネレーターを追加したり、デフォルトのジェネレーターを削除したりできます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -127,7 +127,7 @@ import {
   registerDefaultCodeUsages,
 } from '@fumadocs/graphql/ui';
 
-// ゼロから始める場合は、デフォルトを登録しないでください
+// ゼロから始める場合は、デフォルトの登録を省きます
 const codeUsages = registerDefaultCodeUsages(createCodeUsageGeneratorRegistry());
 
 // デフォルト: curl、js、go、python、java、csharp、rust
@@ -149,7 +149,7 @@ export const GraphQLPage = createGraphQLPage({ codeUsages });
 
 ### 相互リンク [#cross-linking]
 
-[型ページ](/docs/integrations/graphql/server#includeoperations--includetypes)は、型ページ同士およびオペレーションへ自動的にリンクされます。オペレーションページでは読者がページを離れることはなく、型はスキーマ UI 内で開かれます。
+[型ページ](/docs/integrations/graphql/server#includeoperations--includetypes)は、型ページ同士およびオペレーションへ自動的にリンクされます。オペレーションページでは読者がページを離れることはなく、型はスキーマ UI で開かれます。
 
 リンクを独自に解決することもできます。
 
@@ -167,7 +167,7 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-専用のページを持たない型やオペレーションには `undefined` を返してください。
+専用のページを持たない型やオペレーションには、`undefined` を返してください。
 
 ### カスタムレイアウト [#custom-layout]
 
@@ -200,7 +200,7 @@ export const GraphQLPage = createGraphQLPage({
 
     | スロット          | レンダリング内容                                                            |
     | ------------- | ------------------------------------------------------------------- |
-    | `header`      | タイトル(複数の項目を含むページのみ)                                                 |
+    | `header`      | タイトル(複数の項目を含むページの場合)                                                |
     | `playground`  | `QUERY customer(id: ID!): Customer` のようなシグネチャ、そのディレクティブ、およびプレイグラウンド |
     | `description` | オペレーションの説明                                                          |
     | `deprecated`  | 非推奨の理由                                                              |
@@ -233,21 +233,21 @@ export const GraphQLPage = createGraphQLPage({
     });
     ```
 
-    | スロット          | レンダリング内容                                              |
-    | ------------- | ----------------------------------------------------- |
-    | `header`      | 名前(複数の項目を含むページのみ)                                     |
-    | `definition`  | `type Order implements Node` のような SDL の先頭部分とそのディレクティブ |
-    | `description` | 型の説明                                                  |
-    | `fields`      | オブジェクト、インターフェース、入力オブジェクトのフィールド、またはユニオンのメンバー           |
-    | `values`      | 列挙型の値                                                 |
-    | `usages`      | その型の実装、その型を含むユニオン、およびその型を使用するオペレーションとフィールド            |
-    | `sdl`         | 型の SDL(幅の広いページでは型の横に表示)                               |
+    | スロット          | レンダリング内容                                               |
+    | ------------- | ------------------------------------------------------ |
+    | `header`      | 名前(複数の項目を含むページの場合)                                     |
+    | `definition`  | `type Order implements Node` のような SDL の先頭部分と、そのディレクティブ |
+    | `description` | 型の説明                                                   |
+    | `fields`      | オブジェクト、インターフェース、入力オブジェクトのフィールド、またはユニオンのメンバー            |
+    | `values`      | enum の値                                                |
+    | `usages`      | 実装、ユニオン、およびその型を使用しているオペレーションとフィールド                     |
+    | `sdl`         | 型の SDL(幅の広いページでは型の横に表示)                                |
   </Tab>
 </Tabs>
 
 ### スキーマ UI [#schema-ui]
 
-型のレンダリング方法をカスタマイズします。
+型のレンダリング方法をカスタマイズできます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -265,7 +265,7 @@ export const GraphQLPage = createGraphQLPage({
 
 ### 国際化 [#internationalization]
 
-UI レベルで[国際化](/docs/internationalization)を設定済みであることを前提とします。
+UI レベルで[国際化](/docs/internationalization)を設定済みであることを前提とします:
 
 ```tsx title="layout.shared.tsx"
 import { defineI18n } from 'fumadocs-core/i18n';
@@ -295,7 +295,7 @@ export const translations = i18n
 
 ### シンタックスハイライト [#syntax-highlighting]
 
-GraphQL ページでは Shiki を使ってコードブロックをハイライトします。カスタマイズするには、[ハイライター](/docs/headless/utils/shiki)を渡してください。
+GraphQLページでは、Highlightsを使用してコードブロックをハイライトします。カスタマイズするには、[ハイライター](/docs/headless/utils/shiki)を渡してください。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -307,7 +307,7 @@ export const GraphQLPage = createGraphQLPage({ highlighter });
 
 ### カスタムコンポーネント [#custom-components]
 
-見出し、コードブロック、Markdown のデフォルトコンポーネントを上書きできます。
+見出し、コードブロック、Markdown のデフォルトコンポーネントをオーバーライドできます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -326,19 +326,19 @@ export const GraphQLPage = createGraphQLPage({
 });
 ```
 
-## UIのカスタマイズ [#customise-ui]
+## UI のカスタマイズ [#customise-ui]
 
-用意されているオプションでは対応できないカスタマイズが必要な場合は、[Fumadocs CLI](/docs/cli)を使ってUIをコードベースにインストールできます。
+既存のオプションでは対応できないカスタマイズが必要な場合は、[Fumadocs CLI](/docs/cli) を使って UI をコードベースにインストールできます。
 
-### 完全な UI [#full-ui]
+### フル UI [#full-ui]
 
-[ヘッドレスレイヤー](/docs/integrations/graphql/headless)をベースに構築された、GraphQL ページの UI 一式です。
+[ヘッドレスレイヤー](/docs/integrations/graphql/headless)をベースに構築された、GraphQL ページの UI 全体です。
 
 ```npm
 npx @fumadocs/cli add graphql/page
 ```
 
-これにより `<GraphQLPage />` 自体がインストールされるため、`components/api-page.tsx` は不要になります。`<GraphQLPage />` のインポートを次のように更新してください：
+`<GraphQLPage />` 自体がインストールされるため、`components/api-page.tsx` は不要になります。`<GraphQLPage />` のインポートを次のように更新してください。
 
 ```tsx
 import { GraphQLPage } from '@/components/api-page'; // [!code --]
@@ -347,14 +347,14 @@ import { GraphQLPage } from '@/components/graphql/page'; // [!code ++]
 
 ### パーツ [#parts]
 
-編集したいパーツだけをインストールし、`components` を通じて渡してください。プレイグラウンドには `components` 内のスロットがありません。インストールした `graphql/operation` でレンダリングされるほか、[`playground.render`](#playground) から `<OperationPlayground />` を返すこともできます。
+編集したいパーツだけをインストールし、`components` に渡してください。`components` にはプレイグラウンド用のスロットはありません。インストールした `graphql/operation` がプレイグラウンドをレンダリングします。または、[`playground.render`](#playground) から `<OperationPlayground />` を返すこともできます。
 
-| コンポーネント              | 内容                      |
-| -------------------- | ----------------------- |
-| `graphql/operation`  | オペレーション (引数と例を含む)       |
-| `graphql/type-docs`  | 名前付きの型 (フィールドと使用箇所を含む)  |
-| `graphql/schema-ui`  | 型、引数、フィールドの詳細           |
-| `graphql/playground` | インタラクティブなプレイグラウンド       |
+| コンポーネント              | 内容                    |
+| -------------------- | --------------------- |
+| `graphql/operation`  | オペレーション(引数と例を含む)      |
+| `graphql/type-docs`  | 名前付きの型(フィールドと使用箇所を含む) |
+| `graphql/schema-ui`  | 型、引数、フィールドの詳細         |
+| `graphql/playground` | インタラクティブなプレイグラウンド     |
 
 ```tsx title="components/api-page.tsx"
 'use client';

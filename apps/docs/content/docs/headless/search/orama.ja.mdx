@@ -1,15 +1,15 @@
 ---
 title: 組み込み検索
-description: Fumadocs の組み込みドキュメント検索
+description: Fumadocs に組み込まれたドキュメント検索
 ---
 
-Fumadocs は [ZBSearch](https://www.zbsearch.dev) によるドキュメント検索に対応しています。無料でセルフホストできるため、これがデフォルトであり、推奨される選択肢です。
+Fumadocs は [ZBSearch](https://www.zbsearch.dev) によるドキュメント検索に対応しています。無料でセルフホストできるため、デフォルトかつ推奨のオプションとなっています。
 
 ## セットアップ [#setup]
 
 検索リクエストを処理するサーバーをホストします。
 
-### ソースから作成 [#from-source]
+### ソースから作成する [#from-source]
 
 ソースオブジェクトからサーバーを作成します。
 
@@ -46,9 +46,9 @@ export const GET: APIRoute = ({ request }) => server.GET(request);
 
 検索インデックスからサーバーを作成します。各インデックスには `structuredData` フィールドが必要です。
 
-通常、これはコンテンツソース(例: Fumadocs MDX)から提供されます。[Remark Structure](/docs/headless/mdx/structure) プラグインを使って、Markdown/MDX ドキュメントから抽出することもできます。
+通常、これはコンテンツソース (Fumadocs MDX など) から提供されます。[Remark Structure](/docs/headless/mdx/structure) プラグインを使って、Markdown/MDX ドキュメントから抽出することもできます。
 
-[検索ルート](#from-source)の `createFromSource(source)` を `createSearchAPI()` に置き換えます。
+[検索ルート](#from-source)の `createFromSource(source)` を `createSearchAPI()` に置き換えてください。
 
 ```ts
 import { createSearchAPI } from 'fumadocs-core/search/server';
@@ -87,7 +87,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch();
 
 ### タグフィルター [#tag-filter]
 
-タグで検索結果を絞り込めます。このドキュメントのような複数ドキュメント構成 (マルチドキュメント) を実装する際に便利です。
+タグによる検索結果の絞り込みをサポートしています。このドキュメントのように、複数のドキュメントを扱うサイト(マルチドキュメント)を実装する際に便利です。
 
 ```ts
 import { source } from '@/lib/source';
@@ -101,14 +101,14 @@ const server = createFromSource(source, {
       url: page.url,
       id: page.url,
       structuredData: await page.data.structuredData(),
-      // page.slugs[0] など、任意の値を使用してください [!code ++:2]
+      // page.slugs[0] など、任意の値を指定します [!code ++:2]
       tag: '<value>',
     };
   },
 });
 ```
 
-次に、検索クライアントを更新します。
+さらに、検索クライアントを更新します。
 
 * **Fumadocs UI**: 検索 UI で[タグフィルター](/docs/search/orama#tag-filter)を設定します。
 * **検索クライアント**: `useFetchSearch()` にタグを渡します。
@@ -123,7 +123,7 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
 
 ### 静的モード [#static-export]
 
-静的サイトに対応させるには、検索サーバーの `staticGET` を使用し、ルートを静的にするか、プリレンダリングされるように設定してください。
+静的サイトで利用するには、検索サーバーの `staticGET` を使用し、ルートを静的にするか、事前レンダリングするようにしてください。
 
 ```ts tab="Next.js" title="app/api/search/route.ts"
 import { source } from '@/lib/source';
@@ -165,7 +165,7 @@ export default defineConfig({
       prerender: {
         enabled: true,
       },
-      // [!code ++:2] 検索インデックスファイルをプリレンダリング
+      // [!code ++:2] 検索インデックスファイルをプリレンダリングする
       pages: [{ path: '/api/search' }],
     }),
   ],
@@ -192,7 +192,7 @@ import { source } from '@/lib/source';
 
 const server = createFromSource(source);
 
-// デフォルトでプリレンダリングされます [!code highlight]
+// デフォルトでプリレンダリング [!code highlight]
 export const GET: APIRoute = () => server.staticGET();
 ```
 
@@ -200,7 +200,7 @@ export const GET: APIRoute = () => server.staticGET();
 
 続いて、検索クライアントを更新します。
 
-* **Fumadocs UI**: 検索 UI で [静的クライアント](/docs/search/orama#static) を使用します。
+* **Fumadocs UI**: 検索 UI で[静的クライアント](/docs/search/orama#static)を使用します。
 
 * **検索クライアント**: `useFetchSearch()` の代わりに `useStaticSearch()` を使用します。
 
@@ -213,15 +213,15 @@ export const GET: APIRoute = () => server.staticGET();
   <auto-type-table type="import(&#x22;fumadocs-core/search/client/orama-static&#x22;).StaticOptions" />
 
 <Callout type="warn" title="注意">
-  静的検索では、クライアントがエクスポートされた検索インデックスをダウンロードする必要があります。
-  大規模なドキュメントサイトでは、その負荷が大きくなる場合があります。
+  静的検索では、クライアント側でエクスポート済みの検索インデックスをダウンロードする必要があります。
+  大規模なドキュメントサイトでは、負荷が大きくなる場合があります。
 
   そのような場合は、Orama Cloud や Algolia などのクラウドソリューションを使用してください。
 </Callout>
 
 ## 国際化 [#internationalization]
 
-検索は追加設定なしですべての言語に対応しています。デフォルトの `multilingual` モードでは Unicode の単語分割 (セグメンテーション) を使用するため、中国語や日本語を含むすべてのロケールが、設定不要で単一の検索データベースを共有できます。
+検索は、そのままですべての言語に対応しています。デフォルトの `multilingual` モードでは Unicode の単語分割を使用するため、すべてのロケール (中国語や日本語を含む) が設定不要で単一の検索データベースを共有できます。
 
 ```ts title="app/api/search/route.ts" tab="From Source"
 import { source } from '@/lib/source';
@@ -266,13 +266,13 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
 });
 ```
 
-これは **静的モード** にも当てはまります。その場合は、代わりに `useStaticSearch()` に `locale` を渡してください。
+これは **静的モード** でも同様です。その場合は、代わりに `useStaticSearch()` に `locale` を渡してください。
 
 <Callout title="言語固有のトークン化">
   `multilingual` モードでは、言語固有のステミングやストップワードは適用されません。
   ステミングがないと、`recordings` のような複数形のクエリは `recording` を含むページにマッチしません。
 
-  多言語のセグメンテーションと単一のデータベースを維持したままステマーを追加するには、`tokenizer` を渡します。
+  多言語の分かち書きを維持したままステマーを追加するには、`tokenizer` を渡してください。
 
   ```ts
   import { source } from '@/lib/source';
@@ -284,32 +284,15 @@ const { search, onSearchChange, isLoading, data } = useFetchSearch({
   });
   ```
 
-  または、`localeMap` を使用して、[サポートされている言語](https://www.zbsearch.dev/docs/zbsearch/supported-languages)の一覧にある言語をロケールごとに指定することもできます。
-
-  ```ts
-  import { source } from '@/lib/source';
-  import { createFromSource } from 'fumadocs-core/search/server';
-
-  const server = createFromSource(source, {
-    localeMap: {
-      // [locale]: 検索オプション [!code ++:3]
-      ru: { language: 'russian' },
-      en: { language: 'english' },
-    },
-  });
-  ```
-
-  `localeMap` を有効にすると、ロケールごとに個別の検索データベースが作成される点に注意してください。
-
   <Callout type="warn" title="静的モード">
     クライアント側でもクエリを同じ方法でトークン化する必要があるため、カスタムの `tokenizer` はクライアントにも渡す必要があります。
-    `useStaticSearch()` の `initDB` で渡してください。
+    `useStaticSearch()` の `initDB` 経由で渡してください。
   </Callout>
 </Callout>
 
 ## ヘッドレス [#headless]
 
-検索サーバーは、Express や Elysia などの別のバックエンドでホストすることもできます。
+検索サーバーは、Express や Elysia などの他のバックエンドでホストすることもできます。
 
 ```ts
 import { initAdvancedSearch } from 'fumadocs-core/search/server';

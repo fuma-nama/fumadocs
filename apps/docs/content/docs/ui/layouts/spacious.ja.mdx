@@ -1,6 +1,6 @@
 ---
 title: Spacious レイアウト
-description: Docs レイアウトよりも余白を広くとったバージョン
+description: Docs レイアウトよりもゆとりのあるバージョン
 ---
 
 import { spacious } from './layouts.story';
@@ -9,8 +9,8 @@ import { spacious } from './layouts.story';
 
 <spacious.WithControl />
 
-<Callout title="Base UI のみ">
-  Spacious レイアウトは、Fumadocs UI の Base UI 版 (`@fumadocs/base-ui`) でのみ利用できます。
+<Callout title="Radix UI では利用不可">
+  Spacious レイアウトは、Fumadocs UI の [Radix UI 版](/docs/ui/component-library)では利用できません。
 </Callout>
 
 <Customization />
@@ -34,7 +34,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-ページの import も忘れずに更新してください。
+ページのインポートも忘れずに更新してください。
 
 ```tsx title="page.tsx"
 import { ... } from 'fumadocs-ui/layouts/docs/page'; // [!code --]
@@ -43,7 +43,7 @@ import { ... } from 'fumadocs-ui/layouts/spacious/page'; // [!code ++]
 
 ### スタイル [#styles]
 
-Glass レイアウトと同様に、Spacious レイアウトのスタイルは CSS プリセットに**含まれていない**ため、このレイアウトを使用しない限り余分なコストはかかりません。Tailwind CSS ファイルでインポートしてください。
+Glass レイアウトと同様に、Spacious レイアウトのスタイルは CSS プリセットに**含まれていません**。そのため、このレイアウトを使用しない限り、スタイル分の負荷は発生しません。Tailwind CSS ファイルでインポートしてください。
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -54,20 +54,20 @@ Glass レイアウトと同様に、Spacious レイアウトのスタイルは C
 ```
 
 <Callout title="注意事項">
-  * Spacious レイアウトは**クライアントコンポーネント**のため、サーバーコンポーネントからシリアライズできない props を渡すことはできません。
-  * デスクトップでは、ウィンドウではなくパネル内でページがスクロールします。
+  * Spacious レイアウトは**クライアントコンポーネント**であるため、サーバーコンポーネントからシリアライズできない props を渡すことはできません。
+  * デスクトップでは、ページはウィンドウではなくパネル内でスクロールします。
 </Callout>
 
 ## 設定 [#configurations]
 
-オプションは [Docs レイアウト](/docs/ui/layouts/docs) から継承されますが、以下の点が若干異なります。
+オプションは [Docs レイアウト](/docs/ui/layouts/docs) から継承されますが、次の点が少し異なります。
 
-* `sidebar` オプションは `defaultOpenLevel` と `prefetch` のみを受け付けます。サイドバーは常に折りたたみ可能です。
-* 追加のオプションがあります(後述)。
+* `sidebar` オプションで指定できるのは `defaultOpenLevel` と `prefetch` のみで、サイドバーは常に折りたたみ可能です。
+* 追加のオプションがあります (後述) 。
 
 ### レイアウトタブ [#layout-tabs]
 
-[レイアウトタブ](/docs/ui/layouts/docs#layout-tabs)は `tabs` prop で設定します。追加方法はリンク先のドキュメントを参照してください。タブはサイドバー上部のドロップダウンに表示されます。
+[レイアウトタブ](/docs/ui/layouts/docs#layout-tabs)は `tabs` prop で設定します。追加方法はリンク先のドキュメントを参照してください。タブはサイドバー上部にドロップダウンとして表示されます。
 
 ```tsx title="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/spacious';
@@ -92,9 +92,9 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-### AIチャット [#ai-chat]
+### AI チャット [#ai-chat]
 
-レイアウトに **AIに質問** を表示するには、開閉状態と変更ハンドラーを含む `aiChat` オブジェクトを渡します。
+開閉状態と変更ハンドラーを持つ `aiChat` オブジェクトを渡すと、レイアウトに **AIに質問** が表示されます。
 
 `panel` オプションを指定すると、チャットパネルのレンダリングはレイアウト側で行われます。幅の広い画面ではページの横にドッキングされ(目次はページヘッダー内に移動します)、小さい画面ではページの上にフローティング表示されます。
 
@@ -124,13 +124,13 @@ export function Layout({ children }) {
 
 ### スロット [#slots]
 
-Spacious レイアウトでは、共通のスロット(`navTitle`、`themeSwitch`、`searchTrigger`、`languageSelect`)に加えて、各パーツを上書きするための `slots` オプションが用意されています。
+Spacious レイアウトには、共通のスロット(`navTitle`、`themeSwitch`、`searchTrigger`、`languageSelect`)に加えて、各パーツを上書きするための `slots` オプションが用意されています。
 
 | スロット      | 説明                                                         |
 | --------- | ---------------------------------------------------------- |
 | `header`  | モバイル表示時のナビゲーションバーです。                                       |
 | `sidebar` | サイドバー一式です。`provider`、`main`(デスクトップ)、`drawer`(モバイル)で構成されます。 |
-| `actions` | ページ右上のアクションです。言語切り替えやオプションメニューなどが含まれます。                    |
+| `actions` | ページ右上のアクション群です。言語切り替えやオプションメニューなどが含まれます。                   |
 
 ```tsx title="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/spacious';
@@ -145,9 +145,9 @@ import { DocsLayout } from 'fumadocs-ui/layouts/spacious';
 
 ## Docs Page [#docs-page]
 
-ページコンポーネントは [Docs Page](/docs/ui/layouts/page) とほぼ同じですが、いくつか違いがあります。
+このページコンポーネントは [Docs Page](/docs/ui/layouts/page) とほぼ同じですが、いくつか違いがあります。
 
 * 目次はデフォルトで `block` スタイルになります。
-* `tableOfContentPopover` では、ページヘッダー内の目次ドロップダウンと、モバイル表示時の目次バーを設定します。
-* `slots.toc` には、ページヘッダー内のドロップダウン用に `dropdown` コンポーネントを渡せます。
+* `tableOfContentPopover` では、ページヘッダー内の目次ドロップダウンと、モバイルでの目次バーを設定します。
+* `slots.toc` には、ページヘッダー内のドロップダウン用の `dropdown` コンポーネントを指定できます。
 * `container` スロットはありません。

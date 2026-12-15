@@ -3,9 +3,9 @@ title: Rehype Code
 description: コードのシンタックスハイライター
 ---
 
-Fumadocs で使用されているシンタックスハイライター [`@shikijs/rehype`](https://shiki.style/packages/rehype) のラッパーです。
+[Highlights](/docs/headless/utils/shiki) を使ってコードブロックをハイライトする rehype プラグインです。
 
-未加工の `<pre />` コードブロックを、ハイライトされたコードブロックに変換します。
+生の `<pre />` コードブロックを、ハイライト済みのコードブロックに変換します。
 
 ````md tab="Input"
 ```ts
@@ -25,7 +25,7 @@ console.log('Hello World');
 
 ## 使い方 [#usage]
 
-Rehype Code は rehype プラグインで、Fumadocs MDX ではデフォルトで有効になっています。オプションは `rehypeCodeOptions` で渡します。
+Rehype Code は rehype プラグインで、Fumadocs MDX ではデフォルトで有効になっています。オプションは `rehypeCodeOptions` で指定します。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -34,8 +34,8 @@ export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'catppuccin-latte',
+        dark: 'catppuccin-mocha',
       },
     },
   },
@@ -49,60 +49,85 @@ export default defineConfig({
   satteriOptions: {
     rehypeCodeOptions: {
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'catppuccin-latte',
+        dark: 'catppuccin-mocha',
       },
     },
   },
 });
 ```
 
-### ハイライター [#highlighter]
+テーマには、`github-light` や `vesper` のような名前、または Highlights の[テーマオブジェクト](/docs/headless/utils/shiki#themes)を指定します。デフォルトは GitHub Light と GitHub Dark です。
 
-このプラグインは Shiki を使用します。`rehypeCodeFromHighlighter` は、Shiki の代わりに Highlights などの別の[ハイライター](/docs/headless/utils/shiki)を受け取り、Shiki 以外のオプションを指定できます。プラグインのトランスフォーマーを使ってハイライターを作成する関数を渡してください。
+### 言語 [#languages]
 
-デフォルトのプラグインを無効にして、こちらを追加します。
+Highlights が対応していない言語のコードブロックがあると、ビルドが失敗します。代わりに別の言語としてハイライトするには、`fallbackLanguage` を設定してください。`langAlias` を使うと、ある言語を別の言語としてハイライトできます。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
-import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code.core';
-import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   mdxOptions: {
-    rehypeCodeOptions: false,
-    rehypePlugins: [
-      () =>
-        rehypeCodeFromHighlighter(({ transformers }) =>
-          highlighter.override({ shikiTransformers: transformers }),
-        ),
-    ],
+    rehypeCodeOptions: {
+      fallbackLanguage: 'plaintext',
+      langAlias: { 'my-lang': 'ts' },
+    },
   },
 });
 ```
 
 ```ts tab="Sätteri" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
-import { rehypeCodeFromHighlighter } from '@fumadocs/satteri/rehype-code';
-import { highlighter } from './lib/highlighter';
 
 export default defineConfig({
   satteriOptions: {
-    rehypeCodeOptions: false,
-    hastPlugins: [
-      rehypeCodeFromHighlighter(({ transformers }) =>
-        highlighter.override({ shikiTransformers: transformers }),
-      ),
-    ],
+    rehypeCodeOptions: {
+      fallbackLanguage: 'plaintext',
+      langAlias: { 'my-lang': 'ts' },
+    },
+  },
+});
+```
+
+カスタムグラマーを使用するには、[Shiki ハイライター](/docs/headless/utils/shiki#shiki)が必要です。
+
+### トランスフォーマー [#transformers]
+
+`transformers` には、`@shikijs/transformers` が提供するものなど、Shiki のトランスフォーマーを指定します。指定するとデフォルトのトランスフォーマー ([記法](/docs/markdown#highlighting-lines)のサポートを追加するもの) が置き換えられるため、それらもリストに含めてください。
+
+```ts tab="unified" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+import { transformerMetaHighlight } from '@shikijs/transformers';
+
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerMetaHighlight()],
+    },
+  },
+});
+```
+
+```ts tab="Sätteri" title="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+import { transformerMetaHighlight } from '@shikijs/transformers';
+
+export default defineConfig({
+  satteriOptions: {
+    rehypeCodeOptions: {
+      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerMetaHighlight()],
+    },
   },
 });
 ```
 
 ### トークン [#tokens]
 
-Fumadocs MDX はコードブロックのトークンを HTML にコンパイルするため、ページのサイズが小さくなり、ビルドも高速になります。
+Fumadocs MDX はコードブロックのトークンを HTML にコンパイルするため、ページサイズが小さくなり、ビルドも高速になります。
 
-`span` や `code` の子要素を独自の MDX コンポーネントでカスタマイズしたい場合は、代わりに各トークンを要素としてコンパイルしてください：
+`span` や `code` の子要素を独自の MDX コンポーネントでカスタマイズしたい場合は、代わりに各トークンを要素としてコンパイルしてください。
 
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -130,7 +155,7 @@ export default defineConfig({
 
 ### Meta [#meta]
 
-meta 文字列の `title` を解析し、`pre` 要素に属性として追加します。
+メタ文字列の `title` を解析し、`pre` 要素に属性として追加します。
 
 ````mdx tab="Input"
 ```js title="Title"
@@ -142,7 +167,7 @@ console.log('Hello');
 <pre title="Title">...</pre>
 ```
 
-`filterMetaString` オプションを使用すると、処理前に meta 文字列をフィルタリングできます。
+`filterMetaString` オプションを使用すると、処理前にメタ文字列をフィルタリングできます。
 
 ### インラインコード [#inline-code]
 
@@ -166,7 +191,7 @@ const rehypeCodeOptions: RehypeCodeOptions = {
 ### アイコン [#icon]
 
 このプラグインは、言語のメタ文字列に応じて `icon` 属性を自動的に追加します。
-値は HTML 文字列なので、React の `dangerouslySetInnerHTML` を使ってレンダリングできます。
+値は HTML 文字列なので、React の `dangerouslySetInnerHTML` でレンダリングできます。
 
 ````md tab="Input"
 ```ts
@@ -178,36 +203,8 @@ console.log('This should shows the logo of TypeScript');
 <pre icon="<svg />">...</pre>
 ```
 
-`icon` オプションで、アイコンを無効化またはカスタマイズできます。
+`icon` オプションを使用すると、アイコンを無効化またはカスタマイズできます。
 
-### 未対応の言語 [#unknown-languages]
+### ハイライター [#highlighter]
 
-Shiki がサポートしていない言語を指定したコードブロックがあると、ビルドが失敗します。そうしたコードブロックを別の言語としてハイライトするには、`fallbackLanguage` を設定します。
-
-```ts tab="unified" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-
-export default defineConfig({
-  mdxOptions: {
-    rehypeCodeOptions: {
-      fallbackLanguage: 'plaintext',
-    },
-  },
-});
-```
-
-```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-
-export default defineConfig({
-  satteriOptions: {
-    rehypeCodeOptions: {
-      fallbackLanguage: 'plaintext',
-    },
-  },
-});
-```
-
-### その他のオプション [#more-options]
-
-オプションは [Shiki](https://shiki.style) から継承されています。その他のオプションについては、Shiki のドキュメントを参照してください。
+コードブロックコンポーネントとハイライターを共有する方法や、独自のハイライターでハイライトする方法については、[ハイライター](/docs/headless/utils/shiki#usage)を参照してください。

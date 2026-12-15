@@ -5,7 +5,7 @@ description: Vite で Fumadocs MDX を使用する
 
 ## セットアップ [#setup]
 
-このプラグインは React Router、TanStack Start、Waku などの Vite アプリで動作します。Next.js については[専用のセットアップ](/docs/mdx/next)を参照してください。Astro では Fumadocs MDX ではなく、Astro 独自の content collections を [`@fumadocs/astro`](/docs/astro/manual-installation) と組み合わせて使用します。
+このプラグインは React Router、TanStack Start、Waku などの Vite アプリで動作します。Next.js の場合は[専用のセットアップ](/docs/mdx/next)を参照してください。Astro では Fumadocs MDX ではなく、Astro 独自の content collections を [`@fumadocs/astro`](/docs/astro/manual-installation) と組み合わせて使用します。
 
 <div className="fd-steps [&_h3]:fd-step">
   ### インストール [#installation]
@@ -74,9 +74,8 @@ description: Vite で Fumadocs MDX を使用する
     dir: 'content/docs',
   });
 
-  export const source = loader({
+  export const source = loader(docs.toFumadocsSource(), {
     baseUrl: '/docs',
-    source: docs.toFumadocsSource(),
   });
   ```
 
@@ -97,6 +96,6 @@ description: Vite で Fumadocs MDX を使用する
   </Card>
 
   <Card title="遅延読み込み" href="/docs/mdx/async">
-    ドキュメントのコンテンツを必要に応じて読み込みます。
+    ドキュメントのコンテンツを必要に応じてオンデマンドで読み込みます。
   </Card>
 </Cards>
