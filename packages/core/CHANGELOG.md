@@ -1,3 +1,13 @@
+## fumadocs-core@16.20.6
+
+### Match language ranges with script and region subtags
+
+- Select a matching documentation locale when the browser sends a shorter language range.
+
+### Keep root index pages in their own navigation sequence
+
+- Link a root section's first child back to the section index.
+
 ## fumadocs-core@16.20.4
 
 ### Search records and processed Markdown

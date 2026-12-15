@@ -1,3 +1,9 @@
+## fumadocs-epub@1.2.9
+
+### Keep local images with a query or fragment in EPUB exports
+
+- Local images referenced with a query string or fragment, like `/logo.png?v=2`, are embedded instead of dropped.
+
 ## fumadocs-epub@1.2.8
 
 ### Restore chapter heading links in EPUB exports
