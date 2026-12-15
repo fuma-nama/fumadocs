@@ -1,3 +1,9 @@
+## @fumadocs/linear@0.1.1
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/linear@0.1.0
 
 ### New package: `@fumadocs/linear`

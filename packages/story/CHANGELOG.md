@@ -1,3 +1,9 @@
+## @fumadocs/story@1.5.7
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/story@1.5.6
 
 ### Bundled icons

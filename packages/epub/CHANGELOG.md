@@ -1,3 +1,9 @@
+## fumadocs-epub@1.2.10
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## fumadocs-epub@1.2.9
 
 ### Keep local images with a query or fragment in EPUB exports

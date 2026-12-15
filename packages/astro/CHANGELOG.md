@@ -1,3 +1,9 @@
+## @fumadocs/astro@0.5.0
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/astro@0.4.1
 
 ### Smaller highlighted code in MDX

@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/graphql",
-  "version": "0.5.8",
+  "version": "0.6.0",
   "description": "Generate docs for your GraphQL schema",
   "keywords": [
     "Docs",

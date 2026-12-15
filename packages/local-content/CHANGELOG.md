@@ -1,3 +1,9 @@
+## @fumadocs/local-content@0.3.4
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/local-content@0.3.3
 
 ### Smaller installs
