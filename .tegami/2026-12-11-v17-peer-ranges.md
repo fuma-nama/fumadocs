@@ -7,6 +7,7 @@ packages:
   '@fumadocs/local-md': patch
   'fumadocs-mdx': patch
   '@fumadocs/linear': patch
+  '@fumadocs/mdx-remote': patch
   'fumadocs-obsidian': patch
   '@fumadocs/sanity': patch
   '@fumadocs/story': patch

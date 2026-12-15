@@ -18,6 +18,14 @@ export type FumadocsPresetOptions = Omit<CompileOptions, 'remarkPlugins' | 'rehy
   remarkCodeTabOptions?: Plugins.RemarkCodeTabOptions | false;
   remarkNpmOptions?: Plugins.RemarkNpmOptions | false;
 
+  /**
+   * The directory to find image sizes
+   *
+   * @defaultValue './public'
+   * @deprecated Use `remarkImageOptions.publicDir` instead
+   */
+  imageDir?: string;
+
   remarkImageOptions?: Plugins.RemarkImageOptions | false;
 };
 
@@ -32,6 +40,11 @@ export interface CompileMDXOptions {
 
   components?: MDXComponents;
   scope?: Record<string, unknown>;
+
+  /**
+   * @deprecated Use `compiler.compileFile` instead if you doesn't need to execute output JavaScript code.
+   */
+  skipRender?: boolean;
 }
 
 export interface CompileMDXResult<TFrontmatter = Record<string, unknown>> {
@@ -41,7 +54,7 @@ export interface CompileMDXResult<TFrontmatter = Record<string, unknown>> {
   vfile: VFile;
 
   compiled: string;
-  exports: Record<string, unknown>;
+  exports: Record<string, unknown> | null;
 }
 
 export function createCompiler(mdxOptions?: CompilerOptions) {
@@ -85,25 +98,40 @@ export function createCompiler(mdxOptions?: CompilerOptions) {
     async compile<Frontmatter extends object = Record<string, unknown>>(
       options: CompileMDXOptions,
     ): Promise<CompileMDXResult<Frontmatter>> {
-      const { scope = {} } = options;
+      const { scope = {}, skipRender } = options;
       const file = await compileFile({ value: options.source, path: options.filePath });
       const compiled = String(file);
-      const exports = await render(compiled, scope, options.filePath);
+      const exports = !skipRender ? await render(compiled, scope, options.filePath) : null;
 
       return {
         vfile: file,
         compiled,
         frontmatter: file.data.frontmatter as Frontmatter,
         async body(props) {
+          if (!exports) throw new Error('Body cannot be rendered when `skipRender` is set to true');
+
           return exports.default({
             components: { ...options.components, ...props.components },
           });
         },
-        toc: exports.toc ?? file.data.toc!,
+        toc: exports?.toc ?? file.data.toc!,
         exports,
       };
     },
   };
+}
+
+/**
+ * @deprecated Use `createCompiler()` API instead, this function will always create a new compiler instance.
+ */
+export async function compileMDX<Frontmatter extends object = Record<string, unknown>>(
+  options: CompileMDXOptions & {
+    mdxOptions?: CompilerOptions;
+  },
+): Promise<CompileMDXResult<Frontmatter>> {
+  const compiler = createCompiler(options.mdxOptions);
+
+  return compiler.compile(options);
 }
 
 function getCompileOptions({
@@ -114,6 +142,7 @@ function getCompileOptions({
   remarkHeadingOptions,
   remarkCodeTabOptions,
   remarkNpmOptions,
+  imageDir = './public',
   ...options
 }: FumadocsPresetOptions = {}): CompileOptions {
   function getPlugin<K extends keyof typeof Plugins>(name: K): (typeof Plugins)[K] | null {
@@ -141,7 +170,7 @@ function getCompileOptions({
               remarkImage,
               {
                 useImport: false,
-                publicDir: './public',
+                publicDir: imageDir,
                 ...remarkImageOptions,
               } satisfies Plugins.RemarkImageOptions,
             ]
@@ -166,3 +195,6 @@ function getCompileOptions({
     ),
   };
 }
+
+// backward compatible
+export type { CompilerOptions as MDXOptions };
