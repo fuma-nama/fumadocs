@@ -1,3 +1,9 @@
+## @fumadocs/local-md@0.5.3
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/local-md@0.5.2
 
 ### Icons and other values in frontmatter code

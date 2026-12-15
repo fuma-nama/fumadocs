@@ -1,3 +1,11 @@
+## @fumadocs/ai-chat@0.2.0
+
+### Highlighter for AI chat and Notion
+
+- `AIChatProvider` takes a `highlighter` for the code blocks of answers, and requires Fumadocs 17.
+- `highlightCode` of `NotionRenderer` accepts a highlighter, like `createShikiHighlighter()`.
+- `@fumadocs/notion` needs `fumadocs-ui` 16.17.8 or later.
+
 ## @fumadocs/ai-chat@0.1.6
 
 ### AI chat answers

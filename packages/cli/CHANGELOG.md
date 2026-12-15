@@ -1,3 +1,10 @@
+## @fumadocs/cli@1.10.4
+
+### Fumadocs 17 support
+
+- Install `fumadocs-ui` on Base UI.
+- Detect the Radix UI version from its `npm:@fumadocs/radix-ui` alias.
+
 ## @fumadocs/cli@1.10.3
 
 ### Shorter agent guides

@@ -1,3 +1,9 @@
+## fumadocs-obsidian@1.2.7
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## fumadocs-obsidian@1.2.6
 
 ### Preserve hashes in linked Obsidian headings

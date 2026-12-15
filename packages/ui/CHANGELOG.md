@@ -1,3 +1,45 @@
+## fumadocs-ui@17.0.1
+
+### Fumadocs UI on Base UI
+
+- `fumadocs-ui` is now built on Base UI.
+- `@fumadocs/base-ui` only re-exports `fumadocs-ui`: import from `fumadocs-ui` instead.
+- Custom styles and props need their Base UI equivalents, like `data-active` for `data-state="active"`, `render` for `asChild`, and `multiple` for `<Accordions type="multiple">`.
+- The Radix UI version moved to `@fumadocs/radix-ui`: install it as `"fumadocs-ui": "npm:@fumadocs/radix-ui"`.
+- `@fumadocs/radix-ui` stays compatible with new versions of `fumadocs-core`, but gets no new features.
+
+### Removed deprecated APIs
+
+- Removed `fumadocs-ui/page`: use `fumadocs-ui/layouts/<layout>/page`.
+- Removed the layout options `nav.component`, `searchToggle.components`, `themeSwitch.component` and `sidebar.component`: use `slots`.
+- Removed `sidebar.tabs` and `sidebar.tabMode`: use the `tabs` and `tabMode` of the layout.
+- Removed the layout option `i18n`, as the language select shows when there is more than one locale.
+- Removed the page options `breadcrumb.component`, `footer.component`, `tableOfContent.component` and `tableOfContentPopover.component`: use page `slots`.
+- Removed `type: 'static'` of the default search dialog: create a dialog with `useStaticSearch()`.
+- `isLayoutTabActive()` takes the result of `useTreePath()` as its second argument.
+- Removed the `preload` search option, which had no effect.
+- Removed the `rmiz` prop of `ImageZoom`.
+- Removed `fumadocs-ui/components/ui/navigation-menu`.
+- Radix UI: removed `legacy/*`, `css/preset-legacy.css`, `utils/get-sidebar-tabs` and `components/tabs.unstyled`.
+
+### Highlights replaces Shiki
+
+- Code is highlighted with [Highlights](https://diffs.com/highlights) instead of Shiki, which is no longer installed.
+- `rehypeCode` keeps its options, including `theme`, `themes`, `defaultColor`, `fallbackLanguage`, `langAlias`, and Shiki `transformers`.
+- Removed `lazy` and `engine` from `rehypeCode`, along with Shiki TextMate themes and grammars (`langs` now takes custom Highlights `Language` objects): use Shiki through `createShikiHighlighter()` to keep TextMate themes or grammars.
+- `createShikiHighlighter()` from `fumadocs-core/highlight/shiki` needs `shiki` installed, and takes your own Shiki instance.
+- Removed `getHighlighter()`, `createShikiFactory()`, `highlight/shiki/full`, `highlight/shiki/react` and `highlight/client`: use `createHighlights()`, or Shiki's `createHighlighter()` with `createShikiHighlighter()`.
+- `createHighlights()` loads only the languages in use, also in the browser: call `loadLanguage()` before `codeToHast()`.
+- `createHighlights()` passes its options to Highlights (`theme`, `themes`, `defaultColor`, `cssVariablePrefix`, `tokenizeMaxLineLength`, `langs`), accepts theme names or `@pierre/highlights` theme objects, and renames `shikiTransformers` to `transformers`.
+- `highlight()`, `highlightHast()` and `ServerCodeBlock` accept `HighlightsOptions` directly or a `highlighter` instance, removing Shiki-only options like `engine`.
+- Refactored `DynamicCodeBlock` of `dynamic-codeblock.core` to take a `highlighter` and `components`.
+- `fumadocs-python` highlights with Highlights by default and requires `fumadocs-core` 17.
+- `@fumadocs/local-html` and `fumadocs-twoslash` no longer need `shiki`.
+
+### Type table chevron
+
+- Rotate the chevron of an open type table item.
+
 ## fumadocs-ui@16.20.5
 
 ### Return focus when the search dialog closes

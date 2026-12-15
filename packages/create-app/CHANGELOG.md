@@ -1,3 +1,10 @@
+## create-fumadocs-app@16.3.24
+
+### Fumadocs 17 support
+
+- Install `fumadocs-ui` on Base UI.
+- Detect the Radix UI version from its `npm:@fumadocs/radix-ui` alias.
+
 ## create-fumadocs-app@16.3.19
 
 ### `docsClient` in templates

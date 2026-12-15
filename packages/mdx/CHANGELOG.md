@@ -1,3 +1,9 @@
+## fumadocs-mdx@16.1.4
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## fumadocs-mdx@16.1.3
 
 ### Compile virtual MDX modules again

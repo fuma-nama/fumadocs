@@ -1,3 +1,9 @@
+## @fumadocs/mdx-remote@1.5.6
+
+### Fumadocs 17 support
+
+- Support Fumadocs 17 in `peerDependencies`.
+
 ## @fumadocs/mdx-remote@1.5.5
 
 ### Smaller highlighted code in MDX
