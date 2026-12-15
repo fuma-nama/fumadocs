@@ -1,12 +1,15 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Fix the `InlineTOC` chevron\n\n- The chevron of `InlineTOC` turns while its list is open.\n"
-    filename: 2026-12-12-inline-toc-chevron.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Match language ranges with script and region subtags\n\n- Select a matching documentation locale when the browser sends a shorter language range.\n"
+    filename: 2026-12-13-language-range-prefix.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Table of contents landmark\n\n- The table of contents and its mobile popover are navigation landmarks named \"On this page\", so screen reader users reach them by landmark navigation.\n"
-    filename: 2026-12-12-toc-landmark.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Keep root index pages in their own navigation sequence\n\n- Link a root section's first child back to the section index.\n"
+    filename: 2026-12-13-root-index-neighbours.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Return focus when the search dialog closes\n\n- Closing the search dialog gives focus back to the element that had it before the dialog opened.\n"
-    filename: 2026-12-12-search-dialog-focus-return.md
+  - content: "---\npackages:\n  fumadocs-epub:\n    type: patch\n---\n\n### Keep local images with a query or fragment in EPUB exports\n\n- Local images referenced with a query string or fragment, like `/logo.png?v=2`, are embedded instead of dropped.\n"
+    filename: 2026-12-13-epub-image-query.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Compile virtual MDX modules again\n\n- An `.mdx` module that a Vite plugin serves as a virtual module, with an id that starts with `\\0`, compiles instead of throwing in `statSync()`.\n"
+    filename: 2026-12-15-mdx-virtual-module.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
@@ -15,10 +18,7 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/asyncapi
     updated: false
-  - changelogIds:
-      - 2026-12-12-inline-toc-chevron.md
-      - 2026-12-12-toc-landmark.md
-    id: npm:@fumadocs/base-ui
+  - id: npm:@fumadocs/base-ui
     updated: true
   - id: npm:@fumadocs/basehub
     updated: false
@@ -30,7 +30,10 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:fumadocs-core
+  - changelogIds:
+      - 2026-12-13-language-range-prefix.md
+      - 2026-12-13-root-index-neighbours.md
+    id: npm:fumadocs-core
     updated: true
   - id: npm:create-fumadocs-app
     updated: true
@@ -38,25 +41,29 @@ core:packages:
     updated: true
   - id: npm:fumadocs-docgen
     updated: false
-  - id: npm:fumadocs-epub
-    updated: false
+  - changelogIds:
+      - 2026-12-13-epub-image-query.md
+    id: npm:fumadocs-epub
+    updated: true
   - id: npm:@fumadocs/graphql
     updated: false
-  - id: npm:@fumadocs/json-schema
-    updated: false
   - id: npm:@fumari/image-size
+    updated: false
+  - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/linear
     updated: false
-  - id: npm:@fumadocs/local-html
-    updated: false
   - id: npm:@fumadocs/local-content
     updated: false
-  - id: npm:@fumadocs/local-md
+  - id: npm:@fumadocs/local-html
     updated: false
-  - id: npm:fumadocs-mdx
+  - changelogIds:
+      - 2026-12-15-mdx-virtual-module.md
+    id: npm:fumadocs-mdx
+    updated: true
+  - id: npm:@fumadocs/local-md
     updated: false
   - id: npm:@fumadocs/mdx-remote
     updated: false
@@ -70,14 +77,11 @@ core:packages:
     updated: false
   - id: npm:@fumari/oxc-wasm
     updated: false
-  - id: npm:fumadocs-python
-    updated: false
   - id: npm:fumadocs-preview
     updated: false
-  - changelogIds:
-      - 2026-12-12-search-dialog-focus-return.md
-      - 2026-12-12-toc-landmark.md
-    id: npm:fumadocs-ui
+  - id: npm:fumadocs-python
+    updated: false
+  - id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/sanity
     updated: false
@@ -87,9 +91,9 @@ core:packages:
     updated: false
   - id: npm:@fumari/stf
     updated: false
-  - id: npm:@fumadocs/tailwind
-    updated: false
   - id: npm:@fumadocs/story
+    updated: false
+  - id: npm:@fumadocs/tailwind
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
@@ -113,29 +117,29 @@ npm:packages:
   - id: npm:fumadocs-docgen
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/graphql
-  - id: npm:@fumadocs/json-schema
   - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
-  - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-content
-  - id: npm:@fumadocs/local-md
+  - id: npm:@fumadocs/local-html
   - id: npm:fumadocs-mdx
+  - id: npm:@fumadocs/local-md
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
-  - id: npm:fumadocs-python
   - id: npm:fumadocs-preview
+  - id: npm:fumadocs-python
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
   - id: npm:@fumari/stf
-  - id: npm:@fumadocs/tailwind
   - id: npm:@fumadocs/story
+  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
@@ -144,28 +148,28 @@ npm:packages:
   - id: npm:example-astro-i18n
   - id: npm:example-astro-min
   - id: npm:example-asyncapi
-  - id: npm:example-base-ui
   - id: npm:example-content-collections
-  - id: npm:example-graphql
+  - id: npm:example-base-ui
   - id: npm:example-i18n
+  - id: npm:example-graphql
   - id: npm:example-marble-cms
   - id: npm:example-next
   - id: npm:example-next-local-html
   - id: npm:example-next-local-md
   - id: npm:example-next-min
+  - id: npm:example-next-static
   - id: npm:example-obsidian
   - id: npm:example-openapi
-  - id: npm:example-next-static
   - id: npm:example-python
   - id: npm:example-react-router
   - id: npm:example-react-router-i18n
   - id: npm:example-react-router-min
+  - id: npm:example-react-router-rsc
   - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start
-  - id: npm:example-react-router-rsc
+  - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
   - id: npm:example-tanstack-start-story

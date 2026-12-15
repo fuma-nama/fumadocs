@@ -120,6 +120,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://zerostarter.dev/docs',
   },
   {
+    image: '/showcases/taros-tarot-docs.webp',
+    name: "Taro's Tarot Docs",
+    url: 'https://docs.tarostarot.com',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',

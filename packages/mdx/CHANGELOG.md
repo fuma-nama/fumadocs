@@ -1,3 +1,9 @@
+## fumadocs-mdx@16.1.3
+
+### Compile virtual MDX modules again
+
+- An `.mdx` module that a Vite plugin serves as a virtual module, with an id that starts with `\0`, compiles instead of throwing in `statSync()`.
+
 ## fumadocs-mdx@16.1.2
 
 ### Next.js builds on Bun

@@ -99,6 +99,8 @@ export class Dependencies implements CompilerOptions {
 }
 
 function mtime(file: string): number {
+  // a virtual module, like `\0virtual:page.mdx` in Vite, has no file
+  if (file.includes('\0')) return -1;
   return statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? -1;
 }
 
