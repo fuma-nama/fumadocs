@@ -15,6 +15,14 @@ export interface TransformOptions extends Omit<MDXOptions, 'remarkPlugins' | 're
   remarkPlugins?: ResolvePlugins;
   rehypePlugins?: ResolvePlugins;
 
+  /**
+   * Generate `structuredData`
+   *
+   * @defaultValue true
+   * @deprecated use `remarkStructureOptions` instead
+   */
+  generateStructuredData?: boolean;
+
   remarkStructureOptions?: Plugins.StructureOptions | boolean;
   remarkHeadingOptions?: Plugins.RemarkHeadingOptions | boolean;
   rehypeCodeOptions?: Plugins.RehypeCodeOptions | boolean;
@@ -63,7 +71,8 @@ export async function transformMDX<D extends BaseDoc>(
   }
 > {
   const {
-    remarkStructureOptions = true,
+    generateStructuredData,
+    remarkStructureOptions = generateStructuredData ?? true,
     rehypeCodeOptions = true,
     remarkHeadingOptions = true,
     remarkImageOptions = true,

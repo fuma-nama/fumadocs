@@ -74,8 +74,8 @@
   },
   "peerDependencies": {
     "@types/react": "*",
-    "fumadocs-core": "^16.9.0 || ^17.0.0",
-    "fumadocs-ui": "^16.9.0 || ^17.0.0",
+    "fumadocs-core": "^17.0.0",
+    "fumadocs-ui": "^17.0.0",
     "json-schema-typed": "*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

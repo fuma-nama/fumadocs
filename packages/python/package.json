@@ -77,7 +77,7 @@
     "@types/hast": "*",
     "@types/mdx": "*",
     "@types/react": "*",
-    "fumadocs-core": "^16.17.8 || ^17.0.0",
+    "fumadocs-core": "^17.0.0",
     "fumadocs-ui": "15.x.x || 16.x.x || 17.x.x",
     "react": "19.x.x"
   },

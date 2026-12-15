@@ -31,6 +31,14 @@ export interface LocalMarkdown<
   FrontmatterSchema extends StandardSchemaV1,
   MetaSchema extends StandardSchemaV1,
 > extends WatchableSource {
+  /**
+   * Connect to the standalone dev server for hot reload. On Vite, prefer
+   * `watchWithVite()` from `@fumadocs/local-content/dev/vite`.
+   *
+   * @deprecated import `watchWithDevServer` from `@fumadocs/local-md/dev/ws`,
+   * or `watchWithVite` from `@fumadocs/local-md/dev/vite`, instead.
+   */
+  devServer: (url?: string) => Promise<void>;
   staticSource: <ModuleExports = Record<string, unknown>>(
     options?: SourceOptions,
   ) => Promise<

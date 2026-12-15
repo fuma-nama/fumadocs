@@ -71,13 +71,22 @@ export interface ObsidianConfig<
   metaSchema?: MetaSchema;
 }
 
-export type ObsidianSource<
+export interface ObsidianSource<
   FrontmatterSchema extends StandardSchemaV1 = StandardSchemaV1,
   MetaSchema extends StandardSchemaV1 = StandardSchemaV1,
-> = LocalSource<
+> extends LocalSource<
   ObsidianPage<StandardSchemaV1.InferOutput<FrontmatterSchema>>,
   StandardSchemaV1.InferOutput<MetaSchema> & MetaData
->;
+> {
+  /**
+   * Connect to the standalone local-content dev server. On Vite, prefer
+   * `watchWithVite()` from `fumadocs-obsidian/dev/vite`.
+   *
+   * @deprecated import `watchWithDevServer` from `fumadocs-obsidian/dev/ws`,
+   * or `watchWithVite` from `fumadocs-obsidian/dev/vite`, instead.
+   */
+  devServer: (url?: string) => Promise<void>;
+}
 
 export interface ObsidianPage<Frontmatter = Record<string, unknown>> extends PageData {
   title: string;

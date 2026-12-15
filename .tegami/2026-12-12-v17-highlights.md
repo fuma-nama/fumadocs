@@ -8,7 +8,7 @@ packages:
   '@fumadocs/asyncapi': minor
   '@fumadocs/graphql': minor
   '@fumadocs/satteri': minor
-  '@fumadocs/local-html': minor
+  '@fumadocs/local-html': patch
   'fumadocs-python': minor
   'fumadocs-twoslash': patch
 ---
@@ -24,4 +24,5 @@ packages:
 - `createHighlights()` passes its options to Highlights (`theme`, `themes`, `defaultColor`, `cssVariablePrefix`, `tokenizeMaxLineLength`, `langs`), accepts theme names or `@pierre/highlights` theme objects, and renames `shikiTransformers` to `transformers`.
 - `highlight()`, `highlightHast()` and `ServerCodeBlock` accept `HighlightsOptions` directly or a `highlighter` instance, removing Shiki-only options like `engine`.
 - Refactored `DynamicCodeBlock` of `dynamic-codeblock.core` to take a `highlighter` and `components`.
-- `fumadocs-twoslash` no longer needs `shiki`.
+- `fumadocs-python` highlights with Highlights by default and requires `fumadocs-core` 17.
+- `@fumadocs/local-html` and `fumadocs-twoslash` no longer need `shiki`.

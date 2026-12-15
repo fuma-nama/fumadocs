@@ -1,11 +1,13 @@
 ---
 packages:
-  '@fumadocs/ai-chat': patch
+  '@fumadocs/astro': patch
   '@fumadocs/content': patch
   'fumadocs-epub': patch
+  '@fumadocs/local-content': patch
+  '@fumadocs/local-md': patch
   'fumadocs-mdx': patch
   '@fumadocs/linear': patch
-  'fumadocs-python': patch
+  'fumadocs-obsidian': patch
   '@fumadocs/sanity': patch
   '@fumadocs/story': patch
   'fumadocs-twoslash': patch

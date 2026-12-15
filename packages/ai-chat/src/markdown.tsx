@@ -15,7 +15,7 @@ import remarkRehype from 'remark-rehype';
 import remend from 'remend';
 import { unified } from 'unified';
 
-// the themes are imported here, so CLI installs add `@pierre/highlights`, an optional peer of `fumadocs-core` 16
+// the themes are imported here, so CLI installs add `@pierre/highlights`
 const defaultHighlighter = createHighlights({ themes: { light: githubLight, dark: githubDark } });
 const HighlighterContext = createContext<Highlighter>(defaultHighlighter);
 const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype);
