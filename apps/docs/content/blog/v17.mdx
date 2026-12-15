@@ -27,6 +27,23 @@ The Radix UI version moved to `@fumadocs/radix-ui`. Alias it in `package.json` t
 
 `@fumadocs/radix-ui` stays compatible with `fumadocs-core`, without new features or the Spacious layout.
 
+### Moving from Radix UI
+
+Update the styles and props that came from Radix UI. Old `data-state` selectors stop matching without an error:
+
+| Radix UI                                  | Base UI                    |
+| ----------------------------------------- | -------------------------- |
+| `data-state="active"` on tabs             | `data-active`              |
+| `data-state="open"` on accordion triggers | `data-panel-open`          |
+| `data-state="open"` on content            | `data-open`                |
+| `--radix-accordion-content-height`        | `--accordion-panel-height` |
+| `--radix-popover-trigger-width`           | `--anchor-width`           |
+| `asChild`                                 | `render`                   |
+| `forceMount` on tabs                      | `keepMounted`              |
+| `<Accordions type="multiple">`            | `<Accordions multiple>`    |
+
+If you installed layouts with the CLI, set `uiLibrary` to `base-ui` in `cli.json` and install them again.
+
 ## Highlights Replaces Shiki
 
 [Highlights](https://diffs.com/highlights) replaces Shiki as the default highlighter. Builds are faster, client bundles are smaller, and `shiki` is no longer installed.
@@ -116,12 +133,12 @@ Use `slots` for layout overrides, and pass `tabs` / `tabMode` on the layout dire
 />
 ```
 
-| Removed                                           | Replacement                                |
-| ------------------------------------------------- | ------------------------------------------ |
-| Layout `i18n` option                              | Shown automatically for multi-locale sites |
-| Default search dialog `type: 'static'`            | [`useStaticSearch()`](/docs/search/orama)  |
-| `SharedProps` from `components/dialog/search`     | `fumadocs-ui/contexts/search`              |
-| `@fumadocs/radix-ui` `legacy/*` & `tabs.unstyled` | Standard components and `preset.css`       |
+| Removed                                           | Replacement                                       |
+| ------------------------------------------------- | ------------------------------------------------- |
+| Layout `i18n` option                              | Shown automatically for multi-locale sites        |
+| Default search dialog `type: 'static'`            | [`useStaticSearch()`](/docs/search/orama)         |
+| `isLayoutTabActive(tab, pathname)`                | `isLayoutTabActive(tab, useTreePath(), pathname)` |
+| `@fumadocs/radix-ui` `legacy/*` & `tabs.unstyled` | Standard components and `preset.css`              |
 
 ### Fumadocs Core
 
@@ -131,14 +148,30 @@ Use per-provider search hooks instead of `useDocsSearch()` and search client fac
 import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
 import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
 
-const search = useDocsSearch({ type: 'fetch' }); // [!code --]
-const search = useFetchSearch(); // [!code ++]
+export default function CustomSearchDialog(props: SharedProps) {
+  const { search, setSearch, query } = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+
+  return (
+    <SearchDialog
+      search={search} // [!code --]
+      onSearchChange={setSearch} // [!code --]
+      isLoading={query.isLoading} // [!code --]
+      {...search} // [!code ++]
+      {...props}
+    >
+      {/* ... */}
+      <SearchDialogList items={query.data !== 'empty' ? query.data : null} /> {/* [!code --] */}
+      <SearchDialogList /> {/* [!code ++] */}
+    </SearchDialog>
+  );
+}
 ```
 
 | Removed                                                   | Replacement                                                                                            |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `Source`, `configure`, `multiple()`                       | `StaticSource`, `configureDynamic`, [source record](/docs/headless/source-api/source#multiple-sources) |
-| `fumadocs-core/source/slugs`                              | `slugs` and `baseSlugs` in `loader()`                                                                  |
+| `fumadocs-core/source/plugins/slugs`                      | `slugs` and `baseSlugs` in `loader()`                                                                  |
 | `remarkAdmonition`                                        | `remarkDirectiveAdmonition`                                                                            |
 | `remarkFeedbackBlock`                                     | `remarkBlockId` (`addDataAttribute: 'feedback'`)                                                       |
 | `createRehypeCode`                                        | `rehypeCodeFromHighlighter()` + `createHighlights()`                                                   |
