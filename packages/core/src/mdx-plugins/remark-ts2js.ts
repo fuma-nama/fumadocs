@@ -1,10 +1,7 @@
 import type { Transformer } from 'unified';
 import type { Nodes, Root } from 'mdast';
-import {
-  generateCodeBlockTabs,
-  parseCodeBlockAttributes,
-} from 'fumadocs-core/mdx-plugins/codeblock-utils';
 import { stripTypes } from '@fumari/oxc-wasm';
+import { generateCodeBlockTabs, parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
 import { walk } from './utils';
 
 export interface TypeScriptToJavaScriptOptions {

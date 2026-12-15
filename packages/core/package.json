@@ -61,6 +61,7 @@
     "./mdx-plugins/remark-show": "./dist/mdx-plugins/remark-show.js",
     "./mdx-plugins/remark-steps": "./dist/mdx-plugins/remark-steps.js",
     "./mdx-plugins/remark-structure": "./dist/mdx-plugins/remark-structure.js",
+    "./mdx-plugins/remark-ts2js": "./dist/mdx-plugins/remark-ts2js.js",
     "./mdx-plugins/stringifier": "./dist/mdx-plugins/stringifier.js",
     "./mdx-plugins/transformer-icon": "./dist/mdx-plugins/transformer-icon.js",
     "./negotiation": "./dist/negotiation/index.js",
@@ -142,6 +143,7 @@
   },
   "devDependencies": {
     "@formatjs/intl-localematcher": "^0.10.3",
+    "@fumari/oxc-wasm": "workspace:*",
     "@mdx-js/mdx": "^3.1.1",
     "@mixedbread/sdk": "0.81.0",
     "@modelcontextprotocol/server": "2.4.0",
@@ -175,6 +177,7 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
+    "@fumari/oxc-wasm": "0.x.x",
     "@mdx-js/mdx": "*",
     "@mixedbread/sdk": "0.x.x",
     "@modelcontextprotocol/server": "2.x.x",
@@ -198,6 +201,9 @@
     "zod": "4.x.x"
   },
   "peerDependenciesMeta": {
+    "@fumari/oxc-wasm": {
+      "optional": true
+    },
     "flexsearch": {
       "optional": true
     },

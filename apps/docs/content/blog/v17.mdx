@@ -190,9 +190,19 @@ export default function CustomSearchDialog(props: SharedProps) {
 | TypeScript                 | `shiki`                                                              | `highlighter`                                |
 | MDX Remote                 | `imageDir`                                                           | `remarkImageOptions.publicDir`               |
 | MDX Remote                 | `skipRender`, `compileMDX()`, `executeMdx()`                         | `createCompiler()`                           |
-| Docgen                     | `remarkInstall`, `remarkShow`                                        | `remarkNpm`, `<show when>`                   |
 | Sätteri                    | `remarkAdmonition`, `remarkFeedbackBlock`, `HighlightCompileOptions` | `remarkDirectiveAdmonition`, `remarkBlockId` |
 
 `fumadocs-python` now defaults to Highlights and requires `fumadocs-core` 17.
+
+### Docgen
+
+`fumadocs-docgen` is discontinued, as Fumadocs Core covers its features. Remove it from your dependencies:
+
+| Removed                           | Replacement                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `fumadocs-docgen/remark-ts2js`    | [`fumadocs-core/mdx-plugins/remark-ts2js`](/docs/headless/mdx/remark-ts2js) with `@fumari/oxc-wasm` |
+| `remarkDocGen`, `fileGenerator()` | [`<include>`](/docs/mdx/include)                                                                    |
+| `remarkInstall`                   | [`remarkNpm`](/docs/headless/mdx/remark-npm)                                                        |
+| `remarkShow`                      | [`<show when>`](/docs/headless/mdx/remark-show)                                                     |
 
 If you run into issues after upgrading, please open an issue on [GitHub](https://github.com/fuma-nama/fumadocs).

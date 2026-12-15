@@ -26,6 +26,7 @@ import type { RehypeTOCItemType } from '@/mdx-plugins/rehype-toc';
 import type { StructuredData } from '@/mdx-plugins/remark-structure';
 import { createProcessor } from '@mdx-js/mdx';
 import { remarkSteps } from '@/mdx-plugins/remark-steps';
+import { remarkTypeScriptToJavaScript } from '@/mdx-plugins/remark-ts2js';
 import type { ReactNode } from 'react';
 import remarkDirective from 'remark-directive';
 import { remarkLLMs } from '@/mdx-plugins/remark-llms';
@@ -1434,4 +1435,16 @@ test('Remark Show: static outputs analyse the source', async () => {
     await expect(compileStatic(branch, plugins as PluggableList)).rejects.toThrow(
       'the outputs of this document are static',
     );
+});
+
+test('Remark TS to JS', async () => {
+  const content = await fs.readFile(path.resolve(cwd, './fixtures/ts2js.md'));
+  const result = await createProcessor({
+    remarkPlugins: [remarkTypeScriptToJavaScript],
+    jsx: true,
+  }).process(content);
+
+  await expect(String(result.value)).toMatchFileSnapshot(
+    path.resolve(cwd, './fixtures/ts2js.output.jsx'),
+  );
 });
