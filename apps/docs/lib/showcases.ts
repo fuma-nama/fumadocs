@@ -125,6 +125,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://docs.tarostarot.com',
   },
   {
+    image: '/showcases/big-five-personality-test.webp',
+    name: 'Big Five Personality Test',
+    url: 'https://bigfivepersonality.me/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',
