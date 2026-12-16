@@ -48,6 +48,21 @@ describe('negotiate languages', () => {
     ]);
   });
 
+  test('prefers the closest language of a range', () => {
+    expect(negotiateLanguages('zh-Hant-TW', ['zh', 'zh-Hant', 'zh-Hans'])).toEqual([
+      'zh-Hant',
+      'zh',
+    ]);
+  });
+
+  test('closeness ranks below quality and header order', () => {
+    expect(negotiateLanguages('en-US;q=0.5, en-Latn, fr;q=0.8', ['fr', 'en'])).toEqual([
+      'en',
+      'fr',
+    ]);
+    expect(negotiateLanguages('en-US, zh-Hant-TW', ['zh-Hant', 'en'])).toEqual(['en', 'zh-Hant']);
+  });
+
   test('case-insensitive', () => {
     expect(negotiateLanguages('EN-us', ['en-US'])).toEqual(['en-US']);
   });

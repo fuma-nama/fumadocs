@@ -11,6 +11,8 @@ interface Match {
   quality: number;
   /** exact tag > spec prefix > tag prefix > wildcard */
   specificity: number;
+  /** length of the prefix shared by the tag and its spec */
+  overlap: number;
   order: number;
 }
 
@@ -46,8 +48,7 @@ function matchLanguage(language: string, specs: LanguageSpec[]): Match | undefin
   const full = language.trim().toLowerCase();
   const prefix = `${full}-`;
 
-  const best: Match = { language, quality: 0, specificity: 0, order: -1 };
-  let bestRangeLength = 0;
+  const best: Match = { language, quality: 0, specificity: 0, overlap: 0, order: -1 };
   for (const spec of specs) {
     let specificity;
     if (spec.full === full) specificity = 4;
@@ -57,17 +58,17 @@ function matchLanguage(language: string, specs: LanguageSpec[]): Match | undefin
     else if (spec.full === '*') specificity = 0;
     else continue;
 
-    const rangeLength = specificity === 1 ? spec.full.length : 0;
+    const overlap = Math.min(full.length, spec.full.length);
     const better =
       specificity - best.specificity ||
-      rangeLength - bestRangeLength ||
+      overlap - best.overlap ||
       spec.quality - best.quality ||
       spec.order - best.order;
     if (better > 0) {
       best.quality = spec.quality;
       best.specificity = specificity;
+      best.overlap = overlap;
       best.order = spec.order;
-      bestRangeLength = rangeLength;
     }
   }
 
@@ -88,7 +89,11 @@ export function negotiateLanguages(header: string | null, available: string[]): 
   }
 
   matches.sort(
-    (a, b) => b.quality - a.quality || b.specificity - a.specificity || a.order - b.order,
+    (a, b) =>
+      b.quality - a.quality ||
+      b.specificity - a.specificity ||
+      a.order - b.order ||
+      b.overlap - a.overlap,
   );
   return matches.map((match) => match.language);
 }
