@@ -1,5 +1,16 @@
 import { bundle as bundleDocument, type LoaderPlugin } from '@scalar/json-magic/bundle';
-import { fetchUrls, parseJson, parseYaml, readFiles } from '@scalar/json-magic/bundle/plugins/node';
+import { fetchUrls, parseJson, parseYaml } from '@scalar/json-magic/bundle/plugins/browser';
+import { isFilePath } from '@scalar/json-magic/helpers/is-file-path';
+
+/** the module imports Node.js modules, which some runtimes don't have: load it only to read a file */
+const readFiles: LoaderPlugin = {
+  type: 'loader',
+  validate: isFilePath,
+  async exec(value, options) {
+    const { readFiles } = await import('@scalar/json-magic/bundle/plugins/node');
+    return readFiles().exec(value, options);
+  },
+};
 
 export interface BundleOptions {
   /**
@@ -20,7 +31,7 @@ export async function bundle<S extends object>(
   { transform }: BundleOptions = {},
 ): Promise<S> {
   const errors: string[] = [];
-  let plugins: LoaderPlugin[] = [readFiles(), fetchUrls(), parseJson(), parseYaml()];
+  let plugins: LoaderPlugin[] = [readFiles, fetchUrls(), parseJson(), parseYaml()];
 
   if (transform) {
     if (typeof input !== 'string') input = transform(input) as S;

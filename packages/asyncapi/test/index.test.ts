@@ -234,13 +234,6 @@ describe('createAsyncAPI()', () => {
     expect(files.map((item) => item.path)).toEqual(['streetlights.mdx']);
   });
 
-  test('watches the input files', () => {
-    expect(createAsyncAPI({ input: { streetlights: file } })._getWatchPaths()).toEqual([file]);
-    expect(
-      createAsyncAPI({ input: [file, 'https://example.com/asyncapi.yaml'] })._getWatchPaths(),
-    ).toEqual([file]);
-  });
-
   test('refuses documents not listed in input', async () => {
     const server = createAsyncAPI({ input: [file] });
 

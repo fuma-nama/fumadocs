@@ -1,4 +1,3 @@
-import fs from 'node:fs/promises';
 import { buildClientSchema, GraphQLSchema, type IntrospectionQuery, printSchema } from 'graphql';
 import { buildSchemaFromSDL } from '@/utils/build-schema';
 
@@ -35,7 +34,10 @@ export async function readGraphQL(input: string): Promise<string> {
     return await res.text();
   }
 
-  return isFilePath(input) ? await fs.readFile(input, 'utf8') : input;
+  if (!isFilePath(input)) return input;
+  // only for files, some runtimes have no file system
+  const { readFile } = await import('node:fs/promises');
+  return await readFile(input, 'utf8');
 }
 
 /**

@@ -1,4 +1,4 @@
-import * as path from 'node:path';
+import { PathUtils } from 'fumadocs-core/source';
 import type {
   OperationItem,
   OperationOutput,
@@ -74,14 +74,14 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
     nameFn = function (result) {
       if (result.type === 'operation') {
         if (algorithm === 'v2') return result.item.id;
-        return path.posix.join(this.routePathToFilePath(result.item.id), result.item.action);
+        return PathUtils.joinPath(this.routePathToFilePath(result.item.id), result.item.action);
       }
 
       if (result.tag) return slugify(result.tag.name);
-      const { schemaId } = result;
+      const schemaId = PathUtils.slash(result.schemaId);
       return schemaId.startsWith('http://') || schemaId.startsWith('https://')
         ? 'index'
-        : path.basename(schemaId, path.extname(schemaId));
+        : PathUtils.basename(schemaId, PathUtils.extname(schemaId));
     };
   }
 
@@ -170,7 +170,7 @@ export function createAutoPreset(options: SchemaToPagesOptions): PagesBuilderCon
         const parent = getParent?.(entry);
 
         if (parent) {
-          entry.path = path.posix.join(parent.path, fileName);
+          entry.path = PathUtils.joinPath(parent.path, fileName);
           parent.entries.push(entry);
         } else {
           entry.path = fileName;
