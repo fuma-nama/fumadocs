@@ -212,15 +212,14 @@ export interface LoaderOutput<Config extends LoaderConfig = LoaderConfig> {
   serializePageTree: (tree: PageTree.Root) => Promise<SerializedPageTree>;
 }
 
-/** decoded, generated slugs are URI encoded but some routers pass them decoded */
-function slugsKey(slugs: string[]): string {
-  const key = slugs.join('/');
-  if (!key.includes('%')) return key;
+/** the key of slugs or a URL: decoded, as generated slugs are URI encoded while sources and some routers give them decoded */
+function pathKey(path: string): string {
+  if (!path.includes('%')) return path;
 
   try {
-    return decodeURIComponent(key);
+    return decodeURIComponent(path);
   } catch {
-    return key;
+    return path;
   }
 }
 
@@ -274,8 +273,8 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
         };
         if (item.dataAt) binders.set(page, { path, bind: item.dataAt });
         index.pathToPage.set(path, page);
-        index.pages.set(slugsKey(page.slugs), page);
-        index.urlToPath.set(page.url, path);
+        index.pages.set(pathKey(page.slugs.join('/')), page);
+        index.urlToPath.set(pathKey(page.url), path);
       }
     },
     getPage(path: string, lang = '') {
@@ -283,18 +282,18 @@ function createPageIndexer({ url }: ResolvedLoaderConfig) {
     },
     getPageByUrl(url: string, lang = '') {
       const index = indexes.get(lang);
-      const path = index?.urlToPath.get(url);
+      const path = index?.urlToPath.get(pathKey(url));
       return path ? index?.pathToPage.get(path) : undefined;
     },
     /** the path of a page in the storage, without locale and with its params filled */
     getPath(page: Page) {
-      return indexes.get(page.locale ?? '')?.urlToPath.get(page.url);
+      return indexes.get(page.locale ?? '')?.urlToPath.get(pathKey(page.url));
     },
     getMeta(path: string, lang = '') {
       return indexes.get(lang)?.pathToMeta.get(path);
     },
     getPageBySlugs(slugs: string[], lang = '') {
-      return indexes.get(lang)?.pages.get(slugsKey(slugs));
+      return indexes.get(lang)?.pages.get(pathKey(slugs.join('/')));
     },
     /** the page with props passed to its content, not cached */
     withProps(page: Page, props: Record<string, unknown>): Page {

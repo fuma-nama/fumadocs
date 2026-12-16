@@ -374,6 +374,24 @@ test('Loader: get pages by encoded or decoded slugs', () => {
   expect(result.getPage(['missing%'])).toBeUndefined();
 });
 
+test('Loader: get pages by encoded or decoded URLs', () => {
+  const page = (path: string, slugs?: string[]) =>
+    ({ type: 'page', path, slugs, data: { title: path } }) as const;
+  const source = loader({
+    baseUrl: '/docs',
+    // a source can give its slugs decoded
+    source: { files: [page('你好.mdx'), page('raw.mdx', ['日本'])] },
+  });
+
+  for (const name of ['你好', '日本']) {
+    const expected = source.getPage([name]);
+    expect(expected).toBeDefined();
+    expect(source.getPageByUrl(`/docs/${name}`)).toBe(expected);
+    expect(source.getPageByUrl(`/docs/${encodeURI(name)}`)).toBe(expected);
+  }
+  expect(source.getPageByUrl('/docs/%E0')).toBeUndefined();
+});
+
 test('Nested Directories', async () => {
   const result = loader((await import('./fixtures/page-trees/nested')).source, {
     baseUrl: '/',
