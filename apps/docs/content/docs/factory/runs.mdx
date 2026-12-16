@@ -1,0 +1,55 @@
+---
+title: Starting Runs
+description: What starts a run, and how to ask for docs.
+---
+
+## Pushes
+
+Every push to the default branch that changes code starts a run. All of them share one pull request until you merge it, so ten pushes a day don't give you ten pull requests.
+
+Files outside of your docs count as code, except lockfiles and build output. A run uses tokens even if no page has to change, so it's a good idea to [ignore](/docs/factory/config#files) your tests and internal code.
+
+## Comments
+
+Mention `@fumadocs` in a comment on an issue or a pull request. It's most useful on the pull request of a new feature, because the docs are added to the same branch:
+
+```md
+@fumadocs document the new `retries` option, with an example for rate limits
+```
+
+Factory can't push to forks. If the pull request comes from one, it opens another pull request for the docs. Write the comment in the conversation then, as comments on the diff of a fork start no run.
+
+## Issues
+
+Label an issue with `docs`, and the agent reads the issue with its comments and opens a pull request. Create the label first if you don't have it:
+
+```bash
+gh label create docs
+```
+
+## New Versions of Fumadocs
+
+Once a week, Factory looks for new versions of the Fumadocs packages and [upgrades your site](/docs/factory/upgrades).
+
+## Manual Runs
+
+You can also start the workflow yourself:
+
+```bash
+# the changes since a commit or tag
+gh workflow run docs-factory.yml -f since=v1.2.0
+
+# an issue
+gh workflow run docs-factory.yml -f issue=42
+
+# an upgrade of Fumadocs
+gh workflow run docs-factory.yml -f upgrade=true
+```
+
+To start runs from a ticket system or a chat, [send an event](/docs/factory/workflow#starting-runs-from-other-systems).
+
+## Who Can Start a Run
+
+Only people with write access to the repository can start a run with a comment or a label. Comments and labels from bots are ignored.
+
+This includes labels of issue templates: GitHub adds them in the name of the person who opened the issue, so they only work for people with write access.

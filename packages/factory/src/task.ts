@@ -1,0 +1,119 @@
+import path from 'node:path';
+import { z } from 'zod';
+
+const sha = z.string().regex(/^[0-9a-f]{40,64}$/);
+
+/** what to do, {@link prepare} and `publish()` run where no agent does */
+export const taskSchema = z.object({
+  /** names the branch of the pull request, like `issue-12` */
+  id: z.string().regex(/^[\w-]{1,80}$/, 'expected up to 80 letters, digits, `-` and `_`'),
+  title: z.string(),
+  /** what to do, for a task that isn't only about commits */
+  request: z.string().optional(),
+  /** the commits to bring the docs up to date with */
+  range: z
+    .object({
+      from: z.string(),
+      /** the working tree if unspecified */
+      to: z.string().optional(),
+    })
+    .optional(),
+  /** `upgrade` updates the Fumadocs packages first, `init` writes the docs conventions into `AGENTS.md` */
+  kind: z.enum(['upgrade', 'init']).optional(),
+  /** the open pull request to continue on */
+  pull: z
+    .object({
+      number: z.number(),
+      branch: z.string(),
+      head: sha,
+      /** whether the factory opened it, then the run merges the base first */
+      own: z.boolean(),
+    })
+    .optional(),
+  /** URL of the issue, pull request or ticket that asked for it, its platform answers there */
+  thread: z.url().optional(),
+  /**
+   * The branch of a new pull request, starts with {@link branchPrefix} and the `id`.
+   *
+   * It's decided once, so a second try to publish a result finds what the first one did.
+   */
+  branch: z.string().optional(),
+  /**
+   * The commit to start from.
+   *
+   * @defaultValue `HEAD`
+   */
+  base: sha.optional(),
+  /**
+   * What may change: paths of files and folders, and globs, relative to the root of the repository. The last match decides, `!` leaves files out.
+   *
+   * @defaultValue the docs site and `include` of the config, without `ignore`
+   */
+  files: z.array(z.string()).optional(),
+  /** the branch to open a pull request against, the default branch if unspecified */
+  target: z.string().optional(),
+});
+
+export type Task = z.infer<typeof taskSchema>;
+
+/** a task with everything that the machine of the agent can't decide */
+export const preparedTaskSchema = taskSchema
+  .required({ base: true, files: true, branch: true })
+  .extend({
+    /** the commits of `range` in Markdown, if they change code */
+    change: z.string().optional(),
+    /** open the pull request as a draft */
+    draft: z.boolean(),
+    limits: z.strictObject({
+      /** answers of the model, against loops */
+      steps: z.number().int().min(1).default(200),
+      /** with checks */
+      minutes: z.number().positive().default(60),
+      /** USD for the model, the call that reaches it is the last one. Only the AI Gateway reports the price of a call. */
+      spend: z.number().positive().default(5),
+    }),
+  });
+
+export type PreparedTask = z.infer<typeof preparedTaskSchema>;
+
+/** of the branches that runs open pull requests from, like `docs-factory/issue-12.mb3k` */
+export const branchPrefix = 'docs-factory/';
+
+/** whether a file is one of `files` or in one of its folders, like in `.gitignore`. Empty entries, like of an unset variable, match nothing. */
+export function matches(file: string, files: string[]): boolean {
+  let matched = false;
+  for (const entry of files) {
+    // `!(a|b)` is a glob
+    const negated = /^!(?!\()/.test(entry);
+    const target = negated ? entry.slice(1) : entry;
+    if (!target) continue;
+    const pattern = path.posix.normalize(target);
+    const folder = pattern.replace(/\/?$/, '/');
+    if (
+      folder === './' ||
+      file === pattern ||
+      file.startsWith(folder) ||
+      // paths have brackets, like `app/[lang]`
+      path.posix.matchesGlob(file, pattern.replace(/\/$/, '/**').replace(/[[\]]/g, '[$&]'))
+    )
+      matched = !negated;
+  }
+  return matched;
+}
+
+/** the outcome of a run, from a machine that nothing trusts */
+export const resultSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  /** contents are in base64, `null` for a removed file */
+  files: z.array(z.object({ path: z.string(), content: z.string().nullable() })),
+  /** paths that the agent edited too, but the task can't change */
+  leftOut: z.array(z.string()).optional(),
+  /** the checks that ran, with the output of those that fail */
+  checks: z.array(z.object({ name: z.string(), output: z.string().optional() })),
+  /** whether the agent was stopped before it finished */
+  incomplete: z.boolean(),
+  tokens: z.object({ input: z.number(), cached: z.number(), output: z.number() }),
+});
+
+export type Result = z.infer<typeof resultSchema>;

@@ -1,0 +1,141 @@
+---
+title: Configuration
+description: The options of factory.config.ts.
+---
+
+The config is next to your docs site. It imports your [loader](/docs/headless/source-api), so the agent knows your pages and the sidebar:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  // a model of AI Gateway
+  model: 'provider/model',
+});
+```
+
+## Files
+
+By default, the agent edits your pages and the folders of your site, like `components`. If your site is at the root of the repository, it only edits your pages, because the other folders can be your product.
+
+Use `include` for more files, and `ignore` for files to leave alone. Both take globs relative to the root of the repository:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['README.md', 'packages/*/README.md'],
+  ignore: ['**/*.test.ts', 'apps/docs/content/docs/reference/**'],
+});
+```
+
+A push that only changes ignored files starts no run, so `ignore` is also how you save tokens.
+
+Some files always need an entry in `include`:
+
+- Translations of your pages, like `content/docs/**/*.ja.mdx`.
+- `package.json`, and config files next to the folders of your site.
+- `AGENTS.md` and `CLAUDE.md`.
+
+## Checks
+
+The agent always checks the syntax, the links and the sidebar of your docs. Add your own commands to `checks`, and it fixes what its edits break:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  checks: ['npm run types:check', 'npm run lint'],
+});
+```
+
+The commands run in the folder of the config, next to the agent. Don't add tests that need secrets or a database.
+
+## Limits
+
+A run ends when it reaches one of these limits. These are the defaults:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  limits: {
+    // answers of the model
+    steps: 200,
+    minutes: 60,
+    // USD, a run can cost a bit more because it finishes the last answer
+    spend: 5,
+  },
+});
+```
+
+`spend` only works with AI Gateway, because other providers don't report prices.
+
+## Models
+
+In GitHub Actions, the agent can only reach models through AI Gateway. If you'd rather pay your provider directly, [add its key to AI Gateway](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok). In this case, set a budget at your provider too, because AI Gateway doesn't count these requests in its own budgets.
+
+On your machine or your own CI, you can use any [provider of the AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers):
+
+```ts title="factory.config.ts"
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const provider = createOpenAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://llm.example.com/v1',
+  apiKey: process.env.LLM_API_KEY,
+});
+
+export default defineConfig({
+  source,
+  model: provider('your-model'),
+});
+```
+
+## Source
+
+Pass a function if your loader is created on demand, and an array if you have several:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { blog, getSource } from './lib/source';
+
+export default defineConfig({
+  source: [getSource, blog],
+});
+```
+
+### Loading with Vite
+
+Fumadocs MDX and Astro collections work out of the box. If `lib/source.ts` needs your own Vite plugins, like for a virtual module, load it with Vite:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { createServer } from 'vite';
+import { myPlugin } from './my-plugin';
+
+export default defineConfig({
+  async source() {
+    const server = await createServer({
+      configFile: false,
+      plugins: [fumadocsMdx(), myPlugin()],
+      server: { middlewareMode: true },
+    });
+    // from the folder of the site
+    const { source } = await server.ssrLoadModule('/src/lib/source.ts');
+    await server.close();
+    return source;
+  },
+});
+```

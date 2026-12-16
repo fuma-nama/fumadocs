@@ -1,0 +1,62 @@
+---
+title: Fumadocs Upgrades
+description: Weekly upgrades of the Fumadocs packages, with migrations.
+---
+
+Every Monday, Factory looks for new versions of the Fumadocs packages. If there are any, it updates them, reads the release notes, migrates the code of your site, and opens a pull request.
+
+The description lists what was migrated, what you should check by hand, and new features that could be useful for your site.
+
+To upgrade right away:
+
+```bash tab="GitHub Actions"
+gh workflow run docs-factory.yml -f upgrade=true
+```
+
+```bash tab="Your machine"
+npx --no @fumadocs/factory run --upgrade
+```
+
+Upgrades don't support Deno, or the catalogs of Bun and Yarn.
+
+## Renovate and Dependabot
+
+If another bot updates the Fumadocs packages first, Factory finds nothing to upgrade and your code isn't migrated. Exclude them from the other bot:
+
+```json tab="Renovate" title="renovate.json"
+{
+  "packageRules": [
+    {
+      "matchPackageNames": ["fumadocs-*", "@fumadocs/*"],
+      "enabled": false
+    }
+  ]
+}
+```
+
+```yaml tab="Dependabot" title=".github/dependabot.yml"
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # [!code highlight:3]
+    ignore:
+      - dependency-name: 'fumadocs-*'
+      - dependency-name: '@fumadocs/*'
+```
+
+## Turning It Off
+
+Closing the pull request isn't enough, as the next weekly run opens a new one. Set `upgrade` to `false`:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  upgrade: false, // [!code highlight]
+});
+```

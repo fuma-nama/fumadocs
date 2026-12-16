@@ -4,6 +4,7 @@ import * as corePkg from '../../core/package.json';
 import * as mdxPkg from '../../mdx/package.json';
 import * as uiPkg from '../../ui/package.json';
 import * as astroPkg from '../../astro/package.json';
+import * as factoryPkg from '../../factory/package.json';
 
 export const sourceDir = fileURLToPath(new URL(`../`, import.meta.url).href);
 
@@ -94,4 +95,5 @@ export const depVersions = {
   [mdxPkg.name]: mdxPkg.version,
   [uiPkg.name]: uiPkg.version,
   [astroPkg.name]: astroPkg.version,
+  [factoryPkg.name]: factoryPkg.version,
 };

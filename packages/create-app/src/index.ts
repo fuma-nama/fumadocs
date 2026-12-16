@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { copy, tryGitInit } from '@/utils';
+import { copy, tryGitCommit, tryGitInit } from '@/utils';
 import type { PackageManager } from './auto-install';
 import { autoInstall } from './auto-install';
 import { depVersions, sourceDir, type TemplateInfo, templates } from './constants';
@@ -26,6 +26,8 @@ export interface Options {
 export interface TemplatePluginContext {
   template: TemplateInfo;
   log: (message: string) => void;
+  /** instructions to show after the project is created */
+  note: (text: string) => void;
   /**
    * output directory
    */
@@ -35,6 +37,8 @@ export interface TemplatePluginContext {
    * output directory for app code (e.g. under `/src`)
    */
   appDir: string;
+  /** the package manager installing the project */
+  packageManager: PackageManager;
 }
 
 export type PackageJsonType = {
@@ -61,7 +65,7 @@ export interface TemplatePlugin {
   readme?: (this: TemplatePluginContext, content: string) => Awaitable<void | string>;
 }
 
-export async function create(createOptions: Options): Promise<void> {
+export async function create(createOptions: Options): Promise<{ notes: string[] }> {
   const {
     outputDir,
     plugins = [],
@@ -79,11 +83,14 @@ export async function create(createOptions: Options): Promise<void> {
   const appDir = path.join(outputDir, template.appDir);
   // `.` creates the project in the current folder
   const projectName = path.basename(path.resolve(outputDir));
+  const notes: string[] = [];
   const pluginContext: TemplatePluginContext = {
     template,
     dest: outputDir,
     log,
+    note: (text) => notes.push(text),
     appDir,
+    packageManager,
   };
 
   await copy(path.join(sourceDir, 'template', template.value), outputDir, {
@@ -93,6 +100,8 @@ export async function create(createOptions: Options): Promise<void> {
       return template.rename?.(file) ?? file;
     },
   });
+  // before the plugins, which can place files at the root of the repository, like a workflow
+  const git = initializeGit && (await tryGitInit(outputDir));
 
   const packageJsonPath = path.join(outputDir, 'package.json');
   let packageJson = await initPackageJson(projectName, packageJsonPath);
@@ -121,9 +130,11 @@ export async function create(createOptions: Options): Promise<void> {
     }
   }
 
-  if (initializeGit && (await tryGitInit(outputDir))) {
+  if (git && (await tryGitCommit(outputDir))) {
     log('Initialized Git repository');
   }
+
+  return { notes };
 }
 
 async function initPackageJson(

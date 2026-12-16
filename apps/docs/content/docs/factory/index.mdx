@@ -1,0 +1,48 @@
+---
+title: Introduction
+description: An AI agent that updates your docs when the code changes.
+---
+
+You rename an option, the types are fine and CI is green, but three pages still show the old name. Usually nobody notices until a user opens an issue.
+
+Fumadocs Factory is an agent that takes care of this. It reads the code you push, finds the pages that are wrong now, and opens a pull request with the fix.
+
+Say you push this change:
+
+```ts title="src/client.ts"
+export interface ClientOptions {
+  retry?: number; // [!code --]
+  retries?: number; // [!code ++]
+}
+```
+
+You get a pull request like this one:
+
+```diff title="content/docs/errors.mdx"
+  Failed requests are sent again.
+- Set `retry` to change how often.
++ Set `retries` to change how often.
+```
+
+If a change has no effect on your docs, like most refactors, you get no pull request.
+
+## What It Does
+
+- When you push code, it updates the pages that the change made wrong.
+- When you label an issue with `docs` or mention `@fumadocs` in a comment, it writes what you asked for.
+- When Fumadocs has a new version, it updates the packages and migrates your code.
+
+It never pushes to your default branch, so nothing changes until you merge.
+
+## Where It Runs
+
+Factory runs in your own GitHub Actions. You pick the model, and pay for it with your own [AI Gateway](https://vercel.com/ai-gateway) key. You can also run it on your machine, or on [another CI](/docs/factory/hosting).
+
+<Cards>
+  <Card title="GitHub Actions" href="/docs/factory/github-actions">
+    Set it up for your repository.
+  </Card>
+  <Card title="Command Line" href="/docs/factory/cli">
+    Try it on your current branch first.
+  </Card>
+</Cards>

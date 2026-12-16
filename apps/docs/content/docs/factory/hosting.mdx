@@ -1,0 +1,83 @@
+---
+title: Hosting It Yourself
+description: Run Factory on another CI, your own server, or with another Git host.
+---
+
+The GitHub workflow is a wrapper around three commands, so you can run Factory anywhere with Node.js 22.20 or later. Add the config without the workflow first:
+
+```package-install
+npx @fumadocs/cli feature factory --no-workflow
+```
+
+Then run the commands one after the other:
+
+```bash
+# decide what to do, and which files the agent can change
+npx --no @fumadocs/factory prepare --since HEAD~1 --out task.json
+
+# let the agent work
+npx --no @fumadocs/factory run task.json --out result.json
+
+# open the pull request
+npx --no @fumadocs/factory publish task.json result.json
+```
+
+If there is nothing to do, `prepare` writes no `task.json` and you can stop there.
+
+## Separating the Commands
+
+Don't run all three in one place with all your secrets. The agent runs shell commands, and it reads issues and websites that strangers can write to. Give each command only what it needs:
+
+- `prepare` needs a checkout with its history, the installed packages, and a `GITHUB_TOKEN` that can read the repository.
+- `run` needs the same checkout and the key of your model, and no other secret. Run it in a container, and only let it reach the hosts it needs.
+- `publish` needs a `GITHUB_TOKEN` that can write. Run it on a machine where the agent never ran, with a new installation of your packages.
+
+Runs of the same task share a branch, so let one finish before you start the next one.
+
+Our workflow uses [`gh-aw-firewall`](https://github.com/github/gh-aw-firewall) for the container. The package includes its config, `@fumadocs/factory/awf.json`, where you can find the hosts to allow.
+
+## Platforms
+
+Factory reads tasks from GitHub and opens pull requests there. For GitLab, Linear, or a chat, write a `Platform` and pass it to `cli()`. This one posts each pull request to Slack:
+
+```ts title="factory.ts"
+import { cli } from '@fumadocs/factory';
+import { github } from '@fumadocs/factory/github';
+import type { Platform } from '@fumadocs/factory/platform';
+
+const slack: Platform = {
+  async notify(task, result, { url }) {
+    if (!url || result.files.length === 0) return;
+    await fetch(process.env.SLACK_WEBHOOK_URL!, {
+      method: 'POST',
+      body: JSON.stringify({ text: `Docs to review: ${url}` }),
+    });
+  },
+};
+
+cli(github(), slack);
+```
+
+Your file has the same commands, so use `node factory.ts` in place of `npx --no @fumadocs/factory`. In the GitHub workflow, change `FACTORY`:
+
+```yaml title=".github/workflows/docs-factory.yml"
+env:
+  FACTORY: node factory.ts # [!code highlight]
+
+# ...
+- run: $FACTORY publish ...
+  env:
+    GITHUB_TOKEN: ${{ github.token }}
+    SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }} # [!code ++]
+```
+
+A platform can have four functions, and you only write the ones you need:
+
+| Function    | Description                                                         |
+| ----------- | ------------------------------------------------------------------- |
+| `task()`    | Returns the task, from the event of the job or the id of `--issue`. |
+| `pull()`    | Returns the open pull request of an earlier run, to continue on it. |
+| `publish()` | Opens a pull request with the edits, or answers if there are none.  |
+| `notify()`  | Tells others about the result.                                      |
+
+With several platforms, the first answer of `task()`, `pull()` and `publish()` counts, while `notify()` runs for all of them.

@@ -1,0 +1,142 @@
+import fs from 'node:fs/promises';
+import { findPackageJSON } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Agent } from 'package-manager-detector';
+import { LOCKS } from 'package-manager-detector/constants';
+import { detect } from 'package-manager-detector/detect';
+import { bash } from './tools';
+
+/** Yarn refuses versions of the last day */
+const npmCheckUpdates = 'npx --yes npm-check-updates -u --cooldown 1 "fumadocs-*" "@fumadocs/*"';
+
+const pnpm = {
+  install: 'pnpm install --no-frozen-lockfile',
+  update: 'pnpm update --latest "fumadocs-*" "@fumadocs/*"',
+};
+
+const yarn = {
+  install: 'YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install',
+  update: `${npmCheckUpdates} && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install`,
+};
+
+/** installations that can change the lockfile in CI, and the updates of https://fumadocs.dev/docs/upgrade */
+const managers: Partial<Record<Agent, typeof pnpm>> = {
+  pnpm,
+  'pnpm@6': pnpm,
+  bun: {
+    install: 'bun install',
+    update: 'bun update --latest "fumadocs-*" "@fumadocs/*"',
+  },
+  yarn,
+  'yarn@berry': yarn,
+  npm: {
+    install: 'npm install',
+    update: `${npmCheckUpdates} && npm install`,
+  },
+};
+
+/** the files that an installation of packages changes */
+export const manifests = ['**/package.json', ...Object.keys(LOCKS).map((file) => `**/${file}`)];
+
+async function findManager() {
+  const found = await detect();
+  if (!found) throw new Error('found no package manager, commit the lockfile of the site');
+  const manager = managers[found.agent];
+  if (!manager)
+    throw new Error(
+      `\`${found.name}\` can't update the packages here, only npm, pnpm, Yarn and Bun can. If the site uses one of them, name it in \`packageManager\` of \`package.json\`.`,
+    );
+  return manager;
+}
+
+async function exec(command: string, signal: AbortSignal): Promise<void> {
+  const { failure, output } = await bash(command, { cwd: '.', signal });
+  if (failure) throw new Error(`\`${command}\` failed: ${failure}\n${output}`);
+}
+
+export async function install(signal: AbortSignal): Promise<void> {
+  const { install } = await findManager();
+  await exec(install, signal);
+}
+
+interface PackageUpdate {
+  name: string;
+  from: string;
+  to: string;
+}
+
+/** in the order of semver */
+function compare(a: string, b: string): number {
+  // a release comes after its prereleases, and U+FFFF after every letter
+  const key = (version: string) => (version.includes('-') ? version : `${version}-\uffff`);
+  return key(a).localeCompare(key(b), 'en', { numeric: true });
+}
+
+/**
+ * Updates the Fumadocs packages of the site.
+ *
+ * @returns what is left to do for the agent, `undefined` when nothing is newer
+ */
+export async function upgrade(signal: AbortSignal): Promise<string | undefined> {
+  const { update } = await findManager();
+  const before = await installed();
+  await exec(update, signal);
+  const updates: PackageUpdate[] = [];
+  for (const [name, to] of await installed()) {
+    const from = before.get(name);
+    if (from && compare(from, to) < 0) updates.push({ name, from, to });
+  }
+  if (updates.length === 0) return;
+
+  let request = 'The Fumadocs packages of the docs site are updated already:\n\n';
+  for (const { name, from, to } of updates) request += `- ${name}: ${from} to ${to}\n`;
+  request += `
+Migrate the site with the release notes below. Find the code that uses what the releases removed, renamed or deprecated, and change only that. \`node_modules\` has the types of the new versions. Pages of the docs change only where their syntax or components changed. When nothing needs a migration, finish without edits.
+
+In the summary, name what you migrated, what a person has to check, and the new features that fit this site, without adding them.
+
+## Release notes
+
+${await releaseNotes(updates, signal)}`;
+  return request;
+}
+
+async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Promise<string> {
+  // packages that are released together share notes
+  const notes = new Set<string>();
+  for (const { name, from, to } of updates) {
+    const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${name.replace(/^@?fumadocs[-/]/, '')}/CHANGELOG.md`;
+    const res = await fetch(url, { signal });
+    if (res.status === 404) continue;
+    if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
+    for (const release of (await res.text()).split(/^## (?=\S+@\d)/m)) {
+      const version = /^\S+@(\S+)/.exec(release)?.[1];
+      if (!version || compare(version, from) <= 0 || compare(version, to) > 0) continue;
+      for (const note of release.split(/^(?=### )/m).slice(1)) notes.add(note.trim());
+    }
+  }
+  return [...notes].join('\n\n').slice(0, 120_000);
+}
+
+async function readPackage(file: string) {
+  return JSON.parse(await fs.readFile(file, 'utf8')) as {
+    version: string;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+}
+
+async function installed(): Promise<Map<string, string>> {
+  const site = path.resolve('package.json');
+  const { dependencies, devDependencies } = await readPackage(site);
+  const versions = new Map<string, string>();
+  for (const name in { ...dependencies, ...devDependencies }) {
+    if (!/^(?:fumadocs-|@fumadocs\/)/.test(name)) continue;
+    const file = findPackageJSON(name, pathToFileURL(site));
+    if (!file)
+      throw new Error(`\`${name}\` is not in \`node_modules\`, install the packages first`);
+    versions.set(name, (await readPackage(file)).version);
+  }
+  return versions;
+}

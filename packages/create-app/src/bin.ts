@@ -7,6 +7,7 @@ import {
   group,
   intro,
   isCancel,
+  note,
   outro,
   select,
   spinner,
@@ -16,9 +17,11 @@ import { styleText } from 'node:util';
 import { getPackageManager, managers, type PackageManager } from './auto-install';
 import { create, type Template, type TemplatePlugin } from './index';
 import { isCI, templates } from './constants';
+import { isInGitRepository } from './utils';
 import { cac } from 'cac';
 import { feature } from './plugins/feature';
 import { ai, type AIProvider } from '@fumadocs/cli/features/ai';
+import { factory } from '@fumadocs/cli/features/factory';
 import { lint } from '@fumadocs/cli/features/lint';
 import { og } from '@fumadocs/cli/features/og';
 import { search, type SearchProvider } from '@fumadocs/cli/features/search';
@@ -48,6 +51,7 @@ interface CliOptions {
   search?: SearchProvider | 'orama';
   ogImage?: (typeof ogImages)[number];
   aiChat?: AIProvider;
+  factory?: string;
   template?: Template;
   pm: PackageManager;
 }
@@ -67,6 +71,10 @@ cli
   .option('--search <name>', `configure a search solution (${searchProviders.join(', ')})`)
   .option('--og-image <name>', `configure OG image generation (${ogImages.join(', ')})`)
   .option('--ai-chat <name>', `configure AI chat (${aiChats.join(', ')})`)
+  .option(
+    `--factory <${factory.options.model.placeholder}>`,
+    `set up ${factory.title} in GitHub Actions with a model of AI Gateway`,
+  )
   .option('--template <name>', `choose a template (${templateNames.join(', ')})`)
   .option('--pm <name>', `choose a package manager (${managers.join(', ')})`, {
     default: getPackageManager(),
@@ -87,6 +95,10 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   checkOption('search', config.search, searchProviders);
   checkOption('og-image', config.ogImage, ogImages);
   checkOption('ai-chat', config.aiChat, aiChats);
+  // cac parses values like '' and '0' as numbers
+  const invalid =
+    config.factory !== undefined && factory.options.model.validate(String(config.factory));
+  if (invalid) throw new Error(`invalid value for --factory: ${invalid}`);
   checkOption('template', config.template, templateNames);
   checkOption('pm', config.pm, managers);
   const skipPrompts = isCI || config.yes === true;
@@ -241,6 +253,26 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
           ],
         });
       },
+      factory: async () => {
+        if (config.factory !== undefined) return true;
+        if (skipPrompts) return false;
+
+        return confirm({
+          message: `Set up ${factory.title}? It's an AI agent that updates your docs in GitHub Actions.`,
+          initialValue: false,
+        });
+      },
+      factoryModel: async ({ results }: { results: { factory?: boolean } }) => {
+        if (!results.factory) return;
+        if (config.factory !== undefined) return String(config.factory);
+
+        const { model } = factory.options;
+        return text({
+          message: model.message,
+          placeholder: model.placeholder,
+          validate: (value) => model.validate(value ?? ''),
+        });
+      },
       installDeps: async () => {
         if (config.install !== undefined) return config.install;
         if (skipPrompts) return false;
@@ -274,6 +306,12 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
     );
   }
 
+  // its workflow is at the root of the repository
+  if (options.factory && !config.git && !(await isInGitRepository(projectName)))
+    throw new Error(
+      '--factory needs the project in a Git repository, remove --no-git or create it in a repository.',
+    );
+
   if (!isCI) await checkDir(projectName, skipPrompts);
 
   const info = spinner();
@@ -290,8 +328,10 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   if (options.ogImage === 'takumi' && options.template.startsWith('+next'))
     plugins.push(feature(og, { engine: 'takumi' }));
   if (options.aiChat) plugins.push(feature(ai, { provider: options.aiChat }));
+  if (options.factory)
+    plugins.push(feature(factory, { workflow: true, model: options.factoryModel }));
 
-  await create({
+  const { notes } = await create({
     packageManager: config.pm,
     template: options.template,
     outputDir: projectName,
@@ -304,6 +344,7 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   });
 
   info.stop('Project Generated');
+  if (notes.length > 0) note(notes.join('\n\n'), 'What is Next?');
 
   outro(styleText(['bgGreen', 'bold'], 'Done'));
 

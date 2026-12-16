@@ -1,0 +1,140 @@
+import type { ToolExecutionOptions } from 'ai';
+import { expect, test } from 'vitest';
+import { describeChange } from '@/change';
+import { bash, createTools } from '@/tools';
+import { createRepo, page } from './utils';
+
+async function setup() {
+  const repo = await createRepo({
+    'src/client.ts': 'export function createClient() {}\n',
+    'site/content/index.mdx': page('Home', 'Call `createClient()`, then `createClient()` again.'),
+  });
+  const tools = createTools(repo.git.root);
+  const call = async (name: string, input: object) =>
+    String(await tools[name].execute!(input, {} as ToolExecutionOptions<never>));
+  return { repo, tools, call };
+}
+
+test('a shell in the root of the repository', async () => {
+  const { repo, tools, call } = await setup();
+  // without it, a model can look for the repository on the whole machine
+  expect(tools.bash.description).toContain(`in \`${repo.git.root}\`, the root`);
+  expect(await call('bash', { command: 'pwd' })).toBe(`${repo.git.root}\n`);
+  expect(await call('bash', { command: 'git grep -n createClient -- src; echo oops >&2' })).toBe(
+    'src/client.ts:1:export function createClient() {}\noops\n',
+  );
+  expect(await call('bash', { command: 'true' })).toBe('(no output)');
+  expect(await call('bash', { command: 'echo no; exit 3' })).toBe('exit code 3\nno\n');
+});
+
+test('keeps the start and the end of a long output', async () => {
+  const { output } = await bash('echo first; seq 1 20000; echo last', { cwd: '.' });
+  expect(output.length).toBeLessThan(31_000);
+  expect(output).toMatch(/^first\n1\n[\s\S]*\[\d+ characters left out\][\s\S]*\n20000\nlast\n$/);
+});
+
+test('ends everything that a command started', async () => {
+  const { output } = await bash('sleep 60 & echo $!', { cwd: '.' });
+  const started = performance.now();
+  const stopped = await bash('sleep 60 & echo $!; sleep 60', { cwd: '.', timeout: 0.2 });
+  expect(stopped.failure).toBe('stopped after 0.2 seconds');
+  const abort = new AbortController();
+  const aborted = bash('sleep 60', { cwd: '.', signal: abort.signal });
+  abort.abort();
+  expect((await aborted).failure).toBe('stopped, the time of the run was up');
+  const late = await bash('sleep 60', { cwd: '.', signal: abort.signal });
+  expect(late.failure).toBe('stopped, the time of the run was up');
+  // one that left the process group, and keeps the output open
+  const script = `const { pid } = require('child_process').spawn('sleep', ['60'], { detached: true, stdio: 'inherit' }); console.log(pid)`;
+  const left = await bash(`node -e "${script}"`, { cwd: '.', timeout: 1 });
+  expect(left).toEqual({
+    failure: 'stopped after 1 seconds',
+    output: expect.stringMatching(/^\d+\n$/),
+  });
+  process.kill(Number(left.output));
+  expect(performance.now() - started).toBeLessThan(5000);
+  for (const pid of [output, stopped.output])
+    await expect
+      .poll(() => bash(`kill -0 ${pid}`, { cwd: '.' }))
+      .toHaveProperty('failure', 'exit code 1');
+});
+
+test('reads and edits files', async () => {
+  const { call, repo } = await setup();
+  const file_path = 'site/content/index.mdx';
+  expect(await call('read', { file_path })).toContain('2\ttitle: Home\n');
+  expect(await call('read', { file_path, offset: 2, limit: 1 })).toBe(
+    '2\ttitle: Home\n(line 2 of 6)',
+  );
+  await expect(
+    call('edit', { file_path, old_string: 'createClient', new_string: 'x' }),
+  ).rejects.toThrow('2 times');
+  await expect(call('edit', { file_path, old_string: 'nope', new_string: 'x' })).rejects.toThrow(
+    'not in',
+  );
+  await call('edit', {
+    file_path,
+    old_string: 'createClient',
+    new_string: '$&open',
+    replace_all: true,
+  });
+  expect(await repo.read(file_path)).toContain('Call `$&open()`, then `$&open()` again.');
+  await call('write', { file_path: 'site/content/guide/a.mdx', content: page('A') });
+  expect(await repo.read('site/content/guide/a.mdx')).toBe(page('A'));
+});
+
+test('keeps the line endings of Windows', async () => {
+  const { call, repo } = await setup();
+  const file_path = 'site/content/windows.mdx';
+  await repo.write({ [file_path]: 'one\r\ntwo\r\nthree\r\n' });
+  await call('edit', { file_path, old_string: 'one\ntwo', new_string: 'one\nand\ntwo' });
+  expect(await repo.read(file_path)).toBe('one\r\nand\r\ntwo\r\nthree\r\n');
+});
+
+test('describes commits', async () => {
+  const { repo } = await setup();
+  const from = (await repo.git('rev-parse', 'HEAD')).trim();
+  await repo.write({
+    'src/client.ts': 'export function openClient() {}\n',
+    'src/a name.ts': 'export {};\n',
+    'src/large.ts': 'large();\n'.repeat(10_000),
+    'src/client.test.ts': 'test();\n',
+    'pnpm-lock.yaml': 'lock\n',
+    'site/content/index.mdx': page('Home'),
+  });
+  await repo.commit('feat: rename `createClient`\n\nMore.');
+  await repo.write({ 'src/client.ts': 'export function connect() {}\n' });
+  const ignore = ['site/content', '**/*.test.ts'];
+
+  const change = await describeChange(repo.git, { from, to: 'HEAD' }, ignore);
+  expect(change).toContain('- feat: rename `createClient`\nMore.');
+  expect(change).toContain('+export function openClient');
+  expect(change).toContain('src/a name.ts');
+  expect(change).not.toMatch(/pnpm-lock|index\.mdx|client\.test|\+large/);
+  const command = /`(git diff .+) -- <file>`:\n\n- src\/large\.ts\n$/.exec(change!)![1];
+  expect((await bash(`${command} -- src/large.ts`, { cwd: repo.git.root })).output).toContain(
+    '+large();',
+  );
+
+  expect(await describeChange(repo.git, { from }, ignore)).toContain('+export function connect');
+  expect(await describeChange(repo.git, { from }, ['**/*'])).toBeUndefined();
+  await expect(describeChange(repo.git, { from: 'nope' }, [])).rejects.toThrow(
+    'unknown commit: nope',
+  );
+  const other = (await repo.git('commit-tree', '-m', 'other root', 'HEAD^{tree}')).trim();
+  await expect(describeChange(repo.git, { from: other }, [])).rejects.toThrow('--unshallow');
+});
+
+test('a change of many files names some of them', async () => {
+  const { repo } = await setup();
+  const from = (await repo.git('rev-parse', 'HEAD')).trim();
+  const files: Record<string, string> = {};
+  for (let i = 0; i < 400; i++) files[`src/${String(i).padStart(200, '0')}.ts`] = '';
+  await repo.write(files);
+  await repo.commit('chore: generate');
+  const change = (await describeChange(repo.git, { from }, []))!;
+  expect(change.length).toBeLessThan(90_000);
+  const command = /\d+ more, see `(git diff .+)`\n$/.exec(change)![1];
+  const { output } = await bash(`${command} | wc -l`, { cwd: repo.git.root });
+  expect(output.trim()).toBe('400');
+});

@@ -1,0 +1,61 @@
+---
+title: Customizing the Workflow
+description: Build workspace packages, pass tokens, and start runs from other systems.
+---
+
+The CLI writes `.github/workflows/docs-factory.yml` once and never touches it again, so feel free to edit it.
+
+## Building Workspace Packages
+
+The workflow only installs your packages. If your site imports other packages of a monorepo, build them after the installation in the `run` job:
+
+```yaml title=".github/workflows/docs-factory.yml"
+- if: ${{ !steps.access.outputs.denied }}
+  run: corepack enable && pnpm i --frozen-lockfile
+# docs is the package of your site
+- if: ${{ !steps.access.outputs.denied }} # [!code ++]
+  run: pnpm --filter "docs^..." build # [!code ++]
+```
+
+## Loading Content with a Token
+
+If your pages come from a CMS, add its host to `WEBSITES`. The token is needed in three places: the `prepare` step, the step of the agent, and the `awf` command inside of it.
+
+```yaml title=".github/workflows/docs-factory.yml"
+env:
+  WEBSITES: cms.example.com # [!code highlight]
+
+# ...
+- id: prepare
+  # ...
+  env:
+    GITHUB_TOKEN: ${{ github.token }}
+    CMS_TOKEN: ${{ secrets.CMS_TOKEN }} # [!code ++]
+
+- if: steps.prepare.outputs.task
+  run: |
+    # [!code highlight:2]
+    awf \
+      --env CMS_TOKEN="$CMS_TOKEN" \
+      ...
+  env:
+    CMS_TOKEN: ${{ secrets.CMS_TOKEN }} # [!code ++]
+```
+
+The agent can read this token, so create one that can only read content.
+
+## Starting Runs from Other Systems
+
+Send a `docs-factory` event to start a run from a ticket system, a chat bot or another repository:
+
+```bash
+gh api repos/my-org/my-repo/dispatches \
+  -f event_type=docs-factory \
+  -f 'client_payload[id]=ticket-42' \
+  -f 'client_payload[title]=Document the retries option' \
+  -f 'client_payload[body]=The client sends failed requests again, up to 3 times.'
+```
+
+`gh` needs a `GH_TOKEN` with write access to the contents of your repository.
+
+The `id` can have up to 60 letters, digits, `-` and `_`. If you send another event with the same `id`, the agent continues on its open pull request.

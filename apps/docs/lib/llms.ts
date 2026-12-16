@@ -30,6 +30,7 @@ export const docsLlms = llms(source, {
         headless: 'Fumadocs Core (the core library of Fumadocs)',
         mdx: 'Fumadocs MDX (the built-in content source)',
         cli: 'Fumadocs CLI (the CLI tool for automating Fumadocs apps)',
+        factory: 'Fumadocs Factory (the AI agent that updates docs)',
       }[section] ?? section;
 
     let processed: string;

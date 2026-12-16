@@ -1,0 +1,72 @@
+---
+title: Tools and Plugins
+description: Give the agent more tools, and share settings between repositories.
+---
+
+## Tools
+
+The agent has a shell and can read and edit files, which is enough for most docs. If it needs something else, add a [tool](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) with the AI SDK:
+
+```package-install
+ai zod
+```
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { tool } from 'ai';
+import { z } from 'zod';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  tools: () => ({
+    readTicket: tool({
+      description: 'Read a ticket that a commit message mentions.',
+      inputSchema: z.object({ id: z.number() }),
+      async execute({ id }) {
+        const res = await fetch(`https://tickets.example.com/${id}.json`);
+        return res.text();
+      },
+    }),
+  }),
+});
+```
+
+Tools run next to the agent. In GitHub Actions, they can only reach [allowed websites](/docs/factory/security#allowed-websites), so you have to add `tickets.example.com` there.
+
+## Plugins
+
+A plugin is an object with its own `include`, `ignore`, `checks` and `tools`. If you have several repositories, put the settings they share into one:
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    ignore: ['**/*.test.ts', '**/fixtures/**'],
+    checks: ['npm run lint'],
+  };
+}
+
+export default defineConfig({
+  source,
+  plugins: [acme()],
+});
+```
+
+## Agent Settings
+
+Factory uses the [agent of the AI SDK](https://ai-sdk.dev/docs/agents/overview). Create it yourself to change its settings, like how long the model thinks:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { ToolLoopAgent } from 'ai';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  model: 'provider/model',
+  agent: (settings) => new ToolLoopAgent({ ...settings, reasoning: 'high' }),
+});
+```

@@ -35,6 +35,10 @@
       "definition": "The command line tool of Fumadocs, a product name."
     },
     {
+      "keyword": "Fumadocs Factory",
+      "definition": "The AI agent that updates docs, a product name. Pages also call it Factory, which isn't a factory."
+    },
+    {
       "keyword": "Sätteri",
       "definition": "A Markdown compiler, a product name."
     },

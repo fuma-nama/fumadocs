@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path, { join } from 'node:path';
 import { x } from 'tinyexec';
@@ -29,7 +30,10 @@ export async function copy(
   }
 }
 
-async function isInGitRepository(cwd: string) {
+/** `dir` may not exist yet, then the check runs in its nearest existing parent */
+export async function isInGitRepository(dir: string) {
+  let cwd = path.resolve(dir);
+  while (!existsSync(cwd)) cwd = path.dirname(cwd);
   const { exitCode } = await x('git', ['rev-parse', '--is-inside-work-tree'], {
     nodeOptions: { cwd },
   });
@@ -70,7 +74,17 @@ export async function tryGitInit(cwd: string): Promise<boolean> {
         },
       });
     }
+    return true;
+  } catch {
+    await fs.rm(join(cwd, '.git'), { recursive: true, force: true });
 
+    return false;
+  }
+}
+
+/** the initial commit of a repository from `tryGitInit()`, removes the repository on failure */
+export async function tryGitCommit(cwd: string): Promise<boolean> {
+  try {
     await x('git', ['add', '-A'], {
       throwOnError: true,
       nodeOptions: {
