@@ -41,8 +41,9 @@ const managers: Partial<Record<Agent, typeof pnpm>> = {
   },
 };
 
+export const lockfiles = Object.keys(LOCKS).map((file) => `**/${file}`);
 /** the files that an installation of packages changes */
-export const manifests = ['**/package.json', ...Object.keys(LOCKS).map((file) => `**/${file}`)];
+export const manifests = ['**/package.json', ...lockfiles];
 
 async function findManager() {
   const found = await detect();
@@ -114,7 +115,11 @@ async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Prom
       for (const note of release.split(/^(?=### )/m).slice(1)) notes.add(note.trim());
     }
   }
-  return [...notes].join('\n\n').slice(0, 120_000);
+  const text = [...notes].join('\n\n');
+  const limit = 120_000;
+  return text.length > limit
+    ? `${text.slice(0, limit)}\n\n(the oldest notes are left out, see https://github.com/fuma-nama/fumadocs/releases)`
+    : text;
 }
 
 async function readPackage(file: string) {

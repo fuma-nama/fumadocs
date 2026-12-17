@@ -89,7 +89,7 @@ export function createTools(root: string): ToolSet {
   return {
     list_pages: tool({
       description:
-        'List the pages of the docs like in their sidebar, with their titles, URLs, descriptions and files.',
+        'List the pages of the docs like in their sidebar, with titles, URLs, descriptions and files.',
       inputSchema: z.object({
         url: z.string().optional().describe('only the pages below it, like `/docs/guides`'),
       }),
@@ -97,12 +97,13 @@ export function createTools(root: string): ToolSet {
     }),
     get_page: tool({
       description:
-        'Get a page of the docs by its URL: the data, the headings with their ids, and the text that readers see. Generated pages have no file, this is how to read them.',
+        'Get what the site has for the URL of a page: its file, data, headings with ids, and text. Generated pages have no file to read.',
       inputSchema: z.object({ url: z.string() }),
       execute: ({ url }, { abortSignal }) => site(['page', url], abortSignal),
     }),
     eval: tool({
-      description: `Run a TypeScript module in the docs site, for questions about all pages, or about what they can use: \`getMDXComponents()\` of the \`components/mdx\` in most sites has the components. It can import every module and package of the site, with paths relative to \`${process.cwd()}\`, and prints with \`console.log\`. The \`source\` of \`import config from './factory.config'\` is the output of Fumadocs \`loader()\`, with \`getPages()\`, \`getPageByUrl()\` and \`getPageTree()\`. https://fumadocs.dev/docs/headless/source-api.md describes it.`,
+      description:
+        "Run a TypeScript module in the folder of the docs site, for what the other tools don't show. It can import all modules of the site, like its MDX components, and prints with `console.log`. `import config from './factory.config'` has the `source`, the output of Fumadocs `loader()`.",
       inputSchema: z.object({ code: z.string() }),
       execute: ({ code }, { abortSignal }) => site(['eval'], abortSignal, code),
     }),

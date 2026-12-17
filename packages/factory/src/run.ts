@@ -12,12 +12,11 @@ import {
   type ToolSet,
 } from 'ai';
 import { type Answer, brokeOff, callSettings, reached, readAnswer, type Round } from './agent';
-import { type AgentSettings, emptyConfig, loadConfig, type LoadedConfig } from './config';
+import { type AgentSettings, configFor, type LoadedConfig } from './config';
 import { type ChangedFile, changedFiles, commit, type Git, openGit, snapshot } from './git';
-import { install, manifests, upgrade } from './packages';
+import { install, lockfiles, manifests, upgrade } from './packages';
 import { formatResult } from './platform';
-import { siteOf } from './prepare';
-import { listPages } from './site';
+import { hostFiles, siteOf } from './prepare';
 import { matches, type PreparedTask, type Result } from './task';
 import { bash, createTools, describeTools } from './tools';
 
@@ -32,9 +31,9 @@ type Log = (message: string) => void;
 const instructions = `You keep the docs of a project true to its code. The task is a change to the code, or a request.
 
 1. Decide whether readers are affected. Docs change when something that readers call, configure, see or rely on is new or works differently. They don't for refactors, tests, tooling, performance, or fixes that make the code do what the docs already say. Then finish without edits, and say why in one sentence. A public feature that no page mentions is a gap, not a reason to skip it.
-2. Find every place that is wrong now, before the first edit. Start with the list of pages, it shows what the docs cover and where a topic belongs. List what the change removes, renames, deprecates, replaces or alters. Search all docs for each old name, for code that uses it, and for sentences that describe the old behaviour in other words, like a limit that is gone. Code that uses a deprecated or replaced API is outdated, even if it still works. Don't cut a search with \`head\`, the tool shortens long output itself and says how much it left out. Open the pages that a search finds, the wrong sentence can be next to the match and use other words.
-3. Settle each fact in the code, types and tests, not from memory or a commit message. If it depends on a version, a default or a setup, say so. The site is made with Fumadocs, https://fumadocs.dev/llms.txt lists the docs of its components, \`meta.json\` and syntax. Check facts about it and other tools in their current docs with \`curl -sL -H 'Accept: text/markdown, */*'\`, some websites can be blocked here.
-4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Use only components that the site has, \`eval\` can list them and other pages show how. Links go to URLs from the list of pages. Create a page only if none fits. When you create, rename or remove one, do the same in its folder's \`meta.json\` if that lists pages, and look at \`list_pages\` again.
+2. Find every place that is wrong now, before the first edit. List what the change removes, renames, deprecates, replaces or alters. Search all docs for each old name, for code that uses it, and for sentences that describe the old behaviour in other words, like a limit that is gone. Code that uses a deprecated or replaced API is outdated, even if it still works. Don't cut a search with \`head\`, the tool shortens long output itself and says how much it left out. Open the pages that a search finds, the wrong sentence can be next to the match and use other words.
+3. Settle each fact in the code, types and tests, not from memory or a commit message. If it depends on a version, a default or a setup, say so. Check facts about other tools in their current docs with \`curl -sL -H 'Accept: text/markdown, */*'\`, some websites can be blocked here.
+4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Create a page only if none fits, \`list_pages\` has them all. When you create, rename or remove one, do the same in its folder's \`meta.json\` if that lists pages.
 5. For the same edit in many places, write a script and read its diff.
 6. Before you finish, search the docs for each old form on your list again, read \`git diff\`, and revert what the task doesn't need.
 
@@ -191,10 +190,7 @@ export async function start(
         (await git('rev-parse', 'HEAD^{tree}')).trim()
       : await snapshot(git);
 
-  const { config, pages } = await within(time.signal, openSite(git)).catch((error: Error) => {
-    if (kind !== 'init') throw error;
-    return { config: emptyConfig, pages: `They don't load yet: ${error.message}` };
-  });
+  const config = await within(time.signal, configFor(kind));
   const checks = [check, ...config.checks];
   const tokens = { input: 0, cached: 0, output: 0 };
   const result: Result = { title, summary: '', files: [], checks: [], incomplete: false, tokens };
@@ -233,7 +229,7 @@ export async function start(
   state.instructions = [instructions, await readGuides(git, config.include)]
     .filter(Boolean)
     .join('\n\n');
-  state.prompt = describeTask(task, { request, checks, pages });
+  state.prompt = describeTask(task, { request, checks });
   // a setup starts at the last commit, but the uncommitted work of the user isn't an edit
   state.prepared = state.tree = await snapshot(git);
   for (const { path } of await changedFiles(git, before, state.tree)) state.touched.push(path);
@@ -346,15 +342,6 @@ const compact = (messages: ModelMessage[], model: string): ModelMessage[] =>
         : { type: 'text', value: '[removed, run it again if you need it]' },
   );
 
-async function openSite(git: Git): Promise<{ config: LoadedConfig; pages: string }> {
-  const config = await loadConfig();
-  let pages = await listPages(git.root, config);
-  // as much as the diff of a task
-  if (pages.length > 60_000)
-    pages = `These are the folders, \`list_pages\` has the pages of each one:\n\n${await listPages(git.root, config, { folders: true })}`;
-  return { config, pages };
-}
-
 /**
  * Starts from the commit of the task, or continues its pull request.
  *
@@ -401,16 +388,18 @@ async function readGuides(git: Git, include: string[]): Promise<string> {
 
 function describeTask(
   { title, change, files }: PreparedTask,
-  { request, checks, pages }: { request?: string; checks: string[]; pages: string },
+  { request, checks }: { request?: string; checks: string[] },
 ): string {
   let out = `# ${title}\n\n`;
   if (request) out += `${request}\n\n`;
   if (change) out += `${change}\n\n`;
 
   out += `## Files\n\nOnly edits to these files are kept, \`!\` leaves files out, and the last match decides.\n\n`;
-  for (const file of files) out += `- ${file}\n`;
-  out += `\n## Pages\n\n${pages}\n\n## Checks\n\nThese commands have to pass when you finish, you can run them before:\n\n`;
-  for (const check of checks) out += `- \`${check}\` in \`${process.cwd()}\`\n`;
+  // the others are the same for every project
+  for (const file of files)
+    if (!lockfiles.includes(file) && !hostFiles.includes(file)) out += `- ${file}\n`;
+  out += `\n## Checks\n\nThese commands run in \`${process.cwd()}\` when you finish, and you get back what fails:\n\n`;
+  for (const check of checks) out += `- \`${check}\`\n`;
   return out;
 }
 

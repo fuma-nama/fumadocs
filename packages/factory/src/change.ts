@@ -1,8 +1,8 @@
 import { commit, type Git, snapshot } from './git';
 import { matches, type Task } from './task';
 
-/** about 23,000 tokens */
-const maxPatches = 60_000;
+/** what most pushes stay below. The agent reads the others file by file, as it needs them. */
+const maxPatches = 30_000;
 const maxLog = 6000;
 const maxCut = 10_000;
 

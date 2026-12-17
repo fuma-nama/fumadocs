@@ -25,20 +25,17 @@ export default { source: [source, getSource], include: [] };
   });
   const site = await loadConfig();
   const { root } = repo.git;
-  const guides = `- Guides, pages: 1
+  const guides = `- Guides
   - [Install](/docs/guide/install): With npm. (site/content/guide/install.mdx)
 
-Not in the sidebar, pages: 1
+Not in the sidebar:
 
 - [Deploy](/docs/guide/deploy): (site/content/guide/deploy.mdx)`;
   expect(await listPages(root, site)).toBe(`- [Home](/docs): (site/content/index.mdx)
 ${guides}
 
 - [Users](/api/users): (generated)`);
-  expect(await listPages(root, site, { url: '/docs/guide/' })).toBe(guides);
-  expect(await listPages(root, site, { folders: true })).toBe(
-    '- Guides, pages: 1\n\nNot in the sidebar, pages: 1',
-  );
+  expect(await listPages(root, site, '/docs/guide/')).toBe(guides);
 
   expect(await describePage(root, site, '/docs/guide/install?a=1#use-npm')).toMatch(
     /^# Install\n\n- url: \/docs\/guide\/install\n- file: site\/content\/guide\/install\.mdx\n- title: Install\n- description: With npm\.\n[^]*getText[^]*\nIntro\.\n\n## Use npm \(#use-npm\)\n\nRun it\.\n$/,

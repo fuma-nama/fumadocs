@@ -158,7 +158,6 @@ test('edits the docs', async () => {
   const result = await run(prepared, { model });
 
   expect(prompts[0]).toContain('+export function openClient');
-  expect(prompts[0]).toContain('- [Client](/docs/client): (site/content/client.mdx)\n');
   expect(result).toMatchObject({
     title: 'Rename `createClient`',
     summary: 'Updated two pages.',
@@ -559,7 +558,7 @@ ${config(`plugins: [{ async tools() { fs.appendFileSync('../opened', 'a'); retur
   expect(await repo.read('opened')).toBe('a');
 });
 
-test('the agent knows the pages, has tools for them, and fixes the ones it breaks', async () => {
+test('the agent has tools for the pages, and fixes the ones it breaks', async () => {
   const { repo, task } = await setup();
   const code = `import config from './factory.config';
 const page = config.source.getPageByUrl('/docs/client') as any;
@@ -576,12 +575,6 @@ console.log(await page.data.getText('raw'));`;
     'A\n\nB',
   ]);
   const { files, checks } = await run(await prepare(task), { model });
-  expect(prompts[0]).toContain(`## Pages
-
-- [Home](/docs): (site/content/index.mdx)
-- [Client](/docs/client): (site/content/client.mdx)
-- [Server](/docs/server): (site/content/server.mdx)
-`);
   expect(prompts[1]).toContain('"- [Server](/docs/server): (site/content/server.mdx)\\n"');
   expect(prompts[2]).toContain('Start it, then use createClient from the client.');
   expect(prompts[3]).toContain('Call `createClient()`.');
@@ -590,18 +583,6 @@ console.log(await page.data.getText('raw'));`;
   expect(files).toHaveLength(1);
   expect(checks).toEqual([{ name: check }]);
   expect(await repo.read('site/content/index.mdx')).toContain('Not much about code.');
-});
-
-test('a list of many pages has only the folders', async () => {
-  const { repo, task } = await setup();
-  const files: Record<string, string> = {};
-  for (let i = 0; i < 800; i++)
-    files[`site/content/${i % 2 ? 'a' : 'b'}/${i}.mdx`] = page(`${i} ${'long '.repeat(10)}`);
-  await repo.write(files);
-  await repo.commit('docs: many');
-  const { model, prompts } = script(['Nothing to do.']);
-  await run(await prepare(task), { model });
-  expect(prompts[0]).toContain('`list_pages` has the pages of each one:\n\n- A, pages: 400\n- B');
 });
 
 async function setupPull(change: Record<string, string>) {
@@ -840,6 +821,7 @@ const nav = { name: 'nav', resolveId: (id) => id === 'virtual:nav' ? '\\0nav' : 
 export default { plugins: [fumadocsMdx(), nav] };
 `;
   const { model, prompts } = script([
+    { tool: 'list_pages', input: {} },
     { tool: 'write', input: { file_path: 'site/AGENTS.md', content: '## Writing docs\n' } },
     'A\n\nB',
     { tool: 'write', input: { file_path: 'site/factory.vite.ts', content: fix } },
@@ -850,9 +832,8 @@ export default { plugins: [fumadocsMdx(), nav] };
   );
   const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
   const { files, checks } = await run(task, { model });
-  // it knows the reason from the start
-  expect(prompts[0]).toMatch(/## Pages\n\nThey don't load yet: [^]*virtual:nav/);
-  expect(prompts[2]).toMatch(/check` fails:[^]*virtual:nav/);
+  expect(prompts[1]).toContain('virtual:nav');
+  expect(prompts[3]).toMatch(/check` fails:[^]*virtual:nav/);
   expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.vite.ts']);
   expect(checks).toEqual([{ name: check }]);
 });

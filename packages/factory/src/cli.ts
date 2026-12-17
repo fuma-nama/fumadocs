@@ -168,9 +168,7 @@ async function main(platforms: Platform[]): Promise<void> {
       );
     }
     case 'pages':
-      return console.log(
-        await listPages((await openGit()).root, await loadConfig(), { url: file }),
-      );
+      return console.log(await listPages((await openGit()).root, await loadConfig(), file));
     case 'page':
       return console.log(
         await describePage((await openGit()).root, await loadConfig(), file ?? '/'),

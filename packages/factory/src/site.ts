@@ -60,66 +60,47 @@ function fileOf(root: string, { absolutePath }: Page): string | undefined {
   return path.relative(root, realpathSync(absolutePath)).split(path.sep).join('/');
 }
 
-export interface ListOptions {
-  /** only the pages below a URL */
-  url?: string;
-  /** only the folders, with how many pages they have */
-  folders?: boolean;
-}
-
-/** the pages like in the sidebar, and those that it misses, in the format of `llms.txt` with the files of the pages */
-export async function listPages(
-  root: string,
-  site: Site,
-  { url = '', folders = false }: ListOptions = {},
-): Promise<string> {
+/**
+ * The pages like in the sidebar, and those that it misses, in the format of `llms.txt` with the files of the pages.
+ *
+ * @param url - only the pages below it
+ */
+export async function listPages(root: string, site: Site, url = ''): Promise<string> {
   const base = `${url.replace(/\/$/, '')}/`;
   const lines: string[] = [];
   for (const loader of await loadersOf(site)) {
     const language = loader._i18n?.defaultLanguage;
     const listed = new Set<string>();
 
-    /** @returns how many pages it adds */
-    function add(page: Page | undefined, indent = ''): number {
-      if (!page || !`${page.url}/`.startsWith(base)) return 0;
+    function addPage(page: Page, indent = '') {
+      if (!`${page.url}/`.startsWith(base)) return;
       const { title, description } = page.data;
       const file = fileOf(root, page);
       // a file of a dynamic path has many pages
-      if (listed.has(file ?? page.url)) return 0;
+      if (listed.has(file ?? page.url)) return;
       listed.add(file ?? page.url);
-      if (!folders)
-        lines.push(
-          `${indent}- [${title}](${page.url}): ${description ? `${description} ` : ''}(${file ?? 'generated'})`,
-        );
-      return 1;
+      lines.push(
+        `${indent}- [${title}](${page.url}): ${description ? `${description} ` : ''}(${file ?? 'generated'})`,
+      );
     }
 
-    function addNodes(nodes: Node[], indent = ''): number {
-      let count = 0;
+    function addNodes(nodes: Node[], indent = '') {
       for (const node of nodes) {
-        if (node.type === 'page') count += add(loader.getNodePage(node, language), indent);
+        const page = node.type === 'page' && loader.getNodePage(node, language);
+        if (page) addPage(page, indent);
         if (node.type !== 'folder') continue;
         const name = loader.getNodeMeta(node, language)?.data.title ?? node.name;
-        const line = lines.push('') - 1;
-        const inside = addNodes(
-          node.index ? [node.index, ...node.children] : node.children,
-          `${indent}  `,
-        );
-        if (inside === 0) lines.length = line;
-        else
-          lines[line] =
-            `${indent}- ${typeof name === 'string' ? name : 'Folder'}, pages: ${inside}`;
-        count += inside;
+        const start = lines.push(`${indent}- ${typeof name === 'string' ? name : 'Folder'}`);
+        addNodes(node.index ? [node.index, ...node.children] : node.children, `${indent}  `);
+        // without pages
+        if (lines.length === start) lines.pop();
       }
-      return count;
     }
 
     addNodes(loader.getPageTree(language).children);
-    const line = lines.push('') - 1;
-    let others = 0;
-    for (const page of loader.getPages(language)) others += add(page);
-    if (others === 0) lines.length = line;
-    else lines[line] = `\nNot in the sidebar, pages: ${others}\n`;
+    const start = lines.push('\nNot in the sidebar:\n');
+    for (const page of loader.getPages(language)) addPage(page);
+    if (lines.length === start) lines.pop();
     lines.push('');
   }
   return lines.join('\n').trim();
