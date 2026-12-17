@@ -154,13 +154,17 @@ test('targets the branch of the task, and says what started it and what was left
   );
 });
 
-test('links the changes of another repository', async () => {
+test('links the changes of all repositories', async () => {
   const repo = createGitHub({ branches: { main: base } });
-  const range = { from: base, to: head, repository: 'acme/sdk' };
-  await publish({ ...task, thread: undefined, range }, result, [platform]);
-  expect(repo.pulls[0].body).toContain(
-    `Changes: <https://github.com/acme/sdk/compare/${base}...${head}>`,
-  );
+  const range = { from: base, to: head };
+  const code = [
+    { repository: 'acme/sdk', range },
+    { repository: 'acme/cli', range: { from: base, to: base } },
+    { repository: 'on-another-host', range },
+  ];
+  await publish({ ...task, thread: undefined, range, code }, result, [platform]);
+  const link = (name: string) => `<https://github.com/${name}/compare/${base}...${head}>`;
+  expect(repo.pulls[0].body).toContain(`Changes: ${link('acme/docs')} ${link('acme/sdk')}\n`);
 });
 
 test('a repository without drafts gets a normal pull request', async () => {
@@ -519,7 +523,7 @@ test('tasks of events', async () => {
     taskFromEvent('repository_dispatch', { client_payload } as GitHubEvent, options);
   expect(await dispatch(push)).toMatchObject({
     id: 'changes',
-    range: { from: before, to: after, repository: 'acme/sdk' },
+    code: [{ repository: 'acme/sdk', range: { from: before, to: after } }],
   });
   expect(await dispatch({ ...push, before: '0'.repeat(40) })).toBeUndefined();
   await expect(dispatch({ repository: 'acme/sdk' })).rejects.toThrow('`before` and `after`');

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { openGit, repositoryOf } from './git';
 import { defuse, defuseText } from './markdown';
 import { formatResult, type Platform, type Published } from './platform';
-import { branchPrefix, type PreparedTask, type Result, type Task } from './task';
+import { branchPrefix, type PreparedTask, type Range, type Result, type Task } from './task';
 
 export interface GitHubOptions {
   token: string;
@@ -215,9 +215,10 @@ async function pullTask(
 }
 
 /** @returns `undefined` for a new or a deleted branch */
-function changesTask(range: NonNullable<Task['range']>): Task | undefined {
+function changesTask(range: Range, repository?: string): Task | undefined {
   if (/^0+$/.test(range.from) || /^0+$/.test(range.to ?? '')) return;
-  return { id: 'changes', title: 'Update the docs for recent changes', range };
+  const task = { id: 'changes', title: 'Update the docs for recent changes' };
+  return repository ? { ...task, code: [{ repository, range }] } : { ...task, range };
 }
 
 const upgradeTask = (): Task => ({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' });
@@ -254,7 +255,7 @@ export async function taskFromEvent(
           throw new Error(
             '`client_payload` with a `repository` needs `before` and `after`, the commits of its push',
           );
-        return changesTask({ from: before, to: after, repository });
+        return changesTask({ from: before, to: after }, repository);
       }
       // of another platform
       if (id === undefined && title === undefined) return;
@@ -350,11 +351,16 @@ async function publish(
   const title = defuseText(`docs: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200));
   let reason = `Task: ${task.title}`;
   if (task.thread) reason = `Refs ${issue ? `#${issue}` : task.thread}`;
-  else if (task.range) {
-    const { from, to, repository = connection.repository } = task.range;
-    // the code can be on another host
-    if (repository.includes('/'))
-      reason = `Changes: ${new URL(`/${repository}/compare/${from}...${to}`, html_url)}`;
+  else {
+    let links = '';
+    for (const { repository, range } of [
+      { repository: connection.repository, range: task.range },
+      ...(task.code ?? []),
+    ])
+      // the code can be on another host
+      if (range && range.from !== range.to && repository.includes('/'))
+        links += ` ${new URL(`/${repository}/compare/${range.from}...${range.to}`, html_url)}`;
+    if (links) reason = `Changes:${links}`;
   }
   const message = {
     headline: title,

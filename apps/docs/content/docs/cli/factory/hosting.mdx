@@ -37,7 +37,7 @@ gh api repos/my-org/my-repo/dispatches \
 
 Events with the same `id` continue on the same pull request.
 
-### Code in Another Repository
+### Code in Other Repositories
 
 If your code is in other repositories, list them in `code` so the agent can read them:
 
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ secrets.DOCS_TOKEN }}
 ```
 
-For older changes, send the event from your machine, with a tag or a branch as `before` and `after`.
+For older changes, send the event from your machine, with a tag as `before` and `main` as `after`.
 
 <Callout type="warn">
 

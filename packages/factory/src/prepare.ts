@@ -1,9 +1,9 @@
 import path from 'node:path';
-import { describeChange } from './change';
+import { describeChange, maxPatches } from './change';
 import { configFor, type LoadedConfig } from './config';
 import { commit, type Git, merges, openGit } from './git';
 import { manifests } from './packages';
-import { branchPrefix, type PreparedTask, preparedTaskSchema, type Task } from './task';
+import { branchPrefix, type PreparedTask, preparedTaskSchema, type Range, type Task } from './task';
 
 /**
  * Fetches the commits of a task, and decides what its run may do.
@@ -14,7 +14,7 @@ import { branchPrefix, type PreparedTask, preparedTaskSchema, type Task } from '
  */
 export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const git = await openGit();
-  const { id, kind, range, request } = task;
+  const { id, kind, request } = task;
   const base = task.base ?? (await commit(git, 'HEAD'));
   let { pull } = task;
   if (pull) {
@@ -23,23 +23,32 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     if (pull.own && !(await merges(git, pull.head, base))) pull = undefined;
   }
   const config = await configFor(kind);
-  if (range?.repository && !task.code)
-    throw new Error(`the commits are of \`${range.repository}\`, but no \`code\` is given`);
-  const codeGit = range?.repository ? await openGit(task.code) : git;
-  // a request can be about the edits of the docs, and `include` is about this repository
-  const ignore =
-    request || range?.repository ? config.ignore : [...config.ignore, ...config.include];
-  const change = range && (await describeChange(codeGit, range, ignore));
-  if (range && !change && !request) return;
+  let change = '';
+  const read = async (git: Git, range: Range, ignore: string[], repository?: string) => {
+    // all repositories share the room of a message
+    const room = maxPatches - change.length;
+    change += await describeChange(git, range, ignore, room, repository);
+    // refs like `HEAD~1` mean another commit after the run checks out a pull request
+    return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
+  };
+  // a request can be about the edits of the docs
+  const ignore = request ? config.ignore : [...config.ignore, ...config.include];
+  const range = task.range && (await read(git, task.range, ignore));
+  const code: Task['code'] = [];
+  for (const { repository, dir, range } of task.code ?? []) {
+    if (!dir) throw new Error(`the commits are of \`${repository}\`, add it to \`code\``);
+    code.push({
+      repository,
+      dir,
+      range: range && (await read(await openGit(dir), range, config.ignore, repository)),
+    });
+  }
+  if (!change && !request && (range || code.some(({ range }) => range))) return;
   return preparedTaskSchema.parse({
     ...task,
-    // refs like `HEAD~1` mean another commit after the run checks out a pull request
-    range: range && {
-      ...range,
-      from: await commit(codeGit, range.from),
-      to: await commit(codeGit, range.to ?? 'HEAD'),
-    },
-    change,
+    range,
+    code,
+    change: change || undefined,
     pull,
     branch: task.branch ?? `${branchPrefix}${id}.${Date.now().toString(36)}`,
     base,

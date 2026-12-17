@@ -48,7 +48,7 @@ export interface FactoryConfig {
    *
    * `steps` are the answers of the model, and `spend` is in USD. Only AI Gateway reports the price of a call, with other providers set `steps`.
    *
-   * @defaultValue `{ steps: 200, minutes: 60, spend: 5 }`
+   * @defaultValue `{ steps: 500, minutes: 60, spend: 5 }`
    */
   limits?: Partial<PreparedTask['limits']>;
   /**

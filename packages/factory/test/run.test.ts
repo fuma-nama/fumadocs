@@ -150,10 +150,11 @@ test('edits the docs', async () => {
     base: head,
     files: ['site/content/**', ...hosts],
     branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
+    code: [],
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
     draft: true,
-    limits: { steps: 200, minutes: 60, spend: 5 },
+    limits: { steps: 500, minutes: 60, spend: 5 },
   });
   const result = await run(prepared, { model });
 
@@ -421,7 +422,7 @@ ${config(`limits: { spend: 0.5, steps: undefined }, agent: (settings) =>
   new ToolLoopAgent({ ...settings, stopWhen: isStepCount(200) })`)}`,
   });
   const prepared = await prepare(task);
-  expect(prepared.limits).toEqual({ steps: 200, minutes: 60, spend: 0.5 });
+  expect(prepared.limits).toEqual({ steps: 500, minutes: 60, spend: 0.5 });
   const answers = [
     edit('client.mdx', 'Call', 'Now call'),
     bash('true'),
@@ -793,16 +794,18 @@ test('a model that calls a tool instead of writing notes', async () => {
   ]);
 });
 
-test('the code can be in another repository', async () => {
+test('the code can be in other repositories', async () => {
   const { repo } = await setup("ignore: ['**/*.test.ts']");
   const { dir, before, after } = await createCode(repo.git.root, {
     // `include` is about the repository of the docs
     'site/content/client.ts': 'export function openClient() {}\n',
     'client.test.ts': 'test();\n',
     'big.ts': 'big();\n'.repeat(20_000),
+    'middle.ts': 'middle();\n'.repeat(3500),
   });
-  const range = { from: before, to: after, repository: 'acme/sdk' };
-  const asked: Task = { id: 'changes', title: 'Update the docs', code: dir, range };
+  const sdk = { repository: 'acme/sdk', dir, range: { from: before, to: after } };
+  const cli = { repository: 'acme/cli', dir: '/code/acme/cli' };
+  const asked: Task = { id: 'changes', title: 'Update the docs', code: [sdk, cli] };
   const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
   const { files } = await run(await prepare(asked), { model });
   expect(prompts[0]).toContain('## Commits of acme/sdk\n');
@@ -810,12 +813,22 @@ test('the code can be in another repository', async () => {
   expect(prompts[0]).toContain(
     `\`git -C ${dir} diff ${before} ${after} -- <file>\`:\n\n- big.ts\n`,
   );
-  expect(prompts[0]).toContain(`Read it in \`${dir}\``);
+  expect(prompts[0]).toContain(`- acme/sdk: \`${dir}\`\n- acme/cli: \`/code/acme/cli\`\n`);
   expect(prompts[0]).not.toContain('client.test');
   expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
 
-  await expect(prepare({ ...asked, code: undefined })).rejects.toThrow('no `code` is given');
-  await expect(prepare({ ...asked, code: `${dir}/nope` })).rejects.toThrow('acme/sdk/nope');
+  // all of them share the room of a message
+  const all = [1, 2, 3].map((i) => ({ ...sdk, repository: `acme/${i}` }));
+  const one = (await prepare({ ...asked, code: [sdk] }))!.change!;
+  expect((await prepare({ ...asked, code: all }))!.change!.length).toBeLessThan(one.length * 2);
+
+  // nothing is new in any of them
+  const same = { ...sdk, range: { from: after, to: after } };
+  expect(await prepare({ ...asked, code: [same, cli] })).toBeUndefined();
+  for (const dir of [undefined, '/nope'])
+    await expect(prepare({ ...asked, code: [{ ...sdk, dir }] })).rejects.toThrow(
+      dir ?? 'the commits are of `acme/sdk`',
+    );
 });
 
 test('a request sees the edits of the docs', async () => {

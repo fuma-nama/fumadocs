@@ -3,6 +3,24 @@ import { z } from 'zod';
 
 const sha = z.string().regex(/^[0-9a-f]{40,64}$/);
 
+/** commits to bring the docs up to date with */
+const rangeSchema = z.object({
+  from: z.string(),
+  /** the working tree if unspecified */
+  to: z.string().optional(),
+});
+
+export type Range = z.infer<typeof rangeSchema>;
+
+/** another repository with code that the docs are about */
+const codeSchema = z.object({
+  /** `owner/name`, or the name of its folder */
+  repository: z.string(),
+  /** the absolute path of its clone, for the agent to read */
+  dir: z.string().optional(),
+  range: rangeSchema.optional(),
+});
+
 /** what to do, {@link prepare} and `publish()` run where no agent does */
 export const taskSchema = z.object({
   /** names the branch of the pull request, like `issue-12` */
@@ -10,18 +28,9 @@ export const taskSchema = z.object({
   title: z.string(),
   /** what to do, for a task that isn't only about commits */
   request: z.string().optional(),
-  /** the commits to bring the docs up to date with */
-  range: z
-    .object({
-      from: z.string(),
-      /** the working tree if unspecified */
-      to: z.string().optional(),
-      /** the repository in `code` that has the commits, the one of the docs if unspecified */
-      repository: z.string().optional(),
-    })
-    .optional(),
-  /** the absolute path of the code, if it's in another repository */
-  code: z.string().optional(),
+  /** commits of this repository */
+  range: rangeSchema.optional(),
+  code: z.array(codeSchema).optional(),
   /** `upgrade` updates the Fumadocs packages first, `init` makes the site load, and reviews the config */
   kind: z.enum(['upgrade', 'init']).optional(),
   /** the open pull request to continue on */
@@ -64,13 +73,14 @@ export type Task = z.infer<typeof taskSchema>;
 export const preparedTaskSchema = taskSchema
   .required({ base: true, files: true, branch: true })
   .extend({
-    /** the commits of `range` in Markdown, if they change code */
+    range: rangeSchema.required().optional(),
+    /** the commits of all ranges in Markdown, if they change code */
     change: z.string().optional(),
     /** open the pull request as a draft */
     draft: z.boolean(),
     limits: z.strictObject({
       /** answers of the model, against loops */
-      steps: z.number().int().min(1).default(200),
+      steps: z.number().int().min(1).default(500),
       /** with checks */
       minutes: z.number().positive().default(60),
       /** USD for the model, the call that reaches it is the last one. Only the AI Gateway reports the price of a call. */

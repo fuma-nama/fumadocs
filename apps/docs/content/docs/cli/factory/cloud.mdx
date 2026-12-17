@@ -7,7 +7,7 @@ description: Run Factory without an API key or a workflow.
 
 ## Setup
 
-It requires a lockfile of npm, pnpm, Yarn or Bun, and one docs site per repository. For private packages, or docs in [another repository than the code](/docs/cli/factory/hosting#code-in-another-repository), use [GitHub Actions](/docs/cli/factory) instead.
+It requires a lockfile of npm, pnpm, Yarn or Bun, and one docs site per repository. For private packages, use [GitHub Actions](/docs/cli/factory) instead.
 
 ### Install the GitHub App
 
@@ -26,6 +26,14 @@ If your repository already has a config, there is no pull request. Delete `.gith
 ## Usage
 
 Pushes, issues labeled with `docs`, and comments with `@fumadocs` start the agent, like [in GitHub Actions](/docs/cli/factory#usage). You can also open a repository in the dashboard and choose **Run now**.
+
+### Watched Repositories
+
+Factory updates your docs after each push to their own repository. If they describe code in other repositories, like an SDK, an owner of the account can choose these too, in **Settings** under **Watched repositories**. The GitHub App needs access to them.
+
+Anyone who can push to the docs can read the watched repositories through a run. If the docs are public, so are the pull requests about private code.
+
+### Configuration
 
 The [configuration](/docs/cli/factory/config) works the same, with a few differences:
 

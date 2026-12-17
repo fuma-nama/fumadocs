@@ -117,12 +117,13 @@ test('describes commits', async () => {
   );
 
   expect(await describeChange(repo.git, { from }, ignore)).toContain('+export function connect');
-  expect(await describeChange(repo.git, { from }, ['**/*'])).toBeUndefined();
+  expect(await describeChange(repo.git, { from }, ['**/*'])).toBe('');
   await expect(describeChange(repo.git, { from: 'nope' }, [])).rejects.toThrow(
     'unknown commit: nope',
   );
   const other = (await repo.git('commit-tree', '-m', 'other root', 'HEAD^{tree}')).trim();
-  await expect(describeChange(repo.git, { from: other }, [])).rejects.toThrow('--unshallow');
+  // the history was replaced
+  expect(await describeChange(repo.git, { from: other }, [])).toContain('+export function connect');
 });
 
 test('a large test hides no code, and lock files are left out', async () => {

@@ -73,20 +73,22 @@ jobs:
       - if: inputs.code
         run: |
           for repository in ${CODE//,/ }; do
-            git clone --quiet "https://github.com/$repository.git" "$RUNNER_TEMP/factory/code/$repository"
+            dir="$RUNNER_TEMP/factory/code/$repository"
+            git clone --quiet "https://github.com/$repository.git" "$dir"
+            # a force push to one of them leaves the commit before it out of the clone
+            test -z "$BEFORE" || git -C "$dir" fetch --quiet origin "$BEFORE" || true
           done
-          # a force push leaves the commit before it out of the clone
-          test -z "$REPOSITORY" || git -C "$RUNNER_TEMP/factory/code/$REPOSITORY" fetch --quiet origin "$BEFORE" || true
         env:
           CODE: ${{ inputs.code }}
-          REPOSITORY: ${{ github.event.client_payload.repository }}
           BEFORE: ${{ github.event.client_payload.before }}
           GH_TOKEN: ${{ secrets.CODE_TOKEN || github.token }}
       # decides what the agent may change, before it starts
       - id: prepare
         run: |
           mkdir -p "$RUNNER_TEMP/factory"
-          npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} ${CODE:+--code "$RUNNER_TEMP/factory/code/$REPOSITORY"} --out "$RUNNER_TEMP/factory/task.json"
+          code=()
+          for repository in ${CODE//,/ }; do code+=(--code "$RUNNER_TEMP/factory/code/$repository"); done
+          npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} "${code[@]}" --out "$RUNNER_TEMP/factory/task.json"
           if test -f "$RUNNER_TEMP/factory/task.json"; then
             # without the diff, anyone can download the artifacts of a public repository
             jq 'del(.change)' "$RUNNER_TEMP/factory/task.json" > "$RUNNER_TEMP/task.json"
@@ -98,8 +100,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.inputs.issue }}
           CODE: ${{ inputs.code }}
-          # of a push to one of them
-          REPOSITORY: ${{ github.event.client_payload.repository }}
       - if: steps.prepare.outputs.task
         uses: actions/upload-artifact@v7
         with:

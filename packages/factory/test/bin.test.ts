@@ -47,13 +47,14 @@ test('`prepare` writes the task of a push', async () => {
     id: 'changes',
     title: 'Update the docs for recent changes',
     range: { from: before, to: after },
+    code: [],
     change: expect.stringContaining('+export const a = 1;'),
     base: after,
     files: ['site/content/**', '!**/.git*', '!**/.git*/**'],
     branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
     target: 'main',
     draft: true,
-    limits: { steps: 200, minutes: 60, spend: 5 },
+    limits: { steps: 500, minutes: 60, spend: 5 },
   });
 
   await write({ 'site/content/index.mdx': page('Home', 'Shorter.') });
@@ -69,14 +70,26 @@ test('`prepare` writes the task of a push', async () => {
     expect(await factory(args, env)).toMatchObject({ code: 0, stdout });
     await expect(read('bin/task.json')).rejects.toThrow('ENOENT');
   }
-  const { dir, before: from } = await createCode(git.root, { 'b.ts': 'export const b = 1;\n' });
+  const {
+    dir,
+    before: from,
+    after: head,
+  } = await createCode(git.root, { 'b.ts': 'export const b = 1;\n' });
   const code = ['--code', '../bin/acme/sdk', '--since', 'HEAD~1', '--out', '../bin/task.json'];
   expect(await factory(['prepare', ...code], env)).toMatchObject({ code: 0 });
   expect(JSON.parse(await read('bin/task.json'))).toMatchObject({
-    code: dir,
-    range: { from, repository: 'acme/sdk' },
+    code: [{ repository: 'acme/sdk', dir, range: { from, to: head } }],
     change: expect.stringContaining('+export const b = 1;'),
     base: docs,
+  });
+  // the commits that an event names are of the clone with the same name
+  const push = { repository: 'Acme/sdk', before: from, after: head };
+  await write({ 'bin/event.json': JSON.stringify({ client_payload: push }) });
+  const dispatch = { ...env, GITHUB_EVENT_NAME: 'repository_dispatch' };
+  code.splice(2, 2);
+  expect(await factory(['prepare', ...code], dispatch)).toMatchObject({ code: 0 });
+  expect(JSON.parse(await read('bin/task.json'))).toMatchObject({
+    code: [{ repository: 'acme/sdk', dir, range: { from, to: head } }],
   });
   await write({ 'bin/result.json': '{}' });
   const args = ['run', '--since', after, '--out', '../bin/result.json'];

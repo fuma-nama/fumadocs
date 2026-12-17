@@ -111,8 +111,8 @@ On your machine, the agent runs shell commands with your permissions. Use a cont
 | `--upgrade`        | Upgrade the Fumadocs packages and migrate your code. |
 | `--init`           | Finish the setup, or update it after larger changes. |
 
-If the code is in another repository, pass its folder with `--code`. `--since` then refers to the commits of that repository:
+If the code is in other repositories, pass the folder of each one with `--code`. `--since` then refers to their commits:
 
 ```bash
-npx --no @fumadocs/factory run --code ../sdk --since main
+npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 ```

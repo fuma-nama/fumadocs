@@ -45,7 +45,9 @@ export async function commit(git: Git, ref: string): Promise<string> {
     sha = await resolve();
   }
   if (!sha)
-    throw new Error(`unknown commit: ${ref}, a shallow clone needs \`git fetch --unshallow\``);
+    throw new Error(
+      `unknown commit: ${ref} in ${git.root}, a shallow clone needs \`git fetch --unshallow\``,
+    );
   return sha.trim();
 }
 

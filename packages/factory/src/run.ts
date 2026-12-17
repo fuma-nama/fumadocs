@@ -151,7 +151,10 @@ export async function run(
       const asked = older.filter(
         (message) => message.role === 'user' && !isSummaryMessage(message),
       );
-      const summary = createSummaryMessage(`Your notes on the work so far:\n\n${notes.text}`);
+      // without the second sentence, agents go on reading, and edit nothing of a large change
+      const summary = createSummaryMessage(
+        `Your notes on the work so far. Make the edits for everything under 1 now, before you read anything that they don't need. Go on with the rest after that:\n\n${notes.text}`,
+      );
       const modelId = typeof model === 'string' ? model : model.modelId;
       return {
         messages: pruneMessages({
@@ -430,8 +433,12 @@ function describeTask(
   let out = `# ${title}\n\n`;
   if (request) out += `${request}\n\n`;
   if (change) out += `${change}\n\n`;
-  if (code)
-    out += `## Code\n\nThe code is in another repository. Read it in \`${code}\`, you can't change it.\n\n`;
+  if (code?.length) {
+    out +=
+      '## Code\n\nThe docs are about code in other repositories. You can read it, but not change it:\n\n';
+    for (const { repository, dir } of code) out += `- ${repository}: \`${dir}\`\n`;
+    out += '\n';
+  }
 
   out += `## Files\n\nYou can only edit these files. \`!\` leaves files out, and the last match decides.\n\n`;
   // the others are the same for every project
