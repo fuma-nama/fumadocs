@@ -61,7 +61,7 @@ const initRequest = (
    - pages that are generated, and from what
    - where to find the knowledge from step 3, with the scripts to copy
 
-Write short bullet points with facts from the files. At most 60 lines.`;
+Write short bullet points with facts from the files. Every later run reads the whole section, so keep it below 3,000 characters.`;
 
 /** A run between its rounds, plain data for another process. After an upgrade, a newer version of this package reads it. */
 export interface RunState extends Round {
@@ -229,7 +229,7 @@ export async function start(
   state.instructions = [instructions, await readGuides(git, config.include)]
     .filter(Boolean)
     .join('\n\n');
-  state.prompt = describeTask(task, { request, checks });
+  state.prompt = describeTask(task, { request, checks: config.checks, site: siteOf(git) });
   // a setup starts at the last commit, but the uncommitted work of the user isn't an edit
   state.prepared = state.tree = await snapshot(git);
   for (const { path } of await changedFiles(git, before, state.tree)) state.touched.push(path);
@@ -388,18 +388,23 @@ async function readGuides(git: Git, include: string[]): Promise<string> {
 
 function describeTask(
   { title, change, files }: PreparedTask,
-  { request, checks }: { request?: string; checks: string[] },
+  { request, checks, site }: { request?: string; checks: string[]; site: string },
 ): string {
   let out = `# ${title}\n\n`;
   if (request) out += `${request}\n\n`;
   if (change) out += `${change}\n\n`;
 
-  out += `## Files\n\nOnly edits to these files are kept, \`!\` leaves files out, and the last match decides.\n\n`;
+  out += `## Files\n\nYou can only edit these files. \`!\` leaves files out, and the last match decides.\n\n`;
   // the others are the same for every project
   for (const file of files)
     if (!lockfiles.includes(file) && !hostFiles.includes(file)) out += `- ${file}\n`;
-  out += `\n## Checks\n\nThese commands run in \`${process.cwd()}\` when you finish, and you get back what fails:\n\n`;
-  for (const check of checks) out += `- \`${check}\`\n`;
+  // without the command, agents run it themselves too
+  out +=
+    '\n## Checks\n\nWhen you finish, all pages of the docs get loaded, and you get back what fails.';
+  if (checks.length > 0) {
+    out += ` These commands run too, in \`${site || '.'}\`:\n`;
+    for (const check of checks) out += `\n- \`${check}\``;
+  }
   return out;
 }
 

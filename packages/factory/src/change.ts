@@ -1,8 +1,8 @@
 import { commit, type Git, snapshot } from './git';
 import { matches, type Task } from './task';
 
-/** what most pushes stay below. The agent reads the others file by file, as it needs them. */
-const maxPatches = 30_000;
+/** With half of it, agents took 40% more steps to read the rest on their own, and cost more. */
+const maxPatches = 60_000;
 const maxLog = 6000;
 const maxCut = 10_000;
 

@@ -27,7 +27,7 @@ const help = `Usage: fumadocs-factory <command>, in the folder of factory.config
   run [task.json]       let the agent do a task in this checkout
 
 What the agent uses to work with the docs:
-  pages [url]           list the pages like in the sidebar, with their files
+  pages [path]          list the pages like in the sidebar, or only those below a folder
   page <url>            print the data and the text of a page
   eval                  run a script from stdin, it can import the modules of the site
   check                 load all pages, and print what fails

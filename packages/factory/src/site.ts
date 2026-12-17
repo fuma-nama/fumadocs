@@ -61,27 +61,23 @@ function fileOf(root: string, { absolutePath }: Page): string | undefined {
 }
 
 /**
- * The pages like in the sidebar, and those that it misses, in the format of `llms.txt` with the files of the pages.
+ * The pages like in the sidebar, and those that it misses, with their files, or with their URLs if they are generated.
  *
- * @param url - only the pages below it
+ * @param base - only the pages below this folder or URL
  */
-export async function listPages(root: string, site: Site, url = ''): Promise<string> {
-  const base = `${url.replace(/\/$/, '')}/`;
+export async function listPages(root: string, site: Site, base = ''): Promise<string> {
   const lines: string[] = [];
   for (const loader of await loadersOf(site)) {
     const language = loader._i18n?.defaultLanguage;
     const listed = new Set<string>();
 
     function addPage(page: Page, indent = '') {
-      if (!`${page.url}/`.startsWith(base)) return;
-      const { title, description } = page.data;
-      const file = fileOf(root, page);
+      const path = fileOf(root, page) ?? page.url;
+      if (!path.startsWith(base) && !page.url.startsWith(base)) return;
       // a file of a dynamic path has many pages
-      if (listed.has(file ?? page.url)) return;
-      listed.add(file ?? page.url);
-      lines.push(
-        `${indent}- [${title}](${page.url}): ${description ? `${description} ` : ''}(${file ?? 'generated'})`,
-      );
+      if (listed.has(path)) return;
+      listed.add(path);
+      lines.push(`${indent}- ${page.data.title} (${path})`);
     }
 
     function addNodes(nodes: Node[], indent = '') {
@@ -103,7 +99,7 @@ export async function listPages(root: string, site: Site, url = ''): Promise<str
     if (lines.length === start) lines.pop();
     lines.push('');
   }
-  return lines.join('\n').trim();
+  return lines.join('\n').trim() || `There are no pages below \`${base}\`.`;
 }
 
 /** what a page has for its readers, and for scripts */

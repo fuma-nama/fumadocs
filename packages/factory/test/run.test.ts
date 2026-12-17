@@ -564,7 +564,7 @@ test('the agent has tools for the pages, and fixes the ones it breaks', async ()
 const page = config.source.getPageByUrl('/docs/client') as any;
 console.log(await page.data.getText('raw'));`;
   const { model, prompts } = script([
-    { tool: 'list_pages', input: { url: '/docs/server' } },
+    { tool: 'list_pages', input: { path: 'site/content/server' } },
     { tool: 'get_page', input: { url: '/docs/server' } },
     { tool: 'eval', input: { code } },
     { tool: 'eval', input: { code: "import './none'" } },
@@ -575,7 +575,7 @@ console.log(await page.data.getText('raw'));`;
     'A\n\nB',
   ]);
   const { files, checks } = await run(await prepare(task), { model });
-  expect(prompts[1]).toContain('"- [Server](/docs/server): (site/content/server.mdx)\\n"');
+  expect(prompts[1]).toContain('"- Server (site/content/server.mdx)\\n"');
   expect(prompts[2]).toContain('Start it, then use createClient from the client.');
   expect(prompts[3]).toContain('Call `createClient()`.');
   expect(prompts[4]).toMatch(/exit code 1[^]*none/);

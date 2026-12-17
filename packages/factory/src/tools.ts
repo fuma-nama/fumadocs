@@ -89,11 +89,11 @@ export function createTools(root: string): ToolSet {
   return {
     list_pages: tool({
       description:
-        'List the pages of the docs like in their sidebar, with titles, URLs, descriptions and files.',
+        'List the pages of the docs like in their sidebar, with their files, or with their URLs if they are generated.',
       inputSchema: z.object({
-        url: z.string().optional().describe('only the pages below it, like `/docs/guides`'),
+        path: z.string().optional().describe('only the pages below this folder or URL'),
       }),
-      execute: ({ url }, { abortSignal }) => site(url ? ['pages', url] : ['pages'], abortSignal),
+      execute: ({ path }, { abortSignal }) => site(path ? ['pages', path] : ['pages'], abortSignal),
     }),
     get_page: tool({
       description:
@@ -108,7 +108,7 @@ export function createTools(root: string): ToolSet {
       execute: ({ code }, { abortSignal }) => site(['eval'], abortSignal, code),
     }),
     bash: tool({
-      description: `Run a shell command in \`${root}\`, the root of the repository: search files, read the history, run scripts and checks. Each call is a new shell without input, and what it starts in the background ends with it.`,
+      description: `Run a shell command: search files, read the history, run scripts and checks. Each one starts in \`${root}\`, the root of the repository, so it needs no \`cd\`. It gets no input, and what it starts in the background ends with it.`,
       inputSchema: z.object({
         command: z.string(),
         timeout: z.number().optional().describe('in seconds, 120 by default'),

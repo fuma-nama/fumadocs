@@ -26,16 +26,18 @@ export default { source: [source, getSource], include: [] };
   const site = await loadConfig();
   const { root } = repo.git;
   const guides = `- Guides
-  - [Install](/docs/guide/install): With npm. (site/content/guide/install.mdx)
+  - Install (site/content/guide/install.mdx)
 
 Not in the sidebar:
 
-- [Deploy](/docs/guide/deploy): (site/content/guide/deploy.mdx)`;
-  expect(await listPages(root, site)).toBe(`- [Home](/docs): (site/content/index.mdx)
+- Deploy (site/content/guide/deploy.mdx)`;
+  expect(await listPages(root, site)).toBe(`- Home (site/content/index.mdx)
 ${guides}
 
-- [Users](/api/users): (generated)`);
-  expect(await listPages(root, site, '/docs/guide/')).toBe(guides);
+- Users (/api/users)`);
+  for (const base of ['site/content/guide', '/docs/guide'])
+    expect(await listPages(root, site, base)).toBe(guides);
+  expect(await listPages(root, site, '/none')).toContain('no pages below `/none`');
 
   expect(await describePage(root, site, '/docs/guide/install?a=1#use-npm')).toMatch(
     /^# Install\n\n- url: \/docs\/guide\/install\n- file: site\/content\/guide\/install\.mdx\n- title: Install\n- description: With npm\.\n[^]*getText[^]*\nIntro\.\n\n## Use npm \(#use-npm\)\n\nRun it\.\n$/,
@@ -54,9 +56,7 @@ test('the default language, with the files that Git finds behind a link', async 
   await fs.symlink('../docs', 'content');
   const site = await loadConfig();
   // a file once, also with many pages
-  expect(await listPages(repo.git.root, site)).toBe(
-    '- [Home](/en/docs/linux): (docs/[os]/index.mdx)',
-  );
+  expect(await listPages(repo.git.root, site)).toBe('- Home (docs/[os]/index.mdx)');
   // mistakes in all languages
   expect(await checkPages(repo.git.root, site)).toMatch(/^docs\/\[os\]\/index\.ja\.mdx: .*<b>/);
 });
