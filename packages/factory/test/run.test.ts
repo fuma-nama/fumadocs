@@ -759,6 +759,40 @@ test.each(['anthropic/claude-opus-5.5', 'moonshotai/kimi-k3', 'openai/gpt-6'])(
   },
 );
 
+test('the size of the last results counts for the context, without images', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'big.txt': '字'.repeat(25_000),
+    'site/factory.config.ts': `import { tool, jsonSchema } from 'ai';
+${config(`tools: () => ({ screenshot: tool({
+  inputSchema: jsonSchema({ type: 'object' }),
+  execute: () => 'x',
+  toModelOutput: () => ({ type: 'content', value: [
+    { type: 'file', mediaType: 'image/png', data: { type: 'data', data: 'a'.repeat(300_000) } },
+  ] }),
+}) })`)}`,
+  });
+  const notes: number[] = [];
+  const answers = [
+    [call('1', 'screenshot', {})],
+    [call('2', 'screenshot', {})],
+    [call('3', 'bash', { command: 'cat big.txt' }), call('4', 'bash', { command: 'cat big.txt' })],
+  ];
+  const model = createModel({
+    tokens: () => 80_000,
+    answer(prompt) {
+      if (prompt.length > 2 && prompt.at(-1)!.role === 'user') {
+        notes.push(answers.length);
+        return [{ type: 'text', text: 'notes' }];
+      }
+      return answers.shift() ?? [{ type: 'text', text: 'Nothing to do.' }];
+    },
+  });
+  await run(await prepare(task), { model });
+  // once, after the two long texts
+  expect(notes).toEqual([0]);
+});
+
 test('a model that calls a tool instead of writing notes', async () => {
   const { repo, task } = await setup();
   const step = (id: string): Part[] => [

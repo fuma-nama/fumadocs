@@ -114,8 +114,9 @@ export async function run(
     // it ends at the limits below
     stopWhen: isLoopFinished(),
     async prepareStep({ steps: done, messages, model, instructions }) {
-      // as the provider counted it. The last results come on top, with up to a token for each character.
-      const unseen = JSON.stringify(messages.at(-1)).length / 2;
+      // as the provider counted it. The last results come on top, with up to a token for each character, and images have none.
+      const text = JSON.stringify(messages.at(-1), (_, value) => (value?.mediaType ? null : value));
+      const unseen = text.length / 2;
       if ((done.at(-1)?.usage.totalTokens ?? 0) + unseen < 100_000) return;
       // the run ends now
       if (steps >= limits.steps || spent >= limits.spend) return;
@@ -397,7 +398,7 @@ async function checkout(git: Git, { base, pull }: PreparedTask): Promise<boolean
   await git(...noHooks, 'checkout', '--quiet', '--detach', target);
   if (pull?.own) {
     const identity = ['-c', 'user.name=fumadocs-factory', '-c', 'user.email=factory@localhost'];
-    await git(...noHooks, ...identity, 'merge', '--quiet', '--no-edit', base);
+    await git(...noHooks, ...identity, 'merge', '--quiet', '--no-edit', '--no-verify', base);
   }
   const globs: string[] = [];
   for (const glob of manifests) globs.push(`:(top,glob)${glob}`);
