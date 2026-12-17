@@ -8,7 +8,6 @@ export function getSection(path: string | undefined) {
       mdx: 'mdx',
       cli: 'cli',
       headless: 'headless',
-      factory: 'factory',
     }[dir] ?? 'framework'
   );
 }

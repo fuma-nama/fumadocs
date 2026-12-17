@@ -7,7 +7,7 @@
     "Docs",
     "Fumadocs"
   ],
-  "homepage": "https://fumadocs.dev/docs/factory",
+  "homepage": "https://fumadocs.dev/docs/cli/factory",
   "license": "MIT",
   "author": "Fuma Nama",
   "repository": "github:fuma-nama/fumadocs",

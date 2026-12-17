@@ -1,0 +1,115 @@
+---
+title: Factory
+description: Update your docs with an AI agent when the code changes.
+---
+
+Fumadocs Factory is an AI agent that runs in your GitHub Actions. It finds the pages that are outdated after a code change, and opens a pull request to update them.
+
+## Setup
+
+It requires Fumadocs 16.15 or later, and a repository on GitHub. Yarn Plug'n'Play isn't supported.
+
+### Add the Workflow
+
+Run this in the folder of your docs site:
+
+```package-install
+npx @fumadocs/cli feature factory
+```
+
+It asks for a [model of AI Gateway](https://vercel.com/ai-gateway/models), and adds `factory.config.ts` and `.github/workflows/docs-factory.yml`.
+
+### Configure the Repository
+
+Add an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok), allow workflows to open pull requests, and create the label for issues:
+
+```bash
+gh secret set AI_GATEWAY_API_KEY
+gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true
+gh label create docs
+```
+
+Then commit the new files to your default branch.
+
+### Describe Your Docs
+
+The agent follows the `AGENTS.md` and `CLAUDE.md` of your docs site. You can generate the first version from your existing pages:
+
+```bash
+export AI_GATEWAY_API_KEY=your-key
+npx --no @fumadocs/factory run --init
+```
+
+Review the result before you commit it. This command [runs on your machine](#local-usage).
+
+## Usage
+
+| Event                        | Action                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| A push to the default branch | Updates the outdated pages.                            |
+| An issue labeled with `docs` | Writes the docs for the issue.                         |
+| A comment with `@fumadocs`   | Does what the comment asks for.                        |
+| Every Monday                 | Upgrades the Fumadocs packages and migrates your code. |
+
+Updates for pushes are added to the same pull request until you merge it. If no page has to change, the summary of the workflow run has the reason.
+
+Labels and comments only work for people with write access to the repository.
+
+You can also start a run manually:
+
+```bash
+# the changes since a commit or tag
+gh workflow run docs-factory.yml -f since=v1.2.0
+# an issue
+gh workflow run docs-factory.yml -f issue=42
+# an upgrade of Fumadocs
+gh workflow run docs-factory.yml -f upgrade=true
+```
+
+### Pull Requests
+
+To request changes, comment with `@fumadocs` on the pull request or on a line of its diff:
+
+```md
+@fumadocs document the new `retries` option, with an example
+```
+
+You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise the agent starts over in a new pull request.
+
+<Callout>
+
+GitHub doesn't run your other workflows on these pull requests until you approve them. Add commands like your type check to [`checks`](/docs/cli/factory/config) instead.
+
+</Callout>
+
+### Local Usage
+
+Update the docs of your current branch, including uncommitted changes:
+
+```bash
+npx --no @fumadocs/factory run --since main
+```
+
+The agent edits the files in your checkout, and doesn't commit them.
+
+<Callout type="warn">
+
+On your machine, the agent runs shell commands with your permissions. Use a container or a sandbox for issues from other people.
+
+</Callout>
+
+| Option             | Task                                                 |
+| ------------------ | ---------------------------------------------------- |
+| `--since <ref>`    | The changes since a commit, branch or tag.           |
+| `--request <text>` | A request in your own words.                         |
+| `--issue <id>`     | An issue or pull request, needs `GITHUB_TOKEN`.      |
+| `--upgrade`        | Upgrade the Fumadocs packages and migrate your code. |
+| `--init`           | Write the conventions of your docs to `AGENTS.md`.   |
+
+### Checking Docs
+
+Find invalid syntax, broken links, and pages missing from the sidebar. It doesn't use AI:
+
+```bash
+npx --no @fumadocs/factory check
+```

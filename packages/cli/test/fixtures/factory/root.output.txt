@@ -173,6 +173,6 @@ export default defineConfig({
     "Allow GitHub Actions to open pull requests: `gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true`.",
     "Create the label for issues that need docs: `gh label create docs`.",
     "Optional: let the agent write down how your project writes its docs, in `AGENTS.md`: `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init`.",
-    "Commit the new files to your default branch. From then on, pushes, issues with the `docs` label and comments with `@fumadocs` start a run. Each Monday, a run upgrades Fumadocs. See https://fumadocs.dev/docs/factory.",
+    "Commit the new files to your default branch. From then on, pushes, issues with the `docs` label and comments with `@fumadocs` start a run. Each Monday, a run upgrades Fumadocs. See https://fumadocs.dev/docs/cli/factory.",
   ],
 }

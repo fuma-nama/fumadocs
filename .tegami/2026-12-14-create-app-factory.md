@@ -5,7 +5,7 @@ packages:
 
 ### Fumadocs Factory
 
-- Set up [Fumadocs Factory](https://fumadocs.dev/docs/factory) in your new project with the prompt, or with `--factory <provider/model>`.
+- Set up [Fumadocs Factory](https://fumadocs.dev/docs/cli/factory) in your new project with the prompt, or with `--factory <provider/model>`.
 - If a feature leaves something for you to do, like adding a secret, the CLI tells you at the end.
 
 ### Notes in Template Plugins

@@ -15,4 +15,4 @@ export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --since main
 ```
 
-Read the [documentation](https://fumadocs.dev/docs/factory) for the details.
+Read the [documentation](https://fumadocs.dev/docs/cli/factory) for the details.

@@ -1,0 +1,143 @@
+---
+title: Configuration
+description: The options of factory.config.ts.
+---
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  // the output of `loader()`
+  source,
+  // a model of AI Gateway
+  model: 'provider/model',
+  // more files that the agent can edit, relative to the root of the repository
+  include: ['README.md', 'packages/*/README.md'],
+  // files to leave alone, pushes that only change them start no run
+  ignore: ['**/*.test.ts', 'apps/docs/content/docs/reference/**'],
+  // commands that have to pass, they run in the folder of this file
+  checks: ['npm run types:check'],
+  // when to end a run, `spend` is in USD and needs AI Gateway
+  limits: { steps: 200, minutes: 60, spend: 5 },
+  // open pull requests as drafts
+  draft: true,
+  // upgrade the Fumadocs packages every week
+  upgrade: true,
+});
+```
+
+## Files
+
+The agent can edit your pages and the folders of your docs site. If the site is at the root of the repository, it can only edit your pages.
+
+The following files always need an entry in `include`:
+
+- Translations of your pages.
+- `package.json`, and config files next to the folders of your site.
+- `AGENTS.md` and `CLAUDE.md`.
+
+## Source
+
+Pass a function for a loader that is created on demand, or an array for multiple loaders:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { blog, getSource } from './lib/source';
+
+export default defineConfig({
+  source: [getSource, blog],
+});
+```
+
+If `lib/source.ts` depends on your own Vite plugins, load it with Vite:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { createServer } from 'vite';
+import { myPlugin } from './my-plugin';
+
+export default defineConfig({
+  async source() {
+    const server = await createServer({
+      configFile: false,
+      plugins: [myPlugin()],
+      server: { middlewareMode: true },
+    });
+    const { source } = await server.ssrLoadModule('/src/lib/source.ts');
+    await server.close();
+    return source;
+  },
+});
+```
+
+## Models
+
+In GitHub Actions, models are only available through AI Gateway. It also supports [your own provider keys](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok).
+
+Elsewhere, you can pass any model of the [AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers):
+
+```ts title="factory.config.ts"
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const provider = createOpenAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://llm.example.com/v1',
+  apiKey: process.env.LLM_API_KEY,
+});
+
+export default defineConfig({
+  source,
+  model: provider('your-model'),
+});
+```
+
+## Tools
+
+Add [tools of the AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) for the agent to call:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { tool } from 'ai';
+import { z } from 'zod';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  tools: () => ({
+    readTicket: tool({
+      description: 'Read a ticket that a commit message mentions.',
+      inputSchema: z.object({ id: z.number() }),
+      async execute({ id }) {
+        const res = await fetch(`https://tickets.example.com/${id}.json`);
+        return res.text();
+      },
+    }),
+  }),
+});
+```
+
+In GitHub Actions, [allow the websites](/docs/cli/factory/hosting#websites-and-tokens) that your tools request.
+
+## Plugins
+
+Share `include`, `ignore`, `checks` and `tools` between repositories:
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    ignore: ['**/*.test.ts'],
+    checks: ['npm run lint'],
+  };
+}
+
+export default defineConfig({
+  source,
+  plugins: [acme()],
+});
+```

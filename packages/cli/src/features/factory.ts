@@ -14,7 +14,7 @@ type Options = {
   model?: string;
 };
 
-const guide = 'https://fumadocs.dev/docs/factory';
+const guide = 'https://fumadocs.dev/docs/cli/factory';
 
 const workflowFile = '.github/workflows/docs-factory.yml';
 
@@ -306,7 +306,7 @@ export const factory = {
     ctx.addDependencies({ '@fumadocs/factory': null }, true);
     if (!withWorkflow) {
       ctx.note(
-        `Try it on your branch: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --since main --model ${model ?? 'provider/model'}\`. See ${guide}/cli.`,
+        `Try it on your branch: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --since main --model ${model ?? 'provider/model'}\`. See ${guide}`,
       );
       return;
     }

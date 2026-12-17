@@ -1,0 +1,122 @@
+---
+title: Hosting
+description: Customize the GitHub workflow, or run Factory on other platforms.
+---
+
+## GitHub Workflow
+
+The CLI writes `.github/workflows/docs-factory.yml` once, and you can edit it.
+
+### Workspace Packages
+
+The workflow only installs packages. If your docs site imports other packages of a monorepo, build them after the installation:
+
+```yaml title=".github/workflows/docs-factory.yml"
+- if: ${{ !steps.access.outputs.denied }}
+  run: corepack enable && pnpm i --frozen-lockfile
+# [!code ++:2]
+- if: ${{ !steps.access.outputs.denied }}
+  run: pnpm --filter "docs^..." build
+```
+
+### Websites and Tokens
+
+The agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories. Add other websites to `WEBSITES`, like the ones of your CMS.
+
+If your content needs a token, pass it to the `prepare` step and the step of the agent:
+
+```yaml title=".github/workflows/docs-factory.yml"
+env:
+  WEBSITES: cms.example.com # [!code highlight]
+
+# ...
+- id: prepare
+  env:
+    GITHUB_TOKEN: ${{ github.token }}
+    CMS_TOKEN: ${{ secrets.CMS_TOKEN }} # [!code ++]
+
+- if: steps.prepare.outputs.task
+  run: |
+    # [!code highlight:2]
+    awf \
+      --env CMS_TOKEN="$CMS_TOKEN" \
+      ...
+  env:
+    CMS_TOKEN: ${{ secrets.CMS_TOKEN }} # [!code ++]
+```
+
+The agent can read the token, so it should only have read access to your content.
+
+### External Events
+
+Start a run from another system with a `docs-factory` event:
+
+```bash
+gh api repos/my-org/my-repo/dispatches \
+  -f event_type=docs-factory \
+  -f 'client_payload[id]=ticket-42' \
+  -f 'client_payload[title]=Document the retries option' \
+  -f 'client_payload[body]=The client retries failed requests up to 3 times.'
+```
+
+Events with the same `id` continue on the same pull request.
+
+## Other CI
+
+Create the config without the workflow:
+
+```package-install
+npx @fumadocs/cli feature factory --no-workflow
+```
+
+A run has three steps:
+
+```bash
+npx --no @fumadocs/factory prepare --since HEAD~1 --out task.json
+npx --no @fumadocs/factory run task.json --out result.json
+npx --no @fumadocs/factory publish task.json result.json
+```
+
+- `prepare` decides which files the agent can edit. It needs the history of the repository and a `GITHUB_TOKEN` with read access, and writes no file if there is nothing to do.
+- `run` starts the agent in the same checkout. It needs the key of your model, and should run in a container without other secrets.
+- `publish` opens the pull request. It needs a `GITHUB_TOKEN` with write access, and should run on another machine than the agent.
+
+## Platforms
+
+To support another Git host, a ticket system or a chat, pass a `Platform` to `cli()`:
+
+```ts title="factory.ts"
+import { cli } from '@fumadocs/factory';
+import { github } from '@fumadocs/factory/github';
+import type { Platform } from '@fumadocs/factory/platform';
+
+const slack: Platform = {
+  async notify(task, result, { url }) {
+    if (!url || result.files.length === 0) return;
+    await fetch(process.env.SLACK_WEBHOOK_URL!, {
+      method: 'POST',
+      body: JSON.stringify({ text: `Docs to review: ${url}` }),
+    });
+  },
+};
+
+cli(github(), slack);
+```
+
+Then use `node factory.ts` in place of `npx --no @fumadocs/factory`. In the GitHub workflow, set `FACTORY` to `node factory.ts`.
+
+A platform can implement:
+
+- `task()`: read the task from an event or an issue.
+- `pull()`: find the open pull request of an earlier run.
+- `publish()`: open a pull request with the edits.
+- `notify()`: report the result.
+
+## Security
+
+The agent reads issues and websites, which can contain malicious instructions. The GitHub workflow limits what the agent can access:
+
+- It runs in a container without a token for your repository or the key of your model.
+- Another job opens the pull request, with only the [files it can edit](/docs/cli/factory/config#files). It can't edit `.github`.
+
+It can still send your code to the websites it can access, including package registries. Preview deployments also build its commits before your review, so don't give them sensitive secrets.

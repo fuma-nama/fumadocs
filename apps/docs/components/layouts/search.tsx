@@ -54,11 +54,6 @@ const items = [
     description: 'Only results about Fumadocs CLI',
     value: 'cli',
   },
-  {
-    name: 'Factory',
-    description: 'Only results about Fumadocs Factory',
-    value: 'factory',
-  },
 ];
 
 export default function CustomSearchDialog(props: SharedProps) {
