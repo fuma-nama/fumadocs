@@ -205,7 +205,7 @@ test('checks go back to the agent, and into the result when they keep failing', 
   const { task } = await setup(`checks: ['${command}']`);
   const { model, prompts } = script([
     edit('client.mdx', 'Call', 'Then call'),
-    'A\n\nB',
+    '**Title:** docs: A\n\nB',
     edit('client.mdx', 'Then', 'Now'),
     'Done.',
     'These failures\n\nexisted before my edits.',
@@ -650,7 +650,7 @@ test.each<[string, Answer]>([
       // the first one after a check failed
       broken,
       edit('server.mdx', 'createClient', 'openClient'),
-      'A\n\nB',
+      'Title:\nA\n\nB',
     ]);
     const result = await run(await prepare(task), { model });
     expect(result).toMatchObject({ incomplete: false, title: 'A', files: [{}, {}] });
