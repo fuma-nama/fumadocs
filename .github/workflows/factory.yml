@@ -73,6 +73,8 @@ jobs:
       - run: ${{ inputs.install }}
       - if: inputs.build
         run: ${{ inputs.build }}
+      # they can write to committed files, then Git couldn't check out a pull request
+      - run: git restore :/
       - if: inputs.code
         run: |
           for repository in ${CODE//,/ }; do
