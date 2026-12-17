@@ -107,6 +107,9 @@ function script(answers: Answer[], cost?: string) {
   return { model, prompts };
 }
 
+/** the first check of every run */
+const tree = 'npx --no @fumadocs/factory tree';
+
 const decode = (content: string | null) => content && Buffer.from(content, 'base64').toString();
 
 async function setup(options = '') {
@@ -131,13 +134,6 @@ const edit = (file: string, old_string: string, new_string: string): Answer => (
 });
 const bash = (command: string): Answer => ({ tool: 'bash', input: { command } });
 
-const guarded = [
-  '**/AGENTS.md',
-  '**/CLAUDE.md',
-  '**/factory.config.*',
-  '**/.*/**',
-  ...manifests,
-].map((glob) => `!${glob}`);
 const hosts = ['!**/.git*', '!**/.git*/**'];
 
 test('edits the docs', async () => {
@@ -152,7 +148,7 @@ test('edits the docs', async () => {
   expect(prepared).toEqual({
     ...task,
     base: head,
-    files: ['site/*/**', 'site/content', ...guarded, ...hosts],
+    files: ['site/content/**', ...hosts],
     branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
@@ -162,12 +158,12 @@ test('edits the docs', async () => {
   const result = await run(prepared, { model });
 
   expect(prompts[0]).toContain('+export function openClient');
-  expect(prompts[0]).toContain('- site/content/client.mdx: Client\n');
+  expect(prompts[0]).toContain('- [Client](/docs/client): site/content/client.mdx\n');
   expect(result).toMatchObject({
     title: 'Rename `createClient`',
     summary: 'Updated two pages.',
     incomplete: false,
-    checks: [{ name: 'docs' }],
+    checks: [{ name: tree }],
     tokens: { input: 20, cached: 4, output: 10 },
   });
   expect(result.files.map(({ path, content }) => [path, decode(content)])).toEqual([
@@ -208,16 +204,15 @@ test('checks go back to the agent, and into the result when they keep failing', 
   const command = 'echo a >> next-env.d.ts; cat nope.txt';
   const { task } = await setup(`checks: ['${command}']`);
   const { model, prompts } = script([
-    edit('client.mdx', 'Call', '[guide](/docs/none) Call'),
+    edit('client.mdx', 'Call', 'Then call'),
     'A\n\nB',
-    edit('client.mdx', 'Call', 'Now call'),
+    edit('client.mdx', 'Then', 'Now'),
     'Done.',
     'These failures\n\nexisted before my edits.',
   ]);
   const result = await run(await prepare(task), { model });
   // it stops after a round without edits, and the first answer describes all of them
   expect(prompts).toHaveLength(5);
-  expect(prompts[2]).toContain('goes to no page');
   expect(prompts[2]).toContain('nope.txt');
   expect(result).toMatchObject({
     title: 'A',
@@ -225,26 +220,11 @@ test('checks go back to the agent, and into the result when they keep failing', 
     leftOut: [],
     incomplete: false,
     checks: [
-      { name: 'docs', output: expect.stringContaining('site/content/client.mdx') },
+      { name: tree },
       { name: command, output: expect.stringMatching(/nope\.txt[\s\S]*exit code 1/) },
     ],
   });
   expect(result.files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
-});
-
-test('a mistake that breaks the build goes back', async () => {
-  const { task } = await setup();
-  const { model, prompts } = script([
-    edit('client.mdx', 'Call', '<Callout>Call'),
-    'A\n\nB',
-    edit('client.mdx', '<Callout>', ''),
-    'A\n\nB',
-  ]);
-  const result = await run(await prepare(task), { model });
-  expect(prompts[2]).toMatch(
-    /The check `docs` fails:\n\ncan't load `factory\.config\.ts`: [\s\S]*client\.mdx/,
-  );
-  expect(result).toMatchObject({ files: [], checks: [] });
 });
 
 test('edits of other files are never part of the result', async () => {
@@ -334,25 +314,16 @@ test('the last match decides which files a task can change', () => {
   expect(matches('src/api/index.ts', files)).toBe(true);
 });
 
-test('edits what its pages need, but not what configures the site and later runs', async () => {
-  const { task } = await setup("include: ['**/.gitlab-ci.yml', 'site/next.config.ts']");
+test('only the files of `include` can change, and never those of the host', async () => {
+  const { task } = await setup("include: ['site/**', '**/.gitlab-ci.yml']");
   const { files } = await prepare(task);
-  for (const file of ['components/demo.tsx', 'content/.shared.mdx', 'next.config.ts'])
-    expect([file, matches(`site/${file}`, files)]).toEqual([file, true]);
-  for (const file of [
-    'vite.config.ts',
-    'factory.config.ts',
-    'factory.ts',
-    'package.json',
-    'AGENTS.md',
-    'CLAUDE.md',
-    '.storybook/main.ts',
-    'content/AGENTS.md',
-    'content/package.json',
-    'content/.claude/settings.json',
-    'content/.gitlab-ci.yml',
-  ])
-    expect([file, matches(`site/${file}`, files)]).toEqual([file, false]);
+  for (const [file, allowed] of [
+    ['site/components/demo.tsx', true],
+    ['src/client.ts', false],
+    ['site/.gitlab-ci.yml', false],
+    ['site/.github/workflows/ci.yml', false],
+  ] as const)
+    expect([file, matches(file, files)]).toEqual([file, allowed]);
 });
 
 test('what only a check wrote is no edit, unless the task changed the file before', async () => {
@@ -371,27 +342,23 @@ test('plugins add to the config, and the last match decides', async () => {
   const { task } = await setup(`
     plugins: [
       { ignore: ['site/content/server.mdx'], checks: ['exit 1'] },
-      { include: ['README.md', 'site/package.json'] },
+      { include: ['README.md'] },
     ],
     ignore: ['site/content/index.mdx'],
     checks: ['true'],
   `);
   const { files } = await prepare(task);
   expect(files).toEqual([
-    'site/*/**',
-    'site/content',
-    ...guarded,
     'README.md',
-    'site/package.json',
+    'site/content/**',
     '!site/content/server.mdx',
     '!site/content/index.mdx',
     ...hosts,
   ]);
-  expect(matches('site/package.json', files)).toBe(true);
   const { model } = script([edit('client.mdx', 'Call', 'Now call'), 'A\n\nB', 'A\n\nB']);
   const { checks } = await run(await prepare(task), { model });
   expect(checks.map(({ name, output }) => [name, Boolean(output)])).toEqual([
-    ['docs', false],
+    [tree, false],
     ['exit 1', true],
     ['true', false],
   ]);
@@ -442,7 +409,6 @@ test.each(['steps: 2', 'spend: 0.4'])(
       incomplete: false,
       title: 'A',
       summary: 'B',
-      checks: [{ name: 'docs' }],
     });
   },
 );
@@ -483,19 +449,15 @@ ${config(`limits: { spend: 0.5, steps: undefined }, agent: (settings) =>
   });
 });
 
-test('a tool or a site that waits forever ends with the time of the run', async () => {
+test('a tool that waits forever ends with the time of the run', async () => {
   const { repo, task } = await setup();
   await repo.write({
     'site/factory.config.ts': `
 import { jsonSchema, tool } from 'ai';
-import { source } from './source';
-const wait = () => new Promise(() => {});
-const inputSchema = jsonSchema({ type: 'object' });
-export default {
-  source: () => (process.env.TEST_WAIT ? wait() : source),
-  tools: () => ({ wait: tool({ inputSchema, execute: wait }) }),
-};
-`,
+${config(`tools: () => (process.env.TEST_WAIT ? new Promise(() => {}) : { wait: tool({
+  inputSchema: jsonSchema({ type: 'object' }),
+  execute: () => new Promise(() => {}),
+}) })`)}`,
   });
   const prepared = await prepare(task);
   const late = { ...prepared, limits: { ...prepared.limits, minutes: 0.03 } };
@@ -513,12 +475,13 @@ export default {
   await expect(run(late, { model })).rejects.toThrow('The run reached `limits.minutes`.');
 });
 
-test('a wrong task fails before the agent starts', async () => {
-  const { repo, task } = await setup('limits: { spend: 0 }');
-  await expect(prepare(task)).rejects.toThrow('"spend"');
-  await repo.write({ 'site/factory.config.ts': config('limits: { spent: 1 }') });
-  await expect(prepare(task)).rejects.toThrow('"spent"');
-  await expect(prepare({ ...task, id: 'ENG 3/x' })).rejects.toThrow('expected up to 80 letters');
+test.each([
+  ['limits: { spend: 0 }', {}, '"spend"'],
+  ['limits: { spent: 1 }', {}, '"spent"'],
+  ['', { id: 'ENG 3/x' }, 'expected up to 80 letters'],
+])('a wrong task fails before the agent starts: %s %o', async (options, changes, message) => {
+  const { task } = await setup(options);
+  await expect(prepare({ ...task, ...changes })).rejects.toThrow(message);
 });
 
 test('checks end with the time of the run', async () => {
@@ -535,28 +498,24 @@ test('checks end with the time of the run', async () => {
     incomplete: true,
     files: [{ path: 'site/content/client.mdx' }],
     checks: [
-      { name: 'docs' },
+      { name: tree },
       // and the next one doesn't start
       { name: 'sleep 20', output: expect.stringContaining('the time of the run was up') },
     ],
   });
 });
 
-test('models reason at medium effort, until an agent of the config changes it', async () => {
+test.each([
+  ['medium', '{}'],
+  ['high', '{ agent: (settings) => new ToolLoopAgent({ ...settings, reasoning: "high" }) }'],
+])('models reason at %s effort with the config %s', async (effort, options) => {
   const { repo, task } = await setup();
-  const prepared = await prepare(task);
-  const effortOf = async () => {
-    const { model } = script(['Nothing to do.']);
-    await run(prepared, { model });
-    return model.doStreamCalls[0].reasoning;
-  };
-  expect(await effortOf()).toBe('medium');
   await repo.write({
-    'site/factory.config.ts': `
-import { ToolLoopAgent } from 'ai';
-${config("agent: (settings) => new ToolLoopAgent({ ...settings, reasoning: 'high' })")}`,
+    'site/factory.config.ts': `import { ToolLoopAgent } from 'ai';\n${config(`...${options}`)}`,
   });
-  expect(await effortOf()).toBe('high');
+  const { model } = script(['Nothing to do.']);
+  await run(await prepare(task), { model });
+  expect(model.doStreamCalls[0].reasoning).toBe(effort);
 });
 
 test('a model without an effort setting warns of nothing, other warnings stay', async () => {
@@ -600,29 +559,32 @@ ${config(`plugins: [{ async tools() { fs.appendFileSync('../opened', 'a'); retur
   expect(await repo.read('opened')).toBe('a');
 });
 
-test('translations are left alone until `include` names them, and it adds files', async () => {
-  const { repo, task } = await setup("include: ['README.md', 'skills/**', '**/index.ja.mdx']");
-  await repo.write({
-    'site/source.ts': source(
-      "{ baseUrl: '/docs', i18n: { defaultLanguage: 'en', languages: ['en', 'ja'] } }",
-    ),
-    'site/content/client.ja.mdx': page('ja'),
-    'site/content/index.ja.mdx': page('ja'),
-  });
-  await repo.commit('docs: translate');
-  const { model } = script([
+test('the agent gets the page tree, and scripts that read the site', async () => {
+  const { repo, task } = await setup();
+  const { model, prompts } = script([
     bash(
-      'for f in README.md skills/a.md site/content/client.ja.mdx site/content/index.ja.mdx; do mkdir -p $(dirname $f); echo a >> $f; done',
+      "cd site && npx --no @fumadocs/factory eval <<'END'\nimport config from './factory.config';\nconst page = config.source.getPageByUrl('/docs/client') as any;\nconsole.log(await page.data.getText('processed'));\nEND",
     ),
+    edit('index.mdx', 'title: Home', 'title: ['),
     'A\n\nB',
+    edit('index.mdx', 'title: [', 'title: Start'),
     'A\n\nB',
   ]);
-  const { files } = await run(await prepare(task), { model });
-  expect(files.map((file) => file.path)).toEqual([
-    'README.md',
-    'site/content/index.ja.mdx',
-    'skills/a.md',
-  ]);
+  const { files, checks } = await run(await prepare(task), { model });
+  expect(prompts[0]).toContain(`## Page tree
+
+# Docs
+
+- [Home](/docs): site/content/index.mdx
+- [Client](/docs/client): site/content/client.mdx
+- [Server](/docs/server): site/content/server.mdx
+`);
+  expect(prompts[1]).toContain('Call `createClient()`.');
+  // a mistake that breaks the docs goes back
+  expect(prompts[3]).toMatch(/The check `npx .* tree` fails:[^]*index\.mdx/);
+  expect(files).toHaveLength(1);
+  expect(checks).toEqual([{ name: tree }]);
+  expect(await repo.read('site/content/index.mdx')).toContain('title: Start');
 });
 
 async function setupPull(change: Record<string, string>) {
@@ -847,6 +809,33 @@ test('writes the conventions of the docs', async () => {
   expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.config.ts']);
   // the draft is the work of the user
   expect(leftOut).toEqual([]);
+});
+
+test('a setup makes a site load that needs its own plugin', async () => {
+  const { repo } = await setup();
+  await repo.write({
+    'site/source.ts': `${source("{ baseUrl: '/docs' }")}import 'virtual:nav';\n`,
+  });
+  await repo.commit('feat: add a plugin');
+  const fix = `
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+const nav = { name: 'nav', resolveId: (id) => id === 'virtual:nav' ? '\\0nav' : undefined, load: (id) => id === '\\0nav' ? '' : undefined };
+export default { plugins: [fumadocsMdx(), nav] };
+`;
+  const { model, prompts } = script([
+    { tool: 'write', input: { file_path: 'site/AGENTS.md', content: '## Writing docs\n' } },
+    'A\n\nB',
+    { tool: 'write', input: { file_path: 'site/factory.vite.ts', content: fix } },
+    'A\n\nB',
+  ]);
+  await expect(prepare({ id: 'request', title: 'Edit', request: 'Edit' })).rejects.toThrow(
+    'virtual:nav',
+  );
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files, checks } = await run(task, { model });
+  expect(prompts[2]).toMatch(/tree` fails:[^]*virtual:nav/);
+  expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.vite.ts']);
+  expect(checks).toEqual([{ name: tree }]);
 });
 
 test('writes the conventions where `AGENTS.md` links to', async () => {

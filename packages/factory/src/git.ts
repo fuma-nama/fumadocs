@@ -1,10 +1,7 @@
-import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
-
-const exec = promisify(execFile);
+import { NonZeroExitError, x } from 'tinyexec';
 
 export interface Git {
   (...args: string[]): Promise<string>;
@@ -12,25 +9,25 @@ export interface Git {
   root: string;
 }
 
-async function run(cwd: string, args: string[], env?: Record<string, string>): Promise<Buffer> {
+async function run(cwd: string, args: string[], env?: Record<string, string>): Promise<string> {
   try {
-    const { stdout } = await exec('git', args, {
-      cwd,
-      encoding: 'buffer',
-      maxBuffer: 512 * 1024 * 1024,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env },
+    const { stdout } = await x('git', args, {
+      throwOnError: true,
+      // a package of the site could have a command of this name
+      nodePath: false,
+      nodeOptions: { cwd, env: { GIT_TERMINAL_PROMPT: '0', ...env } },
     });
     return stdout;
   } catch (cause) {
-    const stderr = (cause as { stderr?: Buffer }).stderr?.toString().trim();
+    const stderr = cause instanceof NonZeroExitError && cause.output?.stderr.trim();
     throw new Error(`git ${args[0]}: ${stderr || (cause as Error).message}`, { cause });
   }
 }
 
 /** git in the repository of the current directory */
 export async function openGit(): Promise<Git> {
-  const root = (await run('.', ['rev-parse', '--show-toplevel'])).toString().trim();
-  return Object.assign(async (...args: string[]) => (await run(root, args)).toString(), { root });
+  const root = (await run('.', ['rev-parse', '--show-toplevel'])).trim();
+  return Object.assign((...args: string[]) => run(root, args), { root });
 }
 
 /** the sha of a commit, fetched when the clone doesn't have it, like the head of a fork's pull request */
@@ -52,7 +49,7 @@ async function succeeds(command: Promise<unknown>): Promise<boolean> {
     await command;
     return true;
   } catch (error) {
-    if ((error as { cause: { code?: number } }).cause.code === 1) return false;
+    if (((error as Error).cause as NonZeroExitError).exitCode === 1) return false;
     throw error;
   }
 }
@@ -76,7 +73,7 @@ export async function snapshot(git: Git): Promise<string> {
       .catch(() => undefined);
     // without what it can't add, like a repository without a commit
     await succeeds(run(git.root, ['add', '--all', '--ignore-errors'], env));
-    return (await run(git.root, ['write-tree'], env)).toString().trim();
+    return (await run(git.root, ['write-tree'], env)).trim();
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -103,9 +100,4 @@ export async function changedFiles(git: Git, from: string, to: string): Promise<
     });
   }
   return files;
-}
-
-/** a file of a tree in base64 */
-export async function encoded(git: Git, tree: string, file: string): Promise<string> {
-  return (await run(git.root, ['cat-file', 'blob', `${tree}:${file}`])).toString('base64');
 }

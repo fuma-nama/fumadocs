@@ -12,10 +12,10 @@ export default defineConfig({
   source,
   // a model of AI Gateway
   model: 'provider/model',
-  // more files that the agent can edit, relative to the root of the repository
-  include: ['README.md', 'packages/*/README.md'],
-  // files to leave alone, pushes that only change them start no run
-  ignore: ['**/*.test.ts', 'apps/docs/content/docs/reference/**'],
+  // what the agent can edit, relative to the root of the repository
+  include: ['content/docs/**', 'components/**', 'README.md'],
+  // files to leave alone
+  ignore: ['content/docs/reference/**', '**/*.test.ts'],
   // commands that have to pass, they run in the folder of this file
   checks: ['npm run types:check'],
   // when to end a run, `spend` is in USD and needs AI Gateway
@@ -27,19 +27,9 @@ export default defineConfig({
 });
 ```
 
-## Files
+## Content Source
 
-The agent can edit your pages and the folders of your docs site. If the site is at the root of the repository, it can only edit your pages.
-
-The following files always need an entry in `include`:
-
-- Translations of your pages.
-- `package.json`, and config files next to the folders of your site.
-- `AGENTS.md` and `CLAUDE.md`.
-
-## Source
-
-Pass a function for a loader that is created on demand, or an array for multiple loaders:
+The agent gets the page tree of your [`loader()`](/docs/headless/source-api), and can read everything in it, like generated pages. Pass a function for a loader that is created on demand, or an array for multiple loaders:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -47,29 +37,55 @@ import { blog, getSource } from './lib/source';
 
 export default defineConfig({
   source: [getSource, blog],
+  include: ['content/**'],
 });
 ```
 
-If `lib/source.ts` depends on your own Vite plugins, load it with Vite:
+### Vite
 
-```ts title="factory.config.ts"
-import { defineConfig } from '@fumadocs/factory';
-import { createServer } from 'vite';
+`factory.config.ts` is loaded with the Vite config `factory.vite.ts`. Add the plugins and aliases that your `lib/source.ts` needs, without the plugins of your framework:
+
+```ts title="factory.vite.ts"
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { defineConfig } from 'vite';
 import { myPlugin } from './my-plugin';
 
 export default defineConfig({
-  async source() {
-    const server = await createServer({
-      configFile: false,
-      plugins: [myPlugin()],
-      server: { middlewareMode: true },
-    });
-    const { source } = await server.ssrLoadModule('/src/lib/source.ts');
-    await server.close();
-    return source;
-  },
+  plugins: [fumadocsMdx(), myPlugin()],
+  resolve: { tsconfigPaths: true },
 });
 ```
+
+On Astro, it loads your Astro config with `getViteConfig()`, so you don't need to repeat its plugins.
+
+### Commands
+
+Print the page tree to test your config:
+
+```bash
+npx --no @fumadocs/factory tree
+```
+
+Scripts can import any module of your site:
+
+```bash
+npx --no @fumadocs/factory eval <<'END'
+import { source } from './lib/source';
+console.log(source.getPageByUrl('/docs')?.data);
+END
+```
+
+The agent uses the same commands. They need no AI key, so you can also mention them in the `AGENTS.md` for other coding agents.
+
+## Files
+
+The agent doesn't run for pushes that only change files of `include` or `ignore`.
+
+Preview deployments build the changes before your review, so don't add files like `package.json` to `include`. The agent can never edit `.github`.
+
+## Checks
+
+The agent runs `checks` after its edits, and fixes what they report. To find broken links, add a script that [validates links](/docs/markdown/validate-links).
 
 ## Models
 
@@ -90,13 +106,14 @@ const provider = createOpenAICompatible({
 
 export default defineConfig({
   source,
+  include: ['content/docs/**'],
   model: provider('your-model'),
 });
 ```
 
 ## Tools
 
-Add [tools of the AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) for the agent to call:
+Add [tools of the AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) for information from outside of your site:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -106,6 +123,7 @@ import { source } from './lib/source';
 
 export default defineConfig({
   source,
+  include: ['content/docs/**'],
   tools: () => ({
     readTicket: tool({
       description: 'Read a ticket that a commit message mentions.',
@@ -119,7 +137,7 @@ export default defineConfig({
 });
 ```
 
-In GitHub Actions, [allow the websites](/docs/cli/factory/hosting#websites-and-tokens) that your tools request.
+In GitHub Actions, [allow the websites](/docs/cli/factory/hosting#github-workflow) that your tools request.
 
 ## Plugins
 
@@ -138,6 +156,7 @@ function acme(): FactoryPlugin {
 
 export default defineConfig({
   source,
+  include: ['content/docs/**'],
   plugins: [acme()],
 });
 ```

@@ -1,16 +1,17 @@
 import { writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
+import { text } from 'node:stream/consumers';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { z } from 'zod';
 import packageJson from '../package.json' with { type: 'json' };
 import type { Answer, ToolCalls } from './agent';
-import { loadConfig } from './config';
-import { openDocs } from './docs';
-import { openGit } from './git';
 import { defuse } from './markdown';
 import { formatResult, type Platform, publish } from './platform';
+import { loadConfig } from './config';
+import { openGit } from './git';
 import { prepare } from './prepare';
 import { finish, run, type RunState, start } from './run';
+import { pageTree, runScript } from './site';
 import {
   branchPrefix,
   type PreparedTask,
@@ -24,7 +25,8 @@ import { callTools } from './tools';
 const help = `Usage: fumadocs-factory <command>, in the folder of factory.config.ts
 
   run [task.json]       let the agent do a task in this checkout
-  check                 find broken links and pages that the sidebar misses
+  tree                  print the pages of the docs, with their files
+  eval                  run a script from stdin, it can import the modules of the site
 
 On a machine for the agent, like in GitHub Actions:
   prepare [task.json]   write a task for \`run\` to --out, with the files it may change
@@ -39,7 +41,7 @@ Tasks, the event of the CI job by default:
   --issue <id>          an issue, or a ticket of another platform
   --request <text>      your own words
   --upgrade             update the Fumadocs packages, and migrate the site
-  --init                write the docs conventions of the project into AGENTS.md
+  --init                make the site load, and write its docs conventions into AGENTS.md
 
 Options:
   --model <id>          use another model than the config
@@ -161,13 +163,17 @@ async function main(platforms: Platform[]): Promise<void> {
         `\n# ${result.title}\n\n${formatResult(result)}\n\nChanged files:${files || ' none'}\n\nTokens: ${input} in (${cached} cached), ${output} out.`,
       );
     }
+    case 'tree':
+      return console.log(await pageTree((await openGit()).root, await loadConfig()));
+    case 'eval':
+      return runScript(await text(process.stdin));
     case 'start':
       return write((await start(preparedTaskSchema.parse(await readJson(file)), log)).state);
     case 'tool': {
       const { ownTools } = (await readJson(file)) as RunState;
       const { calls, seconds } = (await readJson(other)) as ToolCalls;
       const late = new Error(`the tools took longer than ${seconds} seconds`);
-      setTimeout(fail, seconds * 1000, late).unref();
+      setTimeout(fail, seconds * 1000, late);
       return write(await callTools(ownTools, calls));
     }
     case 'finish':
@@ -179,17 +185,6 @@ async function main(platforms: Platform[]): Promise<void> {
       const result = resultSchema.parse(await readJson(other));
       const { url = 'Nothing was published.' } = await publish(task, result, platforms);
       return console.log(`# ${defuse(result.title)}\n\n${url}\n\n${defuse(formatResult(result))}`);
-    }
-    case 'check': {
-      if (file) throw new Error(`\`check\` looks at all pages, it can't take \`${file}\``);
-      // of the site, the output is only the problems
-      const print = process.stdout.write.bind(process.stdout);
-      process.stdout.write = process.stderr.write.bind(process.stderr);
-      const { root } = await openGit();
-      const problems = await (await openDocs(root, await loadConfig())).problems();
-      for (const message of problems.keys()) print(`${message}\n`);
-      if (problems.size > 0) process.exitCode = 1;
-      return;
     }
     default:
       throw new Error(`unknown command: ${command}\n\n${help}`);
@@ -210,19 +205,11 @@ async function main(platforms: Platform[]): Promise<void> {
 export function cli(...platforms: Platform[]): void {
   // with the commands that the agent started
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(130));
-  // of the site, the message alone doesn't say where it is from
-  process.on('uncaughtException', (error) => {
-    console.error(error);
-    fail(error);
-  });
-  // Node.js ends without an error when nothing is left that can settle a promise
-  process.on('beforeExit', () =>
-    fail('the command never finished, something in the site or a platform waits forever'),
-  );
-
+  // of a tool or a platform
+  process.on('uncaughtException', fail);
   main(platforms).then(
-    // what the site started when it loaded can still be open, like a connection
-    () => process.exit(),
+    // a tool or the site can leave something open, like a connection
+    () => process.stdout.write('', () => process.exit()),
     fail,
   );
 }

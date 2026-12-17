@@ -85,7 +85,6 @@ export interface I18nInfo {
 }
 
 export interface Project {
-  /** a real path, like the paths git prints */
   cwd: string;
   framework: Framework;
   info: FrameworkInfo;
@@ -115,10 +114,9 @@ export function isSupportedFramework(v: string): v is Framework {
 
 export async function loadProject(
   config: LoadedConfig,
-  dir = process.cwd(),
+  cwd = process.cwd(),
   framework: Framework = assertFramework(config.framework),
 ): Promise<Project> {
-  const cwd = await fs.realpath(dir);
   const info = frameworks[framework];
   const [packageJson, pm] = await Promise.all([
     fs
@@ -176,13 +174,8 @@ async function detectSource(
   configFile?: string,
   configContent?: string,
 ): Promise<SourceInfo> {
-  let sourceFile = '';
-  let source = '';
-  for (const name of ['source.ts', 'source.tsx', 'source/index.ts', 'source/index.tsx']) {
-    sourceFile = path.join(baseDir, 'lib', name);
-    source = (await read(sourceFile)) ?? '';
-    if (source) break;
-  }
+  const sourceFile = path.join(baseDir, 'lib/source.ts');
+  const source = (await read(sourceFile)) ?? '';
   let collections: string | null = null;
   let content = source;
   const astro = source.includes('@fumadocs/astro/source');
@@ -219,7 +212,7 @@ async function detectSource(
 
   return {
     loader: /export const source\b/.test(source),
-    dynamic: /export (const|(async )?function) getSource\b/.test(source),
+    dynamic: /export (async )?function getSource\b/.test(source),
     collections,
     // pages of Fumadocs MDX and Astro collections load their data on demand, unless `async: false`
     async: collections !== null && !/async:\s*false/.test(content),

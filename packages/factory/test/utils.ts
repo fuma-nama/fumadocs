@@ -42,14 +42,20 @@ export async function createRepo(files: Record<string, string>): Promise<Repo> {
     }
   };
   await write({
-    '.gitignore': 'node_modules\n.source\nbin\n',
+    '.gitignore': 'node_modules\nbin\n',
     'site/package.json': '{ "type": "module" }\n',
+    'site/factory.vite.ts': `
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+export default { plugins: [fumadocsMdx()] };
+`,
     'site/source.ts': source("{ baseUrl: '/docs' }"),
     'site/factory.config.ts': config(''),
     ...files,
+    // the real one takes a second to start
+    'node_modules/.bin/npx': `#!/bin/sh\nshift 2\nexec node '${path.resolve(import.meta.dirname, '../dist/bin.js')}' "$@"\n`,
   });
-  await fs.mkdir(path.join(root, 'node_modules'), { recursive: true });
-  for (const name of ['ai', 'astro', 'fumadocs-core', 'fumadocs-mdx', 'react'])
+  await fs.chmod(path.join(root, 'node_modules/.bin/npx'), 0o755);
+  for (const name of ['ai', 'fumadocs-core', 'fumadocs-mdx', 'react', 'vite'])
     await fs.symlink(
       path.resolve(import.meta.dirname, '../node_modules', name),
       path.join(root, 'node_modules', name),
@@ -84,5 +90,5 @@ export const source = loader(docs.toFumadocsSource(), ${options});
 /** `factory.config.ts` with more options */
 export const config = (options: string) => `
 import { source } from './source';
-export default { source, ${options} };
+export default { source, include: ['site/content/**'], ${options} };
 `;

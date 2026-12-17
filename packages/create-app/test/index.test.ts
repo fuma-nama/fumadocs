@@ -50,13 +50,11 @@ for (const template of ['+next+fuma-docs-mdx', 'astro'] satisfies Template[]) {
 
       expect(notes).toContainEqual(expect.stringContaining('gh secret set AI_GATEWAY_API_KEY'));
       const config = await read(path.join(dest, 'factory.config.ts'));
-      expect(config).toContain(
-        `import { source } from './${template === 'astro' ? 'src/' : ''}lib/source';`,
-      );
+      expect(config).toContain("model: 'example/model'");
       expect(config).toContain("checks: ['pnpm run types:check']");
       const workflow = await read(path.join(repo, '.github/workflows/docs-factory.yml'));
-      expect(workflow.includes("working-directory: 'apps/docs'")).toBe(monorepo);
-      expect(workflow).toContain('pnpm i --frozen-lockfile');
+      expect(workflow.includes('directory: "apps/docs"')).toBe(monorepo);
+      expect(workflow).toContain('install: pnpm i --frozen-lockfile');
       expect(git(repo, 'log', '--format=%s')).toBe(
         monorepo ? 'monorepo' : 'Initial commit from Create Fumadocs App',
       );

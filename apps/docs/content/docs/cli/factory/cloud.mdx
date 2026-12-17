@@ -1,0 +1,67 @@
+---
+title: Cloud
+description: Run Factory without an API key or a workflow.
+---
+
+[Fumadocs Factory Cloud](https://factory.fumadocs.dev) runs Factory for your GitHub repositories, without an API key or a workflow.
+
+## Setup
+
+It requires a lockfile of npm, pnpm, Yarn or Bun, and one docs site per repository. For private packages, use [GitHub Actions](/docs/cli/factory) instead.
+
+### Install the GitHub App
+
+[Install it](https://github.com/apps/fumadocs-factory/installations/new) on the account that has your repository. In an organization, an owner has to approve it.
+
+### Choose Your Repositories
+
+Sign in to the [dashboard](https://factory.fumadocs.dev), choose your repositories, and press **Set up**. If your content comes from another website, add it in **Settings**.
+
+### Merge the Pull Request
+
+The agent connects your content source, and opens a pull request with `factory.config.ts`, `factory.vite.ts` and an `AGENTS.md`. Review them, then merge.
+
+If your repository already has a config, there is no pull request. Delete `.github/workflows/docs-factory.yml` in this case.
+
+## Usage
+
+Pushes, issues labeled with `docs`, and comments with `@fumadocs` start the agent, like [in GitHub Actions](/docs/cli/factory#usage). You can also open a repository in the dashboard and choose **Run now**.
+
+The [configuration](/docs/cli/factory/config) works the same, with a few differences:
+
+- The `model` and `agent` options are ignored.
+- Pushes that only change Markdown, tests, `package.json` or hidden files don't start a run. The next run includes them.
+- `tools` can't keep state between calls.
+- A run ends after 60 minutes.
+
+If your site imports other packages of a monorepo, build them in a `postinstall` script.
+
+## Credits
+
+Runs use credits for the model and the sandbox, also when no page has to change. All repositories of a GitHub account share its credits, see the [plans](https://factory.fumadocs.dev/#pricing).
+
+To use less, [ignore](/docs/cli/factory/config#files) files that your docs don't cover, or set `limits.spend`, which counts credits here.
+
+Without credits, the current run stops and opens a pull request with its edits so far. New runs wait for the next month or for more credits, and then include all pushes since the last one.
+
+## Security
+
+Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token or access to the model. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+
+The agent can only access package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in **Settings**. Only `GET` and `HEAD` requests are allowed, but they can still send data in a URL.
+
+Preview deployments and your workflows run on the commits of the agent before your review, so don't give them sensitive secrets.
+
+### Data
+
+- The content that the agent reads is sent to an AI model. Its providers don't store it or train on it.
+- Your code and the conversation of the agent are deleted after the run.
+- The title, summary and error of a run are kept until you uninstall the GitHub App, and for failed runs also the comment that started it.
+
+See [Privacy](https://factory.fumadocs.dev/privacy) for the full list.
+
+## Troubleshooting
+
+- **The dashboard doesn't show your organization**: with SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then sign in again.
+- **The setup can't find your docs site**: run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes.
+- **`factory.config.ts` can't be loaded**: run `npx --no @fumadocs/factory tree` on your machine, and fix what it reports. If it passes there, your site may need a website that isn't in **Settings**.

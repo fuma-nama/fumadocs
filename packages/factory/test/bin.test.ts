@@ -21,45 +21,6 @@ test('an unknown command fails', async () => {
   expect(stderr).toContain('unknown command: upgrade\n\nUsage:');
 });
 
-test('`check` fails when there are problems', async () => {
-  const { write } = await createRepo({ 'site/content/index.mdx': page('Home') });
-  expect(await factory(['check'])).toMatchObject({ code: 0, stdout: '' });
-  // prints when it loads
-  const site = `${config('')}console.log('a'); console.info('b'); process.stdout.write('c\\n');`;
-  await write({
-    'site/content/index.mdx': page('Home', '[a](/docs/none)'),
-    'site/factory.config.ts': site,
-  });
-  expect(await factory(['check'])).toMatchObject({
-    code: 1,
-    stdout: 'site/content/index.mdx: the link `/docs/none` goes to no page\n',
-  });
-});
-
-test('a site of Astro, whose data loads on demand', async () => {
-  const { git, write } = await createRepo({
-    'site/astro.config.mjs': 'export default {};\n',
-    'site/content/index.mdx': page('Home', '[a](/docs/none)'),
-    'site/data.ts': 'export const structuredData = { headings: [], contents: [] };\n',
-  });
-  await write({
-    'site/source.ts': `
-import { loader } from 'fumadocs-core/source';
-
-const data = { title: 'Home', structuredData: async () => (await import('./data')).structuredData };
-const absolutePath = '${git.root}/site/content/index.mdx';
-export const source = loader(
-  { files: [{ type: 'page', path: 'index.mdx', absolutePath, data }] },
-  { baseUrl: '/docs' },
-);
-`,
-  });
-  expect(await factory(['check'])).toMatchObject({
-    code: 1,
-    stdout: 'site/content/index.mdx: the link `/docs/none` goes to no page\n',
-  });
-});
-
 test('`prepare` writes the task of a push', async () => {
   const { git, write, read, commit } = await createRepo({ 'site/content/index.mdx': page('Home') });
   const before = (await git('rev-parse', 'HEAD')).trim();
@@ -88,7 +49,7 @@ test('`prepare` writes the task of a push', async () => {
     range: { from: before, to: after },
     change: expect.stringContaining('+export const a = 1;'),
     base: after,
-    files: expect.arrayContaining(['site/*/**', 'site/content', '!**/package.json']),
+    files: ['site/content/**', '!**/.git*', '!**/.git*/**'],
     branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
     target: 'main',
     draft: true,
@@ -156,19 +117,6 @@ ${config('')}`,
   expect(error).toMatch(/: no key$/);
 });
 
-test('a command that waits for nothing fails', async () => {
-  const { read } = await createRepo({
-    'site/content/index.mdx': page('Home'),
-    'site/factory.config.ts': 'export default { source: () => new Promise(() => {}) };\n',
-  });
-  const error = 'the command never finished, something in the site or a platform waits forever';
-  expect(await factory(['check', '--out', '../out.json'])).toMatchObject({
-    code: 1,
-    stderr: `${error}\n`,
-  });
-  expect(JSON.parse(await read('out.json'))).toEqual({ error });
-});
-
 test('an agent that waits for nothing ends with the time of the run', async () => {
   await createRepo({
     'site/content/index.mdx': page('Home'),
@@ -207,14 +155,14 @@ The agent also edited files that it isn't allowed to change, so these edits are 
 
 ### Checks
 
-- \`docs\`: passed
+- \`npx --no @fumadocs/factory tree\`: passed
 
 Changed files:
 - site/content/install.mdx
 `);
 });
 
-test('`tool` only loads the site for the tools of the config, and ends with its time', async () => {
+test('`tool` only loads the config for its tools, and ends with its time', async () => {
   const { write, read } = await createRepo({
     'site/content/index.mdx': page('Home'),
     'site/factory.config.ts': `import { jsonSchema, tool } from 'ai';

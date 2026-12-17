@@ -1,0 +1,157 @@
+# The jobs of Fumadocs Factory, called from the repositories that use it: https://fumadocs.dev/docs/cli/factory
+# They call it at `main` with any version of the package, so changes have to work with the released ones.
+name: Factory
+
+on:
+  workflow_call:
+    inputs:
+      directory:
+        description: The folder of the docs site
+        type: string
+        default: .
+      install:
+        description: The command that installs the packages
+        type: string
+        required: true
+      build:
+        description: A command to run before the agent, like the build of other packages that your site imports
+        type: string
+        default: ''
+      websites:
+        description: More websites that the agent can access, separated by commas
+        type: string
+        default: ''
+    secrets:
+      AI_GATEWAY_API_KEY:
+        required: true
+
+# one run at a time for each issue and pull request, because its runs share a branch
+concurrency:
+  group: docs-factory-${{ github.event.issue.number || github.event.pull_request.number || github.event.inputs.issue || github.event.client_payload.id || ((github.event_name == 'schedule' || github.event.inputs.upgrade == 'true') && 'upgrade') || 'changes' }}
+  queue: max
+
+permissions: {}
+
+jobs:
+  run:
+    # a comment on the diff of a fork gets no secrets
+    if: >-
+      (github.event_name != 'issues' || github.event.label.name == 'docs') &&
+      (!github.event.comment || contains(github.event.comment.body, '@fumadocs')) &&
+      (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.directory }}
+    outputs:
+      task: ${{ steps.prepare.outputs.task }}
+    steps:
+      # `actions/checkout` would run Git after the agent, in a folder that the agent could change
+      - run: gh auth setup-git && git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_WORKSPACE"
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable
+        working-directory: /
+      - run: ${{ inputs.install }}
+      - if: inputs.build
+        run: ${{ inputs.build }}
+      # decides what the agent may change, before it starts
+      - id: prepare
+        run: |
+          mkdir "$RUNNER_TEMP/factory"
+          npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} --out "$RUNNER_TEMP/factory/task.json"
+          test ! -f "$RUNNER_TEMP/factory/task.json" || echo task=true >> "$GITHUB_OUTPUT"
+        # it loads the site, and `limits` only end the agent
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.inputs.issue }}
+      - if: steps.prepare.outputs.task
+        uses: actions/upload-artifact@v7
+        with:
+          name: task
+          path: ${{ runner.temp }}/factory/task.json
+      - if: steps.prepare.outputs.task
+        id: sandbox
+        uses: github/gh-aw-firewall@bd442cf6ced4047bc5971d49e2813dbbe30b494d # v0.29.31
+        with:
+          version: v0.29.31
+          pull-images: true
+      # The agent works in a container with a home of its own. The proxy next to it adds the key to the
+      # requests for the model, so the container never has the key.
+      - if: steps.prepare.outputs.task
+        run: |
+          : "${OPENAI_API_KEY:?add the secret AI_GATEWAY_API_KEY to the repository}"
+          mkdir "$RUNNER_TEMP/home"
+          awf \
+            --config "$(node -p "require.resolve('@fumadocs/factory/awf.json')")" \
+            --allow-domains-file <(echo "$WEBSITES") \
+            --image-tag "$IMAGE_TAG" \
+            --env AI_GATEWAY_BASE_URL=http://172.30.0.30:10000/v4/ai \
+            --env AI_GATEWAY_API_KEY=placeholder \
+            --env NODE_USE_ENV_PROXY=1 \
+            --env CI=true \
+            --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
+            --home "$RUNNER_TEMP/home" \
+            --container-workdir "$PWD" \
+            -- npx --no @fumadocs/factory run "$RUNNER_TEMP/factory/task.json" --out "$RUNNER_TEMP/factory/result.json"
+          # a file, and not a link to another one of the runner
+          test -f "$RUNNER_TEMP/factory/result.json" && test ! -L "$RUNNER_TEMP/factory/result.json"
+        env:
+          WEBSITES: ${{ inputs.websites }}
+          IMAGE_TAG: ${{ steps.sandbox.outputs.image-tag }}
+          OPENAI_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+      - if: steps.prepare.outputs.task
+        uses: actions/upload-artifact@v7
+        with:
+          name: result
+          path: ${{ runner.temp }}/factory/result.json
+
+  # opens the pull request, with nothing of the agent but its result
+  publish:
+    needs: run
+    if: needs.run.outputs.task
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: ${{ inputs.directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable
+        working-directory: /
+      - run: ${{ inputs.install }}
+        env:
+          # packages run nothing in a job that can write, Bun has no variable and only runs the trusted ones
+          npm_config_ignore_scripts: true
+          pnpm_config_ignore_scripts: true
+          YARN_IGNORE_SCRIPTS: true
+          YARN_ENABLE_SCRIPTS: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/factory
+          merge-multiple: true
+      # not `npx`, it runs a command of this name from any package
+      - run: node -e 'import("@fumadocs/factory/bin")' publish "$RUNNER_TEMP/factory/task.json" "$RUNNER_TEMP/factory/result.json" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

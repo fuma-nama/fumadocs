@@ -5,47 +5,23 @@ description: Customize the GitHub workflow, or run Factory on other platforms.
 
 ## GitHub Workflow
 
-The CLI writes `.github/workflows/docs-factory.yml` once, and you can edit it.
-
-### Workspace Packages
-
-The workflow only installs packages. If your docs site imports other packages of a monorepo, build them after the installation:
+`.github/workflows/docs-factory.yml` lists the events that start a run, and calls the [workflow of Fumadocs](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml) with these inputs:
 
 ```yaml title=".github/workflows/docs-factory.yml"
-- if: ${{ !steps.access.outputs.denied }}
-  run: corepack enable && pnpm i --frozen-lockfile
-# [!code ++:2]
-- if: ${{ !steps.access.outputs.denied }}
-  run: pnpm --filter "docs^..." build
+with:
+  # the folder of your docs site
+  directory: apps/docs
+  # installs your packages
+  install: pnpm i --frozen-lockfile
+  # builds other packages that your site imports
+  build: pnpm build
+  # more websites that the agent can access
+  websites: example.com,nextjs.org
 ```
 
-### Websites and Tokens
+By default, the agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories.
 
-The agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories. Add other websites to `WEBSITES`, like the ones of your CMS.
-
-If your content needs a token, pass it to the `prepare` step and the step of the agent:
-
-```yaml title=".github/workflows/docs-factory.yml"
-env:
-  WEBSITES: cms.example.com # [!code highlight]
-
-# ...
-- id: prepare
-  env:
-    GITHUB_TOKEN: ${{ github.token }}
-    CMS_TOKEN: ${{ secrets.CMS_TOKEN }} # [!code ++]
-
-- if: steps.prepare.outputs.task
-  run: |
-    # [!code highlight:2]
-    awf \
-      --env CMS_TOKEN="$CMS_TOKEN" \
-      ...
-  env:
-    CMS_TOKEN: ${{ secrets.CMS_TOKEN }} # [!code ++]
-```
-
-The agent can read the token, so it should only have read access to your content.
+To customize the jobs, like to pass a token for your CMS, copy the workflow into your repository and change `uses` to its path. The agent can read the variables of its job.
 
 ### External Events
 
@@ -103,7 +79,7 @@ const slack: Platform = {
 cli(github(), slack);
 ```
 
-Then use `node factory.ts` in place of `npx --no @fumadocs/factory`. In the GitHub workflow, set `FACTORY` to `node factory.ts`.
+Then use `node factory.ts` in place of `npx --no @fumadocs/factory`, also in your copy of the GitHub workflow.
 
 A platform can implement:
 
@@ -117,6 +93,6 @@ A platform can implement:
 The agent reads issues and websites, which can contain malicious instructions. The GitHub workflow limits what the agent can access:
 
 - It runs in a container without a token for your repository or the key of your model.
-- Another job opens the pull request, with only the [files it can edit](/docs/cli/factory/config#files). It can't edit `.github`.
+- Another job opens the pull request, with only the [files it can edit](/docs/cli/factory/config#files).
 
 It can still send your code to the websites it can access, including package registries. Preview deployments also build its commits before your review, so don't give them sensitive secrets.
