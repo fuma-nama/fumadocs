@@ -52,13 +52,16 @@ jobs:
       pull-requests: read
     defaults:
       run:
-        working-directory: ${{ inputs.directory }}
+        working-directory: repo/${{ inputs.directory }}
     outputs:
-      task: ${{ steps.prepare.outputs.task }}
+      version: ${{ steps.prepare.outputs.version }}
     steps:
+      # Packages are installed and used with the same home, package managers keep their stores there. The container shares this folder.
+      - run: mkdir home && echo "HOME=$PWD/home" >> "$GITHUB_ENV"
+        working-directory: .
       # `actions/checkout` would run Git after the agent, in a folder that the agent could change
-      - run: gh auth setup-git && git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_WORKSPACE"
-        working-directory: /
+      - run: gh auth setup-git && git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" repo
+        working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/setup-node@v7
@@ -68,10 +71,6 @@ jobs:
       - run: corepack enable
         working-directory: /
       - run: ${{ inputs.install }}
-        env:
-          # pnpm can't update packages that come from another store, and the agent has a home of its own
-          npm_config_store_dir: ${{ runner.temp }}/factory/store
-          pnpm_config_store_dir: ${{ runner.temp }}/factory/store
       - if: inputs.build
         run: ${{ inputs.build }}
       - if: inputs.code
@@ -96,7 +95,7 @@ jobs:
           if test -f "$RUNNER_TEMP/factory/task.json"; then
             # without the diff, anyone can download the artifacts of a public repository
             jq 'del(.change)' "$RUNNER_TEMP/factory/task.json" > "$RUNNER_TEMP/task.json"
-            echo task=true >> "$GITHUB_OUTPUT"
+            echo "version=$(npx --no @fumadocs/factory --version)" >> "$GITHUB_OUTPUT"
           fi
         # it loads the site, and `limits` only end the agent
         timeout-minutes: 10
@@ -104,23 +103,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.inputs.issue }}
           CODE: ${{ inputs.code }}
-      - if: steps.prepare.outputs.task
+      - if: steps.prepare.outputs.version
         uses: actions/upload-artifact@v7
         with:
           name: task
           path: ${{ runner.temp }}/task.json
       # https://github.com/github/gh-aw-firewall. Its action installs a binary that fails when packages are hard links, like those of pnpm.
-      - if: steps.prepare.outputs.task
+      - if: steps.prepare.outputs.version
         run: |
           curl -fsSL https://github.com/github/gh-aw-firewall/releases/download/v0.29.31/awf-bundle.js -o "$RUNNER_TEMP/awf.js"
           echo "4410d69af746f73f6ee8dbb3776aae3c7681ee7316e332987fc59944d3381b39  $RUNNER_TEMP/awf.js" | sha256sum --check
-      # The agent works in a container with a home of its own. The proxy next to it adds the key to the
-      # requests for the model, so the container never has the key.
-      - if: steps.prepare.outputs.task
+      # The agent works in a container, without the home of the runner. The proxy next to it adds the key to
+      # the requests for the model, so the container never has the key.
+      - if: steps.prepare.outputs.version
         run: |
           : "${OPENAI_API_KEY:?add the secret AI_GATEWAY_API_KEY to the repository}"
           mkdir "$RUNNER_TEMP/home"
-          node "$RUNNER_TEMP/awf.js" \
+          HOME="$RUNNER_TEMP/home" node "$RUNNER_TEMP/awf.js" \
             --config "$(node -p "require.resolve('@fumadocs/factory/awf.json')")" \
             --allow-domains-file <(echo "$WEBSITES") \
             --image-tag "$IMAGES" \
@@ -128,12 +127,11 @@ jobs:
             --env AI_GATEWAY_API_KEY=placeholder \
             --env NODE_USE_ENV_PROXY=1 \
             --env CI=true \
-            --env pnpm_config_store_dir="$RUNNER_TEMP/factory/store" \
             --env NODE_OPTIONS=--max-old-space-size=8192 \
             --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
             --home "$RUNNER_TEMP/home" \
             --container-workdir "$PWD" \
-            -- npx --no @fumadocs/factory run "$RUNNER_TEMP/factory/task.json" --out "$RUNNER_TEMP/factory/result.json"
+            -- env HOME="$HOME" npx --no @fumadocs/factory run "$RUNNER_TEMP/factory/task.json" --out "$RUNNER_TEMP/factory/result.json"
           # a file, and not a link to another one of the runner
           test -f "$RUNNER_TEMP/factory/result.json" && test ! -L "$RUNNER_TEMP/factory/result.json"
         env:
@@ -141,7 +139,7 @@ jobs:
           # from `containers.txt` of the release
           IMAGES: 0.29.31,squid=sha256:2556810408fdd0ed0d465d50e5f64128ed471815b3832d8e82976519575807bd,agent=sha256:903a3159f30e644f69b5b101424d8bad259ad3da8254b4a59a5b0aa1699f0b69,api-proxy=sha256:e80a649e96fdd3a4070b6cda1b5270c9b1e186649d127a4672be1480abcd4d1a
           OPENAI_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-      - if: steps.prepare.outputs.task
+      - if: steps.prepare.outputs.version
         uses: actions/upload-artifact@v7
         with:
           name: result
@@ -150,39 +148,26 @@ jobs:
   # opens the pull request, with nothing of the agent but its result
   publish:
     needs: run
-    if: needs.run.outputs.task
+    if: needs.run.outputs.version
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
       issues: write
       pull-requests: write
-    defaults:
-      run:
-        working-directory: ${{ inputs.directory }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
-      - run: corepack enable
-        working-directory: /
-      - run: ${{ inputs.install }}
-        env:
-          # packages run nothing in a job that can write, Bun has no variable and only runs the trusted ones
-          npm_config_ignore_scripts: true
-          pnpm_config_ignore_scripts: true
-          YARN_IGNORE_SCRIPTS: true
-          YARN_ENABLE_SCRIPTS: false
       - uses: actions/download-artifact@v8
         with:
-          path: ${{ runner.temp }}/factory
           merge-multiple: true
-      # not `npx`, it runs a command of this name from any package
-      - run: node -e 'import("@fumadocs/factory/bin")' publish "$RUNNER_TEMP/factory/task.json" "$RUNNER_TEMP/factory/result.json" >> "$GITHUB_STEP_SUMMARY"
+      # a job that can write installs no packages, this file has all that it needs
+      - run: |
+          npm pack "@fumadocs/factory@$VERSION"
+          tar -xzf fumadocs-factory-*.tgz
+          node package/dist/publish.js task.json result.json >> "$GITHUB_STEP_SUMMARY"
         env:
+          VERSION: ${{ needs.run.outputs.version }}
           GITHUB_TOKEN: ${{ github.token }}

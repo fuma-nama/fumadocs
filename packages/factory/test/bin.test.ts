@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
+import fs from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -225,4 +226,22 @@ ${config(`tools: () => ({ wait: tool({
   await expect(read('loaded')).rejects.toThrow('ENOENT');
   expect(await call('wait', {}, 3)).toEqual(late(3));
   expect(await read('loaded')).toBe('');
+});
+
+test('`publish` works as a file without packages', async () => {
+  const { git, write } = await createRepo({});
+  const base = 'a'.repeat(40);
+  const limits = {};
+  const task = { id: 'a', title: 'A', base, files: [], branch: 'main', draft: true, limits };
+  const tokens = { input: 0, cached: 0, output: 0 };
+  const result = { title: 'A', summary: '', files: [], checks: [], incomplete: false, tokens };
+  await write({ 'task.json': JSON.stringify(task), 'result.json': JSON.stringify(result) });
+  const file = path.join(git.root, 'publish.mjs');
+  await fs.copyFile(path.resolve(import.meta.dirname, '../dist/publish.js'), file);
+  const { stderr } = await promisify(execFile)(process.execPath, [
+    file,
+    '../task.json',
+    '../result.json',
+  ]).catch((error: { stderr: string }) => error);
+  expect(stderr).toContain("the branch `main` doesn't start with `docs-factory/`");
 });

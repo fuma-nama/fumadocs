@@ -6,21 +6,14 @@ import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { z } from 'zod';
 import packageJson from '../package.json' with { type: 'json' };
 import type { Answer, ToolCalls } from './agent';
-import { defuse } from './markdown';
-import { formatResult, type Platform, publish } from './platform';
+import { formatResult, type Platform } from './platform';
 import { loadConfig } from './config';
 import { openGit, repositoryOf } from './git';
 import { prepare } from './prepare';
+import { publishResult } from './publish';
 import { finish, run, type RunState, start } from './run';
 import { checkPages, runScript } from './site';
-import {
-  branchPrefix,
-  type PreparedTask,
-  preparedTaskSchema,
-  resultSchema,
-  type Task,
-  taskSchema,
-} from './task';
+import { branchPrefix, type PreparedTask, preparedTaskSchema, type Task, taskSchema } from './task';
 import { callTools } from './tools';
 
 const help = `Usage: fumadocs-factory <command>, in the folder of factory.config.ts
@@ -202,12 +195,10 @@ async function main(platforms: Platform[]): Promise<void> {
       return write(
         await finish((await readJson(file)) as RunState, (await readJson(other)) as Answer, log),
       );
-    case 'publish': {
-      const task = preparedTaskSchema.parse(await readJson(file));
-      const result = resultSchema.parse(await readJson(other));
-      const { url = 'Nothing was published.' } = await publish(task, result, platforms);
-      return console.log(`# ${defuse(result.title)}\n\n${url}\n\n${defuse(formatResult(result))}`);
-    }
+    case 'publish':
+      return console.log(
+        await publishResult(await readJson(file), await readJson(other), platforms),
+      );
     default:
       throw new Error(`unknown command: ${command}\n\n${help}`);
   }

@@ -31,7 +31,7 @@ export const taskSchema = z.object({
   /** commits of this repository */
   range: rangeSchema.optional(),
   code: z.array(codeSchema).optional(),
-  /** `upgrade` updates the Fumadocs packages first, `init` makes the site load, and reviews the config */
+  /** `upgrade` updates the Fumadocs packages and migrates the site, `init` makes the site load, and reviews the config */
   kind: z.enum(['upgrade', 'init']).optional(),
   /** the open pull request to continue on */
   pull: z

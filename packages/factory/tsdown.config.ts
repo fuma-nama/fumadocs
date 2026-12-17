@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsdown';
 
-export default defineConfig({
+const main = defineConfig({
   entry: ['src/index.ts', 'src/agent.ts', 'src/platform.ts', 'src/github.ts', 'src/bin.ts'],
   format: 'esm',
   target: 'node22',
@@ -26,3 +26,16 @@ export default defineConfig({
     },
   },
 });
+
+/** the publishing on its own, see `src/publish.ts` */
+const publish = defineConfig({
+  entry: ['src/publish.ts'],
+  format: 'esm',
+  target: 'node24',
+  fixedExtension: false,
+  dts: false,
+  clean: false,
+  deps: { alwaysBundle: [/.*/], onlyBundle: false },
+});
+
+export default [main, publish];

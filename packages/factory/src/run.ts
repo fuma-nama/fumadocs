@@ -75,7 +75,7 @@ export interface RunState extends Round {
   before: string;
   prepared: string;
   tree: string;
-  /** the files that a setup, an upgrade or the agent changed. What only a check writes is no edit, like generated types. */
+  /** the files that a setup or the agent changed. What only a check writes is no edit, like generated types. */
   touched: string[];
   checks: string[];
   /** the names of the tools from the config */
@@ -268,7 +268,7 @@ export async function start(
     if (config.upgrade === false)
       result.summary = 'The config turned upgrades off, with `upgrade: false`.';
     else {
-      log('update packages');
+      log('look for updates');
       request = await upgrade(time.signal);
       if (!request) result.summary = 'Everything is up to date.';
     }
@@ -448,6 +448,7 @@ function describeTask(
   // the others are the same for every project
   for (const file of files)
     if (!lockfiles.includes(file) && !hostFiles.includes(file)) out += `- ${file}\n`;
+  if (files.includes(lockfiles[0])) out += '- lockfiles, and `pnpm-workspace.yaml`\n';
   // without the command, agents run it themselves too
   out +=
     '\n## Checks\n\nWhen you finish, all pages of the docs get loaded, and you get back what fails.';

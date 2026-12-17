@@ -551,7 +551,7 @@ test.each([
   ['pnpm-lock.yaml', 'pnpm i --frozen-lockfile'],
   ['yarn.lock', 'yarn install --frozen-lockfile'],
   ['.yarnrc.yml', 'yarn install --immutable'],
-  ['bun.lock', 'npm install -g bun --ignore-scripts=false && bun install --frozen-lockfile'],
+  ['bun.lock', 'npm install -g bun && bun install --frozen-lockfile'],
   ['deno.lock', 'npm install -g deno && deno install --frozen'],
 ])('factory: the installation with %s', async (file, install) => {
   const app = await project({

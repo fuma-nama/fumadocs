@@ -62,8 +62,7 @@ const managers: Partial<Record<PackageManager, string>> = {
   npm: '',
   pnpm: '',
   yarn: '',
-  // the script of this package adds its command, and the job that opens pull requests runs no scripts
-  bun: 'npm install -g bun --ignore-scripts=false && ',
+  bun: 'npm install -g bun && ',
   deno: 'npm install -g deno && ',
 };
 
