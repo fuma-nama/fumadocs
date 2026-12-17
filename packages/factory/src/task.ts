@@ -18,7 +18,7 @@ export const taskSchema = z.object({
       to: z.string().optional(),
     })
     .optional(),
-  /** `upgrade` updates the Fumadocs packages first, `init` writes the docs conventions into `AGENTS.md` */
+  /** `upgrade` updates the Fumadocs packages first, `init` makes the site load, and reviews the config */
   kind: z.enum(['upgrade', 'init']).optional(),
   /** the open pull request to continue on */
   pull: z

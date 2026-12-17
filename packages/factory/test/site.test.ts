@@ -1,19 +1,18 @@
-import fs from 'node:fs/promises';
 import { expect, test } from 'vitest';
 import { loadConfig } from '@/config';
-import { checkPages, describePage, listPages } from '@/site';
+import { checkPages } from '@/site';
 import { config, createRepo, page, source } from './utils';
 
-test('pages of several loaders, also generated ones and those outside of the sidebar', async () => {
-  const repo = await createRepo({
-    'site/content/index.mdx': page('Home'),
-    'site/content/guide/meta.json': '{ "title": "Guides", "pages": ["install"] }',
-    'site/content/guide/install.mdx':
-      '---\ntitle: Install\ndescription: With npm.\nlevel: 2\n---\n\nIntro.\n\n## Use npm\n\nRun it.\n',
-    'site/content/guide/deploy.mdx': page('Deploy'),
+test('checks the pages of all loaders and languages, each file once', async () => {
+  const i18n = "i18n: { defaultLanguage: 'en', languages: ['en', 'ja'] }";
+  await createRepo({
+    'site/content/[os]/index.mdx':
+      '---\ntitle: Home\nstaticParams: [{ os: mac }, { os: linux }]\n---\n\n<a>\n',
+    'site/content/[os]/index.ja.mdx': page('ホーム', '<b>'),
+    'site/source.ts': source(`{ baseUrl: '/docs', ${i18n} }`),
     'site/api.ts': `
 import { loader } from 'fumadocs-core/source';
-const structuredData = { headings: [], contents: [{ content: 'GET /users' }] };
+const structuredData = () => { throw new Error('no schema'); };
 const files = [{ type: 'page', path: 'users.mdx', data: { title: 'Users', structuredData } }];
 export const getSource = async () => loader({ files }, { baseUrl: '/api' });
 `,
@@ -23,42 +22,12 @@ import { source } from './source';
 export default { source: [source, getSource], include: [] };
 `,
   });
-  const site = await loadConfig();
-  const { root } = repo.git;
-  const guides = `- Guides
-  - Install (site/content/guide/install.mdx)
-
-Not in the sidebar:
-
-- Deploy (site/content/guide/deploy.mdx)`;
-  expect(await listPages(root, site)).toBe(`- Home (site/content/index.mdx)
-${guides}
-
-- Users (/api/users)`);
-  for (const base of ['site/content/guide', '/docs/guide'])
-    expect(await listPages(root, site, base)).toBe(guides);
-  expect(await listPages(root, site, '/none')).toContain('no pages below `/none`');
-
-  expect(await describePage(root, site, '/docs/guide/install?a=1#use-npm')).toMatch(
-    /^# Install\n\n- url: \/docs\/guide\/install\n- file: site\/content\/guide\/install\.mdx\n- title: Install\n- description: With npm\.\n[^]*getText[^]*\nIntro\.\n\n## Use npm \(#use-npm\)\n\nRun it\.\n$/,
-  );
-  expect(await describePage(root, site, '/api/users')).toContain('GET /users');
-  await expect(describePage(root, site, '/docs/none')).rejects.toThrow('/docs/none');
-});
-
-test('the default language, with the files that Git finds behind a link', async () => {
-  const i18n = "i18n: { defaultLanguage: 'en', languages: ['en', 'ja'] }";
-  const repo = await createRepo({
-    'docs/[os]/index.mdx': '---\ntitle: Home\nstaticParams: [{ os: mac }, { os: linux }]\n---\n',
-    'docs/[os]/index.ja.mdx': page('ホーム', '<b>'),
-    'site/source.ts': source(`{ baseUrl: '/docs', ${i18n} }`),
-  });
-  await fs.symlink('../docs', 'content');
-  const site = await loadConfig();
-  // a file once, also with many pages
-  expect(await listPages(repo.git.root, site)).toBe('- Home (docs/[os]/index.mdx)');
-  // mistakes in all languages
-  expect(await checkPages(repo.git.root, site)).toMatch(/^docs\/\[os\]\/index\.ja\.mdx: .*<b>/);
+  const problems = (await checkPages(await loadConfig())).trim().split('\n\n').sort();
+  expect(problems).toEqual([
+    '/api/users: no schema',
+    expect.stringMatching(/index\.ja\.mdx: .*<b>/),
+    expect.stringMatching(/index\.mdx: .*<a>/),
+  ]);
 });
 
 test('loads what `factory.vite.ts` supports, and the current files each time', async () => {
@@ -100,6 +69,6 @@ test.each([
     'site/factory.config.ts': config(''),
   });
   await repo.write({ [`site/${file}`]: content });
-  const load = async () => checkPages(repo.git.root, await loadConfig());
+  const load = async () => checkPages(await loadConfig());
   await expect(load()).rejects.toThrow(message);
 });

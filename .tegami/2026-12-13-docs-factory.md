@@ -8,7 +8,7 @@ packages:
 
 - An AI agent that updates your docs when the code changes, and opens pull requests for you to review. See the [docs](https://fumadocs.dev/docs/cli/factory).
 - Set it up in GitHub Actions with `npx @fumadocs/cli feature factory`, using any model of AI Gateway.
-- It works with the pages of your `loader()`, and loads all of them after its edits to find mistakes.
+- It loads all pages of your `loader()` after its edits to find mistakes.
 - `run --init` lets it finish the setup for your project.
 - Ask for docs by labeling an issue with `docs`, or by mentioning `@fumadocs` in a comment.
 - Get the Fumadocs packages upgraded every week, with the migrations of your code.

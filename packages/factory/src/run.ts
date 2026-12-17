@@ -33,7 +33,7 @@ const instructions = `You keep the docs of a project true to its code. The task 
 1. Decide whether readers are affected. Docs change when something that readers call, configure, see or rely on is new or works differently. They don't for refactors, tests, tooling, performance, or fixes that make the code do what the docs already say. Then finish without edits, and say why in one sentence. A public feature that no page mentions is a gap, not a reason to skip it.
 2. Find every place that is wrong now, before the first edit. List what the change removes, renames, deprecates, replaces or alters. Search all docs for each old name, for code that uses it, and for sentences that describe the old behaviour in other words, like a limit that is gone. Code that uses a deprecated or replaced API is outdated, even if it still works. Don't cut a search with \`head\`, the tool shortens long output itself and says how much it left out. Open the pages that a search finds, the wrong sentence can be next to the match and use other words.
 3. Settle each fact in the code, types and tests, not from memory or a commit message. If it depends on a version, a default or a setup, say so. Check facts about other tools in their current docs with \`curl -sL -H 'Accept: text/markdown, */*'\`, some websites can be blocked here.
-4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Create a page only if none fits, \`list_pages\` has them all. When you create, rename or remove one, do the same in its folder's \`meta.json\` if that lists pages.
+4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Create a page only if none fits. When you create, rename or remove one, do the same in its folder's \`meta.json\` if that lists pages.
 5. For the same edit in many places, write a script and read its diff.
 6. Before you finish, search the docs for each old form on your list again, read \`git diff\`, and revert what the task doesn't need.
 
@@ -45,23 +45,14 @@ const check = 'npx --no @fumadocs/factory check';
 
 const initRequest = (
   file: string,
-) => `Set up this docs site for the agents that maintain it from now on. They start without any knowledge of the project, so give them what they would have to guess.
+) => `Set up this docs site for the agents that maintain it from now on.
 
-1. Make \`list_pages\` show all pages of the site. It loads \`factory.config.ts\` with Vite, and \`factory.vite.ts\` next to it is the Vite config for that.
+1. Make \`${check}\` pass. It loads \`factory.config.ts\` with Vite, and \`factory.vite.ts\` next to it is the Vite config for that.
    - \`source\` is the output of Fumadocs \`loader()\`, a function that returns it, or an array of them when the site has more content, like a blog.
-   - If pages are missing or it fails, read how the site itself is built, and give \`factory.vite.ts\` what its content needs: the plugin of the content source, the own plugins and aliases of the project. Don't add the plugins of the framework.
+   - If it fails, read how the site itself is built, and give \`factory.vite.ts\` what its content needs: the plugin of the content source, the own plugins and aliases of the project. Don't add the plugins of the framework.
    - Change only these two files for it, not the site. If a package of the framework has to be replaced, use an alias. Next.js has \`server-only\` at \`next/dist/compiled/server-only/empty.js\`.
 2. Review the options of \`factory.config.ts\`. \`include\` has the pages, and what they use: components, images, examples. \`ignore\` has generated pages and translations. \`checks\` has the commands that the project checks its docs with, like types, links, or a build that takes a few minutes at most. Run each one, and add only those that pass now.
-3. Look for knowledge that the docs depend on, but the pages don't show: the MDX components that they can use, the schema of an API, the options of a package, content from a CMS. If the files or a script with \`eval\` can tell, describe that in the guide below. If it needs more, like a request to another service, add a tool to \`tools\`. Add nothing that you didn't run.
-4. Put one section \`## Writing docs\` into \`${file}\`, and keep the rest of the file as it is. Read at least five pages of different folders, the code around them, and the guides that the project has already. Leave out what a glance at the code or the pages shows:
-   - who reads the docs, and what each folder is for, if their names don't tell
-   - which parts of the code the docs cover, and which are internal
-   - the tone, the terms the project prefers, and how pages are structured
-   - the components that pages can use, and when
-   - pages that are generated, and from what
-   - where to find the knowledge from step 3, with the scripts to copy
-
-Write short bullet points with facts from the files. Every later run reads the whole section, so keep it below 3,000 characters.`;
+3. Put a section \`## Writing docs\` into \`${file}\`, and keep the rest of the file as it is. Every later run reads it, so it has only what a writer has to know and can't see in the code, the pages and the guides of the project: which public parts of the code the docs leave out on purpose, the terms that the project prefers, where generated pages and content from other services come from. No overview of folders, pages or components. At most 10 short bullet points, and no section if there is nothing.`;
 
 /** A run between its rounds, plain data for another process. After an upgrade, a newer version of this package reads it. */
 export interface RunState extends Round {
@@ -405,6 +396,7 @@ function describeTask(
     out += ` These commands run too, in \`${site || '.'}\`:\n`;
     for (const check of checks) out += `\n- \`${check}\``;
   }
+  out += `\n\nFor pages without a file, \`npx --no @fumadocs/factory eval\` in \`${site || '.'}\` runs a TypeScript module from its input. It can import all modules of the site, and \`source\` of \`./factory.config\` is the output of Fumadocs \`loader()\`.`;
   return out;
 }
 

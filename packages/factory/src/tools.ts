@@ -13,21 +13,13 @@ const maxOutput = 30_000;
 /** runs a shell command, and ends everything that it started */
 export async function bash(
   command: string,
-  {
-    cwd,
-    timeout,
-    signal,
-    args = [],
-    input,
-  }: { cwd: string; timeout?: number; signal?: AbortSignal; args?: string[]; input?: string },
+  { cwd, timeout, signal }: { cwd: string; timeout?: number; signal?: AbortSignal },
 ): Promise<{ failure?: string; output: string }> {
-  const run = x('bash', ['-c', `exec 2>&1\n${command}`, 'bash', ...args], {
+  const run = x('bash', ['-c', `exec 2>&1\n${command}`], {
     // a process group, to end it as a whole. The folder is absolute, for `node_modules/.bin` of the ones above it.
-    nodeOptions: { cwd: path.resolve(cwd), detached: true, stdio: ['pipe', 'pipe', 'ignore'] },
+    nodeOptions: { cwd: path.resolve(cwd), detached: true, stdio: ['ignore', 'pipe', 'ignore'] },
   });
   const child = run.process!;
-  // it can end before it reads all
-  child.stdin!.on('error', () => {}).end(input);
   let failure: string | undefined;
   const kill = () => {
     try {
@@ -69,44 +61,11 @@ export async function bash(
   }
 }
 
-/** the tools of common coding agents, by the names that models know from Claude Code, and those of the docs, by the names in `fumadocs-core/mcp` */
+/** The tools of common coding agents, by the names that models know from Claude Code. Others have to prove in runs that they are better than a shell. */
 export function createTools(root: string): ToolSet {
   const file_path = z.string().describe('relative to the root of the repository');
-  const answer = ({ failure, output }: { failure?: string; output: string }) =>
-    [failure, output].filter(Boolean).join('\n') || '(no output)';
-  // a process of its own has the current files and packages, and can be stopped
-  const site = async (args: string[], signal?: AbortSignal, input?: string) =>
-    answer(
-      await bash('npx --no --loglevel=error @fumadocs/factory "$@"', {
-        cwd: '.',
-        timeout: 120,
-        signal,
-        args,
-        input,
-      }),
-    );
 
   return {
-    list_pages: tool({
-      description:
-        'List the pages of the docs like in their sidebar, with their files, or with their URLs if they are generated.',
-      inputSchema: z.object({
-        path: z.string().optional().describe('only the pages below this folder or URL'),
-      }),
-      execute: ({ path }, { abortSignal }) => site(path ? ['pages', path] : ['pages'], abortSignal),
-    }),
-    get_page: tool({
-      description:
-        'Get what the site has for the URL of a page: its file, data, headings with ids, and text. Generated pages have no file to read.',
-      inputSchema: z.object({ url: z.string() }),
-      execute: ({ url }, { abortSignal }) => site(['page', url], abortSignal),
-    }),
-    eval: tool({
-      description:
-        "Run a TypeScript module in the folder of the docs site, for what the other tools don't show. It can import all modules of the site, like its MDX components, and prints with `console.log`. `import config from './factory.config'` has the `source`, the output of Fumadocs `loader()`.",
-      inputSchema: z.object({ code: z.string() }),
-      execute: ({ code }, { abortSignal }) => site(['eval'], abortSignal, code),
-    }),
     bash: tool({
       description: `Run a shell command: search files, read the history, run scripts and checks. Each one starts in \`${root}\`, the root of the repository, so it needs no \`cd\`. It gets no input, and what it starts in the background ends with it.`,
       inputSchema: z.object({
@@ -114,7 +73,8 @@ export function createTools(root: string): ToolSet {
         timeout: z.number().optional().describe('in seconds, 120 by default'),
       }),
       async execute({ command, timeout = 120 }, { abortSignal: signal }) {
-        return answer(await bash(command, { cwd: root, timeout, signal }));
+        const { failure, output } = await bash(command, { cwd: root, timeout, signal });
+        return [failure, output].filter(Boolean).join('\n') || '(no output)';
       },
     }),
     read: tool({

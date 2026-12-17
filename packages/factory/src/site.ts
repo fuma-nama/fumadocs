@@ -1,8 +1,6 @@
-import { existsSync, realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Node } from 'fumadocs-core/page-tree';
-import type { LoaderOutput, Page } from 'fumadocs-core/source';
+import type { Page } from 'fumadocs-core/source';
 import type { Plugin } from 'vite';
 import type { FactoryConfig } from './config';
 
@@ -44,112 +42,23 @@ export async function runScript(code: string): Promise<void> {
   ]);
 }
 
-type Site = Pick<FactoryConfig, 'source'>;
-
-async function loadersOf({ source }: Site): Promise<LoaderOutput[]> {
-  const loaders: LoaderOutput[] = [];
-  for (const item of [source].flat())
-    loaders.push(typeof item === 'function' ? await item() : item);
-  return loaders;
-}
-
-/** relative to the root of the repository, generated pages have none */
-function fileOf(root: string, { absolutePath }: Page): string | undefined {
-  if (!absolutePath || !existsSync(absolutePath)) return;
-  // Git finds what is behind a link only there
-  return path.relative(root, realpathSync(absolutePath)).split(path.sep).join('/');
-}
-
-/**
- * The pages like in the sidebar, and those that it misses, with their files, or with their URLs if they are generated.
- *
- * @param base - only the pages below this folder or URL
- */
-export async function listPages(root: string, site: Site, base = ''): Promise<string> {
-  const lines: string[] = [];
-  for (const loader of await loadersOf(site)) {
-    const language = loader._i18n?.defaultLanguage;
-    const listed = new Set<string>();
-
-    function addPage(page: Page, indent = '') {
-      const path = fileOf(root, page) ?? page.url;
-      if (!path.startsWith(base) && !page.url.startsWith(base)) return;
-      // a file of a dynamic path has many pages
-      if (listed.has(path)) return;
-      listed.add(path);
-      lines.push(`${indent}- ${page.data.title} (${path})`);
-    }
-
-    function addNodes(nodes: Node[], indent = '') {
-      for (const node of nodes) {
-        const page = node.type === 'page' && loader.getNodePage(node, language);
-        if (page) addPage(page, indent);
-        if (node.type !== 'folder') continue;
-        const name = loader.getNodeMeta(node, language)?.data.title ?? node.name;
-        const start = lines.push(`${indent}- ${typeof name === 'string' ? name : 'Folder'}`);
-        addNodes(node.index ? [node.index, ...node.children] : node.children, `${indent}  `);
-        // without pages
-        if (lines.length === start) lines.pop();
-      }
-    }
-
-    addNodes(loader.getPageTree(language).children);
-    const start = lines.push('\nNot in the sidebar:\n');
-    for (const page of loader.getPages(language)) addPage(page);
-    if (lines.length === start) lines.pop();
-    lines.push('');
-  }
-  return lines.join('\n').trim() || `There are no pages below \`${base}\`.`;
-}
-
-/** what a page has for its readers, and for scripts */
-export async function describePage(root: string, site: Site, url: string): Promise<string> {
-  for (const loader of await loadersOf(site)) {
-    const page = loader.getPageByUrl(url.replace(/[?#].*$/, ''));
-    if (!page) continue;
-    let out = `# ${page.data.title}\n\n- url: ${page.url}\n- file: ${fileOf(root, page) ?? 'generated'}\n`;
-    const others: string[] = [];
-    for (const key in page.data) {
-      // a getter can compile the page
-      const value: unknown = Object.getOwnPropertyDescriptor(page.data, key)?.value;
-      if (['string', 'number', 'boolean'].includes(typeof value)) out += `- ${key}: ${value}\n`;
-      else others.push(key);
-    }
-    out += `- more in \`page.data\`, for \`eval\`: ${others.join(', ')}\n`;
-    const { headings = [], contents = [] } = (await contentOf(page)) ?? {};
-    const titles = new Map<string | undefined, string>();
-    for (const { id, content } of headings) titles.set(id, content);
-    let current: string | undefined;
-    for (const { heading, content } of contents) {
-      if (heading !== current) out += `\n## ${titles.get(heading)} (#${heading})\n`;
-      current = heading;
-      out += `\n${content}\n`;
-    }
-    return out;
-  }
-  throw new Error(`no page has the URL \`${url}\``);
-}
-
-/** loads the content of a page, what search indexes too. A mistake in its syntax only fails here. */
-async function contentOf({ data: { structuredData } }: Page) {
-  return typeof structuredData === 'function' ? structuredData() : structuredData;
-}
-
 /** loads all pages in all languages, and returns what fails */
-export async function checkPages(root: string, site: Site): Promise<string> {
+export async function checkPages({ source }: Pick<FactoryConfig, 'source'>): Promise<string> {
   const pages = new Map<string, Page>();
-  for (const loader of await loadersOf(site))
-    for (const page of loader.getPages()) {
-      const key = fileOf(root, page) ?? page.url;
-      if (!pages.has(key)) pages.set(key, page);
-    }
+  for (const item of [source].flat()) {
+    const loader = typeof item === 'function' ? await item() : item;
+    // a file of a dynamic path has many pages
+    for (const page of loader.getPages()) pages.set(page.absolutePath ?? page.url, page);
+  }
   let problems = '';
   await Promise.all(
-    Array.from(pages, async ([key, page]) => {
+    Array.from(pages, async ([name, page]) => {
       try {
-        await contentOf(page);
+        // what search indexes too, a mistake in the syntax of a page only fails here
+        const { structuredData } = page.data;
+        if (typeof structuredData === 'function') await structuredData();
       } catch (error) {
-        problems += `${key}: ${(error as Error).message}\n\n`;
+        problems += `${name}: ${(error as Error).message}\n\n`;
       }
     }),
   );

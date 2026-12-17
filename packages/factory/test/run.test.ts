@@ -558,16 +558,14 @@ ${config(`plugins: [{ async tools() { fs.appendFileSync('../opened', 'a'); retur
   expect(await repo.read('opened')).toBe('a');
 });
 
-test('the agent has tools for the pages, and fixes the ones it breaks', async () => {
+test('scripts of the agent can read the site, and a page that it breaks goes back', async () => {
   const { repo, task } = await setup();
-  const code = `import config from './factory.config';
-const page = config.source.getPageByUrl('/docs/client') as any;
-console.log(await page.data.getText('raw'));`;
   const { model, prompts } = script([
-    { tool: 'list_pages', input: { path: 'site/content/server' } },
-    { tool: 'get_page', input: { url: '/docs/server' } },
-    { tool: 'eval', input: { code } },
-    { tool: 'eval', input: { code: "import './none'" } },
+    bash(`cd site && npx --no @fumadocs/factory eval <<'END'
+import config from './factory.config';
+const page = config.source.getPageByUrl('/docs/client') as any;
+console.log(await page.data.getText('raw'));
+END`),
     edit('index.mdx', 'Nothing', '<Callout> Nothing'),
     'A\n\nB',
     edit('index.mdx', '<Callout> ', ''),
@@ -575,11 +573,8 @@ console.log(await page.data.getText('raw'));`;
     'A\n\nB',
   ]);
   const { files, checks } = await run(await prepare(task), { model });
-  expect(prompts[1]).toContain('"- Server (site/content/server.mdx)\\n"');
-  expect(prompts[2]).toContain('Start it, then use createClient from the client.');
-  expect(prompts[3]).toContain('Call `createClient()`.');
-  expect(prompts[4]).toMatch(/exit code 1[^]*none/);
-  expect(prompts[6]).toMatch(/check` fails:[^]*site\/content\/index\.mdx: [^]*Callout/);
+  expect(prompts[1]).toContain('Call `createClient()`.');
+  expect(prompts[3]).toMatch(/check` fails:[^]*content\/index\.mdx: [^]*Callout/);
   expect(files).toHaveLength(1);
   expect(checks).toEqual([{ name: check }]);
   expect(await repo.read('site/content/index.mdx')).toContain('Not much about code.');
@@ -821,7 +816,7 @@ const nav = { name: 'nav', resolveId: (id) => id === 'virtual:nav' ? '\\0nav' : 
 export default { plugins: [fumadocsMdx(), nav] };
 `;
   const { model, prompts } = script([
-    { tool: 'list_pages', input: {} },
+    bash('cd site && npx --no @fumadocs/factory check'),
     { tool: 'write', input: { file_path: 'site/AGENTS.md', content: '## Writing docs\n' } },
     'A\n\nB',
     { tool: 'write', input: { file_path: 'site/factory.vite.ts', content: fix } },

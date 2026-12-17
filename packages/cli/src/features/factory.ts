@@ -183,7 +183,7 @@ export const factory = {
         `If your translations are generated, add them to \`ignore\` in \`factory.config.ts\`, like \`${path.posix.join(dir, source.dir)}/**/*.ja.mdx\`.`,
       );
     ctx.note(
-      `Let the agent check the setup, and learn how your project writes its docs: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`.`,
+      `Let the agent check and finish the setup: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`.`,
     );
     if (!withWorkflow) {
       ctx.note(

@@ -8,10 +8,9 @@ import type { Answer, ToolCalls } from './agent';
 import { defuse } from './markdown';
 import { formatResult, type Platform, publish } from './platform';
 import { loadConfig } from './config';
-import { openGit } from './git';
 import { prepare } from './prepare';
 import { finish, run, type RunState, start } from './run';
-import { checkPages, describePage, listPages, runScript } from './site';
+import { checkPages, runScript } from './site';
 import {
   branchPrefix,
   type PreparedTask,
@@ -26,11 +25,9 @@ const help = `Usage: fumadocs-factory <command>, in the folder of factory.config
 
   run [task.json]       let the agent do a task in this checkout
 
-What the agent uses to work with the docs:
-  pages [path]          list the pages like in the sidebar, or only those below a folder
-  page <url>            print the data and the text of a page
-  eval                  run a script from stdin, it can import the modules of the site
+On the docs, agents can use these too:
   check                 load all pages, and print what fails
+  eval                  run a script from stdin, it can import the modules of the site
 
 On a machine for the agent, like in GitHub Actions:
   prepare [task.json]   write a task for \`run\` to --out, with the files it may change
@@ -45,7 +42,7 @@ Tasks, the event of the CI job by default:
   --issue <id>          an issue, or a ticket of another platform
   --request <text>      your own words
   --upgrade             update the Fumadocs packages, and migrate the site
-  --init                make the site load, and write its docs conventions into AGENTS.md
+  --init                make the site load, and review the config
 
 Options:
   --model <id>          use another model than the config
@@ -167,16 +164,10 @@ async function main(platforms: Platform[]): Promise<void> {
         `\n# ${result.title}\n\n${formatResult(result)}\n\nChanged files:${files || ' none'}\n\nTokens: ${input} in (${cached} cached), ${output} out.`,
       );
     }
-    case 'pages':
-      return console.log(await listPages((await openGit()).root, await loadConfig(), file));
-    case 'page':
-      return console.log(
-        await describePage((await openGit()).root, await loadConfig(), file ?? '/'),
-      );
     case 'eval':
       return runScript(await text(process.stdin));
     case 'check': {
-      const problems = await checkPages((await openGit()).root, await loadConfig());
+      const problems = await checkPages(await loadConfig());
       if (problems) throw new Error(problems.trim());
       return console.log('all pages load');
     }
