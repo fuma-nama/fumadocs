@@ -8,14 +8,17 @@ import { detect } from 'package-manager-detector/detect';
 import { gt, lt, lte } from 'semver';
 import { bash } from './tools';
 
+/** for versions of pnpm that don't read this variable, the workflow sets it */
+const store = '${pnpm_config_store_dir:+--store-dir "$pnpm_config_store_dir"}';
+
 /** Yarn refuses versions of the last day */
 const npmCheckUpdates = 'npx --yes npm-check-updates -u --cooldown 1 "fumadocs-*" "@fumadocs/*"';
 
 /** installations that can change the lockfile in CI, and the updates of https://fumadocs.dev/docs/upgrade */
 const managers: Partial<Record<AgentName, { install: string; update: string }>> = {
   pnpm: {
-    install: 'pnpm install --no-frozen-lockfile',
-    update: 'pnpm update --latest "fumadocs-*" "@fumadocs/*"',
+    install: `pnpm install --no-frozen-lockfile ${store}`,
+    update: `pnpm update --latest "fumadocs-*" "@fumadocs/*" ${store}`,
   },
   bun: {
     install: 'bun install',
