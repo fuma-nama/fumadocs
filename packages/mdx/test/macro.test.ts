@@ -326,8 +326,6 @@ describe('options', () => {
       expect(matcher(file), file).toBe(true);
     }
 
-    // regression: `basename: true` must not reach the exclude patterns, or
-    // `**/node_modules/**` stops matching and every dependency is transformed
     for (const file of [
       '/app/node_modules/foo/index.js',
       '/app/packages/a/node_modules/b/index.ts',
@@ -345,12 +343,31 @@ describe('options', () => {
     expect(matcher('/app/lib/other.ts')).toBe(false);
   });
 
-  test('modules outside of root match by their relative path', () => {
-    const matcher = createMacroMatcher('/repo/apps/web', resolveMacroOptions(undefined)!);
+  test('include patterns with a folder match the path relative to root', () => {
+    const matcher = createMacroMatcher('/app', resolveMacroOptions({ include: 'lib/**/*.ts' })!);
 
-    expect(matcher('/repo/packages/content/src/index.ts')).toBe(true);
-    // hoisted dependencies
-    expect(matcher('/repo/node_modules/foo/index.js')).toBe(false);
+    expect(matcher('/app/lib/source.ts')).toBe(true);
+    expect(matcher('/app/lib/deep/source.ts')).toBe(true);
+    expect(matcher('/app/lib/node_modules/foo/index.ts')).toBe(false);
+    expect(matcher('/app/src/lib/source.ts')).toBe(false);
+    expect(matcher('/app/source.ts')).toBe(false);
+  });
+
+  test('modules outside of root match by default, or by their relative path', () => {
+    const root = '/repo/apps/web';
+    const matchers = [
+      createMacroMatcher(root, resolveMacroOptions(undefined)!),
+      createMacroMatcher(root, resolveMacroOptions({ include: '../../packages/**/*.ts' })!),
+    ];
+
+    for (const matcher of matchers) {
+      expect(matcher('/repo/packages/content/src/index.ts')).toBe(true);
+      expect(matcher('/repo/packages/content/node_modules/foo/index.ts')).toBe(false);
+      // hoisted dependencies
+      expect(matcher('/repo/node_modules/foo/index.js')).toBe(false);
+    }
+
+    expect(matchers[1]('/repo/apps/web/lib/source.ts')).toBe(false);
   });
 
   test('bun filter matches modules, never node_modules', () => {
