@@ -114,7 +114,8 @@ jobs:
           curl -fsSL https://github.com/github/gh-aw-firewall/releases/download/v0.29.31/awf-bundle.js -o "$RUNNER_TEMP/awf.js"
           echo "4410d69af746f73f6ee8dbb3776aae3c7681ee7316e332987fc59944d3381b39  $RUNNER_TEMP/awf.js" | sha256sum --check
       # The agent works in a container, without the home of the runner. The proxy next to it adds the key to
-      # the requests for the model, so the container never has the key.
+      # the requests for the model, so the container never has the key. Node.js and Yarn only use the other
+      # proxy, which allows the websites, when they are told to.
       - if: steps.prepare.outputs.version
         run: |
           : "${OPENAI_API_KEY:?add the secret AI_GATEWAY_API_KEY to the repository}"
@@ -126,6 +127,7 @@ jobs:
             --env AI_GATEWAY_BASE_URL=http://172.30.0.30:10000/v4/ai \
             --env AI_GATEWAY_API_KEY=placeholder \
             --env NODE_USE_ENV_PROXY=1 \
+            --env YARN_HTTPS_PROXY=http://172.30.0.10:3128 \
             --env CI=true \
             --env NODE_OPTIONS=--max-old-space-size=8192 \
             --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
