@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { text } from 'node:stream/consumers';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import type { Answer, ToolCalls } from './agent';
 import { defuse } from './markdown';
 import { formatResult, type Platform, publish } from './platform';
 import { loadConfig } from './config';
+import { openGit, repositoryOf } from './git';
 import { prepare } from './prepare';
 import { finish, run, type RunState, start } from './run';
 import { checkPages, runScript } from './site';
@@ -45,6 +47,7 @@ Tasks, the event of the CI job by default:
   --init                make the site load, and review the config
 
 Options:
+  --code <dir>          the folder of the code, if it's in another repository (--since uses its commits)
   --model <id>          use another model than the config
   --out <file>          write the task or the result as JSON, or { "error": "why it failed" }
   --help, --version`;
@@ -70,6 +73,7 @@ function parse() {
         request: { type: 'string' },
         upgrade: { type: 'boolean' },
         init: { type: 'boolean' },
+        code: { type: 'string' },
         model: { type: 'string' },
         out: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
@@ -92,17 +96,22 @@ async function readJson(file: string | undefined): Promise<unknown> {
 type Values = ReturnType<typeof parse>['values'];
 
 async function readTask(
-  { since, issue, request, upgrade, init }: Values,
+  { since, issue, request, upgrade, init, code }: Values,
   platforms: Platform[],
 ): Promise<Task | undefined> {
-  const range = since ? { from: since } : undefined;
-  if (upgrade) return { id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' };
-  if (init) return { id: 'setup', title: 'Set up Fumadocs Factory', kind: 'init' };
-  if (request) return { id: 'request', title: 'Update the docs', request, range };
-  if (since) return { id: 'changes', title: 'Update the docs for recent changes', range };
+  const range: Task['range'] = since ? { from: since } : undefined;
+  if (range && code) {
+    const git = await openGit(code);
+    range.repository = (await repositoryOf(git)) ?? path.basename(git.root);
+  }
   let task: Task | undefined;
-  for (const platform of platforms) task ??= await platform.task?.(issue);
+  if (upgrade) task = { id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' };
+  else if (init) task = { id: 'setup', title: 'Set up Fumadocs Factory', kind: 'init' };
+  else if (request) task = { id: 'request', title: 'Update the docs', request, range };
+  else if (range) task = { id: 'changes', title: 'Update the docs for recent changes', range };
+  else for (const platform of platforms) task ??= await platform.task?.(issue);
   if (!task && issue) throw new Error(`no platform knows the issue \`${issue}\``);
+  if (task && code) task.code = path.resolve(code);
   return task;
 }
 

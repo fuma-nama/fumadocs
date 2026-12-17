@@ -58,7 +58,7 @@ const pushTask: PreparedTask = {
   ...task,
   id: 'changes',
   thread: undefined,
-  range: { from: 'b'.repeat(40) },
+  range: { from: 'b'.repeat(40), to: base },
   branch: 'docs-factory/changes.new',
 };
 const ownTask: PreparedTask = {
@@ -151,6 +151,15 @@ test('targets the branch of the task, and says what started it and what was left
   expect(body).toMatch(/^Task: Upgrade Fumadocs\n\nAsked by/);
   expect(body).toContain(
     "The agent also edited files that it isn't allowed to change, so these edits are left out: `README.md`, `src/@a.ts`. To allow them, add the files to `include`",
+  );
+});
+
+test('links the changes of another repository', async () => {
+  const repo = createGitHub({ branches: { main: base } });
+  const range = { from: base, to: head, repository: 'acme/sdk' };
+  await publish({ ...task, thread: undefined, range }, result, [platform]);
+  expect(repo.pulls[0].body).toContain(
+    `Changes: <https://github.com/acme/sdk/compare/${base}...${head}>`,
   );
 });
 
@@ -505,6 +514,15 @@ test('tasks of events', async () => {
       options,
     ),
   ).toMatchObject({ id: 'request-upgrade', title: 'A' });
+  const push = { repository: 'acme/sdk', before, after };
+  const dispatch = (client_payload: object) =>
+    taskFromEvent('repository_dispatch', { client_payload } as GitHubEvent, options);
+  expect(await dispatch(push)).toMatchObject({
+    id: 'changes',
+    range: { from: before, to: after, repository: 'acme/sdk' },
+  });
+  expect(await dispatch({ ...push, before: '0'.repeat(40) })).toBeUndefined();
+  await expect(dispatch({ repository: 'acme/sdk' })).rejects.toThrow('`before` and `after`');
   // of another platform
   const ticket = { client_payload: { ticket: 'ENG-2' } } as GitHubEvent;
   expect(await taskFromEvent('repository_dispatch', ticket, options)).toBeUndefined();

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
-import { config, createRepo, page } from './utils';
+import { config, createCode, createRepo, page } from './utils';
 
 const bin = path.resolve(import.meta.dirname, '../dist/bin.js');
 
@@ -69,6 +69,15 @@ test('`prepare` writes the task of a push', async () => {
     expect(await factory(args, env)).toMatchObject({ code: 0, stdout });
     await expect(read('bin/task.json')).rejects.toThrow('ENOENT');
   }
+  const { dir, before: from } = await createCode(git.root, { 'b.ts': 'export const b = 1;\n' });
+  const code = ['--code', '../bin/acme/sdk', '--since', 'HEAD~1', '--out', '../bin/task.json'];
+  expect(await factory(['prepare', ...code], env)).toMatchObject({ code: 0 });
+  expect(JSON.parse(await read('bin/task.json'))).toMatchObject({
+    code: dir,
+    range: { from, repository: 'acme/sdk' },
+    change: expect.stringContaining('+export const b = 1;'),
+    base: docs,
+  });
   await write({ 'bin/result.json': '{}' });
   const args = ['run', '--since', after, '--out', '../bin/result.json'];
   expect(await factory(args)).toMatchObject({ code: 0, stdout: nothing });

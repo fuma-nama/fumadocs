@@ -110,3 +110,9 @@ On your machine, the agent runs shell commands with your permissions. Use a cont
 | `--issue <id>`     | An issue or pull request, needs `GITHUB_TOKEN`.      |
 | `--upgrade`        | Upgrade the Fumadocs packages and migrate your code. |
 | `--init`           | Finish the setup, or update it after larger changes. |
+
+If the code is in another repository, pass its folder with `--code`. `--since` then refers to the commits of that repository:
+
+```bash
+npx --no @fumadocs/factory run --code ../sdk --since main
+```

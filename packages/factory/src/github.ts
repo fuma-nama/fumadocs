@@ -5,7 +5,7 @@ import { retry } from '@octokit/plugin-retry';
 import { throttling } from '@octokit/plugin-throttling';
 import { RequestError } from '@octokit/request-error';
 import { z } from 'zod';
-import { openGit } from './git';
+import { openGit, repositoryOf } from './git';
 import { defuse, defuseText } from './markdown';
 import { formatResult, type Platform, type Published } from './platform';
 import { branchPrefix, type PreparedTask, type Result, type Task } from './task';
@@ -34,12 +34,7 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
     if (options) return options;
     const token = env.GH_TOKEN || env.GITHUB_TOKEN;
     if (!token) throw new Error('set `GITHUB_TOKEN` or `GH_TOKEN` to use GitHub');
-    let repository = env.GITHUB_REPOSITORY;
-    if (!repository) {
-      const git = await openGit();
-      const remote = await git('remote', 'get-url', 'origin');
-      repository = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\s*$/.exec(remote)?.[1];
-    }
+    const repository = env.GITHUB_REPOSITORY || (await repositoryOf(await openGit()));
     if (!repository)
       throw new Error('the remote `origin` is not on github.com, set `GITHUB_REPOSITORY`');
     return { token, repository, url: env.GITHUB_API_URL };
@@ -137,7 +132,15 @@ export const eventSchema = z.object({
     })
     .nullish(),
   client_payload: z
-    .object({ id: z.unknown(), title: z.unknown(), body: z.unknown() })
+    .object({
+      id: z.unknown(),
+      title: z.unknown(),
+      body: z.unknown(),
+      /** a push to another repository */
+      repository: z.unknown(),
+      before: z.unknown(),
+      after: z.unknown(),
+    })
     .partial()
     .nullish(),
 });
@@ -211,11 +214,11 @@ async function pullTask(
   };
 }
 
-const changesTask = (from: string, to?: string): Task => ({
-  id: 'changes',
-  title: 'Update the docs for recent changes',
-  range: { from, to },
-});
+/** @returns `undefined` for a new or a deleted branch */
+function changesTask(range: NonNullable<Task['range']>): Task | undefined {
+  if (/^0+$/.test(range.from) || /^0+$/.test(range.to ?? '')) return;
+  return { id: 'changes', title: 'Update the docs for recent changes', range };
+}
 
 const upgradeTask = (): Task => ({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' });
 
@@ -228,9 +231,8 @@ export async function taskFromEvent(
   const { comment, issue, pull_request: pull } = event;
   switch (name) {
     case 'push':
-      if (!event.before || !event.after || /^0+$/.test(event.before) || /^0+$/.test(event.after))
-        return;
-      return changesTask(event.before, event.after);
+      if (!event.before || !event.after) return;
+      return changesTask({ from: event.before, to: event.after });
     case 'issues':
     case 'issue_comment':
     case 'pull_request_review_comment': {
@@ -242,11 +244,18 @@ export async function taskFromEvent(
     }
     case 'workflow_dispatch':
       if (String(event.inputs?.upgrade) === 'true') return upgradeTask();
-      return changesTask(event.inputs?.since || 'HEAD~1');
+      return changesTask({ from: event.inputs?.since || 'HEAD~1' });
     case 'schedule':
       return upgradeTask();
     case 'repository_dispatch': {
-      const { id, title, body } = event.client_payload ?? {};
+      const { id, title, body, repository, before, after } = event.client_payload ?? {};
+      if (typeof repository === 'string') {
+        if (typeof before !== 'string' || typeof after !== 'string')
+          throw new Error(
+            '`client_payload` with a `repository` needs `before` and `after`, the commits of its push',
+          );
+        return changesTask({ from: before, to: after, repository });
+      }
       // of another platform
       if (id === undefined && title === undefined) return;
       if (typeof id !== 'string' || !/^[\w-]{1,60}$/.test(id) || typeof title !== 'string')
@@ -341,8 +350,12 @@ async function publish(
   const title = defuseText(`docs: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200));
   let reason = `Task: ${task.title}`;
   if (task.thread) reason = `Refs ${issue ? `#${issue}` : task.thread}`;
-  else if (task.range)
-    reason = `Changes: ${html_url}/compare/${task.range.from}...${task.range.to ?? task.base}`;
+  else if (task.range) {
+    const { from, to, repository = connection.repository } = task.range;
+    // the code can be on another host
+    if (repository.includes('/'))
+      reason = `Changes: ${new URL(`/${repository}/compare/${from}...${to}`, html_url)}`;
+  }
   const message = {
     headline: title,
     body: defuseText(`${result.summary}\n\n${reason}`, issue),

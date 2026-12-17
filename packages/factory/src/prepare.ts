@@ -23,16 +23,21 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     if (pull.own && !(await merges(git, pull.head, base))) pull = undefined;
   }
   const config = await configFor(kind);
-  // a request can be about the edits of the docs
-  const ignore = request ? config.ignore : [...config.ignore, ...config.include];
-  const change = range && (await describeChange(git, range, ignore));
+  if (range?.repository && !task.code)
+    throw new Error(`the commits are of \`${range.repository}\`, but no \`code\` is given`);
+  const codeGit = range?.repository ? await openGit(task.code) : git;
+  // a request can be about the edits of the docs, and `include` is about this repository
+  const ignore =
+    request || range?.repository ? config.ignore : [...config.ignore, ...config.include];
+  const change = range && (await describeChange(codeGit, range, ignore));
   if (range && !change && !request) return;
   return preparedTaskSchema.parse({
     ...task,
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     range: range && {
-      from: await commit(git, range.from),
-      to: range.to && (await commit(git, range.to)),
+      ...range,
+      from: await commit(codeGit, range.from),
+      to: await commit(codeGit, range.to ?? 'HEAD'),
     },
     change,
     pull,

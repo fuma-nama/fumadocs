@@ -17,6 +17,10 @@ on:
         description: A command to run before the agent, like the build of other packages that your site imports
         type: string
         default: ''
+      code:
+        description: Other repositories with the code, separated by commas
+        type: string
+        default: ''
       websites:
         description: More websites that the agent can access, separated by commas
         type: string
@@ -24,6 +28,8 @@ on:
     secrets:
       AI_GATEWAY_API_KEY:
         required: true
+      CODE_TOKEN:
+        description: A token that can read the private repositories of `code`
 
 # one run at a time for each issue and pull request, because its runs share a branch
 concurrency:
@@ -64,22 +70,41 @@ jobs:
       - run: ${{ inputs.install }}
       - if: inputs.build
         run: ${{ inputs.build }}
+      - if: inputs.code
+        run: |
+          for repository in ${CODE//,/ }; do
+            git clone --quiet "https://github.com/$repository.git" "$RUNNER_TEMP/factory/code/$repository"
+          done
+          # a force push leaves the commit before it out of the clone
+          test -z "$REPOSITORY" || git -C "$RUNNER_TEMP/factory/code/$REPOSITORY" fetch --quiet origin "$BEFORE" || true
+        env:
+          CODE: ${{ inputs.code }}
+          REPOSITORY: ${{ github.event.client_payload.repository }}
+          BEFORE: ${{ github.event.client_payload.before }}
+          GH_TOKEN: ${{ secrets.CODE_TOKEN || github.token }}
       # decides what the agent may change, before it starts
       - id: prepare
         run: |
-          mkdir "$RUNNER_TEMP/factory"
-          npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} --out "$RUNNER_TEMP/factory/task.json"
-          test ! -f "$RUNNER_TEMP/factory/task.json" || echo task=true >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/factory"
+          npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} ${CODE:+--code "$RUNNER_TEMP/factory/code/$REPOSITORY"} --out "$RUNNER_TEMP/factory/task.json"
+          if test -f "$RUNNER_TEMP/factory/task.json"; then
+            # without the diff, anyone can download the artifacts of a public repository
+            jq 'del(.change)' "$RUNNER_TEMP/factory/task.json" > "$RUNNER_TEMP/task.json"
+            echo task=true >> "$GITHUB_OUTPUT"
+          fi
         # it loads the site, and `limits` only end the agent
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.inputs.issue }}
+          CODE: ${{ inputs.code }}
+          # of a push to one of them
+          REPOSITORY: ${{ github.event.client_payload.repository }}
       - if: steps.prepare.outputs.task
         uses: actions/upload-artifact@v7
         with:
           name: task
-          path: ${{ runner.temp }}/factory/task.json
+          path: ${{ runner.temp }}/task.json
       - if: steps.prepare.outputs.task
         id: sandbox
         uses: github/gh-aw-firewall@bd442cf6ced4047bc5971d49e2813dbbe30b494d # v0.29.31

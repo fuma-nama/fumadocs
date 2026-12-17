@@ -76,6 +76,30 @@ export default { plugins: [fumadocsMdx()] };
   return repo;
 }
 
+/** a repository in a folder that the one of the test ignores, with the commit before its files */
+export async function createCode(root: string, files: Record<string, string>) {
+  const dir = path.join(root, 'bin/acme/sdk');
+  await fs.mkdir(dir, { recursive: true });
+  const sh = (...args: string[]) =>
+    execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  const commit = (message: string) =>
+    sh(
+      ...['-c', 'user.name=a', '-c', 'user.email=a@localhost', '-c', 'commit.gpgsign=false'],
+      ...['commit', '-q', '--allow-empty', '-m', message],
+    );
+  sh('init', '-q');
+  sh('remote', 'add', 'origin', 'https://github.com/acme/sdk.git');
+  commit('first');
+  const before = sh('rev-parse', 'HEAD');
+  for (const name in files) {
+    await fs.mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+    await fs.writeFile(path.join(dir, name), files[name]);
+  }
+  sh('add', '--all');
+  commit('feat: add files');
+  return { dir, before, after: sh('rev-parse', 'HEAD') };
+}
+
 export const page = (title: string, body = '') => `---\ntitle: ${title}\n---\n\n${body}\n`;
 
 /** `source.ts` with the options of `loader()` and `defineDocs()` */

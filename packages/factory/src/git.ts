@@ -24,10 +24,16 @@ async function run(cwd: string, args: string[], env?: Record<string, string>): P
   }
 }
 
-/** git in the repository of the current directory */
-export async function openGit(): Promise<Git> {
-  const root = (await run('.', ['rev-parse', '--show-toplevel'])).trim();
+/** git in the repository of a folder */
+export async function openGit(dir = '.'): Promise<Git> {
+  const root = (await run('.', ['-C', dir, 'rev-parse', '--show-toplevel'])).trim();
   return Object.assign((...args: string[]) => run(root, args), { root });
+}
+
+/** `owner/name` of the remote `origin`, if it's on GitHub */
+export async function repositoryOf(git: Git): Promise<string | undefined> {
+  const remote = await git('remote', 'get-url', 'origin').catch(() => '');
+  return /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\s*$/.exec(remote)?.[1];
 }
 
 /** the sha of a commit, fetched when the clone doesn't have it, like the head of a fork's pull request */

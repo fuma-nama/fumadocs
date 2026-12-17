@@ -16,8 +16,12 @@ export const taskSchema = z.object({
       from: z.string(),
       /** the working tree if unspecified */
       to: z.string().optional(),
+      /** the repository in `code` that has the commits, the one of the docs if unspecified */
+      repository: z.string().optional(),
     })
     .optional(),
+  /** the absolute path of the code, if it's in another repository */
+  code: z.string().optional(),
   /** `upgrade` updates the Fumadocs packages first, `init` makes the site load, and reviews the config */
   kind: z.enum(['upgrade', 'init']).optional(),
   /** the open pull request to continue on */

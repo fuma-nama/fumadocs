@@ -4,6 +4,7 @@ import { matches, type Task } from './task';
 /** with half of it, agents spent more steps on large changes, to read the rest on their own */
 const maxPatches = 60_000;
 const maxLog = 6000;
+const maxCommits = 20_000;
 const maxCut = 10_000;
 
 const generated = [
@@ -60,12 +61,33 @@ export async function describeChange(
     else more++;
   }
 
-  const log = await git('log', '--no-merges', '--format=- %B', `${base}..${head}`);
+  const command = range.repository ? `git -C ${git.root}` : 'git';
+  const commits = await listCommits(git, `${base}..${head}`, command);
   let out = '';
-  if (log) out += `## Commits\n\n${log.replace(/\n{2,}/g, '\n').slice(0, maxLog)}\n`;
+  if (commits)
+    out += `## Commits${range.repository ? ` of ${range.repository}` : ''}\n\n${commits}\n`;
   if (shown) out += `## Diff\n\n${shown}\n`;
   if (cut)
-    out += `These files changed too, read them with \`git diff ${base} ${to} -- <file>\`:\n\n${cut}`;
-  if (more) out += `- ${more} more, see \`git diff --name-only ${base} ${to}\`\n`;
+    out += `These files changed too, read them with \`${command} diff ${base} ${to} -- <file>\`:\n\n${cut}`;
+  if (more) out += `- ${more} more, see \`${command} diff --name-only ${base} ${to}\`\n`;
+  return out;
+}
+
+async function listCommits(git: Git, range: string, command: string): Promise<string> {
+  const log = await git('log', '--no-merges', '-z', '--format=format:- %h %B', range);
+  let room = maxLog;
+  let out = '';
+  let older = 0;
+  for (const message of log ? log.split('\0') : []) {
+    const text = message.replace(/\n{2,}/g, '\n').trim();
+    const [subject] = text.split('\n', 1);
+    // each commit is in the list, also when there is no room for the rest of its message
+    const start = room > subject.length ? text.slice(0, room).toWellFormed() : subject;
+    room -= start.length;
+    if (out.length < maxCommits) out += `${start}\n`;
+    else older++;
+  }
+  if (older) out += `- ${older} older ones, see \`${command} log --oneline ${range}\`\n`;
+  if (room <= 0) out += `\nSome messages are cut, see \`${command} show -s <commit>\`.\n`;
   return out;
 }

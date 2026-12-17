@@ -6,7 +6,7 @@ import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, run, type RunState, start } from '@/run';
 import { matches, type Task } from '@/task';
 import { callTools } from '@/tools';
-import { config, createRepo, page, source } from './utils';
+import { config, createCode, createRepo, page, source } from './utils';
 
 /** a task that has something to do */
 const prepare = async (task: Task) => (await prepareTask(task))!;
@@ -719,6 +719,7 @@ test.each(['anthropic/claude-opus-5.5', 'moonshotai/kimi-k3', 'openai/gpt-6'])(
     await repo.write({ 'big.txt': 'word '.repeat(5_000) });
     const signed = new Map<string, string>();
     const sizes: number[] = [];
+    let notes = 0;
     const tokens = (prompt: Prompt) => Math.ceil(JSON.stringify(prompt).length / 4);
     const model = createModel({
       modelId,
@@ -726,6 +727,10 @@ test.each(['anthropic/claude-opus-5.5', 'moonshotai/kimi-k3', 'openai/gpt-6'])(
       answer(prompt) {
         const total = tokens(prompt);
         if (total > 200_000) throw new Error('prompt is too long');
+        expect(JSON.stringify(prompt[1])).toContain('+export function openClient');
+        if (prompt.length > 2 && prompt.at(-1)!.role === 'user')
+          return [{ type: 'text', text: `notes ${++notes}` }];
+        if (notes > 0) expect(JSON.stringify(prompt[2])).toContain(`notes ${notes}`);
         sizes.push(total);
         for (const [i, { role, content }] of prompt.entries()) {
           if (role !== 'assistant') continue;
@@ -750,8 +755,68 @@ test.each(['anthropic/claude-opus-5.5', 'moonshotai/kimi-k3', 'openai/gpt-6'])(
     const result = await run(await prepare(task), { model });
     expect(result).toMatchObject({ summary: 'Nothing to do.', incomplete: false });
     expect(sizes).toHaveLength(8);
+    expect(notes).toBeGreaterThan(1);
+    expect(Math.max(...sizes)).toBeLessThan(200_000);
   },
 );
+
+test('a model that calls a tool instead of writing notes', async () => {
+  const { repo, task } = await setup();
+  const step = (id: string): Part[] => [
+    call(id, 'bash', { command: 'mkdir -p bin; echo a >> bin/ran' }),
+  ];
+  const requests: string[] = [];
+  const model = createModel({
+    tokens: () => 120_000,
+    answer(prompt) {
+      const last = prompt.at(-1)!;
+      requests.push(JSON.stringify(prompt));
+      if (requests.length < 3) return step(String(requests.length));
+      if (last.role === 'tool') return [{ type: 'text', text: 'Nothing to do.' }];
+      return requests.length === 3
+        ? [{ type: 'text', text: 'Let me look.' }, ...step('3')]
+        : [{ type: 'text', text: 'the notes' }];
+    },
+  });
+  await run(await prepare(task), { model });
+  expect(requests).toHaveLength(5);
+  expect(requests[4]).toContain('the notes');
+  expect(requests[4]).not.toContain('Let me look');
+  // only the two steps ran
+  expect(await repo.read('bin/ran')).toBe('a\na\n');
+  expect(model.doStreamCalls.map(({ toolChoice }) => toolChoice?.type)).toEqual([
+    'auto',
+    'auto',
+    'auto',
+    'none',
+    'auto',
+  ]);
+});
+
+test('the code can be in another repository', async () => {
+  const { repo } = await setup("ignore: ['**/*.test.ts']");
+  const { dir, before, after } = await createCode(repo.git.root, {
+    // `include` is about the repository of the docs
+    'site/content/client.ts': 'export function openClient() {}\n',
+    'client.test.ts': 'test();\n',
+    'big.ts': 'big();\n'.repeat(20_000),
+  });
+  const range = { from: before, to: after, repository: 'acme/sdk' };
+  const asked: Task = { id: 'changes', title: 'Update the docs', code: dir, range };
+  const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const { files } = await run(await prepare(asked), { model });
+  expect(prompts[0]).toContain('## Commits of acme/sdk\n');
+  expect(prompts[0]).toContain('+export function openClient');
+  expect(prompts[0]).toContain(
+    `\`git -C ${dir} diff ${before} ${after} -- <file>\`:\n\n- big.ts\n`,
+  );
+  expect(prompts[0]).toContain(`Read it in \`${dir}\``);
+  expect(prompts[0]).not.toContain('client.test');
+  expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
+
+  await expect(prepare({ ...asked, code: undefined })).rejects.toThrow('no `code` is given');
+  await expect(prepare({ ...asked, code: `${dir}/nope` })).rejects.toThrow('acme/sdk/nope');
+});
 
 test('a request sees the edits of the docs', async () => {
   const { repo, task } = await setup();

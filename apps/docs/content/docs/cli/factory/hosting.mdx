@@ -37,6 +37,54 @@ gh api repos/my-org/my-repo/dispatches \
 
 Events with the same `id` continue on the same pull request.
 
+### Code in Another Repository
+
+If your code is in other repositories, list them in `code` so the agent can read them:
+
+```yaml title=".github/workflows/docs-factory.yml"
+with:
+  directory: .
+  install: pnpm i --frozen-lockfile
+  # separated by commas
+  code: my-org/sdk
+secrets:
+  AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+  # for private repositories, with read access to their contents
+  CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
+```
+
+To start a run for each push to the code, add a workflow to its repository:
+
+```yaml title="my-org/sdk/.github/workflows/docs.yml"
+name: Docs
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh api repos/my-org/docs/dispatches \
+            -f event_type=docs-factory \
+            -f "client_payload[repository]=$GITHUB_REPOSITORY" \
+            -f "client_payload[before]=$BEFORE" \
+            -f "client_payload[after]=$GITHUB_SHA"
+        env:
+          BEFORE: ${{ github.event.before }}
+          # with write access to the contents of `my-org/docs`
+          GH_TOKEN: ${{ secrets.DOCS_TOKEN }}
+```
+
+For older changes, send the event from your machine, with a tag or a branch as `before` and `after`.
+
+<Callout type="warn">
+
+If your docs are public and the code is private, anyone can see the pull requests of the agent and the commands in its logs.
+
+</Callout>
+
 ## Other CI
 
 Create the config without the workflow:

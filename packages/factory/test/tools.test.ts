@@ -107,7 +107,7 @@ test('describes commits', async () => {
   const ignore = ['site/content', '**/*.test.ts'];
 
   const change = await describeChange(repo.git, { from, to: 'HEAD' }, ignore);
-  expect(change).toContain('- feat: rename `createClient`\nMore.');
+  expect(change).toMatch(/- \w{7,} feat: rename `createClient`\nMore\./);
   expect(change).toContain('+export function openClient');
   expect(change).toContain('src/a name.ts');
   expect(change).not.toMatch(/pnpm-lock|index\.mdx|client\.test|\+large/);
@@ -139,6 +139,28 @@ test('a large test hides no code, and lock files are left out', async () => {
   expect(change).toContain('+client();');
   expect(change).toContain('- src/client.test.ts\n');
   expect(change).not.toMatch(/\+test|lock/);
+});
+
+test('many commits are all in the list', async () => {
+  const { repo } = await setup();
+  const from = (await repo.git('rev-parse', 'HEAD')).trim();
+  await repo.write({ 'src/a.ts': 'a();\n' });
+  for (let i = 0; i < 40; i++) await repo.commit(`feat: change ${i}\n\n${'More. '.repeat(50)}`);
+  const change = (await describeChange(repo.git, { from }, []))!;
+  for (let i = 0; i < 40; i++) expect(change).toContain(`feat: change ${i}\n`);
+  expect(change).toContain('Some messages are cut, see `git show -s <commit>`');
+  expect(change.length).toBeLessThan(10_000);
+});
+
+test('a long message keeps what fits', async () => {
+  const { repo } = await setup();
+  const from = (await repo.git('rev-parse', 'HEAD')).trim();
+  await repo.write({ 'src/a.ts': 'a();\n' });
+  await repo.commit(`feat: a\n\n${'🎉'.repeat(5000)}`);
+  for (let i = 0; i < 20; i++) await repo.commit(`fix: ${i}`);
+  const change = (await describeChange(repo.git, { from }, []))!;
+  expect(change).toMatch(/feat: a\n🎉{2000}/u);
+  expect(change.isWellFormed()).toBe(true);
 });
 
 test('a change of many files names some of them', async () => {

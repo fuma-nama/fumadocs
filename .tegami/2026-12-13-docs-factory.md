@@ -12,5 +12,6 @@ packages:
 - `run --init` lets it finish the setup for your project.
 - Ask for docs by labeling an issue with `docs`, or by mentioning `@fumadocs` in a comment.
 - Get the Fumadocs packages upgraded every week, with the migrations of your code.
+- Keep docs up to date with code in other repositories.
 - Update the docs of your current branch with `npx --no @fumadocs/factory run --since main`.
 - Use it without an API key or a workflow on [Fumadocs Factory Cloud](https://fumadocs.dev/docs/cli/factory/cloud).
