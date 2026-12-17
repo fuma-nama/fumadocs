@@ -8,18 +8,26 @@ import { loadConfig } from './config';
 import { openGit } from './git';
 
 /** characters that a tool returns */
-export const maxOutput = 30_000;
+const maxOutput = 30_000;
 
 /** runs a shell command, and ends everything that it started */
 export async function bash(
   command: string,
-  { cwd, timeout, signal }: { cwd: string; timeout?: number; signal?: AbortSignal },
+  {
+    cwd,
+    timeout,
+    signal,
+    args = [],
+    input,
+  }: { cwd: string; timeout?: number; signal?: AbortSignal; args?: string[]; input?: string },
 ): Promise<{ failure?: string; output: string }> {
-  const run = x('bash', ['-c', `exec 2>&1\n${command}`], {
+  const run = x('bash', ['-c', `exec 2>&1\n${command}`, 'bash', ...args], {
     // a process group, to end it as a whole. The folder is absolute, for `node_modules/.bin` of the ones above it.
-    nodeOptions: { cwd: path.resolve(cwd), detached: true, stdio: ['ignore', 'pipe', 'ignore'] },
+    nodeOptions: { cwd: path.resolve(cwd), detached: true, stdio: ['pipe', 'pipe', 'ignore'] },
   });
   const child = run.process!;
+  // it can end before it reads all
+  child.stdin!.on('error', () => {}).end(input);
   let failure: string | undefined;
   const kill = () => {
     try {
@@ -61,11 +69,43 @@ export async function bash(
   }
 }
 
-/** the tools of common coding agents, by the names that models know from Claude Code */
+/** the tools of common coding agents, by the names that models know from Claude Code, and those of the docs, by the names in `fumadocs-core/mcp` */
 export function createTools(root: string): ToolSet {
   const file_path = z.string().describe('relative to the root of the repository');
+  const answer = ({ failure, output }: { failure?: string; output: string }) =>
+    [failure, output].filter(Boolean).join('\n') || '(no output)';
+  // a process of its own has the current files and packages, and can be stopped
+  const site = async (args: string[], signal?: AbortSignal, input?: string) =>
+    answer(
+      await bash('npx --no --loglevel=error @fumadocs/factory "$@"', {
+        cwd: '.',
+        timeout: 120,
+        signal,
+        args,
+        input,
+      }),
+    );
 
   return {
+    list_pages: tool({
+      description:
+        'List the pages of the docs like in their sidebar, with their titles, URLs, descriptions and files.',
+      inputSchema: z.object({
+        url: z.string().optional().describe('only the pages below it, like `/docs/guides`'),
+      }),
+      execute: ({ url }, { abortSignal }) => site(url ? ['pages', url] : ['pages'], abortSignal),
+    }),
+    get_page: tool({
+      description:
+        'Get a page of the docs by its URL: the data, the headings with their ids, and the text that readers see. Generated pages have no file, this is how to read them.',
+      inputSchema: z.object({ url: z.string() }),
+      execute: ({ url }, { abortSignal }) => site(['page', url], abortSignal),
+    }),
+    eval: tool({
+      description: `Run a TypeScript module in the docs site, for questions about all pages, or about what they can use: \`getMDXComponents()\` of the \`components/mdx\` in most sites has the components. It can import every module and package of the site, with paths relative to \`${process.cwd()}\`, and prints with \`console.log\`. The \`source\` of \`import config from './factory.config'\` is the output of Fumadocs \`loader()\`, with \`getPages()\`, \`getPageByUrl()\` and \`getPageTree()\`. https://fumadocs.dev/docs/headless/source-api.md describes it.`,
+      inputSchema: z.object({ code: z.string() }),
+      execute: ({ code }, { abortSignal }) => site(['eval'], abortSignal, code),
+    }),
     bash: tool({
       description: `Run a shell command in \`${root}\`, the root of the repository: search files, read the history, run scripts and checks. Each call is a new shell without input, and what it starts in the background ends with it.`,
       inputSchema: z.object({
@@ -73,8 +113,7 @@ export function createTools(root: string): ToolSet {
         timeout: z.number().optional().describe('in seconds, 120 by default'),
       }),
       async execute({ command, timeout = 120 }, { abortSignal: signal }) {
-        const { failure, output } = await bash(command, { cwd: root, timeout, signal });
-        return [failure, output].filter(Boolean).join('\n') || '(no output)';
+        return answer(await bash(command, { cwd: root, timeout, signal }));
       },
     }),
     read: tool({

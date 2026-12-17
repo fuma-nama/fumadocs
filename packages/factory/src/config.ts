@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import type { Agent, LanguageModel, OutputInterface, ToolLoopAgentSettings, ToolSet } from 'ai';
 import type { LoaderOutput } from 'fumadocs-core/source';
 import { importModule } from './site';
-import type { PreparedTask, Task } from './task';
+import type { PreparedTask } from './task';
 
 export type Awaitable<T> = T | Promise<T>;
 
@@ -17,7 +17,7 @@ export type AgentSettings = ToolLoopAgentSettings<
 >;
 
 export interface FactoryConfig {
-  /** The content loaders of the site. The agent sees their page tree, and can read everything in them. */
+  /** The content loaders of the site. The agent knows their pages from the start, and can read everything in them. */
   source: Source | Source[];
   /** An AI Gateway model id, or a model of an AI SDK provider. */
   model?: LanguageModel;
@@ -80,6 +80,15 @@ export function defineConfig(config: FactoryConfig): FactoryConfig {
   return config;
 }
 
+/** for a setup, which has to make the one of the site load first */
+export const emptyConfig: LoadedConfig = {
+  source: [],
+  include: [],
+  ignore: [],
+  checks: [],
+  tools: () => ({}),
+};
+
 /** the default export of `factory.config.ts` in the current directory, loaded with `factory.vite.ts` */
 export async function loadConfig(): Promise<LoadedConfig> {
   const files = await fs.readdir('.');
@@ -115,16 +124,4 @@ export async function loadConfig(): Promise<LoadedConfig> {
     loaded.checks.push(...checks);
   }
   return loaded;
-}
-
-/** the config for a task, a setup has to make it load first */
-export async function configFor(kind: Task['kind']): Promise<LoadedConfig> {
-  if (kind !== 'init') return loadConfig();
-  return loadConfig().catch(() => ({
-    source: [],
-    include: [],
-    ignore: [],
-    checks: [],
-    tools: () => ({}),
-  }));
 }

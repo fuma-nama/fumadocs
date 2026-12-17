@@ -11,7 +11,7 @@ import { loadConfig } from './config';
 import { openGit } from './git';
 import { prepare } from './prepare';
 import { finish, run, type RunState, start } from './run';
-import { pageTree, runScript } from './site';
+import { checkPages, describePage, listPages, runScript } from './site';
 import {
   branchPrefix,
   type PreparedTask,
@@ -25,8 +25,12 @@ import { callTools } from './tools';
 const help = `Usage: fumadocs-factory <command>, in the folder of factory.config.ts
 
   run [task.json]       let the agent do a task in this checkout
-  tree                  print the pages of the docs, with their files
+
+What the agent uses to work with the docs:
+  pages [url]           list the pages like in the sidebar, with their files
+  page <url>            print the data and the text of a page
   eval                  run a script from stdin, it can import the modules of the site
+  check                 load all pages, and print what fails
 
 On a machine for the agent, like in GitHub Actions:
   prepare [task.json]   write a task for \`run\` to --out, with the files it may change
@@ -163,10 +167,21 @@ async function main(platforms: Platform[]): Promise<void> {
         `\n# ${result.title}\n\n${formatResult(result)}\n\nChanged files:${files || ' none'}\n\nTokens: ${input} in (${cached} cached), ${output} out.`,
       );
     }
-    case 'tree':
-      return console.log(await pageTree((await openGit()).root, await loadConfig()));
+    case 'pages':
+      return console.log(
+        await listPages((await openGit()).root, await loadConfig(), { url: file }),
+      );
+    case 'page':
+      return console.log(
+        await describePage((await openGit()).root, await loadConfig(), file ?? '/'),
+      );
     case 'eval':
       return runScript(await text(process.stdin));
+    case 'check': {
+      const problems = await checkPages((await openGit()).root, await loadConfig());
+      if (problems) throw new Error(problems.trim());
+      return console.log('all pages load');
+    }
     case 'start':
       return write((await start(preparedTaskSchema.parse(await readJson(file)), log)).state);
     case 'tool': {

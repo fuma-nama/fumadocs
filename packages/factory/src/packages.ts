@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type { Agent } from 'package-manager-detector';
 import { LOCKS } from 'package-manager-detector/constants';
 import { detect } from 'package-manager-detector/detect';
+import { gt, lt, lte } from 'semver';
 import { bash } from './tools';
 
 /** Yarn refuses versions of the last day */
@@ -34,6 +35,10 @@ const managers: Partial<Record<Agent, typeof pnpm>> = {
     install: 'npm install',
     update: `${npmCheckUpdates} && npm install`,
   },
+  deno: {
+    install: 'deno install',
+    update: 'deno outdated --update --latest "fumadocs-*" "@fumadocs/*"',
+  },
 };
 
 /** the files that an installation of packages changes */
@@ -45,7 +50,7 @@ async function findManager() {
   const manager = managers[found.agent];
   if (!manager)
     throw new Error(
-      `\`${found.name}\` can't update the packages here, only npm, pnpm, Yarn and Bun can. If the site uses one of them, name it in \`packageManager\` of \`package.json\`.`,
+      `\`${found.name}\` can't update the packages here, only npm, pnpm, Yarn, Bun and Deno can. If the site uses one of them, name it in \`packageManager\` of \`package.json\`.`,
     );
   return manager;
 }
@@ -66,13 +71,6 @@ interface PackageUpdate {
   to: string;
 }
 
-/** in the order of semver */
-function compare(a: string, b: string): number {
-  // a release comes after its prereleases, and U+FFFF after every letter
-  const key = (version: string) => (version.includes('-') ? version : `${version}-\uffff`);
-  return key(a).localeCompare(key(b), 'en', { numeric: true });
-}
-
 /**
  * Updates the Fumadocs packages of the site.
  *
@@ -85,7 +83,7 @@ export async function upgrade(signal: AbortSignal): Promise<string | undefined> 
   const updates: PackageUpdate[] = [];
   for (const [name, to] of await installed()) {
     const from = before.get(name);
-    if (from && compare(from, to) < 0) updates.push({ name, from, to });
+    if (from && lt(from, to)) updates.push({ name, from, to });
   }
   if (updates.length === 0) return;
 
@@ -112,7 +110,7 @@ async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Prom
     if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
     for (const release of (await res.text()).split(/^## (?=\S+@\d)/m)) {
       const version = /^\S+@(\S+)/.exec(release)?.[1];
-      if (!version || compare(version, from) <= 0 || compare(version, to) > 0) continue;
+      if (!version || lte(version, from) || gt(version, to)) continue;
       for (const note of release.split(/^(?=### )/m).slice(1)) notes.add(note.trim());
     }
   }

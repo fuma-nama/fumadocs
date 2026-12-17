@@ -64,4 +64,4 @@ See [Privacy](https://factory.fumadocs.dev/privacy) for the full list.
 
 - **The dashboard doesn't show your organization**: with SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then sign in again.
 - **The setup can't find your docs site**: run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes.
-- **`factory.config.ts` can't be loaded**: run `npx --no @fumadocs/factory tree` on your machine, and fix what it reports. If it passes there, your site may need a website that isn't in **Settings**.
+- **`factory.config.ts` can't be loaded**: run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If it passes there, your site may need a website that isn't in **Settings**.

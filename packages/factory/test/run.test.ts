@@ -108,7 +108,7 @@ function script(answers: Answer[], cost?: string) {
 }
 
 /** the first check of every run */
-const tree = 'npx --no @fumadocs/factory tree';
+const check = 'npx --no @fumadocs/factory check';
 
 const decode = (content: string | null) => content && Buffer.from(content, 'base64').toString();
 
@@ -158,12 +158,12 @@ test('edits the docs', async () => {
   const result = await run(prepared, { model });
 
   expect(prompts[0]).toContain('+export function openClient');
-  expect(prompts[0]).toContain('- [Client](/docs/client): site/content/client.mdx\n');
+  expect(prompts[0]).toContain('- [Client](/docs/client): (site/content/client.mdx)\n');
   expect(result).toMatchObject({
     title: 'Rename `createClient`',
     summary: 'Updated two pages.',
     incomplete: false,
-    checks: [{ name: tree }],
+    checks: [{ name: check }],
     tokens: { input: 20, cached: 4, output: 10 },
   });
   expect(result.files.map(({ path, content }) => [path, decode(content)])).toEqual([
@@ -220,7 +220,7 @@ test('checks go back to the agent, and into the result when they keep failing', 
     leftOut: [],
     incomplete: false,
     checks: [
-      { name: tree },
+      { name: check },
       { name: command, output: expect.stringMatching(/nope\.txt[\s\S]*exit code 1/) },
     ],
   });
@@ -358,7 +358,7 @@ test('plugins add to the config, and the last match decides', async () => {
   const { model } = script([edit('client.mdx', 'Call', 'Now call'), 'A\n\nB', 'A\n\nB']);
   const { checks } = await run(await prepare(task), { model });
   expect(checks.map(({ name, output }) => [name, Boolean(output)])).toEqual([
-    [tree, false],
+    [check, false],
     ['exit 1', true],
     ['true', false],
   ]);
@@ -498,7 +498,7 @@ test('checks end with the time of the run', async () => {
     incomplete: true,
     files: [{ path: 'site/content/client.mdx' }],
     checks: [
-      { name: tree },
+      { name: check },
       // and the next one doesn't start
       { name: 'sleep 20', output: expect.stringContaining('the time of the run was up') },
     ],
@@ -559,32 +559,49 @@ ${config(`plugins: [{ async tools() { fs.appendFileSync('../opened', 'a'); retur
   expect(await repo.read('opened')).toBe('a');
 });
 
-test('the agent gets the page tree, and scripts that read the site', async () => {
+test('the agent knows the pages, has tools for them, and fixes the ones it breaks', async () => {
   const { repo, task } = await setup();
+  const code = `import config from './factory.config';
+const page = config.source.getPageByUrl('/docs/client') as any;
+console.log(await page.data.getText('raw'));`;
   const { model, prompts } = script([
-    bash(
-      "cd site && npx --no @fumadocs/factory eval <<'END'\nimport config from './factory.config';\nconst page = config.source.getPageByUrl('/docs/client') as any;\nconsole.log(await page.data.getText('processed'));\nEND",
-    ),
-    edit('index.mdx', 'title: Home', 'title: ['),
+    { tool: 'list_pages', input: { url: '/docs/server' } },
+    { tool: 'get_page', input: { url: '/docs/server' } },
+    { tool: 'eval', input: { code } },
+    { tool: 'eval', input: { code: "import './none'" } },
+    edit('index.mdx', 'Nothing', '<Callout> Nothing'),
     'A\n\nB',
-    edit('index.mdx', 'title: [', 'title: Start'),
+    edit('index.mdx', '<Callout> ', ''),
+    edit('index.mdx', 'Nothing', 'Not much'),
     'A\n\nB',
   ]);
   const { files, checks } = await run(await prepare(task), { model });
-  expect(prompts[0]).toContain(`## Page tree
+  expect(prompts[0]).toContain(`## Pages
 
-# Docs
-
-- [Home](/docs): site/content/index.mdx
-- [Client](/docs/client): site/content/client.mdx
-- [Server](/docs/server): site/content/server.mdx
+- [Home](/docs): (site/content/index.mdx)
+- [Client](/docs/client): (site/content/client.mdx)
+- [Server](/docs/server): (site/content/server.mdx)
 `);
-  expect(prompts[1]).toContain('Call `createClient()`.');
-  // a mistake that breaks the docs goes back
-  expect(prompts[3]).toMatch(/The check `npx .* tree` fails:[^]*index\.mdx/);
+  expect(prompts[1]).toContain('"- [Server](/docs/server): (site/content/server.mdx)\\n"');
+  expect(prompts[2]).toContain('Start it, then use createClient from the client.');
+  expect(prompts[3]).toContain('Call `createClient()`.');
+  expect(prompts[4]).toMatch(/exit code 1[^]*none/);
+  expect(prompts[6]).toMatch(/check` fails:[^]*site\/content\/index\.mdx: [^]*Callout/);
   expect(files).toHaveLength(1);
-  expect(checks).toEqual([{ name: tree }]);
-  expect(await repo.read('site/content/index.mdx')).toContain('title: Start');
+  expect(checks).toEqual([{ name: check }]);
+  expect(await repo.read('site/content/index.mdx')).toContain('Not much about code.');
+});
+
+test('a list of many pages has only the folders', async () => {
+  const { repo, task } = await setup();
+  const files: Record<string, string> = {};
+  for (let i = 0; i < 800; i++)
+    files[`site/content/${i % 2 ? 'a' : 'b'}/${i}.mdx`] = page(`${i} ${'long '.repeat(10)}`);
+  await repo.write(files);
+  await repo.commit('docs: many');
+  const { model, prompts } = script(['Nothing to do.']);
+  await run(await prepare(task), { model });
+  expect(prompts[0]).toContain('`list_pages` has the pages of each one:\n\n- A, pages: 400\n- B');
 });
 
 async function setupPull(change: Record<string, string>) {
@@ -833,9 +850,11 @@ export default { plugins: [fumadocsMdx(), nav] };
   );
   const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
   const { files, checks } = await run(task, { model });
-  expect(prompts[2]).toMatch(/tree` fails:[^]*virtual:nav/);
+  // it knows the reason from the start
+  expect(prompts[0]).toMatch(/## Pages\n\nThey don't load yet: [^]*virtual:nav/);
+  expect(prompts[2]).toMatch(/check` fails:[^]*virtual:nav/);
   expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.vite.ts']);
-  expect(checks).toEqual([{ name: tree }]);
+  expect(checks).toEqual([{ name: check }]);
 });
 
 test('writes the conventions where `AGENTS.md` links to', async () => {

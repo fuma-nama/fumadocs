@@ -29,7 +29,7 @@ const config = (
 import { ${ref} } from ${quote(`./${path.posix.join(baseDir, 'lib/source')}`)};
 
 export default defineConfig({
-  // the page tree and the content for the agent
+  // the pages of your docs
   ${dynamic ? `source: ${ref}` : ref},
 ${model ? `  model: ${quote(model)},\n` : ''}  // what the agent can edit, relative to the root of the repository
   include: [${include.map(quote).join(', ')}],
@@ -63,6 +63,7 @@ const managers: Partial<Record<PackageManager, string>> = {
   pnpm: '',
   yarn: '',
   bun: 'npm install -g bun && ',
+  deno: 'npm install -g deno && ',
 };
 
 function install(pm: PackageManager, dirs: string[]): string {
@@ -149,7 +150,7 @@ export const factory = {
       return "Factory needs `node_modules`, Yarn Plug'n'Play has none.";
     return (
       packageManager in managers ||
-      `Factory works with npm, pnpm, Yarn and Bun, not with \`${packageManager}\`.`
+      `Factory works with npm, pnpm, Yarn, Bun and Deno, not with \`${packageManager}\`.`
     );
   },
   async apply(ctx, { workflow: withWorkflow, model }) {

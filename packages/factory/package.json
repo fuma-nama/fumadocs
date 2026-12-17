@@ -45,6 +45,7 @@
     "package-manager-detector": "^1.10.0",
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
+    "semver": "^7.8.6",
     "tinyexec": "^1.4.0",
     "zod": "^4.6.7"
   },
@@ -56,6 +57,7 @@
     "@octokit/request-error": "^7.1.2",
     "@types/mdast": "^4.0.4",
     "@types/node": "26.6.11",
+    "@types/semver": "^7.7.1",
     "fumadocs-core": "workspace:*",
     "fumadocs-mdx": "workspace:*",
     "react": "^19.3.1",

@@ -44,7 +44,7 @@ jobs:
 import { source } from './lib/source';
 
 export default defineConfig({
-  // the page tree and the content for the agent
+  // the pages of your docs
   source,
   model: 'example/model',
   // what the agent can edit, relative to the root of the repository

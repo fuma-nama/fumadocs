@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describeChange } from './change';
-import { configFor, type LoadedConfig } from './config';
+import { emptyConfig, loadConfig, type LoadedConfig } from './config';
 import { commit, type Git, merges, openGit } from './git';
 import { manifests } from './packages';
 import { branchPrefix, type PreparedTask, preparedTaskSchema, type Task } from './task';
@@ -22,7 +22,10 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     // the run and `publish` both merge the base, with a conflict the task gets a new pull request
     if (pull.own && !(await merges(git, pull.head, base))) pull = undefined;
   }
-  const config = await configFor(kind);
+  const config = await loadConfig().catch((error: unknown) => {
+    if (kind !== 'init') throw error;
+    return emptyConfig;
+  });
   // a request can be about the edits of the docs
   const ignore = request ? config.ignore : [...config.ignore, ...config.include];
   const change = range && (await describeChange(git, range, ignore));

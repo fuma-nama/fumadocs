@@ -552,6 +552,7 @@ test.each([
   ['yarn.lock', 'yarn install --frozen-lockfile'],
   ['.yarnrc.yml', 'yarn install --immutable'],
   ['bun.lock', 'npm install -g bun && bun install --frozen-lockfile'],
+  ['deno.lock', 'npm install -g deno && deno install --frozen'],
 ])('factory: the installation with %s', async (file, install) => {
   const app = await project({
     ...nextDocs,
@@ -566,9 +567,9 @@ test.each([
 });
 
 test('factory: a package manager that it has no command for', async () => {
-  const app = await project({ ...nextDocs, 'deno.lock': '' });
+  const app = await project({ ...nextDocs, 'aube-lock.yaml': '' });
   execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
-  expect(factory.supports(app)).toContain('not with `deno`');
+  expect(factory.supports(app)).toContain('not with `aube`');
 });
 
 test('factory: the options', async () => {
@@ -628,7 +629,7 @@ test('factory: without a workflow', async () => {
 import { source } from './src/lib/source';
 
 export default defineConfig({
-  // the page tree and the content for the agent
+  // the pages of your docs
   source,
   // what the agent can edit, relative to the root of the repository
   include: ['content/**', 'src/components/**', 'public/**'],

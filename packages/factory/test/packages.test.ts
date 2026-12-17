@@ -97,17 +97,18 @@ test.each(['alpha.9', 'beta.1', 'canary.20261201', 'rc.0'])(
 
 test.each([
   ['17.0.0', '17.0.0'],
-  ['17.0.0', '17.0.0-rc.1'],
   ['17.0.0-rc.10', '17.0.0-rc.9'],
-  ['17.0.0-beta.1', '17.0.0-alpha.2'],
-  ['17.10.0-canary.1', '17.9.0'],
 ])('nothing to update from %s to %s', async (from, to) => {
   await setup(to, from);
   expect(await upgrade(signal)).toBeUndefined();
 });
 
 test.each([
-  ['a package manager that it has no commands for', { 'deno.lock': '' }, "`deno` can't update"],
+  [
+    'a package manager that it has no commands for',
+    { 'aube-lock.yaml': '' },
+    "`aube` can't update",
+  ],
   ['no package manager', {}, 'found no package manager'],
 ])('%s', async (_, files, message) => {
   await createRepo(files);

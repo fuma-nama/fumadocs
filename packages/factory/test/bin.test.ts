@@ -155,7 +155,7 @@ The agent also edited files that it isn't allowed to change, so these edits are 
 
 ### Checks
 
-- \`npx --no @fumadocs/factory tree\`: passed
+- \`npx --no @fumadocs/factory check\`: passed
 
 Changed files:
 - site/content/install.mdx
