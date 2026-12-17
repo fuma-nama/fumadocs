@@ -1,18 +1,20 @@
 import { commit, type Git, snapshot } from './git';
 import { matches, type Task } from './task';
 
-/** With half of it, agents took 40% more steps to read the rest on their own, and cost more. */
+/** with half of it, agents spent more steps on large changes, to read the rest on their own */
 const maxPatches = 60_000;
 const maxLog = 6000;
 const maxCut = 10_000;
 
 const generated = [
-  '**/{package-lock,npm-shrinkwrap}.json',
-  '**/{pnpm-lock.yaml,bun.lockb,go.sum}',
+  '**/{npm-shrinkwrap.json,bun.lockb,go.sum}',
+  '**/*{.,-}lock.{json,yaml,yml}',
   '**/*.{lock,snap,map,tsbuildinfo}',
   '**/*.min.*',
   '**/{dist,.next,.source,.turbo}/**',
 ];
+
+const tests = ['**/{test,tests,__tests__,fixtures}/**', '**/*.{test,spec}.*'];
 
 /**
  * The commits of a task in Markdown, `undefined` when they change no code.
@@ -37,15 +39,16 @@ export async function describeChange(
     ...['-c', 'core.quotePath=false', 'diff', '--no-ext-diff', '--no-color', '-M'],
     ...['--src-prefix=a/', '--dst-prefix=b/', '--submodule=short', base, to],
   );
-  const patches: { file: string; patch: string }[] = [];
+  const patches: { file: string; patch: string; test: number }[] = [];
   for (const patch of diff.split(/^(?=diff --git )/m)) {
     const file = / b\/(.+)$/m.exec(patch)?.[1];
-    if (file && !matches(file, generated) && !matches(file, ignore)) patches.push({ file, patch });
+    if (file && !matches(file, generated) && !matches(file, ignore))
+      patches.push({ file, patch, test: Number(matches(file, tests)) });
   }
   if (patches.length === 0) return;
 
-  // small patches first, so that a large one doesn't hide the others
-  patches.sort((a, b) => a.patch.length - b.patch.length);
+  // tests last, then small patches first, so that neither hides the others
+  patches.sort((a, b) => a.test - b.test || a.patch.length - b.patch.length);
   let room = maxPatches;
   let shown = '';
   let cut = '';

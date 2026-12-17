@@ -22,13 +22,13 @@ export interface FactoryConfig {
   /** An AI Gateway model id, or a model of an AI SDK provider. */
   model?: LanguageModel;
   /**
-   * Globs of the files that the agent can edit, relative to the root of the repository: your pages, and what they use, like components and images.
+   * The folders, files and globs that the agent can edit, relative to the root of the repository: your pages, and what they use, like components and images. Globs leave out hidden files.
    *
    * A push that only changes these files starts no run.
    */
   include: string[];
   /**
-   * Globs of files to leave alone, like tests and generated pages, relative to the root of the repository.
+   * The folders, files and globs to leave alone, like tests and generated pages, relative to the root of the repository. Globs leave out hidden files.
    *
    * Their changes start no run, and the agent can't edit them. An entry can't take files back with `!`.
    */

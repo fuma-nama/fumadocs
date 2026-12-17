@@ -13,9 +13,9 @@ export default defineConfig({
   // a model of AI Gateway
   model: 'provider/model',
   // what the agent can edit, relative to the root of the repository
-  include: ['content/docs/**', 'components/**', 'README.md'],
+  include: ['content/docs', 'components', 'README.md'],
   // files to leave alone
-  ignore: ['content/docs/reference/**', '**/*.test.ts'],
+  ignore: ['content/docs/reference', '**/*.test.ts'],
   // commands that have to pass, they run in the folder of this file
   checks: ['npm run types:check'],
   // when to end a run, `spend` is in USD and needs AI Gateway
@@ -37,7 +37,7 @@ import { blog, getSource } from './lib/source';
 
 export default defineConfig({
   source: [getSource, blog],
-  include: ['content/**'],
+  include: ['content'],
 });
 ```
 
@@ -104,7 +104,7 @@ const provider = createOpenAICompatible({
 
 export default defineConfig({
   source,
-  include: ['content/docs/**'],
+  include: ['content/docs'],
   model: provider('your-model'),
 });
 ```
@@ -121,7 +121,7 @@ import { source } from './lib/source';
 
 export default defineConfig({
   source,
-  include: ['content/docs/**'],
+  include: ['content/docs'],
   tools: () => ({
     readTicket: tool({
       description: 'Read a ticket that a commit message mentions.',
@@ -154,7 +154,7 @@ function acme(): FactoryPlugin {
 
 export default defineConfig({
   source,
-  include: ['content/docs/**'],
+  include: ['content/docs'],
   plugins: [acme()],
 });
 ```

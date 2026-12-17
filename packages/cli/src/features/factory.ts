@@ -77,6 +77,8 @@ const workflow = (install: string, dir: string, branch: string) => `name: Fumado
 on:
   push:
     branches: [${JSON.stringify(branch)}]
+    # these don't change what the docs say about the code
+    paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
   issues:
     types: [labeled]
   issue_comment:
@@ -167,8 +169,8 @@ export const factory = {
       'factory.config.ts',
       config(
         ctx.project,
-        [source.dir, path.join(baseDir, 'components'), 'public'].map(
-          (folder) => `${path.posix.join(dir, folder)}/**`,
+        [source.dir, path.join(baseDir, 'components'), 'public'].map((folder) =>
+          path.posix.join(dir, folder),
         ),
         model,
         check && `${packageManager} run ${check}`,

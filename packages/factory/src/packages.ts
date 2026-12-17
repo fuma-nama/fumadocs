@@ -104,7 +104,11 @@ ${await releaseNotes(updates, signal)}`;
 async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Promise<string> {
   // packages that are released together share notes
   const notes = new Set<string>();
+  // the newest ones of each package, they come first
+  const limit = 120_000 / updates.length;
+  let cut = false;
   for (const { name, from, to } of updates) {
+    let size = 0;
     const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${name.replace(/^@?fumadocs[-/]/, '')}/CHANGELOG.md`;
     const res = await fetch(url, { signal });
     if (res.status === 404) continue;
@@ -112,14 +116,18 @@ async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Prom
     for (const release of (await res.text()).split(/^## (?=\S+@\d)/m)) {
       const version = /^\S+@(\S+)/.exec(release)?.[1];
       if (!version || lte(version, from) || gt(version, to)) continue;
-      for (const note of release.split(/^(?=### )/m).slice(1)) notes.add(note.trim());
+      for (const note of release.split(/^(?=### )/m).slice(1)) {
+        size += note.length;
+        if (size > limit) cut = true;
+        else notes.add(note.trim());
+      }
     }
   }
-  const text = [...notes].join('\n\n');
-  const limit = 120_000;
-  return text.length > limit
-    ? `${text.slice(0, limit)}\n\n(the oldest notes are left out, see https://github.com/fuma-nama/fumadocs/releases)`
-    : text;
+  if (cut)
+    notes.add(
+      '(the oldest notes are left out, see https://github.com/fuma-nama/fumadocs/releases)',
+    );
+  return [...notes].join('\n\n');
 }
 
 async function readPackage(file: string) {

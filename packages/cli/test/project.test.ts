@@ -632,7 +632,7 @@ export default defineConfig({
   // the pages of your docs
   source,
   // what the agent can edit, relative to the root of the repository
-  include: ['content/**', 'src/components/**', 'public/**'],
+  include: ['content', 'src/components', 'public'],
   // commands that have to pass
   checks: ['pnpm run typecheck'],
 });

@@ -51,7 +51,7 @@ const initRequest = (
    - \`source\` is the output of Fumadocs \`loader()\`, a function that returns it, or an array of them when the site has more content, like a blog.
    - If it fails, read how the site itself is built, and give \`factory.vite.ts\` what its content needs: the plugin of the content source, the own plugins and aliases of the project. Don't add the plugins of the framework.
    - Change only these two files for it, not the site. If a package of the framework has to be replaced, use an alias. Next.js has \`server-only\` at \`next/dist/compiled/server-only/empty.js\`.
-2. Review the options of \`factory.config.ts\`. \`include\` has the pages, and what they use: components, images, examples. \`ignore\` has generated pages and translations. \`checks\` has the commands that the project checks its docs with, like types, links, or a build that takes a few minutes at most. Run each one, and add only those that pass now.
+2. Review the options of \`factory.config.ts\`. \`include\` has the pages, and what they use: components, images, examples. \`ignore\` has generated pages and translations. \`checks\` has the commands that the project checks its docs with, like types, links, formatting, or a build that takes a few minutes at most. Run each one, and add only those that pass now.
 3. Put a section \`## Writing docs\` into \`${file}\`, and keep the rest of the file as it is. Every later run reads it, so it has only what a writer has to know and can't see in the code, the pages and the guides of the project: which public parts of the code the docs leave out on purpose, the terms that the project prefers, where generated pages and content from other services come from. No overview of folders, pages or components. At most 10 short bullet points, and no section if there is nothing.`;
 
 /** A run between its rounds, plain data for another process. After an upgrade, a newer version of this package reads it. */
@@ -374,7 +374,7 @@ async function readGuides(git: Git, include: string[]): Promise<string> {
   let out = '';
   for (const [content, file] of guides) out += `\n\n# ${file}\n\n${content}`;
   // the ones of the docs are the last
-  return `The project has these guides for agents:${out.slice(-64_000)}`;
+  return `The project has these guides for agents. Follow what they say about docs, terms and style, and skip their commands for tests and builds:${out.slice(-64_000)}`;
 }
 
 function describeTask(

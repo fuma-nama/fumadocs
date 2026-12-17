@@ -125,6 +125,22 @@ test('describes commits', async () => {
   await expect(describeChange(repo.git, { from: other }, [])).rejects.toThrow('--unshallow');
 });
 
+test('a large test hides no code, and lock files are left out', async () => {
+  const { repo } = await setup();
+  const from = (await repo.git('rev-parse', 'HEAD')).trim();
+  await repo.write({
+    'src/client.ts': 'client();\n'.repeat(4000),
+    'src/client.test.ts': 'test();\n'.repeat(3000),
+    'translations.lock.json': '{}\n',
+    'aube-lock.yaml': '',
+  });
+  await repo.commit('feat: add client');
+  const change = (await describeChange(repo.git, { from }, []))!;
+  expect(change).toContain('+client();');
+  expect(change).toContain('- src/client.test.ts\n');
+  expect(change).not.toMatch(/\+test|lock/);
+});
+
 test('a change of many files names some of them', async () => {
   const { repo } = await setup();
   const from = (await repo.git('rev-parse', 'HEAD')).trim();

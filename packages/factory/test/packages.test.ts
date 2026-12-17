@@ -82,6 +82,21 @@ ${shared}
   expect(await log()).toBe('pnpm update --latest fumadocs-* @fumadocs/*\n');
 });
 
+test('keeps the newest notes of each package when they are too long', async () => {
+  await setup('17.2.0');
+  vi.stubGlobal('fetch', async (url: string) => {
+    const name = url.includes('/base-ui/') ? '@fumadocs/base-ui' : 'fumadocs-core';
+    return new Response(
+      `## ${name}@17.2.0\n\n### New in ${name}\n\n## ${name}@17.1.0\n\n### Old in ${name}\n\n${'- A change.\n'.repeat(6000)}`,
+    );
+  });
+  const request = (await upgrade(signal))!;
+  expect(request).toContain('### New in fumadocs-core\n');
+  expect(request).toContain('### New in @fumadocs/base-ui\n');
+  expect(request).not.toContain('### Old');
+  expect(request).toContain('(the oldest notes are left out');
+});
+
 test.each(['alpha.9', 'beta.1', 'canary.20261201', 'rc.0'])(
   'from %s to the stable version',
   async (prerelease) => {

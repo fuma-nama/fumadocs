@@ -4,6 +4,8 @@
 on:
   push:
     branches: ["main"]
+    # these don't change what the docs say about the code
+    paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
   issues:
     types: [labeled]
   issue_comment:
@@ -48,7 +50,7 @@ export default defineConfig({
   source,
   model: 'example/model',
   // what the agent can edit, relative to the root of the repository
-  include: ['content/docs/**', 'components/**', 'public/**'],
+  include: ['content/docs', 'components', 'public'],
 });
 ",
   "notes": [
