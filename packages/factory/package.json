@@ -37,7 +37,7 @@
     "clean": "rimraf dist",
     "dev": "tsdown --watch",
     "lint": "oxlint .",
-    "test": "vitest run",
+    "test": "tsdown && vitest run",
     "types:check": "tsc --noEmit"
   },
   "dependencies": {
@@ -68,7 +68,7 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "fumadocs-core": "^16.15.3 || ^17.0.1",
+    "fumadocs-core": "^16.18.0 || ^17.0.1",
     "vite": "7.x.x || 8.x.x"
   },
   "engines": {

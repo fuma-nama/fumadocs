@@ -2636,6 +2636,9 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.10
         version: 2.6.10
+      '@fumadocs/factory':
+        specifier: workspace:*
+        version: link:../factory
       '@mixedbread/sdk':
         specifier: ^0.81.0
         version: 0.81.0

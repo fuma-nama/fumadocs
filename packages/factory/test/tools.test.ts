@@ -31,6 +31,12 @@ test('keeps the start and the end of a long output', async () => {
   const { output } = await bash('echo first; seq 1 20000; echo last', { cwd: '.' });
   expect(output.length).toBeLessThan(31_000);
   expect(output).toMatch(/^first\n1\n[\s\S]*\[\d+ characters left out\][\s\S]*\n20000\nlast\n$/);
+  // the cuts are in the middle of an emoji
+  const emojis = await bash(`node -e "process.stdout.write('a' + '🎉'.repeat(20000) + 'a')"`, {
+    cwd: '.',
+  });
+  expect(emojis.output).toMatch(/^a🎉[\s\S]*🎉a$/u);
+  expect(emojis.output.isWellFormed()).toBe(true);
 });
 
 test('ends everything that a command started', async () => {
@@ -97,6 +103,7 @@ test('describes commits', async () => {
   await repo.write({
     'src/client.ts': 'export function openClient() {}\n',
     'src/a name.ts': 'export {};\n',
+    'src/a "name".ts': 'export {};\n',
     'src/large.ts': 'large();\n'.repeat(10_000),
     'src/client.test.ts': 'test();\n',
     'pnpm-lock.yaml': 'lock\n',
@@ -110,6 +117,7 @@ test('describes commits', async () => {
   expect(change).toMatch(/- \w{7,} feat: rename `createClient`\nMore\./);
   expect(change).toContain('+export function openClient');
   expect(change).toContain('src/a name.ts');
+  expect(change).toContain('src/a \\"name\\".ts');
   expect(change).not.toMatch(/pnpm-lock|index\.mdx|client\.test|\+large/);
   const command = /`(git diff .+) -- <file>`:\n\n- src\/large\.ts\n$/.exec(change!)![1];
   expect((await bash(`${command} -- src/large.ts`, { cwd: repo.git.root })).output).toContain(

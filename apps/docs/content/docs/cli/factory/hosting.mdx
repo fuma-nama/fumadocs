@@ -21,7 +21,7 @@ with:
 
 By default, the agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories.
 
-To customize the jobs, like to pass a token for your CMS, copy the workflow into your repository and change `uses` to its path. The agent can read the variables of its job.
+To customize the jobs, like to pass a token for your CMS, copy the workflow into your repository and change `uses` to its path. The agent only gets the variables that you also pass to `awf`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
 
 ### External Events
 

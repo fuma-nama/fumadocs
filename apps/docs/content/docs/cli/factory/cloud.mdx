@@ -15,7 +15,7 @@ It requires a lockfile of npm, pnpm, Yarn or Bun, and one docs site per reposito
 
 ### Choose Your Repositories
 
-Sign in to the [dashboard](https://factory.fumadocs.dev), choose your repositories, and press **Set up**. If your content comes from another website, add it in **Settings**.
+Sign in to the [dashboard](https://factory.fumadocs.dev), choose your repositories, and press **Set up**. If their content comes from another website, open the repository next, and add the website in its **Settings**.
 
 ### Merge the Pull Request
 
@@ -29,7 +29,7 @@ Pushes, issues labeled with `docs`, and comments with `@fumadocs` start the agen
 
 ### Watched Repositories
 
-Factory updates your docs after each push to their own repository. If they describe code in other repositories, like an SDK, an owner of the account can choose these too, in **Settings** under **Watched repositories**. The GitHub App needs access to them.
+Factory updates your docs after each push to their own repository. If they describe code in other repositories, like an SDK, an owner of the account can choose these too, in the **Settings** of the docs repository. The GitHub App needs access to them.
 
 Anyone who can push to the docs can read the watched repositories through a run. If the docs are public, so are the pull requests about private code.
 
@@ -56,7 +56,7 @@ Without credits, the current run stops and opens a pull request with its edits s
 
 Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token or access to the model. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
-The agent can only access package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in **Settings**. Only `GET` and `HEAD` requests are allowed, but they can still send data in a URL.
+The agent can only access package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the repository. Only `GET` and `HEAD` requests are allowed, but they can still send data in a URL.
 
 Preview deployments and your workflows run on the commits of the agent before your review, so don't give them sensitive secrets.
 
@@ -72,4 +72,4 @@ See [Privacy](https://factory.fumadocs.dev/privacy) for the full list.
 
 - **The dashboard doesn't show your organization**: with SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then sign in again.
 - **The setup can't find your docs site**: run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes.
-- **`factory.config.ts` can't be loaded**: run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If it passes there, your site may need a website that isn't in **Settings**.
+- **`factory.config.ts` can't be loaded**: run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If it passes there, your site may need a website that isn't in its **Settings**.

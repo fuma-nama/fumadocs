@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { asSchema, generateText, tool, type ToolResultPart, type ToolSet } from 'ai';
@@ -43,17 +44,22 @@ export async function bash(
   // what still runs in the background keeps the output open
   child.once('exit', kill);
   try {
-    const { stdout, exitCode } = await run;
-    if (exitCode !== 0) failure ??= `exit code ${exitCode ?? run.signalCode}`;
-    const left = stdout.length - maxOutput;
     const half = maxOutput / 2;
-    return {
-      failure,
-      output:
-        left > 0
-          ? `${stdout.slice(0, half)}\n[${left} characters left out]\n${stdout.slice(-half)}`
-          : stdout,
-    };
+    let start = '';
+    let end = '';
+    let left = -maxOutput;
+    // it can be endless, so only what the agent gets stays in memory
+    child.stdout!.setEncoding('utf8').on('data', (text: string) => {
+      left += text.length;
+      const room = half - start.length;
+      start += text.slice(0, room);
+      end = (end + text.slice(room)).slice(-half);
+    });
+    await once(child, 'close');
+    if (child.exitCode !== 0) failure ??= `exit code ${child.exitCode ?? child.signalCode}`;
+    const output = left > 0 ? `${start}\n[${left} characters left out]\n${end}` : start + end;
+    // providers refuse half an emoji
+    return { failure, output: output.toWellFormed() };
   } finally {
     clearTimeout(timer);
     process.off('exit', kill);
@@ -70,7 +76,7 @@ export function createTools(root: string): ToolSet {
       description: `Run a shell command: search files, read the history, run scripts and checks. Each one starts in \`${root}\`, the root of the repository, so it needs no \`cd\`. It gets no input, and what it starts in the background ends with it.`,
       inputSchema: z.object({
         command: z.string(),
-        timeout: z.number().optional().describe('in seconds, 120 by default'),
+        timeout: z.number().min(1).max(600).optional().describe('in seconds, 120 by default'),
       }),
       async execute({ command, timeout = 120 }, { abortSignal: signal }) {
         const { failure, output } = await bash(command, { cwd: root, timeout, signal });
@@ -90,7 +96,7 @@ export function createTools(root: string): ToolSet {
         let i = offset - 1;
         for (; i < Math.min(lines.length, offset - 1 + limit) && out.length < maxOutput; i++)
           out += `${i + 1}\t${lines[i].slice(0, 5000)}\n`;
-        return i < lines.length ? `${out}(line ${i} of ${lines.length})` : out;
+        return (i < lines.length ? `${out}(line ${i} of ${lines.length})` : out).toWellFormed();
       },
     }),
     edit: tool({

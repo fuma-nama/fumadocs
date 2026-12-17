@@ -62,7 +62,8 @@ const managers: Partial<Record<PackageManager, string>> = {
   npm: '',
   pnpm: '',
   yarn: '',
-  bun: 'npm install -g bun && ',
+  // the script of this package adds its command, and the job that opens pull requests runs no scripts
+  bun: 'npm install -g bun --ignore-scripts=false && ',
   deno: 'npm install -g deno && ',
 };
 
@@ -169,7 +170,7 @@ export const factory = {
       'factory.config.ts',
       config(
         ctx.project,
-        [source.dir, path.join(baseDir, 'components'), 'public'].map((folder) =>
+        [source.dir, path.posix.join(baseDir, 'components'), 'public'].map((folder) =>
           path.posix.join(dir, folder),
         ),
         model,

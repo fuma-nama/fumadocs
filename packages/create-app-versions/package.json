@@ -5,6 +5,7 @@
   "description": "Used to track dependency versions in create-fumadocs-app",
   "dependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@fumadocs/factory": "workspace:*",
     "@mixedbread/sdk": "^0.81.0",
     "@orama/core": "^1.2.19",
     "algoliasearch": "^5.65.1",

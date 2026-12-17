@@ -48,7 +48,8 @@ export async function describeChange(
   );
   const patches: { file: string; patch: string; test: number }[] = [];
   for (const patch of diff.split(/^(?=diff --git )/m)) {
-    const file = / b\/(.+)$/m.exec(patch)?.[1];
+    // Git quotes some names
+    const file = / "?b\/(.+?)"?$/m.exec(patch)?.[1];
     if (file && !matches(file, generated) && !matches(file, ignore))
       patches.push({ file, patch, test: Number(matches(file, tests)) });
   }

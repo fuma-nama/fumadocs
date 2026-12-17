@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import type { Agent, LanguageModel, OutputInterface, ToolLoopAgentSettings, ToolSet } from 'ai';
+import type { LanguageModel, OutputInterface, ToolLoopAgentSettings, ToolSet } from 'ai';
 import type { LoaderOutput } from 'fumadocs-core/source';
 import { importModule } from './site';
 import type { PreparedTask, Task } from './task';
@@ -17,7 +17,7 @@ export type AgentSettings = ToolLoopAgentSettings<
 >;
 
 export interface FactoryConfig {
-  /** The content loaders of the site. The agent can list and read their pages. */
+  /** The content loaders of the site. Their pages are loaded to find mistakes after the edits. */
   source: Source | Source[];
   /** An AI Gateway model id, or a model of an AI SDK provider. */
   model?: LanguageModel;
@@ -39,12 +39,10 @@ export interface FactoryConfig {
   checks?: string[];
   /** More tools for the agent, next to its shell. Called once, when the agent starts. */
   tools?: () => Awaitable<ToolSet>;
-  /** Creates the agent from the default settings, to change them or to use another AI SDK agent. */
-  agent?: (
-    settings: AgentSettings,
-  ) => Agent<never, ToolSet, Record<string, unknown>, OutputInterface>;
+  /** Changes the settings of the agent, like its `reasoning`. */
+  agent?: (settings: AgentSettings) => AgentSettings;
   /**
-   * When to end a run early, on every machine and with every `agent`. Its edits until then are kept.
+   * When to end a run early, on every machine. Its edits until then are kept.
    *
    * `steps` are the answers of the model, and `spend` is in USD. Only AI Gateway reports the price of a call, with other providers set `steps`.
    *

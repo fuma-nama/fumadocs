@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { findPackageJSON } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Agent } from 'package-manager-detector';
+import type { AgentName } from 'package-manager-detector';
 import { LOCKS } from 'package-manager-detector/constants';
 import { detect } from 'package-manager-detector/detect';
 import { gt, lt, lte } from 'semver';
@@ -11,26 +11,20 @@ import { bash } from './tools';
 /** Yarn refuses versions of the last day */
 const npmCheckUpdates = 'npx --yes npm-check-updates -u --cooldown 1 "fumadocs-*" "@fumadocs/*"';
 
-const pnpm = {
-  install: 'pnpm install --no-frozen-lockfile',
-  update: 'pnpm update --latest "fumadocs-*" "@fumadocs/*"',
-};
-
-const yarn = {
-  install: 'YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install',
-  update: `${npmCheckUpdates} && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install`,
-};
-
 /** installations that can change the lockfile in CI, and the updates of https://fumadocs.dev/docs/upgrade */
-const managers: Partial<Record<Agent, typeof pnpm>> = {
-  pnpm,
-  'pnpm@6': pnpm,
+const managers: Partial<Record<AgentName, { install: string; update: string }>> = {
+  pnpm: {
+    install: 'pnpm install --no-frozen-lockfile',
+    update: 'pnpm update --latest "fumadocs-*" "@fumadocs/*"',
+  },
   bun: {
     install: 'bun install',
     update: 'bun update --latest "fumadocs-*" "@fumadocs/*"',
   },
-  yarn,
-  'yarn@berry': yarn,
+  yarn: {
+    install: 'YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install',
+    update: `${npmCheckUpdates} && YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install`,
+  },
   npm: {
     install: 'npm install',
     update: `${npmCheckUpdates} && npm install`,
@@ -48,7 +42,7 @@ export const manifests = ['**/package.json', ...lockfiles];
 async function findManager() {
   const found = await detect();
   if (!found) throw new Error('found no package manager, commit the lockfile of the site');
-  const manager = managers[found.agent];
+  const manager = managers[found.name];
   if (!manager)
     throw new Error(
       `\`${found.name}\` can't update the packages here, only npm, pnpm, Yarn, Bun and Deno can. If the site uses one of them, name it in \`packageManager\` of \`package.json\`.`,

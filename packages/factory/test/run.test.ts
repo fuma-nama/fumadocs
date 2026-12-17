@@ -417,9 +417,9 @@ test('the limits hold for an agent of the config', async () => {
   const { repo, task } = await setup();
   await repo.write({
     'site/factory.config.ts': `
-import { isStepCount, ToolLoopAgent } from 'ai';
-${config(`limits: { spend: 0.5, steps: undefined }, agent: (settings) =>
-  new ToolLoopAgent({ ...settings, stopWhen: isStepCount(200) })`)}`,
+import { isStepCount } from 'ai';
+${config(`limits: { spend: 0.5, steps: undefined },
+  agent: (settings) => ({ ...settings, stopWhen: isStepCount(200) })`)}`,
   });
   const prepared = await prepare(task);
   expect(prepared.limits).toEqual({ steps: 500, minutes: 60, spend: 0.5 });
@@ -499,20 +499,18 @@ test('checks end with the time of the run', async () => {
     files: [{ path: 'site/content/client.mdx' }],
     checks: [
       { name: check },
-      // and the next one doesn't start
       { name: 'sleep 20', output: expect.stringContaining('the time of the run was up') },
+      // it was asked for, so a reviewer hears that it didn't run
+      { name: 'sleep 30', output: expect.stringContaining('the time of the run was up') },
     ],
   });
 });
 
 test.each([
-  ['medium', '{}'],
-  ['high', '{ agent: (settings) => new ToolLoopAgent({ ...settings, reasoning: "high" }) }'],
+  ['medium', ''],
+  ['high', 'agent: (settings) => ({ ...settings, reasoning: "high" })'],
 ])('models reason at %s effort with the config %s', async (effort, options) => {
-  const { repo, task } = await setup();
-  await repo.write({
-    'site/factory.config.ts': `import { ToolLoopAgent } from 'ai';\n${config(`...${options}`)}`,
-  });
+  const { task } = await setup(options);
   const { model } = script(['Nothing to do.']);
   await run(await prepare(task), { model });
   expect(model.doStreamCalls[0].reasoning).toBe(effort);
@@ -686,7 +684,7 @@ test('an empty answer is not the end of the work', async () => {
   const { task } = await setup();
   const { model } = script([{ stream: [finish('stop', 10, '0')] }]);
   await expect(run(await prepare(task), { model })).rejects.toThrow(
-    'The agent was stopped before it finished',
+    'The model ended without an answer.',
   );
 });
 
@@ -929,8 +927,8 @@ test('says when the agent was stopped', async () => {
   const { repo, task } = await setup();
   await repo.write({
     'site/factory.config.ts': `
-import { isStepCount, ToolLoopAgent } from 'ai';
-${config('agent: (settings) => new ToolLoopAgent({ ...settings, stopWhen: isStepCount(1) })')}`,
+import { isStepCount } from 'ai';
+${config('agent: (settings) => ({ ...settings, stopWhen: isStepCount(1) })')}`,
   });
   const { model } = script([edit('client.mdx', 'createClient', 'openClient')]);
   const result = await run(await prepare(task), { model });

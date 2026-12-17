@@ -2,7 +2,8 @@ import type { Nodes } from 'mdast';
 import { remark } from 'remark';
 import remarkGfm from 'remark-gfm';
 
-const markdown = remark().use(remarkGfm);
+// aligned, a long cell makes every row as long, and the text too long for GitHub
+const markdown = remark().use(remarkGfm, { tablePipeAlign: false });
 
 /**
  * Keeps a plain text on GitHub, like a title or a commit message, from mentioning people and closing issues.

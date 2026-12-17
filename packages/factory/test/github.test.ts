@@ -300,8 +300,8 @@ npm i @acme/a #1
 npm i @acme/a #1
 \`\`\`
 
-| a                |
-| ---------------- |
+| a |
+| - |
 | \`@acme/a\` @|jane |`.replaceAll(/([@#]|GH-)\|/g, '$1\u200b');
   await publish(task, { ...result, summary, files: [], checks: [] }, [platform]);
   expect(repo.issues[12].comments![0].body).toBe(`No docs changed. ${expected}`);
@@ -350,6 +350,13 @@ test('titles and commits are no Markdown', async () => {
   expect(repo.tip(task.branch).message).toBe(
     `${safe}\n\n- snake_case & \`closes #\u200b5\`, like GH-12 and #12\n\nRefs #12`,
   );
+});
+
+test('a table stays short enough for GitHub', async () => {
+  const repo = createGitHub({ issues: { 12: {} } });
+  const summary = `| page |\n| - |\n| ${'a'.repeat(600)} |\n${'| b |\n'.repeat(120)}`;
+  await publish(task, { ...result, summary, files: [] }, [platform]);
+  expect(repo.issues[12].comments![0].body.length).toBeLessThan(2_000);
 });
 
 test('what makes a text safe is never cut off', async () => {

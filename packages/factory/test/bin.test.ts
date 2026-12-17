@@ -134,6 +134,13 @@ ${config('')}`,
     error: 'the CMS closed the connection',
   });
 
+  // Node.js ends without an error when nothing is left to run
+  await write({ 'site/factory.config.ts': `await new Promise(() => {});\n${config('')}` });
+  expect(await failure('run', '--request', 'Do it')).toEqual({
+    code: 1,
+    error: 'the site waits for something that never comes',
+  });
+
   await write({ 'site/factory.config.ts': "throw new Error('\\x1b[31mno key\\x1b[0m');\n" });
   const { error } = await failure('run', '--request', 'Do it');
   expect(error).toMatch(/: no key$/);
@@ -143,8 +150,9 @@ test('an agent that waits for nothing ends with the time of the run', async () =
   await createRepo({
     'site/content/index.mdx': page('Home'),
     'site/factory.config.ts': `import fs from 'node:fs';
-${config(`model: 'a/b', limits: { minutes: 0.05 }, agent: () => ({
-  stream() {
+import { MockLanguageModelV4 } from 'ai/test';
+${config(`limits: { minutes: 0.05 }, model: new MockLanguageModelV4({
+  doStream() {
     fs.writeFileSync('content/install.mdx', ${JSON.stringify(page('Install'))});
     return new Promise(() => {});
   },
@@ -160,11 +168,17 @@ test('`run` lists the files that it changed, and those it left out', async () =>
   await createRepo({
     'site/content/index.mdx': page('Home'),
     'site/factory.config.ts': `import fs from 'node:fs';
-${config(`model: 'a/b', agent: () => ({
-  async stream() {
+import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
+${config(`model: new MockLanguageModelV4({
+  async doStream() {
     fs.writeFileSync('content/install.mdx', ${JSON.stringify(page('Install'))});
     fs.writeFileSync('../README.md', '');
-    return { text: 'A title\\n\\nA summary.', finishReason: 'stop', stream: [] };
+    return { stream: convertArrayToReadableStream([
+      { type: 'text-start', id: '1' },
+      { type: 'text-delta', id: '1', delta: 'A title\\n\\nA summary.' },
+      { type: 'text-end', id: '1' },
+      { type: 'finish', finishReason: { unified: 'stop' }, usage: { inputTokens: {}, outputTokens: {} } },
+    ]) };
   },
 })`)}`,
   });

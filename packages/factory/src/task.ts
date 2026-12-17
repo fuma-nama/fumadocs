@@ -60,7 +60,7 @@ export const taskSchema = z.object({
   /**
    * What may change: paths of files and folders, and globs, relative to the root of the repository. The last match decides, `!` leaves files out.
    *
-   * @defaultValue the docs site and `include` of the config, without `ignore`
+   * @defaultValue `include` of the config without `ignore`, and the whole site for an upgrade
    */
   files: z.array(z.string()).optional(),
   /** the branch to open a pull request against, the default branch if unspecified */

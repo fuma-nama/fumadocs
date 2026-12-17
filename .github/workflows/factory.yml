@@ -125,6 +125,7 @@ jobs:
             --env AI_GATEWAY_API_KEY=placeholder \
             --env NODE_USE_ENV_PROXY=1 \
             --env CI=true \
+            --env NODE_OPTIONS=--max-old-space-size=8192 \
             --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
             --home "$RUNNER_TEMP/home" \
             --container-workdir "$PWD" \

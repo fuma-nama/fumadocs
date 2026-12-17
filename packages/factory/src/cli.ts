@@ -229,6 +229,8 @@ export function cli(...platforms: Platform[]): void {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(130));
   // of a tool or a platform
   process.on('uncaughtException', fail);
+  // nothing is left to run, but a promise of the site never settled
+  process.once('beforeExit', () => fail('the site waits for something that never comes'));
   main(platforms).then(
     // a tool or the site can leave something open, like a connection
     () => process.stdout.write('', () => process.exit()),
