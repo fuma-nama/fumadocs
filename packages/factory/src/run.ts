@@ -462,7 +462,10 @@ function describeTask(
 
 function splitSummary(text: string, { title, summary }: Result): Pick<Result, 'title' | 'summary'> {
   // not every model keeps to the format, some write `Title:` before it
-  const [first, ...rest] = text.replace(/^[#*\s]*title[*\s]*[:\n]/i, '').trim().split('\n');
+  const [first, ...rest] = text
+    .replace(/^[#*\s]*title[*\s]*[:\n]/i, '')
+    .trim()
+    .split('\n');
   const headline = first.replace(/^[#*\s]*(docs:\s*)?|[*\s.]+$/gi, '');
   const body = rest.join('\n').trim();
   return body && headline.length <= 100
