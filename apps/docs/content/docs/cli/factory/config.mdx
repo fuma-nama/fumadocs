@@ -3,29 +3,22 @@ title: Configuration
 description: The options of factory.config.ts.
 ---
 
+`factory.config.ts` is in the folder of your docs site:
+
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
 import { source } from './lib/source';
 
 export default defineConfig({
-  // the output of `loader()`
   source,
-  // a model of AI Gateway
   model: 'provider/model',
-  // what the agent can edit, relative to the root of the repository
-  include: ['content/docs', 'components', 'README.md'],
-  // files to leave alone
-  ignore: ['content/docs/reference', '**/*.test.ts'],
-  // commands that have to pass, they run in the folder of this file
+  // what the agent can edit
+  include: ['content/docs', 'components', 'public'],
   checks: ['npm run types:check'],
-  // when to end a run, `spend` is in USD and needs AI Gateway
-  limits: { steps: 500, minutes: 60, spend: 5 },
-  // open pull requests as drafts
-  draft: true,
-  // upgrade the Fumadocs packages every week
-  upgrade: true,
 });
 ```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
 
 ## Content Source
 
@@ -77,13 +70,13 @@ END
 
 ## Files
 
-The agent doesn't run for pushes that only change files of `include` or `ignore`.
+`include` lists the files that the agent can edit, and `ignore` the files that it leaves alone, like tests and generated pages. Both are relative to the root of the repository. A push that only changes these files starts no run.
 
 Preview deployments build the changes before your review, so don't add files like `package.json` to `include`. The agent can never edit `.github`.
 
 ## Checks
 
-The agent runs `checks` after its edits, and fixes what they report. To find broken links, add a script that [validates links](/docs/markdown/validate-links).
+The agent runs `checks` in the folder of `factory.config.ts` after its edits, and fixes what they report. To find broken links, add a script that [validates links](/docs/markdown/validate-links).
 
 ## Models
 
