@@ -1,3 +1,9 @@
+## @fumadocs/notion@0.3.6
+
+### Fix Notion pages in server components
+
+- `NotionRenderer` no longer fails with "createContext is not a function" on frameworks with React Server Components.
+
 ## @fumadocs/notion@0.3.5
 
 ### Highlighter for AI chat and Notion

@@ -1,180 +1,110 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/ai-chat\":\n    type: minor\n  \"@fumadocs/notion\":\n    type: patch\n---\n\n### Highlighter for AI chat and Notion\n\n- `AIChatProvider` takes a `highlighter` for the code blocks of answers, and requires Fumadocs 17.\n- `highlightCode` of `NotionRenderer` accepts a highlighter, like `createShikiHighlighter()`.\n- `@fumadocs/notion` needs `fumadocs-ui` 16.17.8 or later.\n"
-    filename: 2026-12-12-highlighter-chat-notion.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### More accurate language detection in the i18n middleware\n\n- A browser requesting `zh-Hant-TW` now gets `zh-Hant` over `zh` when both are available.\n- Requests without an `Accept-Language` header get the default language instead of the first one in `languages`.\n- The order of languages in the header breaks ties, so `fr-CA, en` prefers `fr` over `en`.\n- Language ranges with a malformed quality value, like `q=abc` or `q=2`, are skipped.\n- `fumadocs-core/i18n/middleware` is about 60 KB smaller.\n"
+    filename: 2026-12-02-accept-language-subtags.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/astro\":\n    type: minor\n  \"@fumadocs/content\":\n    type: patch\n  fumadocs-epub:\n    type: patch\n  \"@fumadocs/local-content\":\n    type: patch\n  \"@fumadocs/local-md\":\n    type: patch\n  fumadocs-mdx:\n    type: patch\n  \"@fumadocs/linear\":\n    type: patch\n  \"@fumadocs/mdx-remote\":\n    type: patch\n  fumadocs-obsidian:\n    type: patch\n  \"@fumadocs/sanity\":\n    type: patch\n  \"@fumadocs/story\":\n    type: patch\n  fumadocs-twoslash:\n    type: patch\n---\n\n### Fumadocs 17 support\n\n- Support Fumadocs 17 in `peerDependencies`.\n"
-    filename: 2026-12-11-v17-peer-ranges.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Find pages by encoded URLs\n\n- `getPageByUrl()` of `loader()` finds pages whose slugs are not encoded, like a `slug: 日本` in frontmatter or the pages of Notion.\n"
+    filename: 2026-12-16-page-by-url.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: major\n  \"@fumadocs/asyncapi\":\n    type: minor\n  \"@fumadocs/graphql\":\n    type: minor\n---\n\n### Removed deprecated APIs\n\n- Removed the standalone loader plugins: use `loaderPlugin()` of `createOpenAPI()`, `createAsyncAPI()` and `createGraphQL()`.\n- Removed the `shiki` and `shikiOptions` options: use `highlighter`.\n- OpenAPI: replaced `writeOnly`, `readOnly` and `FormValues` of the playground with `usePlayground().stf`.\n"
-    filename: 2026-12-11-v17-api-integrations.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Fix folders in `macro.include`\n\n- Patterns with a folder, like `lib/**/*.ts` and `../../packages/**/*.ts`, now match in every bundler.\n"
+    filename: 2026-12-18-macro-include-folders.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: major\n  fumadocs-ui:\n    type: major\n  \"@fumadocs/base-ui\":\n    type: major\n  fumadocs-typescript:\n    type: major\n  fumadocs-openapi:\n    type: major\n  \"@fumadocs/asyncapi\":\n    type: minor\n  \"@fumadocs/graphql\":\n    type: minor\n  \"@fumadocs/satteri\":\n    type: minor\n  \"@fumadocs/local-html\":\n    type: patch\n  fumadocs-python:\n    type: major\n  fumadocs-twoslash:\n    type: patch\n---\n\n### Highlights replaces Shiki\n\n- Code is highlighted with [Highlights](https://diffs.com/highlights) instead of Shiki, which is no longer installed.\n- `rehypeCode` keeps its options, including `theme`, `themes`, `defaultColor`, `fallbackLanguage`, `langAlias`, and Shiki `transformers`.\n- Removed `lazy` and `engine` from `rehypeCode`, along with Shiki TextMate themes and grammars (`langs` now takes custom Highlights `Language` objects): use Shiki through `createShikiHighlighter()` to keep TextMate themes or grammars.\n- `createShikiHighlighter()` from `fumadocs-core/highlight/shiki` needs `shiki` installed, and takes your own Shiki instance.\n- Removed `getHighlighter()`, `createShikiFactory()`, `highlight/shiki/full`, `highlight/shiki/react` and `highlight/client`: use `createHighlights()`, or Shiki's `createHighlighter()` with `createShikiHighlighter()`.\n- `createHighlights()` loads only the languages in use, also in the browser: call `loadLanguage()` before `codeToHast()`.\n- `createHighlights()` passes its options to Highlights (`theme`, `themes`, `defaultColor`, `cssVariablePrefix`, `tokenizeMaxLineLength`, `langs`), accepts theme names or `@pierre/highlights` theme objects, and renames `shikiTransformers` to `transformers`.\n- `highlight()`, `highlightHast()` and `ServerCodeBlock` accept `HighlightsOptions` directly or a `highlighter` instance, removing Shiki-only options like `engine`.\n- Refactored `DynamicCodeBlock` of `dynamic-codeblock.core` to take a `highlighter` and `components`.\n- `fumadocs-python` highlights with Highlights by default and requires `fumadocs-core` 17.\n- `@fumadocs/local-html` and `fumadocs-twoslash` no longer need `shiki`.\n"
-    filename: 2026-12-12-v17-highlights.md
+  - content: "---\npackages:\n  \"@fumadocs/notion\":\n    type: patch\n---\n\n### Fix Notion pages in server components\n\n- `NotionRenderer` no longer fails with \"createContext is not a function\" on frameworks with React Server Components.\n"
+    filename: 2026-12-16-notion-server-icons.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: major\n  \"@fumadocs/base-ui\":\n    type: major\n---\n\n### Fumadocs UI on Base UI\n\n- `fumadocs-ui` is now built on Base UI.\n- `@fumadocs/base-ui` only re-exports `fumadocs-ui`: import from `fumadocs-ui` instead.\n- Custom styles and props need their Base UI equivalents, like `data-active` for `data-state=\"active\"`, `render` for `asChild`, and `multiple` for `<Accordions type=\"multiple\">`.\n- The Radix UI version moved to `@fumadocs/radix-ui`: install it as `\"fumadocs-ui\": \"npm:@fumadocs/radix-ui\"`.\n- `@fumadocs/radix-ui` stays compatible with new versions of `fumadocs-core`, but gets no new features.\n\n### Removed deprecated APIs\n\n- Removed `fumadocs-ui/page`: use `fumadocs-ui/layouts/<layout>/page`.\n- Removed the layout options `nav.component`, `searchToggle.components`, `themeSwitch.component` and `sidebar.component`: use `slots`.\n- Removed `sidebar.tabs` and `sidebar.tabMode`: use the `tabs` and `tabMode` of the layout.\n- Removed the layout option `i18n`, as the language select shows when there is more than one locale.\n- Removed the page options `breadcrumb.component`, `footer.component`, `tableOfContent.component` and `tableOfContentPopover.component`: use page `slots`.\n- Removed `type: 'static'` of the default search dialog: create a dialog with `useStaticSearch()`.\n- `isLayoutTabActive()` takes the result of `useTreePath()` as its second argument.\n- Removed the `preload` search option, which had no effect.\n- Removed the `rmiz` prop of `ImageZoom`.\n- Removed `fumadocs-ui/components/ui/navigation-menu`.\n- Radix UI: removed `legacy/*`, `css/preset-legacy.css`, `utils/get-sidebar-tabs` and `components/tabs.unstyled`.\n"
-    filename: 2026-12-11-v17-ui.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/base-ui\":\n    type: patch\n---\n\n### Type table chevron\n\n- Rotate the chevron of an open type table item.\n"
-    filename: 2026-12-14-type-table-chevron.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n  create-fumadocs-app:\n    type: patch\n---\n\n### Fumadocs 17 support\n\n- Install `fumadocs-ui` on Base UI.\n- Detect the Radix UI version from its `npm:@fumadocs/radix-ui` alias.\n"
-    filename: 2026-12-11-v17-cli.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/content-collections\":\n    type: major\n---\n\n### Support `staticParams` and Fumadocs 17\n\n- Support `staticParams` in `frontmatterSchema` and `metaSchema`.\n- Support Fumadocs 17, and require `fumadocs-core` 16.18.3 or later.\n"
-    filename: 2026-12-11-v17-content-collections.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: major\n---\n\n### Removed deprecated APIs\n\n- Removed `Source`, `configure` and `multiple()`: use `StaticSource`, `configureDynamic` and a record of sources in `loader()`.\n- Removed `remarkAdmonition`: use `remarkDirectiveAdmonition` with `remark-directive`.\n- Removed `createRehypeCode`: use `rehypeCodeFromHighlighter()` with `createHighlights()`.\n- Removed `mdxAsPlaceholder` of `remarkLLMs`, `renderPlaceholder()` and `fumadocs-core/mdx-plugins/remark-llms.runtime`: use `output: 'function'` with `asMarkdown()`.\n- Removed `useDocsSearch()`: use the hook of your search provider, like `useFetchSearch()`.\n- Removed `fumadocs-core/search/client/mixedbread`: query `createMixedbreadSearchAPI()` with `useFetchSearch()`.\n- Removed `HighlightedText` and `createContentHighlighter()`: use `useHighlightQuery()`.\n- Removed `localeMap` of the ZBSearch server, as the default tokenizer supports every language.\n- Removed `initOrama`: use `initDB`.\n- Removed the `locale` options of Orama Cloud search.\n- Removed the namespace argument of `add()` in i18n translations.\n\n### Removed legacy APIs\n\n- Removed the search client factories, like `fetchClient()`, and the `SearchClient` type: use the search hooks, or `experimental_useSearch()` with a search function.\n- Removed `fumadocs-core/source/plugins/slugs`: use the `slugs` and `baseSlugs` options of `loader()`.\n- Removed `remarkFeedbackBlock`: use `remarkBlockId({ addDataAttribute: 'feedback' })`.\n\n### Dropped `fumadocs-docgen`\n\n- Moved `remarkTypeScriptToJavaScript` to `fumadocs-core/mdx-plugins/remark-ts2js`, which needs `@fumari/oxc-wasm` installed.\n- Replaced `remarkDocGen` and `fileGenerator()` with `<include>`.\n- Replaced `remarkInstall` and `remarkShow` with `remarkNpm` and `<show when>`.\n"
-    filename: 2026-12-11-v17-core.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/satteri\":\n    type: minor\n---\n\n### Removed deprecated and legacy APIs\n\n- Removed `remarkAdmonition`: use `remarkDirectiveAdmonition` with `remark-directive`.\n- Removed `remarkFeedbackBlock`: use `remarkBlockId({ addDataAttribute: 'feedback' })`.\n- Removed `HighlightCompileOptions`.\n"
-    filename: 2026-12-11-v17-satteri.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-typescript:\n    type: major\n---\n\n### Removed deprecated APIs\n\n- TypeScript: replaced the `shiki` option with `highlighter`.\n"
-    filename: 2026-12-11-v17-integrations.md
+  - content: "---\npackages:\n  fumadocs-twoslash:\n    type: patch\n  fumadocs-typescript:\n    type: patch\n  \"@fumadocs/story\":\n    type: patch\n---\n\n### TypeScript 7.1\n\n- Twoslash, type tables and story controls run on the stable `typescript@7.1`, instead of `7.1.0-beta`.\n- The Twoslash hover text of members and generic calls matches TypeScript's quick info, like `(property) Box<string>.value` and `function pick<readonly [\"x\"]>(values: readonly [\"x\"])`.\n"
+    filename: 2026-12-18-typescript-7-1-stable.md
     v: 0.0.0
 core:packages:
-  - changelogIds:
-      - 2026-12-12-highlighter-chat-notion.md
-    id: npm:@fumadocs/ai-chat
+  - id: npm:@fumadocs/ai-chat
+    updated: false
+  - id: npm:@fumadocs/asyncapi
+    updated: false
+  - id: npm:@fumadocs/base-ui
     updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/astro
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-api-integrations.md
-      - 2026-12-12-v17-highlights.md
-    id: npm:@fumadocs/asyncapi
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-ui.md
-      - 2026-12-12-v17-highlights.md
-      - 2026-12-14-type-table-chevron.md
-    id: npm:@fumadocs/base-ui
-    updated: true
+  - id: npm:@fumadocs/astro
+    updated: false
   - id: npm:@fumadocs/changelog
     updated: false
+  - id: npm:@fumadocs/cli
+    updated: false
+  - id: npm:@fumadocs/content
+    updated: false
+  - id: npm:@fumadocs/content-collections
+    updated: false
   - changelogIds:
-      - 2026-12-11-v17-cli.md
-    id: npm:@fumadocs/cli
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/content
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-content-collections.md
-    id: npm:@fumadocs/content-collections
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-core.md
-      - 2026-12-12-v17-highlights.md
+      - 2026-12-02-accept-language-subtags.md
+      - 2026-12-16-page-by-url.md
     id: npm:fumadocs-core
     updated: true
-  - changelogIds:
-      - 2026-12-11-v17-cli.md
-    id: npm:create-fumadocs-app
+  - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:fumadocs-epub
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-api-integrations.md
-      - 2026-12-12-v17-highlights.md
-    id: npm:@fumadocs/graphql
-    updated: true
+  - id: npm:fumadocs-epub
+    updated: false
+  - id: npm:@fumadocs/graphql
+    updated: false
   - id: npm:@fumari/image-size
     updated: false
   - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/language
     updated: false
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/linear
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/local-content
-    updated: true
-  - changelogIds:
-      - 2026-12-12-v17-highlights.md
-    id: npm:@fumadocs/local-html
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/local-md
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:fumadocs-mdx
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/mdx-remote
-    updated: true
-  - changelogIds:
-      - 2026-12-12-highlighter-chat-notion.md
-    id: npm:@fumadocs/notion
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:fumadocs-obsidian
-    updated: true
-  - id: npm:@fumadocs/openapi-standalone
+  - id: npm:@fumadocs/local-content
+    updated: false
+  - id: npm:@fumadocs/linear
+    updated: false
+  - id: npm:@fumadocs/local-html
+    updated: false
+  - id: npm:@fumadocs/local-md
     updated: false
   - changelogIds:
-      - 2026-12-11-v17-api-integrations.md
-      - 2026-12-12-v17-highlights.md
-    id: npm:fumadocs-openapi
+      - 2026-12-18-macro-include-folders.md
+    id: npm:fumadocs-mdx
     updated: true
+  - id: npm:@fumadocs/mdx-remote
+    updated: false
+  - changelogIds:
+      - 2026-12-16-notion-server-icons.md
+    id: npm:@fumadocs/notion
+    updated: true
+  - id: npm:fumadocs-obsidian
+    updated: false
+  - id: npm:fumadocs-openapi
+    updated: false
+  - id: npm:@fumadocs/openapi-standalone
+    updated: false
   - id: npm:@fumari/oxc-wasm
     updated: false
   - id: npm:fumadocs-preview
     updated: false
-  - changelogIds:
-      - 2026-12-12-v17-highlights.md
-    id: npm:fumadocs-python
-    updated: true
+  - id: npm:fumadocs-python
+    updated: false
+  - id: npm:@fumadocs/sanity
+    updated: false
   - id: npm:@fumadocs/radix-ui
     updated: true
-  - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-    id: npm:@fumadocs/sanity
-    updated: true
-  - changelogIds:
-      - 2026-12-11-v17-satteri.md
-      - 2026-12-12-v17-highlights.md
-    id: npm:@fumadocs/satteri
-    updated: true
+  - id: npm:@fumadocs/satteri
+    updated: false
   - id: npm:shared-api
     updated: false
   - id: npm:@fumari/stf
     updated: false
   - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
+      - 2026-12-18-typescript-7-1-stable.md
     id: npm:@fumadocs/story
     updated: true
   - id: npm:@fumadocs/tailwind
     updated: false
   - changelogIds:
-      - 2026-12-11-v17-peer-ranges.md
-      - 2026-12-12-v17-highlights.md
+      - 2026-12-18-typescript-7-1-stable.md
     id: npm:fumadocs-twoslash
     updated: true
   - changelogIds:
-      - 2026-12-11-v17-integrations.md
-      - 2026-12-12-v17-highlights.md
+      - 2026-12-18-typescript-7-1-stable.md
     id: npm:fumadocs-typescript
     updated: true
-  - changelogIds:
-      - 2026-12-11-v17-ui.md
-      - 2026-12-12-v17-highlights.md
-      - 2026-12-14-type-table-chevron.md
-    id: npm:fumadocs-ui
+  - id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/vite
     updated: false
@@ -184,8 +114,8 @@ npm:packages:
   - id: npm:@fumadocs/radix-ui
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/ai-chat
-  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/asyncapi
+  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
@@ -197,16 +127,16 @@ npm:packages:
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
-  - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
+  - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
-  - id: npm:@fumadocs/openapi-standalone
   - id: npm:fumadocs-openapi
+  - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
@@ -220,14 +150,12 @@ npm:packages:
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
   - id: npm:docs
-  - id: npm:example-openapi
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-asyncapi
-  - id: npm:example-graphql
-  - id: npm:example-content-collections
   - id: npm:example-astro
   - id: npm:example-astro-i18n
   - id: npm:example-astro-min
+  - id: npm:example-asyncapi
+  - id: npm:example-content-collections
+  - id: npm:example-graphql
   - id: npm:example-i18n
   - id: npm:example-marble-cms
   - id: npm:example-next
@@ -236,16 +164,18 @@ npm:packages:
   - id: npm:example-next-min
   - id: npm:example-next-static
   - id: npm:example-obsidian
+  - id: npm:example-openapi
   - id: npm:example-python
   - id: npm:example-react-router
   - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-rsc
   - id: npm:example-react-router-min
+  - id: npm:example-react-router-rsc
   - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start
   - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
   - id: npm:example-tanstack-start-story
   - id: npm:example-waku

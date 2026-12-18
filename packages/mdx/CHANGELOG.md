@@ -1,3 +1,9 @@
+## fumadocs-mdx@16.1.5
+
+### Fix folders in `macro.include`
+
+- Patterns with a folder, like `lib/**/*.ts` and `../../packages/**/*.ts`, now match in every bundler.
+
 ## fumadocs-mdx@16.1.4
 
 ### Fumadocs 17 support
