@@ -55,6 +55,18 @@ export default { source: [], include: [...names, typeof logo] };
   expect((await loadConfig()).include).toEqual(['c', 'string']);
 });
 
+test('leaves `NODE_ENV` of the commands unset', async () => {
+  await createRepo({ 'site/factory.config.ts': config('') });
+  const nodeEnv = process.env.NODE_ENV;
+  delete process.env.NODE_ENV;
+  try {
+    await loadConfig();
+    expect(process.env.NODE_ENV).toBeUndefined();
+  } finally {
+    process.env.NODE_ENV = nodeEnv;
+  }
+});
+
 test.each([
   ['factory.config.ts', 'export const a = 1;\n', 'no default export with `source` and `include`'],
   ['factory.config.ts', "import './nope';\n", /can't load `factory\.config\.ts`.*nope/s],
