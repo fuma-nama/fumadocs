@@ -1,9 +1,11 @@
 import {
   API,
   CompletionItemKind,
+  flattenDiagnosticMessage,
   NodeBuilderFlags,
   SignatureKind,
   SymbolFlags,
+  SymbolFormatFlags,
   TypeFormatFlags,
   type Checker,
   type CompilerOptions,
@@ -122,6 +124,16 @@ const batchDelay = 10;
 /** also used as node builder flags, which share the values */
 const typeFlags =
   TypeFormatFlags.UseAliasDefinedOutsideCurrentScope | TypeFormatFlags.MultilineObjectLiterals;
+// the flags of quick info in TypeScript
+const signatureFlags =
+  typeFlags |
+  TypeFormatFlags.WriteCallStyleSignature |
+  TypeFormatFlags.WriteTypeArgumentsOfSignature;
+const symbolFlags =
+  SymbolFormatFlags.WriteTypeParametersOrArguments |
+  SymbolFormatFlags.UseOnlyExternalAliasing |
+  SymbolFormatFlags.AllowAnyNodeKind |
+  SymbolFormatFlags.UseAliasDefinedOutsideCurrentScope;
 /** longer types are truncated by the checker */
 const maxTypeLength = 500;
 
@@ -160,20 +172,9 @@ function getIdentifiers(sourceFile: SourceFile): Identifier[] {
   return out;
 }
 
-function flattenDiagnostic(diagnostic: Diagnostic, indent = 0): string {
-  let text = '  '.repeat(indent) + diagnostic.text;
-  for (const chain of diagnostic.messageChain ?? []) {
-    text += `\n${flattenDiagnostic(chain, indent + 1)}`;
-  }
-  return text;
-}
-
-function qualifiedName(symbol: Symbol): string {
-  const parent = symbol.getParent();
-  const optional = symbol.flags & SymbolFlags.Optional ? '?' : '';
-  // skip synthetic parents such as `__object` and `__type`
-  if (!parent || parent.name.startsWith('__')) return symbol.name + optional;
-  return `${parent.name}.${symbol.name}${optional}`;
+function qualifiedName(checker: Checker, symbol: Symbol, location: Node): string {
+  const name = checker.symbolToString(symbol, location, undefined, symbolFlags);
+  return symbol.flags & SymbolFlags.Optional ? `${name}?` : name;
 }
 
 function variableKeyword(symbol: Symbol): string {
@@ -238,18 +239,20 @@ function printSignature(
   printer: Printer,
   signature: Signature,
   location: Node,
-): string | undefined {
-  const print = (flags: number) => {
-    const node = checker.signatureToSignatureDeclaration(
-      signature,
-      SyntaxKind.MethodSignature,
-      location,
-      flags | NodeBuilderFlags.IgnoreErrors,
-    );
-    return node && printer.printNode(node);
-  };
-  const text = print(typeFlags | NodeBuilderFlags.NoTruncation);
-  return text && text.length > maxTypeLength ? print(typeFlags) : text;
+): string {
+  const text = checker.signatureToString(
+    signature,
+    location,
+    signatureFlags | TypeFormatFlags.NoTruncation,
+  );
+  if (text.length <= maxTypeLength) return text;
+  const node = checker.signatureToSignatureDeclaration(
+    signature,
+    SyntaxKind.MethodSignature,
+    location,
+    typeFlags | NodeBuilderFlags.IgnoreErrors,
+  );
+  return node ? printer.printNode(node).replace(/;$/, '') : text;
 }
 
 /**
@@ -275,13 +278,14 @@ function describeSymbol(
     const signatures = checker.getSignaturesOfType(type, SignatureKind.Call);
     const resolved = call && checker.getResolvedSignature(call);
     const signature = resolved && !checker.isUnknownSignature(resolved) ? resolved : signatures[0];
-    const printed = signature && printSignature(checker, printer, signature, node);
 
-    if (printed) {
+    if (signature) {
       const head =
-        flags & SymbolFlags.Method ? `(method) ${qualifiedName(symbol)}` : `function ${name}`;
+        flags & SymbolFlags.Method
+          ? `(method) ${qualifiedName(checker, symbol, node)}`
+          : `function ${name}`;
       const overloads = signatures.length - 1;
-      let text = head + printed.replace(/;$/, '');
+      let text = head + printSignature(checker, printer, signature, node);
       if (overloads > 0) text += ` (+${overloads} overload${overloads > 1 ? 's' : ''})`;
       return text;
     }
@@ -310,9 +314,9 @@ function describeSymbol(
 
   let head: string;
   if (flags & (SymbolFlags.Property | SymbolFlags.Accessor))
-    head = `(property) ${qualifiedName(symbol)}`;
+    head = `(property) ${qualifiedName(checker, symbol, node)}`;
   else if (flags & SymbolFlags.EnumMember) {
-    head = `(enum member) ${qualifiedName(symbol)}`;
+    head = `(enum member) ${qualifiedName(checker, symbol, node)}`;
     if (type.isLiteralType()) return `${head} = ${JSON.stringify(type.value)}`;
   } else head = name;
 
@@ -788,7 +792,7 @@ function analyze(
           length: diagnostic.end - diagnostic.pos,
           code: diagnostic.code,
           filename: file.filename,
-          text: flattenDiagnostic(diagnostic),
+          text: flattenDiagnosticMessage(diagnostic, '\n'),
           level: (['warning', 'error', 'suggestion', 'message'] as const)[diagnostic.category],
         });
       }

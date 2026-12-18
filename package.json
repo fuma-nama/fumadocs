@@ -23,7 +23,7 @@
     "tegami": "^1.5.0",
     "tinyexec": "^1.4.0",
     "turbo": "2.11.13",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "engines": {
