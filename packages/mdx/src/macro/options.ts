@@ -4,8 +4,8 @@ import { slash } from '@/utils/codegen';
 
 export interface MacroOptions {
   /**
-   * Patterns of modules that may use the macro API, relative to the project root.
-   * `node_modules` is always excluded.
+   * Glob patterns of modules that may use the macro API, matched against the path relative to the
+   * project root, or the file name. `node_modules` is always excluded.
    *
    * @defaultValue all JS/TS files
    */
@@ -35,7 +35,8 @@ export const NodeModulesRegex = /[\\/]node_modules[\\/]/;
 const DefaultInclude = ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.ts', '**/*.tsx', '**/*.mts'];
 
 /**
- * Match absolute paths of modules, including those outside of root (e.g. workspace packages).
+ * Match absolute paths of modules, including those outside of root (e.g. workspace packages): `**`
+ * doesn't match their leading `../`, but the default patterns match their file name.
  *
  * @param root - project root, `include` patterns are relative to it
  */
@@ -43,9 +44,11 @@ export function createMacroMatcher(
   root: string,
   { include }: ResolvedMacroOptions,
 ): (file: string) => boolean {
-  const isIncluded = picomatch(include, { basename: true, windows: true });
+  const isIncluded = picomatch(include, { windows: true });
 
-  return (file) => !NodeModulesRegex.test(file) && isIncluded(slash(path.relative(root, file)));
+  return (file) =>
+    !NodeModulesRegex.test(file) &&
+    (isIncluded(slash(path.relative(root, file))) || isIncluded(path.basename(file)));
 }
 
 /**

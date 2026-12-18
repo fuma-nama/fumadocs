@@ -30,7 +30,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "nitro": "3.0.261103-rc",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.1"
   }
 }

@@ -16,6 +16,6 @@
     "fumadocs-core": "workspace:*",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

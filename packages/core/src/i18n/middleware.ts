@@ -1,7 +1,6 @@
-import { match as matchLocale } from '@formatjs/intl-localematcher';
 import { type NextProxy, NextResponse } from 'next/server';
 import type { I18nConfig } from '@/i18n';
-import { negotiateLanguages } from '@/utils/accept-language';
+import { negotiateLanguage } from '@/utils/accept-language';
 import type { NextURL } from 'next/dist/server/web/next-url';
 
 interface MiddlewareOptions extends I18nConfig {
@@ -60,6 +59,8 @@ export function createI18nMiddleware({
   cookieName = 'FD_LOCALE',
   hideLocale = 'never',
 }: MiddlewareOptions): NextProxy {
+  // ties go to the earlier language, so the default wins them (e.g. a missing `Accept-Language`)
+  const negotiable = [defaultLanguage, ...languages];
   let formatter: URLFormatter;
   if (typeof format === 'function') {
     formatter = {
@@ -84,8 +85,8 @@ export function createI18nMiddleware({
         return NextResponse.rewrite(formatter.add(url, defaultLanguage));
       }
 
-      const finalLanguages = negotiateLanguages(request.headers.get('accept-language'), languages);
-      const preferred = matchLocale(finalLanguages, languages, defaultLanguage);
+      const preferred =
+        negotiateLanguage(request.headers.get('accept-language'), negotiable) ?? defaultLanguage;
       if (hideLocale === 'always') {
         let locale = request.cookies.get(cookieName)?.value;
         if (!locale || !languages.includes(locale)) locale = preferred;

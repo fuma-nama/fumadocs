@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
+import type { Registry } from 'fuma-cli/compiler';
 import { createUIRegistry } from '../../shared/registry.ts';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src');
 
-export const registry = createUIRegistry({
+export const registry: Registry = createUIRegistry({
   name: 'fumadocs/base-ui',
   dir,
   dependencies: {

@@ -1,7 +1,4 @@
 import {
-  type Checker,
-  isBigIntLiteralType,
-  isBooleanLiteralType,
   isIntersectionType,
   isLiteralType,
   isObjectType,
@@ -57,31 +54,6 @@ export type Handler = (options: {
   next: (type: Type, flag: TypeToNodeFlag, location?: Node) => TypeNode;
 }) => TypeNode;
 
-/**
- * Private class members (`#name`) are exposed with their escaped name (`__#1@#name`) by TypeScript.
- */
-function isPrivateName(name: string): boolean {
-  return name.startsWith('#') || name.startsWith('__#');
-}
-
-function getLiteralValue(checker: Checker, type: Type): string | number | boolean | bigint {
-  if (isBooleanLiteralType(type)) {
-    return typeof type.value === 'boolean' ? type.value : checker.typeToString(type) === 'true';
-  }
-
-  if (isBigIntLiteralType(type)) {
-    const value: unknown = type.value;
-    if (typeof value === 'bigint') return value;
-    if (typeof value === 'object' && value !== null && 'base10Value' in value) {
-      const { negative, base10Value } = value as { negative?: boolean; base10Value: string };
-      return BigInt(`${negative ? '-' : ''}${base10Value}`);
-    }
-    return BigInt(value as string | number);
-  }
-
-  return (type as { value?: string | number }).value ?? checker.typeToString(type);
-}
-
 const baseHandler: Handler = ({ type, flag, location, project, setCache, root }) => {
   const { checker } = project;
   const { flags } = type;
@@ -130,7 +102,7 @@ const baseHandler: Handler = ({ type, flag, location, project, setCache, root })
     // Handle literals
     return {
       type: 'literal',
-      value: getLiteralValue(checker, type),
+      value: type.value,
     };
   }
 
@@ -218,7 +190,7 @@ const baseHandler: Handler = ({ type, flag, location, project, setCache, root })
 
     for (const prop of properties) {
       // Skip private properties
-      if (isPrivateName(prop.name)) continue;
+      if (prop.name.startsWith('#')) continue;
 
       const propType = checker.getTypeOfSymbolAtLocation(prop, location);
       let child = root(propType, flag, prop.valueDeclaration?.resolve(project));

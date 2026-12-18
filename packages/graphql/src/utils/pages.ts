@@ -1,4 +1,4 @@
-import { PathUtils } from 'fumadocs-core/source';
+import * as path from 'node:path';
 import type { GraphQLField, GraphQLNamedType, GraphQLSchema } from 'graphql';
 import { idToTitle } from 'shared-api/utils/id-to-title';
 import type { DistributiveOmit } from '@/types';
@@ -170,8 +170,7 @@ export function schemaToPages(
   if (options.per === 'file') {
     // named after the schema file, or a generic fallback for remote inputs
     const isRemote = id.startsWith('http://') || id.startsWith('https://');
-    const file = PathUtils.slash(id);
-    const baseName = isRemote ? undefined : PathUtils.basename(file, PathUtils.extname(file));
+    const baseName = isRemote ? undefined : path.basename(id, path.extname(id));
     const nameFn: NameFn<PageOutput> = options.name ?? (() => baseName ?? 'index');
 
     const items: GraphQLPageItem[] = [];
@@ -239,7 +238,7 @@ export function schemaToPages(
 
     group.entries.push({
       ...entry,
-      path: PathUtils.joinPath(groupInfo.path, fileName),
+      path: path.join(groupInfo.path, fileName),
     } as OutputEntry);
   }
 

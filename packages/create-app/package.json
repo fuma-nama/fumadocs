@@ -1,6 +1,6 @@
 {
   "name": "create-fumadocs-app",
-  "version": "16.3.24",
+  "version": "16.3.25",
   "description": "Create a new documentation site with Fumadocs",
   "keywords": [
     "Docs",
@@ -54,7 +54,7 @@
     "tinyglobby": "^0.2.17",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"

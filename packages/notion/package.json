@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/notion",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "The official Notion integration for Fumadocs",
   "keywords": [
     "Docs",
@@ -75,7 +75,7 @@
     "react-dom": "^19.3.1",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {

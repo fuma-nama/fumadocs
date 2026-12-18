@@ -243,13 +243,8 @@ pick(['z']);
   ).toMatchInlineSnapshot(`
     [
       "function pick<const T extends readonly string[]>(values: T): T[number]",
-      "function pick(values: readonly [
-        "x",
-        "y"
-    ]): "x" | "y"",
-      "function pick(values: readonly [
-        "z"
-    ]): "z"",
+      "function pick<readonly ["x", "y"]>(values: readonly ["x", "y"]): "x" | "y"",
+      "function pick<readonly ["z"]>(values: readonly ["z"]): "z"",
     ]
   `);
 });

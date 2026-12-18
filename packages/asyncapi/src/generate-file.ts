@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { generateDocument, type PagesToTextOptions, toText } from './utils/pages/to-text';
@@ -60,10 +59,7 @@ export async function generateFiles(options: Config): Promise<void> {
     const subOptions: Config = { ...options, watch: false };
 
     await generateFiles(subOptions);
-    const { input = [] } = options.input.options;
-    const targets = Object.values(input).filter(
-      (value): value is string => typeof value === 'string' && existsSync(value),
-    );
+    const targets = options.input._getWatchPaths();
     console.log(`[Fumadocs AsyncAPI] watching ${targets.join(', ')}`);
     watch(targets, {
       ignoreInitial: true,

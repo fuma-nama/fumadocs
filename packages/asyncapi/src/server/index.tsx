@@ -1,5 +1,6 @@
 import { loadDocument } from '@/utils/document/load';
 import type { AsyncAPIObject, Awaitable } from '@/types';
+import fs from 'node:fs';
 import type {
   DynamicSource,
   LoaderPlugin,
@@ -52,6 +53,7 @@ export interface AsyncAPIServer {
     page: Page<Type, Data>,
   ) => Promise<Pick<AsyncAPIPageProps_Preloaded, 'preloaded'>>;
   loaderPlugin: () => LoaderPlugin;
+  _getWatchPaths: () => string[];
 }
 
 export interface AsyncAPIPageData extends PageData {
@@ -154,6 +156,11 @@ export function createAsyncAPI(options: AsyncAPIOptions = {}): AsyncAPIServer {
 
   return {
     options,
+    _getWatchPaths() {
+      return Object.values(input).filter(
+        (value): value is string => typeof value === 'string' && fs.existsSync(value),
+      );
+    },
     async preloadAsyncAPIPage(page) {
       if (!includeDocument) return { preloaded: { docs: {} } };
       const { preload = [] } = (page.data as { _asyncapi?: InternalAsyncAPIMeta })._asyncapi ?? {};

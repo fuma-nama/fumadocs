@@ -72,7 +72,11 @@ export function createMDX(options: CreateMDXOptions = {}) {
         ...nextConfig.turbopack?.rules,
         ...(macro
           ? Object.fromEntries(
-              macro.include.map((pattern) => [pattern, [macroRule(true), macroRule(false)]]),
+              macro.include.map((pattern) => [
+                // Turbopack matches patterns with `/` against `./lib/source.ts`, not `lib/source.ts`
+                pattern.replace(/^(?!\*\*|\.{1,2}\/)(?=.*\/)/, './'),
+                [macroRule(true), macroRule(false)],
+              ]),
             )
           : undefined),
         '*.{md,mdx}': {
