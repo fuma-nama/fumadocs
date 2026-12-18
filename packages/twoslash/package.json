@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-twoslash",
-  "version": "4.0.7",
+  "version": "4.0.8",
   "description": "Typescript Twoslash Integration for Fumadocs",
   "keywords": [
     "Docs",
@@ -51,7 +51,7 @@
     "cn": "^0.5.2",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-to-hast": "^13.2.2",
-    "typescript": "7.1.0-beta"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@types/hast": "^3.0.5",

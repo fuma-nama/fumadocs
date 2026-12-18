@@ -1,94 +1,89 @@
-interface LanguageSpec {
-  /** complete language range followed by a subtag separator */
-  prefix: string;
-  full: string;
+interface LanguageRange {
+  /** lowercase language tag, or `*` */
+  tag: string;
+  subtags: number;
   quality: number;
-  order: number;
 }
 
 interface Match {
-  language: string;
   quality: number;
-  /** exact tag > spec prefix > tag prefix > wildcard */
-  specificity: number;
+  /** index of the range in the header */
   order: number;
+  /** subtags between the range and the language, `*` is the farthest */
+  distance: number;
 }
 
-function parseAcceptLanguage(header: string): LanguageSpec[] {
-  const specs: LanguageSpec[] = [];
+function parseAcceptLanguage(header: string): LanguageRange[] {
+  const ranges: LanguageRange[] = [];
 
-  for (const section of header.split(',')) {
-    const [rawTag, ...params] = section.split(';');
-    const full = rawTag.trim().toLowerCase();
-    if (full.length === 0) continue;
-
+  for (const item of header.split(',')) {
+    const [rawTag, ...params] = item.split(';');
+    const tag = rawTag.trim().toLowerCase();
     let quality = 1;
     for (const param of params) {
-      const separator = param.indexOf('=');
-      if (separator === -1 || param.slice(0, separator).trim().toLowerCase() !== 'q') continue;
-
-      const parsed = Number.parseFloat(param.slice(separator + 1));
-      if (!Number.isNaN(parsed)) quality = parsed;
+      const [name, value = ''] = param.split('=');
+      if (name.trim().toLowerCase() === 'q') quality = Number.parseFloat(value);
     }
 
-    specs.push({
-      prefix: `${full}-`,
-      full,
-      quality,
-      order: specs.length,
-    });
+    // drop malformed ranges instead of letting them accept or reject languages
+    if (tag.length > 0 && quality >= 0 && quality <= 1)
+      ranges.push({ tag, subtags: tag.split('-').length, quality });
   }
 
-  return specs;
+  return ranges;
 }
 
-function matchLanguage(language: string, specs: LanguageSpec[]): Match | undefined {
-  const full = language.trim().toLowerCase();
-  const prefix = `${full}-`;
+function isPrefix(prefix: string, tag: string): boolean {
+  return tag.startsWith(prefix) && (tag.length === prefix.length || tag[prefix.length] === '-');
+}
 
-  const best: Match = { language, quality: 0, specificity: 0, order: -1 };
-  let bestRangeLength = 0;
-  for (const spec of specs) {
-    let specificity;
-    if (spec.full === full) specificity = 4;
-    // `en-US` accepts `en`, `en` accepts `en-US`
-    else if (spec.full.startsWith(prefix)) specificity = 2;
-    else if (full.startsWith(spec.prefix)) specificity = 1;
-    else if (spec.full === '*') specificity = 0;
+/** The closest range decides, so `en-US;q=0, en` rejects `en-US` only. */
+function matchLanguage(tag: string, ranges: LanguageRange[]): Match | undefined {
+  const subtags = tag.split('-').length;
+  let match: Match | undefined;
+
+  for (let order = 0; order < ranges.length; order++) {
+    const range = ranges[order];
+    let distance: number;
+    if (range.tag === '*') distance = Infinity;
+    // `en` accepts `en-US`, `en-US` falls back to `en`
+    else if (isPrefix(range.tag, tag) || isPrefix(tag, range.tag))
+      distance = Math.abs(range.subtags - subtags);
     else continue;
 
-    const rangeLength = specificity === 1 ? spec.full.length : 0;
-    const better =
-      specificity - best.specificity ||
-      rangeLength - bestRangeLength ||
-      spec.quality - best.quality ||
-      spec.order - best.order;
-    if (better > 0) {
-      best.quality = spec.quality;
-      best.specificity = specificity;
-      best.order = spec.order;
-      bestRangeLength = rangeLength;
-    }
+    if (
+      !match ||
+      distance < match.distance ||
+      (distance === match.distance && range.quality > match.quality)
+    )
+      match = { quality: range.quality, order, distance };
   }
 
-  if (best.quality > 0) return best;
+  return match;
+}
+
+function isPreferred(a: Match, b: Match): boolean {
+  if (a.quality !== b.quality) return a.quality > b.quality;
+  if (a.order !== b.order) return a.order < b.order;
+  return a.distance < b.distance;
 }
 
 /**
- * Filter `available` down to the languages the `Accept-Language` header accepts, ordered by
- * client preference. A missing (`null`) header accepts everything.
+ * Pick the language of `available` that the `Accept-Language` header prefers, ties go to the
+ * earlier one. A missing (`null`) header accepts every language.
  */
-export function negotiateLanguages(header: string | null, available: string[]): string[] {
-  const specs = parseAcceptLanguage(header ?? '*');
+export function negotiateLanguage(header: string | null, available: string[]): string | undefined {
+  const ranges = parseAcceptLanguage(header ?? '*');
+  let result: string | undefined;
+  let best: Match | undefined;
 
-  const matches: Match[] = [];
   for (const language of available) {
-    const match = matchLanguage(language, specs);
-    if (match) matches.push(match);
+    const match = matchLanguage(language.toLowerCase(), ranges);
+    if (match && match.quality > 0 && (!best || isPreferred(match, best))) {
+      result = language;
+      best = match;
+    }
   }
 
-  matches.sort(
-    (a, b) => b.quality - a.quality || b.specificity - a.specificity || a.order - b.order,
-  );
-  return matches.map((match) => match.language);
+  return result;
 }

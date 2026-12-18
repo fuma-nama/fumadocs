@@ -18,6 +18,15 @@ describe('Next.js config', () => {
     expect(rule.loaders[0]?.options).toMatchObject({ type: 'turbopack' });
   });
 
+  test('matches include patterns from the project root in Turbopack', () => {
+    const include = ['lib/**/*.ts', './src/*.ts', '../../packages/**/*.ts', '**/*.ts', '*.ts'];
+    const config = createMDX({ macro: { include } })();
+
+    expect(Object.keys(config.turbopack?.rules ?? {})).toEqual(
+      expect.arrayContaining(['./lib/**/*.ts', ...include.slice(1)]),
+    );
+  });
+
   test('never runs the macro on node_modules in Turbopack, like in webpack', () => {
     const config = createMDX({ macro: { include: ['**/source.ts'] } })();
     const rules = config.turbopack?.rules?.['**/source.ts'] as { condition?: unknown }[];

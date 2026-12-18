@@ -16,6 +16,8 @@ export default defineConfig({
   ],
   format: 'esm',
   target: 'es2023',
+  // bundled icons have `'use client'` modules, which chunks with server components would lose
+  unbundle: true,
   fixedExtension: false,
   dts: {
     sourcemap: false,

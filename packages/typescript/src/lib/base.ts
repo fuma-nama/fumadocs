@@ -210,16 +210,9 @@ function isClassType(type: Type): boolean {
   return isObjectType(type) && (type.objectFlags & ObjectFlags.Class) !== 0;
 }
 
-/**
- * Private class members (`#name`) are exposed with their escaped name (`__#1@#name`) by TypeScript.
- */
-function isPrivateIdentifierName(name: string): boolean {
-  return name.startsWith('#') || name.startsWith('__#');
-}
-
 function getDocEntry(prop: TsSymbol, context: EntryContext): DocEntry | undefined {
   const { transform, allowInternal = false, checker, declaration } = context;
-  if (isClassType(context.type) && isPrivateIdentifierName(prop.name)) {
+  if (isClassType(context.type) && prop.name.startsWith('#')) {
     return;
   }
 

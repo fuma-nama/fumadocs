@@ -118,7 +118,7 @@
     "gt": "2.28.6",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "peerDependencies": {
     "@fumadocs/ai-chat": "*",

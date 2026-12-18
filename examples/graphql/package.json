@@ -1,6 +1,6 @@
 {
   "name": "example-graphql",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -26,6 +26,6 @@
     "postcss": "^8.5.34",
     "rimraf": "^6.1.4",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

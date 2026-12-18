@@ -77,7 +77,7 @@
     "takumi-js": "^2.22.1",
     "tinyglobby": "^0.2.17",
     "tsdown": "0.23.8",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "unified": "^11.0.5",
     "vfile": "^6.0.3",
     "vite": "^8.4.1",

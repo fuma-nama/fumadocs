@@ -50,7 +50,7 @@
     "rimraf": "^6.1.4",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "unified": "^11.0.5",
     "vfile": "^6.0.3"
   },
