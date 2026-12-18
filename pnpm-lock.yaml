@@ -2494,9 +2494,6 @@ importers:
         specifier: ^4.0.4
         version: 4.0.4
     devDependencies:
-      '@formatjs/intl-localematcher':
-        specifier: ^0.10.3
-        version: 0.10.3
       '@fumari/oxc-wasm':
         specifier: workspace:*
         version: link:../oxc-wasm
@@ -6192,12 +6189,6 @@ packages:
     resolution: {integrity: sha512-043dyEKD9TDSfz080YH2vobubgg+NIo/9Fw4RAl7sEMpD8Am1DNrrSTl/GpMBjyGHoD/FbJY2QLawY+HSQsEIA==}
     peerDependencies:
       vue: '>=3.3.0'
-
-  '@formatjs/fast-memoize@3.1.8':
-    resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
-
-  '@formatjs/intl-localematcher@0.10.3':
-    resolution: {integrity: sha512-qHGNMjYbewa1uteT7VFPot2+q9glcBMVRQhmQNXgNYia35Arzln7vJ4Zyj6ktm6POzRc3SW/CTAhhSnMQSFvJg==}
 
   '@fuma-translate/binding-darwin-arm64@1.0.2':
     resolution: {integrity: sha512-SDM90GlvwwFmsj+dVjkTxJVyV3oFucv+Fow4V6lcjqxAeTYNMr3ICWA3nXzfBsMlr2398BH/W0W894SoE7TM6Q==}
@@ -17102,12 +17093,6 @@ snapshots:
       '@floating-ui/dom': 1.8.0
       '@floating-ui/utils': 0.2.12
       vue: 3.5.47(typescript@7.1.2)
-
-  '@formatjs/fast-memoize@3.1.8': {}
-
-  '@formatjs/intl-localematcher@0.10.3':
-    dependencies:
-      '@formatjs/fast-memoize': 3.1.8
 
   '@fuma-translate/binding-darwin-arm64@1.0.2':
     optional: true

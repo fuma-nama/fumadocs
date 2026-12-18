@@ -33,10 +33,8 @@ export default defineConfig({
   ],
   deps: {
     onlyBundle: [
-      '@formatjs/intl-localematcher',
       'path-to-regexp',
       'npm-to-yarn',
-      '@formatjs/fast-memoize',
       '@shikijs/transformers',
     ],
   },
