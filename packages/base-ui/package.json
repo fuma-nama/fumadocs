@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/base-ui",
-  "version": "17.0.1",
+  "version": "17.0.2",
   "description": "Mirror of Fumadocs UI, use `fumadocs-ui` instead",
   "keywords": [
     "Docs",

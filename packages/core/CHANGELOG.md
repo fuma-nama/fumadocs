@@ -1,3 +1,17 @@
+## fumadocs-core@17.0.2
+
+### More accurate language detection in the i18n middleware
+
+- A browser requesting `zh-Hant-TW` now gets `zh-Hant` over `zh` when both are available.
+- Requests without an `Accept-Language` header get the default language instead of the first one in `languages`.
+- The order of languages in the header breaks ties, so `fr-CA, en` prefers `fr` over `en`.
+- Language ranges with a malformed quality value, like `q=abc` or `q=2`, are skipped.
+- `fumadocs-core/i18n/middleware` is about 60 KB smaller.
+
+### Find pages by encoded URLs
+
+- `getPageByUrl()` of `loader()` finds pages whose slugs are not encoded, like a `slug: 日本` in frontmatter or the pages of Notion.
+
 ## fumadocs-core@17.0.1
 
 ### Removed deprecated APIs
