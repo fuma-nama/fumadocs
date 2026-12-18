@@ -32,11 +32,7 @@ export default defineConfig({
     'src/framework/*',
   ],
   deps: {
-    onlyBundle: [
-      'path-to-regexp',
-      'npm-to-yarn',
-      '@shikijs/transformers',
-    ],
+    onlyBundle: ['path-to-regexp', 'npm-to-yarn', '@shikijs/transformers'],
   },
   exports: {
     customExports: {
