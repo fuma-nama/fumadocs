@@ -6,7 +6,9 @@ import {
   confirm,
   group,
   intro,
-  isCancel,
+  log,
+  multiselect,
+  note,
   outro,
   select,
   spinner,
@@ -16,9 +18,11 @@ import { styleText } from 'node:util';
 import { getPackageManager, managers, type PackageManager } from './auto-install';
 import { create, type Template, type TemplatePlugin } from './index';
 import { isCI, templates } from './constants';
+import { isInGitRepository } from './utils';
 import { cac } from 'cac';
 import { feature } from './plugins/feature';
 import { ai, type AIProvider } from '@fumadocs/cli/features/ai';
+import { factory } from '@fumadocs/cli/features/factory';
 import { lint } from '@fumadocs/cli/features/lint';
 import { og } from '@fumadocs/cli/features/og';
 import { search, type SearchProvider } from '@fumadocs/cli/features/search';
@@ -39,6 +43,8 @@ const ogImages = ['next-og', 'takumi'] as const;
 const aiChats = ['openrouter', 'llmgateway', 'inkeep'] as const;
 const templateNames = templates.map((item) => item.value);
 
+type Feature = 'lint' | 'search' | 'ai' | 'factory' | 'og' | 'src';
+
 interface CliOptions {
   src?: boolean;
   install?: boolean;
@@ -48,6 +54,7 @@ interface CliOptions {
   search?: SearchProvider | 'orama';
   ogImage?: (typeof ogImages)[number];
   aiChat?: AIProvider;
+  factory?: string;
   template?: Template;
   pm: PackageManager;
 }
@@ -67,6 +74,10 @@ cli
   .option('--search <name>', `configure a search solution (${searchProviders.join(', ')})`)
   .option('--og-image <name>', `configure OG image generation (${ogImages.join(', ')})`)
   .option('--ai-chat <name>', `configure AI chat (${aiChats.join(', ')})`)
+  .option(
+    `--factory <${factory.options.model.placeholder}>`,
+    `set up ${factory.title} in GitHub Actions with a model of AI Gateway`,
+  )
   .option('--template <name>', `choose a template (${templateNames.join(', ')})`)
   .option('--pm <name>', `choose a package manager (${managers.join(', ')})`, {
     default: getPackageManager(),
@@ -87,10 +98,17 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   checkOption('search', config.search, searchProviders);
   checkOption('og-image', config.ogImage, ogImages);
   checkOption('ai-chat', config.aiChat, aiChats);
+  // cac parses values like '' and '0' as numbers
+  const invalid =
+    config.factory !== undefined && factory.options.model.validate(String(config.factory));
+  if (invalid) throw new Error(`invalid value for --factory: ${invalid}`);
   checkOption('template', config.template, templateNames);
   checkOption('pm', config.pm, managers);
   const skipPrompts = isCI || config.yes === true;
-  intro(styleText(['bgCyan', 'bold'], 'Create Fumadocs App'));
+  intro(styleText(['bgCyan', 'black'], ' Create Fumadocs App '));
+
+  const picked = (results: { features?: Feature[] }, item: Feature) =>
+    results.features?.includes(item) === true;
 
   const options = await group(
     {
@@ -109,78 +127,72 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
         if (skipPrompts) return '+next+fuma-docs-mdx';
 
         return select<Template>({
-          message: 'Choose a template',
+          message: 'Template',
           initialValue: '+next+fuma-docs-mdx',
           options: templates,
         });
       },
-      src: async ({ results }: { results: { template?: Template } }) => {
-        if (config.src !== undefined) return config.src;
-        if (skipPrompts || !results.template?.startsWith('+next')) return false;
+      features: async ({ results }: { results: { template?: Template } }) => {
+        if (skipPrompts) return [];
+        const next = results.template!.startsWith('+next');
+        const choices: { value: Feature; label: string; hint?: string }[] = [];
+        if (config.linter === undefined)
+          choices.push({
+            value: 'lint',
+            label: 'Linter',
+            hint: next ? 'ESLint, Biome or Oxlint' : 'Biome or Oxlint',
+          });
+        if (config.search === undefined)
+          choices.push({
+            value: 'search',
+            label: 'Search service',
+            hint: 'Orama Cloud, Algolia and more',
+          });
+        if (config.aiChat === undefined && !isStatic(results.template!))
+          choices.push({ value: 'ai', label: 'AI chat' });
+        if (config.factory === undefined)
+          choices.push({
+            value: 'factory',
+            label: factory.title,
+            hint: 'AI agent that updates your docs',
+          });
+        if (next && config.ogImage === undefined)
+          choices.push({ value: 'og', label: 'Takumi for OG images', hint: 'instead of next/og' });
+        if (next && config.src === undefined)
+          choices.push({ value: 'src', label: '`src/` directory' });
+        if (choices.length === 0) return [];
 
-        return confirm({
-          message: 'Use `/src` directory?',
-          initialValue: false,
+        return multiselect<Feature>({
+          message: 'Features to add',
+          options: choices,
+          required: false,
         });
       },
-      lint: async ({ results }: { results: { template?: Template } }) => {
+      src: async ({ results }: { results: { features?: Feature[] } }) =>
+        config.src ?? picked(results, 'src'),
+      lint: async ({ results }: { results: { template?: Template; features?: Feature[] } }) => {
         if (config.linter !== undefined) return config.linter;
-        if (skipPrompts) return 'disabled';
+        if (!picked(results, 'lint')) return 'disabled';
 
         return select({
-          message: 'Configure linter?',
-          options: results.template?.startsWith('+next')
-            ? [
-                {
-                  value: 'disabled',
-                  label: 'Disabled',
-                },
-                {
-                  value: 'eslint',
-                  label: 'ESLint',
-                },
-                {
-                  value: 'biome',
-                  label: 'Biome',
-                },
-                {
-                  value: 'oxlint',
-                  label: 'Oxlint',
-                },
-              ]
-            : [
-                {
-                  value: 'disabled',
-                  label: 'Disabled',
-                },
-                {
-                  value: 'biome',
-                  label: 'Biome',
-                },
-                {
-                  value: 'oxlint',
-                  label: 'Oxlint',
-                },
-              ],
+          message: 'Linter',
+          options: [
+            ...(results.template!.startsWith('+next')
+              ? [{ value: 'eslint', label: 'ESLint' }]
+              : []),
+            { value: 'biome', label: 'Biome' },
+            { value: 'oxlint', label: 'Oxlint' },
+          ],
         });
       },
-      search: async ({ results }: { results: { template?: Template } }) => {
+      search: async ({ results }: { results: { template?: Template; features?: Feature[] } }) => {
         if (config.search !== undefined) return config.search;
-        if (skipPrompts) return 'orama';
+        if (!picked(results, 'search')) return 'orama';
 
         return select({
-          message: 'Choose a search solution?',
+          message: 'Search service',
           options: [
-            {
-              value: 'orama',
-              label: 'Default',
-              hint: 'local search powered by ZBSearch, recommended',
-            },
-            {
-              value: 'orama-cloud',
-              label: 'Orama Cloud',
-              hint: '3rd party search solution, signup needed',
-            },
+            { value: 'orama-cloud', label: 'Orama Cloud', hint: 'signup needed' },
             { value: 'algolia', label: 'Algolia', hint: 'signup needed' },
             { value: 'meilisearch', label: 'Meilisearch', hint: 'self-hosted or cloud' },
             { value: 'typesense', label: 'Typesense', hint: 'self-hosted or cloud' },
@@ -191,96 +203,83 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
           ],
         });
       },
-      ogImage: async ({ results }: { results: { template?: Template } }) => {
+      ogImage: async ({ results }: { results: { template?: Template; features?: Feature[] } }) => {
         if (config.ogImage !== undefined) return config.ogImage;
-        if (!results.template?.startsWith('+next')) return 'takumi';
-        if (skipPrompts) return 'next/og';
-
-        return select({
-          message: 'Configure Open Graph Image generation?',
-          options: [
-            {
-              value: 'next/og',
-              label: 'next/og',
-              hint: 'Next.js built-in solution',
-            },
-            {
-              value: 'takumi',
-              label: 'Takumi',
-              hint: 'Output WebP format, framework-agnostic',
-            },
-          ],
-        });
+        if (!results.template!.startsWith('+next')) return 'takumi';
+        return picked(results, 'og') ? 'takumi' : 'next/og';
       },
-      aiChat: async ({ results }: { results: { template?: Template } }) => {
+      aiChat: async ({ results }: { results: { features?: Feature[] } }) => {
         if (config.aiChat !== undefined) return config.aiChat;
-        if (skipPrompts || isStatic(results.template!)) return false;
+        if (!picked(results, 'ai')) return false;
 
-        return select<false | 'openrouter' | 'llmgateway' | 'inkeep'>({
-          message: 'Configure AI Chat?',
+        return select<AIProvider>({
+          message: 'AI chat',
           options: [
-            {
-              value: false,
-              label: 'No',
-            },
-            {
-              value: 'openrouter',
-              label: 'AI SDK',
-              hint: 'default to OpenRouter',
-            },
+            { value: 'openrouter', label: 'AI SDK', hint: 'OpenRouter by default' },
             {
               value: 'llmgateway',
               label: 'LLMGateway',
               hint: 'open-source LLM gateway, API key required',
             },
-            {
-              value: 'inkeep',
-              label: 'Inkeep AI',
-              hint: 'API key required',
-            },
+            { value: 'inkeep', label: 'Inkeep AI', hint: 'API key required' },
           ],
+        });
+      },
+      factory: async ({ results }: { results: { features?: Feature[] } }) =>
+        config.factory !== undefined || picked(results, 'factory'),
+      factoryModel: async ({ results }: { results: { factory?: boolean } }) => {
+        if (!results.factory) return;
+        if (config.factory !== undefined) return String(config.factory);
+
+        const { model } = factory.options;
+        return text({
+          message: model.message,
+          placeholder: model.placeholder,
+          validate: (value) => model.validate(value ?? ''),
         });
       },
       installDeps: async () => {
         if (config.install !== undefined) return config.install;
         if (skipPrompts) return false;
 
-        return confirm({
-          message: `Do you want to install packages automatically? (detected as ${config.pm})`,
-        });
+        return confirm({ message: `Install packages with ${config.pm}?` });
       },
     },
     {
       onCancel: () => {
-        cancel('Installation Stopped.');
+        cancel('Cancelled.');
         process.exit(0);
       },
     },
   );
 
-  const projectName = options.name.toLowerCase().replace(/\s/, '-');
+  const projectName = options.name.toLowerCase().replace(/\s+/g, '-');
+  const src = options.src && options.template.startsWith('+next');
   if (options.aiChat && isStatic(options.template)) {
-    console.warn(
-      styleText('yellow', 'AI Chat needs a server, the template is static, skipping it.'),
-    );
+    log.warn('AI chat needs a server and the template is static, so it is skipped.', {
+      output: process.stderr,
+    });
     options.aiChat = false;
   }
   if (options.ogImage === 'next-og' && !options.template.startsWith('+next')) {
-    console.warn(
-      styleText(
-        'yellow',
-        'next/og is only available on Next.js, the template uses Takumi instead.',
-      ),
-    );
+    log.warn('next/og is only available on Next.js, so the template uses Takumi.', {
+      output: process.stderr,
+    });
   }
 
-  if (!isCI) await checkDir(projectName, skipPrompts);
+  // its workflow is at the root of the repository
+  if (options.factory && !config.git && !(await isInGitRepository(projectName)))
+    throw new Error(
+      '--factory needs the project in a Git repository, remove --no-git or create it in a repository.',
+    );
+
+  await checkDir(projectName, skipPrompts);
 
   const info = spinner();
-  info.start(`Generating Project`);
+  info.start('Generating project');
   const plugins: TemplatePlugin[] = [];
 
-  if (options.src) {
+  if (src) {
     const { nextUseSrc } = await import('./plugins/next-use-src');
     plugins.push(nextUseSrc());
   }
@@ -290,8 +289,10 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   if (options.ogImage === 'takumi' && options.template.startsWith('+next'))
     plugins.push(feature(og, { engine: 'takumi' }));
   if (options.aiChat) plugins.push(feature(ai, { provider: options.aiChat }));
+  if (options.factory)
+    plugins.push(feature(factory, { workflow: true, model: options.factoryModel }));
 
-  await create({
+  const { installed, notes } = await create({
     packageManager: config.pm,
     template: options.template,
     outputDir: projectName,
@@ -303,57 +304,51 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
     },
   });
 
-  info.stop('Project Generated');
+  if (options.installDeps && !installed)
+    info.error(`Project generated, but \`${config.pm} install\` failed`);
+  else info.stop('Project generated');
 
-  outro(styleText(['bgGreen', 'bold'], 'Done'));
-
-  console.log(styleText('bold', '\nOpen the project'));
-  console.log(styleText('cyan', `cd ${projectName}`));
-
-  console.log(styleText('bold', '\nRun Development Server'));
-  if (config.pm === 'npm' || config.pm === 'bun') {
-    console.log(styleText('cyan', `${config.pm} run dev`));
-  } else {
-    console.log(styleText('cyan', `${config.pm} dev`));
-  }
+  const run = config.pm === 'npm' || config.pm === 'bun' ? `${config.pm} run` : config.pm;
   const { appDir } = templates.find((item) => item.value === options.template)!;
-  console.log(styleText('bold', '\nSet your site name and GitHub repository'));
-  console.log(styleText('cyan', path.posix.join(options.src ? 'src' : appDir, 'lib/shared.ts')));
-
-  console.log(styleText('bold', '\nYou can now open the project and start writing documents'));
-  console.log(styleText('dim', 'AGENTS.md links the Fumadocs docs for AI agents'));
-
+  const commands = [`cd ${projectName}`];
+  if (!installed) commands.push(`${config.pm} install`);
+  commands.push(`${run} dev`);
+  note(
+    [
+      commands.map((command) => styleText('cyan', command)).join('\n'),
+      `Set your site name and GitHub repository in ${styleText('cyan', path.posix.join(src ? 'src' : appDir, 'lib/shared.ts'))}.`,
+      ...notes,
+      styleText('dim', 'AGENTS.md links the Fumadocs docs for AI agents.'),
+    ].join('\n\n'),
+    'Next steps',
+  );
+  outro('Done');
   process.exit(0);
 }
 
+/** a folder with only `.git` counts as empty, like a clone of a new repository */
 async function checkDir(outputDir: string, skipPrompts: boolean) {
-  const destDir = await fs.readdir(outputDir).catch(() => null);
-  if (!destDir || destDir.length === 0) return;
+  const files = (await fs.readdir(outputDir).catch(() => [])).filter((file) => file !== '.git');
+  if (files.length === 0) return;
   if (skipPrompts) {
     cancel(`directory ${outputDir} already exists and is not empty.`);
     process.exit(1);
   }
   const del = await confirm({
-    message: `directory ${outputDir} already exists, do you want to delete its files?`,
+    message: `${outputDir} has files. Delete them (keeps .git) and continue?`,
+    initialValue: false,
   });
-
-  if (isCancel(del)) {
-    cancel();
-    process.exit(1);
+  // create() writes its own package.json and README.md, so it never runs among the user's files
+  if (del !== true) {
+    cancel('Cancelled.');
+    process.exit(0);
   }
-
-  if (!del) return;
 
   const info = spinner();
   info.start(`Deleting files in ${outputDir}`);
 
   await Promise.all(
-    destDir.map((item) => {
-      return fs.rm(path.join(outputDir, item), {
-        recursive: true,
-        force: true,
-      });
-    }),
+    files.map((file) => fs.rm(path.join(outputDir, file), { recursive: true, force: true })),
   );
 
   info.stop(`Deleted files in ${outputDir}`);

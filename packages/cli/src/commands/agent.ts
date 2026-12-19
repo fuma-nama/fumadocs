@@ -97,10 +97,10 @@ async function listFeatures(project: Project) {
 
     let command = `${cli} feature ${feature.id}`;
     for (const [key, option] of Object.entries(feature.options ?? {})) {
-      command +=
-        'choices' in option
-          ? ` --${key} <${option.choices.map((choice) => choice.value).join('|')}>`
-          : ` [--${key}]`;
+      if ('choices' in option)
+        command += ` --${key} <${option.choices.map((choice) => choice.value).join('|')}>`;
+      else if ('placeholder' in option) command += ` [--${key} <${option.placeholder}>]`;
+      else command += ` [--${key}]`;
     }
     const done = (await feature.detect?.(project)) ? ', already set up' : '';
     lines.push(`- \`${feature.id}\`: ${feature.description}${done}\n  \`${command}\``);

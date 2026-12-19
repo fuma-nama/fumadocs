@@ -12,6 +12,7 @@ import { lint } from './lint';
 import { home } from './home';
 import { typeTable } from './type-table';
 import { twoslash } from './twoslash';
+import { factory } from './factory';
 
 export const features: AnyFeature[] = [
   docs,
@@ -27,4 +28,5 @@ export const features: AnyFeature[] = [
   feedback,
   epub,
   lint,
+  factory,
 ];

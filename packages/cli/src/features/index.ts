@@ -17,13 +17,29 @@ export interface ConfirmOption {
   initialValue?: boolean;
 }
 
-export type FeatureOption<T> = [T] extends [boolean] ? ConfirmOption : SelectOption<T>;
+export interface TextOption {
+  message: string;
+  /** the value's name in flags, shown in the empty field and never used as the value */
+  placeholder: string;
+  /** @returns what is wrong with the value, nothing when it is valid */
+  validate?: (value: string) => string | undefined;
+}
+
+/** a select for values of a union, a select or a text for any string */
+export type FeatureOption<T> = [T] extends [boolean]
+  ? ConfirmOption
+  : SelectOption<T> | (string extends T ? TextOption : never);
 
 export interface Feature<Options extends object = Record<never, never>> {
   id: string;
   title: string;
   description: string;
-  options?: { [K in keyof Options]: FeatureOption<Options[K]> };
+  /** asked in order, an option with `when` only when it returns `true` for the values before it */
+  options?: {
+    [K in keyof Options]-?: FeatureOption<NonNullable<Options[K]>> & {
+      when?(values: Partial<Options>): boolean;
+    };
+  };
   /** features that must be applied first */
   requires?: AnyFeature[];
   /** whether the feature is already applied to the project */
@@ -34,7 +50,12 @@ export interface Feature<Options extends object = Record<never, never>> {
 }
 
 export type AnyFeature = Omit<Feature<Record<string, unknown>>, 'options'> & {
-  options?: Record<string, SelectOption<unknown> | ConfirmOption>;
+  options?: Record<
+    string,
+    (SelectOption<unknown> | ConfirmOption | TextOption) & {
+      when?(values: Record<string, unknown>): boolean;
+    }
+  >;
 };
 
 export interface PackageJson {

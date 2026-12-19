@@ -1,0 +1,205 @@
+---
+title: Cloud
+description: Let Fumadocs run Factory for your GitHub repositories.
+---
+
+[Fumadocs Factory Cloud](https://factory.fumadocs.dev) runs Factory for your GitHub repositories, with no API key or workflow to set up. Each run happens in a sandbox of its own, and uses the credits of your plan.
+
+## Setup
+
+Factory Cloud supports repositories with one docs site and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
+
+- If your packages come from a private registry, use [GitHub Actions](/docs/cli/factory) instead. Factory Cloud can't reach private registries.
+- If your site imports other packages of a monorepo, build them in a `postinstall` script. Factory Cloud installs your packages and builds nothing else.
+- Only owners of the GitHub account can choose its repositories and change their settings.
+
+### Install the GitHub App [step]
+
+[Install Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new) on the GitHub account that owns your repository. In an organization, an owner has to approve the installation.
+
+### Choose Your Repositories [step]
+
+Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repositories that have docs, and press **Set up**.
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
+  ![Choosing the repositories with docs](/docs/factory/setup-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
+  ![Choosing the repositories with docs](/docs/factory/setup-dark.webp)
+</div>
+
+For each repository, a setup run finds the docs site and checks that Factory can load its pages.
+
+<Callout title="Content from another website">
+
+If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) in the **Settings** of the repository. Then open the setup run, and choose **Run again**.
+
+</Callout>
+
+### Merge the Pull Request [step]
+
+The setup run opens a pull request that adds Factory to the folder of your docs site, like `apps/docs` in a monorepo:
+
+<Files>
+  <Folder name="apps/docs" defaultOpen>
+    <File name="factory.config.ts" />
+    <File name="factory.vite.ts" />
+    <File name="AGENTS.md" />
+    <File name="package.json" />
+  </Folder>
+  <File name="pnpm-lock.yaml" />
+</Files>
+
+`factory.config.ts` holds the [options of the agent](/docs/cli/factory/config). `AGENTS.md` only changes when your docs follow conventions that the files don't show.
+
+Factory starts updating your docs once you merge the pull request. Until then, the repository in the dashboard links to it:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The notice to merge the setup pull request](/docs/factory/setup-pull-request-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The notice to merge the setup pull request](/docs/factory/setup-pull-request-dark.webp)
+</div>
+
+<Callout>
+
+If your repository has a `factory.config.ts` already, the setup opens no pull request. Delete `.github/workflows/docs-factory.yml` in this case, so that GitHub Actions doesn't run Factory too.
+
+</Callout>
+
+## Usage
+
+Factory starts a run for these events:
+
+| Event                        | Action                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| A push to the default branch | Updates the outdated pages.                            |
+| An issue labeled with `docs` | Writes the docs for the issue.                         |
+| A comment with `@fumadocs`   | Does what the comment asks for.                        |
+| Once a week                  | Upgrades the Fumadocs packages and migrates your code. |
+
+Labels and comments only start runs for people who can push to the repository. Create the label with `gh label create docs`.
+
+To turn off the weekly upgrade, set [`upgrade: false`](/docs/cli/factory/config) in `factory.config.ts`.
+
+The dashboard lists the runs of each repository. Press **Run now** to start one for the latest changes:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The runs of a repository](/docs/factory/runs-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The runs of a repository](/docs/factory/runs-dark.webp)
+</div>
+
+Open a run for its summary and a link to its pull request:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[592px]">
+  ![A finished run and its summary](/docs/factory/run-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[592px]">
+  ![A finished run and its summary](/docs/factory/run-dark.webp)
+</div>
+
+### Pull Requests
+
+Factory adds the updates of later pushes to the same pull request until you merge it. To request changes, comment with `@fumadocs` on the pull request or on a line of its diff:
+
+```md
+@fumadocs document the new `retries` option, with an example
+```
+
+You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise Factory starts over in a new pull request.
+
+### Watched Repositories
+
+If your docs describe code in other repositories, like an SDK, add up to 10 of them under **Watched repositories** in the **Settings** of the docs repository. Factory then updates the docs after each push to them too:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
+  ![The repositories that Factory watches for the docs](/docs/factory/watched-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
+  ![The repositories that Factory watches for the docs](/docs/factory/watched-dark.webp)
+</div>
+
+The **Add a repository** field only lists the repositories that the GitHub App can access. To add another one, choose **Manage access on GitHub** at the foot of its list.
+
+<Callout type="warn">
+
+A run can read the watched repositories, and anyone who can push to the docs repository can start one. If the docs are public, the pull requests about private code are public too.
+
+</Callout>
+
+### Websites
+
+Add a website under **Websites** in the **Settings** of the repository, and each run can read it, like the docs of a library that your code uses:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
+  ![The websites that Factory can read](/docs/factory/websites-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
+  ![The websites that Factory can read](/docs/factory/websites-dark.webp)
+</div>
+
+### Configuration
+
+`factory.config.ts` takes the same [options](/docs/cli/factory/config) as in GitHub Actions, with a few differences:
+
+- Factory Cloud chooses the model, so `model` and `agent` are ignored.
+- A push that only changes Markdown, tests, `package.json` or hidden files starts no run. The next run includes its changes.
+- `tools` can't keep state between calls.
+- A run ends after 60 minutes.
+
+## Credits
+
+Credits are counted in USD. A run uses them for the model and the sandbox, also when no page has to change. All repositories of a GitHub account share its credits, and the **Plan** page shows what each repository used:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The credits used this month by repository](/docs/factory/plan-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The credits used this month by repository](/docs/factory/plan-dark.webp)
+</div>
+
+The credits of your [plan](https://factory.fumadocs.dev/#pricing) renew every month. When they run out, the current run stops and opens a pull request with its edits so far. Later runs wait until the credits renew or you get more, and then cover every push since the last run.
+
+To use fewer credits, [ignore](/docs/cli/factory/config#files) the files that your docs don't cover, or set `limits.spend` to cap the credits that the model uses in each run.
+
+## Security
+
+Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token or a key of the model. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+
+The agent can only reach package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the repository. It can only send `GET` and `HEAD` requests, but they can still carry data in their URL.
+
+<Callout type="warn">
+
+Preview deployments and your workflows run on the commits of the agent before you review them, so don't give them sensitive secrets.
+
+</Callout>
+
+### Data
+
+- The content that the agent reads goes to an AI model, whose providers don't store it or train on it.
+- Your code and the conversation of the agent are deleted after the run.
+- The title, summary and error of each run are kept until you uninstall the GitHub App. For a failed run, so is the comment that started it.
+
+The [privacy policy](https://factory.fumadocs.dev/privacy) has the full list.
+
+## Troubleshooting
+
+<Accordions>
+<Accordion title="The dashboard doesn't show your organization">
+
+With SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then sign in to the dashboard again.
+
+</Accordion>
+<Accordion title="The setup can't find your docs site">
+
+Run `npx @fumadocs/cli feature factory --no-workflow` in the folder of your site, and push the changes. Then open the failed setup run, and choose **Run again**.
+
+</Accordion>
+<Accordion title="The config can't be loaded">
+
+Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website that isn't in the **Settings** of the repository.
+
+</Accordion>
+</Accordions>

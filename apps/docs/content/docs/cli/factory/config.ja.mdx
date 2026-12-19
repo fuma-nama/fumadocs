@@ -1,0 +1,157 @@
+---
+title: 設定
+description: factory.config.ts のオプション一覧です。
+---
+
+`factory.config.ts` は、ドキュメントサイトのフォルダー内にあります。
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  model: 'provider/model',
+  // エージェントが編集できる対象
+  include: ['content/docs', 'components', 'public'],
+  checks: ['npm run types:check'],
+});
+```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
+
+## コンテンツソース [#content-source]
+
+`source` は [`loader()`](/docs/headless/source-api) の出力です。エージェントはそのすべてのページを読み込んでチェックします。オンデマンドで作成されるローダーには関数を、複数のローダーには配列を渡してください。
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { blog, getSource } from './lib/source';
+
+export default defineConfig({
+  source: [getSource, blog],
+  include: ['content'],
+});
+```
+
+### Vite [#vite]
+
+`factory.config.ts` は Vite の設定ファイル `factory.vite.ts` を使って読み込まれます。`lib/source.ts` が必要とするプラグインとエイリアスを追加してください。ただし、フレームワークのプラグインは含めないでください。
+
+```ts title="factory.vite.ts"
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { defineConfig } from 'vite';
+import { myPlugin } from './my-plugin';
+
+export default defineConfig({
+  plugins: [fumadocsMdx(), myPlugin()],
+  resolve: { tsconfigPaths: true },
+});
+```
+
+Astro では `getViteConfig()` で Astro の設定を読み込むため、そのプラグインを改めて指定する必要はありません。
+
+### コマンド [#commands]
+
+設定をテストするには、すべてのページを読み込みます。エージェントも編集後に同じ処理を行います。
+
+```bash
+npx --no @fumadocs/factory check
+```
+
+スクリプトでは、コンテンツソースなど、サイト内の任意のモジュールをインポートできます。そのため、コーディングエージェントはスクリプトを使って、OpenAPI スキーマから生成されるページのような、対応するファイルを持たないページも読み取れます。
+
+```bash
+npx --no @fumadocs/factory eval <<'END'
+import { source } from './lib/source';
+console.log(source.getPageByUrl('/docs')?.data);
+END
+```
+
+## ファイル [#files]
+
+`include` にはエージェントが編集できるファイルを、`ignore` にはテストや生成されたページなど、エージェントが変更しないファイルを指定します。どちらもリポジトリのルートからの相対パスで指定します。これらのファイルだけを変更するプッシュでは、実行は開始されません。
+
+プレビューデプロイでは、レビューの前に変更がビルドされます。そのため、`package.json` のようなファイルは `include` に追加しないでください。また、エージェントが `.github` を編集することはできません。
+
+## チェック [#checks]
+
+エージェントは編集を終えると、`factory.config.ts` のあるフォルダーで `checks` を実行し、報告された問題を修正します。リンク切れを検出するには、[リンクを検証する](/docs/markdown/validate-links)スクリプトを追加してください。
+
+## モデル [#models]
+
+GitHub Actions では、モデルは AI Gateway 経由でのみ利用できます。AI Gateway では[独自のプロバイダーキー](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)も使用できます。
+
+それ以外の環境では、[AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) の任意のモデルを指定できます。
+
+```ts title="factory.config.ts"
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const provider = createOpenAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://llm.example.com/v1',
+  apiKey: process.env.LLM_API_KEY,
+});
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  model: provider('your-model'),
+});
+```
+
+## ツール [#tools]
+
+サイト外部の情報を取り込むには、[AI SDK のツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)を追加します。
+
+```package-install
+npm i ai zod -D
+```
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { tool } from 'ai';
+import { z } from 'zod';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  tools: () => ({
+    readTicket: tool({
+      description: 'Read a ticket that a commit message mentions.',
+      inputSchema: z.object({ id: z.number() }),
+      async execute({ id }) {
+        const res = await fetch(`https://tickets.example.com/${id}.json`);
+        return res.text();
+      },
+    }),
+  }),
+});
+```
+
+GitHub Actions では、ツールがアクセスする[Web サイトを許可してください](/docs/cli/factory/hosting#github-workflow)。
+
+## プラグイン [#plugins]
+
+`include`、`ignore`、`checks`、`tools` を複数のリポジトリ間で共有できます。
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    ignore: ['**/*.test.ts'],
+    checks: ['npm run lint'],
+  };
+}
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [acme()],
+});
+```

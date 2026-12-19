@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { TemplatePlugin } from '@/index';
 import { HttpRegistryConnector } from 'fuma-cli/registry/connector';
 import { getDefaultConfig } from '@fumadocs/cli/config';
@@ -10,14 +11,30 @@ export function feature<O extends object>(feature: Feature<O>, options: O): Temp
   return {
     async afterWrite() {
       const config = await getDefaultConfig(this.dest);
-      const project = await loadProject(config, this.dest);
+      // the one installing the project after the plugins, there is no lockfile to detect yet
+      const project = {
+        ...(await loadProject(config, this.dest)),
+        packageManager: this.packageManager,
+      };
 
-      await runFeature(feature, options, {
+      const { notes } = await runFeature(feature, options, {
         project,
         connector: new HttpRegistryConnector('https://fumadocs.dev/registry'),
         versions: depVersions,
-        io: { log: this.log, installDependencies: false, confirmOverwrite: async () => true },
+        io: {
+          log: this.log,
+          installDependencies: false,
+          // files around the new project, like the workflows of a monorepo, belong to the user
+          confirmOverwrite: async (file) => {
+            if (!path.normalize(file).startsWith(`..${path.sep}`)) return true;
+            this.note(
+              `Kept the existing \`${file}\`. To overwrite it, run \`npx @fumadocs/cli feature ${feature.id}\` in the project.`,
+            );
+            return false;
+          },
+        },
       });
+      for (const note of notes) this.note(note);
     },
   };
 }

@@ -1,0 +1,63 @@
+{
+  ".github/workflows/docs-factory.yml": "name: Fumadocs Factory
+
+on:
+  push:
+    branches: ["main"]
+    # these don't change what the docs say about the code
+    paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  # upgrades Fumadocs
+  schedule:
+    - cron: '0 6 * * 1'
+  repository_dispatch:
+    types: [docs-factory]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Update the docs for the changes since this commit
+        type: string
+      issue:
+        description: Work on this issue
+        type: number
+      upgrade:
+        description: Upgrade Fumadocs
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  factory:
+    uses: fuma-nama/fumadocs/.github/workflows/factory.yml@main
+    with:
+      directory: "apps/docs"
+      install: yarn install --frozen-lockfile
+    secrets:
+      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+",
+  "factory.config.ts": "import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  // the pages of your docs
+  source,
+  model: 'example/model',
+  // what the agent can edit, relative to the root of the repository
+  include: ['apps/docs/content/docs', 'apps/docs/components', 'apps/docs/public'],
+});
+",
+  "notes": [
+    "Let the agent check and finish the setup: `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init`. See https://fumadocs.dev/docs/cli/factory.",
+    "Add an AI Gateway key to the secrets of the repository: `gh secret set AI_GATEWAY_API_KEY`.",
+    "Allow GitHub Actions to open pull requests: `gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true`.",
+    "Commit the new files to `main`, the branch that the workflow runs on.",
+  ],
+}

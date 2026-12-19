@@ -1,24 +1,31 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { cac } from 'cac';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
+import { registerFeatureCommands } from '@/commands/feature';
 import { getDefaultConfig } from '@/config';
 import { loadProject, type Project } from '@/project';
 import { type AnyFeature, runFeature } from '@/features';
 import { ai } from '@/features/ai';
 import { epub } from '@/features/epub';
+import { factory } from '@/features/factory';
 import { llms } from '@/features/llms';
 import { mcp } from '@/features/mcp';
 import { typeTable } from '@/features/type-table';
 import { twoslash } from '@/features/twoslash';
 
-async function project(files: Record<string, string>) {
-  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+/** `dir`: the project inside the temporary directory */
+async function project(files: Record<string, string>, dir = '') {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
   for (const [file, content] of Object.entries(files)) {
-    await fs.mkdir(path.dirname(path.join(cwd, file)), { recursive: true });
-    await fs.writeFile(path.join(cwd, file), content);
+    await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await fs.writeFile(path.join(root, file), content);
   }
+  const cwd = path.join(root, dir);
   return loadProject(await getDefaultConfig(cwd), cwd);
 }
 
@@ -515,4 +522,180 @@ export default defineConfig({
     'lib/source.ts': `export const source = loader(createMDXSource(allDocs, allMetas), { baseUrl: '/docs' });`,
   });
   await expect(run(typeTable, {}, other)).rejects.toThrow('requires Fumadocs MDX');
+});
+
+for (const dir of ['', 'apps/docs']) {
+  test(`factory: project at ${dir || 'the repository root'}`, async () => {
+    const files: Record<string, string> = { [dir ? 'yarn.lock' : 'pnpm-lock.yaml']: '' };
+    for (const [file, content] of Object.entries(nextDocs)) files[path.join(dir, file)] = content;
+    const app = await project(files, dir);
+    const root = path.resolve(app.cwd, path.relative(dir, ''));
+    expect(factory.supports(app)).toContain('in a git repository');
+    execFileSync('git', ['init', '-b', 'main'], { cwd: root });
+    expect(factory.supports(app)).toBe(true);
+
+    const { notes } = await run(factory, { workflow: true, model: 'example/model' }, app);
+    await expect({
+      'factory.config.ts': await read(app, 'factory.config.ts'),
+      '.github/workflows/docs-factory.yml': await fs.readFile(
+        path.join(root, '.github/workflows/docs-factory.yml'),
+        'utf-8',
+      ),
+      notes,
+    }).toMatchFileSnapshot(`fixtures/factory/${dir ? 'monorepo' : 'root'}.output.txt`);
+  });
+}
+
+test.each([
+  ['package-lock.json', 'npm ci', 'npm run'],
+  ['pnpm-lock.yaml', 'pnpm i --frozen-lockfile', 'pnpm run'],
+  ['yarn.lock', 'yarn install --frozen-lockfile', 'yarn run'],
+  ['.yarnrc.yml', 'yarn install --immutable', 'yarn run'],
+  ['bun.lock', 'npm install -g bun && bun install --frozen-lockfile', 'bun run'],
+  ['deno.lock', 'npm install -g deno && deno install --frozen', 'deno task'],
+])('factory: the commands with %s', async (file, install, script) => {
+  const app = await project({
+    ...nextDocs,
+    'package.json': JSON.stringify({
+      scripts: { 'types:check': 'tsc --noEmit' },
+      dependencies: { next: '16.0.0' },
+    }),
+    [file]: '',
+    ...(file === '.yarnrc.yml' ? { 'yarn.lock': '' } : {}),
+  });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+  await run(factory, { workflow: true, model: 'example/model' }, app);
+  expect(await read(app, '.github/workflows/docs-factory.yml')).toContain(
+    `\n      install: ${install}\n`,
+  );
+  expect(await read(app, 'factory.config.ts')).toContain(`checks: ['${script} types:check']`);
+});
+
+test('factory: a package manager that it has no command for', async () => {
+  const app = await project({ ...nextDocs, 'aube-lock.yaml': '' });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+  expect(factory.supports(app)).toContain('not with `aube`');
+});
+
+test('factory: the options', async () => {
+  const app = await project({ ...nextDocs, 'content/docs/index.mdx': '# Hello\n' });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+  const cwd = process.cwd();
+  process.chdir(app.cwd);
+  // the prompts and the spinner
+  const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+  /** the config written by `fumadocs feature factory` with `args`, without a terminal */
+  async function command(...args: string[]) {
+    const cli = cac('fumadocs');
+    registerFeatureCommands(cli, () => registry([]));
+    cli.parse(['node', 'fumadocs', 'feature', 'factory', '--yes', '--no-install', ...args], {
+      run: false,
+    });
+    await cli.runMatchedCommand();
+    return read(app, 'factory.config.ts');
+  }
+
+  try {
+    await expect(run(factory, { workflow: true }, app)).rejects.toThrow(
+      'the workflow needs a `model`',
+    );
+    await expect(command()).rejects.toThrow('--model is required without a terminal');
+    await expect(command('--model', 'model')).rejects.toThrow(
+      'invalid value for --model: expected an id like provider/model',
+    );
+    expect(await command('--no-workflow')).not.toContain('model:');
+    const model = "model: 'example/model'";
+    expect(await command('--no-workflow', '--model', 'example/model')).toContain(model);
+    expect(existsSync(path.join(app.cwd, '.github'))).toBe(false);
+    expect(await command('--model', 'example/model')).toContain(model);
+    expect(existsSync(path.join(app.cwd, '.github'))).toBe(true);
+  } finally {
+    stdout.mockRestore();
+    process.chdir(cwd);
+  }
+});
+
+test('factory: without a workflow', async () => {
+  const app = await project({
+    ...nextDocs,
+    'package.json': JSON.stringify({
+      scripts: { lint: 'eslint', typecheck: 'tsc --noEmit' },
+      dependencies: { next: '16.0.0' },
+    }),
+    'pnpm-lock.yaml': '',
+    'src/app/layout.tsx': '',
+    'src/lib/source.ts': "const docs = defineDocs({ dir: 'content' });",
+    'src/lib/i18n.ts': '',
+  });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+  const { notes } = await run(factory, { workflow: false }, app);
+  expect(await read(app, 'factory.config.ts'))
+    .toBe(`import { defineConfig } from '@fumadocs/factory';
+import { source } from './src/lib/source';
+
+export default defineConfig({
+  // the pages of your docs
+  source,
+  // what the agent can edit, relative to the root of the repository
+  include: ['content', 'src/components', 'public'],
+  // commands that have to pass
+  checks: ['pnpm run typecheck'],
+});
+`);
+  expect(await read(app, 'factory.vite.ts')).toBe(`import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { defineConfig } from 'vite';
+
+// loads \`factory.config.ts\`, add the plugins that your \`lib/source.ts\` needs
+export default defineConfig({
+  plugins: [fumadocsMdx()],
+  resolve: { tsconfigPaths: true },
+});
+`);
+  expect(existsSync(path.join(app.cwd, '.github'))).toBe(false);
+  expect(notes).toEqual([
+    expect.stringContaining('`content/**/*.ja.mdx`'),
+    expect.stringContaining('run --init --model provider/model'),
+  ]);
+});
+
+test('factory: the branch of the workflow', async () => {
+  const branches = async (app: Project) => {
+    await run(factory, { workflow: true, model: 'example/model' }, app);
+    return /branches: (.+)/.exec(await read(app, '.github/workflows/docs-factory.yml'))?.[1];
+  };
+
+  const fresh = await project(nextDocs);
+  execFileSync('git', ['init', '-b', 'trunk'], { cwd: fresh.cwd });
+  expect(await branches(fresh)).toBe('["trunk"]');
+
+  // the default branch that `git clone` records, with no remote to reach
+  const clone = await project(nextDocs);
+  execFileSync('git', ['init', '-b', 'topic'], { cwd: clone.cwd });
+  execFileSync('git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk'], {
+    cwd: clone.cwd,
+  });
+  expect(await branches(clone)).toBe('["trunk"]');
+});
+
+test('factory: another content source, and Astro', async () => {
+  const cms = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '16.0.0' } }),
+    'package-lock.json': '',
+    'lib/source.ts': 'export async function getSource() {}',
+  });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: cms.cwd });
+  await run(factory, { workflow: false }, cms);
+  expect(await read(cms, 'factory.config.ts')).toContain('source: getSource,');
+  expect(await read(cms, 'factory.vite.ts')).not.toContain('fumadocsMdx');
+
+  const astro = await project({
+    'package.json': JSON.stringify({ dependencies: { astro: '7.0.0' } }),
+    'package-lock.json': '',
+    'astro.config.mjs': '',
+    'src/lib/source.ts':
+      "import { toFumadocsSource } from '@fumadocs/astro/source';\nexport const source = loader(toFumadocsSource());",
+  });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: astro.cwd });
+  await run(factory, { workflow: false }, astro);
+  expect(await read(astro, 'factory.vite.ts')).toContain('getViteConfig({}, astro)');
 });

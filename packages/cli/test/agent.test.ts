@@ -70,9 +70,17 @@ test('agent: edit links to a repository the site is not in', async () => {
 });
 
 test('agent: features of the project', async () => {
-  const { output } = await run(app, 'features');
+  const { dir, output } = await run(app, 'features');
   expect(output).toContain('feature og --engine <takumi|next-og>');
   expect(output).toContain('"llms" is unavailable');
+  expect(output).toContain('"factory" is unavailable');
+
+  log.mockClear();
+  await x('git', ['init', '-q'], { nodeOptions: { cwd: dir } });
+  await agent('features');
+  expect(log.mock.calls.join('\n')).toContain(
+    'feature factory [--workflow] [--model <provider/model>]',
+  );
 });
 
 test('agent: design guide lists the art styles', async () => {

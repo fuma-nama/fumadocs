@@ -1,111 +1,97 @@
 core:changelogs:
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### More accurate language detection in the i18n middleware\n\n- A browser requesting `zh-Hant-TW` now gets `zh-Hant` over `zh` when both are available.\n- Requests without an `Accept-Language` header get the default language instead of the first one in `languages`.\n- The order of languages in the header breaks ties, so `fr-CA, en` prefers `fr` over `en`.\n- Language ranges with a malformed quality value, like `q=abc` or `q=2`, are skipped.\n- `fumadocs-core/i18n/middleware` is about 60 KB smaller.\n"
-    filename: 2026-12-02-accept-language-subtags.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Fumadocs Factory\n\n- An AI agent that updates your docs when the code changes, and opens pull requests for you to review. See the [docs](https://fumadocs.dev/docs/cli/factory).\n- Set it up in GitHub Actions with `npx @fumadocs/cli feature factory`, using any model of AI Gateway.\n- It loads all pages of your `loader()` after its edits to find mistakes.\n- `run --init` lets it finish the setup for your project.\n- Ask for docs by labeling an issue with `docs`, or by mentioning `@fumadocs` in a comment.\n- Get the Fumadocs packages upgraded every week, with the migrations of your code.\n- Keep docs up to date with code in other repositories.\n- Update the docs of your current branch with `npx --no @fumadocs/factory run --since main`.\n- Use it without an API key or a workflow on [Fumadocs Factory Cloud](https://fumadocs.dev/docs/cli/factory/cloud).\n"
+    filename: 2026-12-13-docs-factory.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Find pages by encoded URLs\n\n- `getPageByUrl()` of `loader()` finds pages whose slugs are not encoded, like a `slug: 日本` in frontmatter or the pages of Notion.\n"
-    filename: 2026-12-16-page-by-url.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Fix folders in `macro.include`\n\n- Patterns with a folder, like `lib/**/*.ts` and `../../packages/**/*.ts`, now match in every bundler.\n"
-    filename: 2026-12-18-macro-include-folders.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/notion\":\n    type: patch\n---\n\n### Fix Notion pages in server components\n\n- `NotionRenderer` no longer fails with \"createContext is not a function\" on frameworks with React Server Components.\n"
-    filename: 2026-12-16-notion-server-icons.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-twoslash:\n    type: patch\n  fumadocs-typescript:\n    type: patch\n  \"@fumadocs/story\":\n    type: patch\n---\n\n### TypeScript 7.1\n\n- Twoslash, type tables and story controls run on the stable `typescript@7.1`, instead of `7.1.0-beta`.\n- The Twoslash hover text of members and generic calls matches TypeScript's quick info, like `(property) Box<string>.value` and `function pick<readonly [\"x\"]>(values: readonly [\"x\"])`.\n"
-    filename: 2026-12-18-typescript-7-1-stable.md
+  - content: "---\npackages:\n  create-fumadocs-app:\n    type: patch\n---\n\n### Fumadocs Factory\n\n- Set up [Fumadocs Factory](https://fumadocs.dev/docs/cli/factory) in your new project from the features list, or with `--factory <provider/model>`.\n- If a feature leaves something for you to do, like adding a secret, the CLI tells you at the end.\n\n### Fewer Prompts\n\n- The CLI asks for the project name, the template and the features to add, then only about the features you pick.\n- The template list names each framework, with a hint only where it helps you choose.\n- The last screen lists the commands to run next, including the install command when packages weren't installed.\n\n### Existing Folders\n\n- With `--yes` or in CI, the CLI stops when the project folder isn't empty, instead of writing into it.\n- A folder with only `.git`, like a clone of a new repository, counts as empty and gets the initial commit.\n- When you decline to delete the files of a folder, the CLI stops without creating anything, and deleting them keeps `.git`.\n\n### Reported Failures\n\n- When installing packages fails, the CLI says so and lists the install command in the next steps.\n- When the initial commit fails, the CLI keeps the repository and shows the error from Git at the end.\n\n### Notes in Template Plugins\n\n- Template plugins can show instructions to the user with `note()`, and `create()` returns them as `notes`.\n- `create()` returns `installed`, which is `true` only when the packages were installed.\n- The `packageJson`, `readme` and `afterWrite` hooks of template plugins receive the chosen `packageManager`. With `initializeGit`, they run after `create()` tries to create the Git repository.\n\n### Type Checks in New TanStack Start Projects\n\n- `types:check` works before you run `dev` for the first time.\n"
+    filename: 2026-12-14-create-app-factory.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
   - id: npm:@fumadocs/asyncapi
     updated: false
-  - id: npm:@fumadocs/base-ui
-    updated: true
   - id: npm:@fumadocs/astro
+    updated: false
+  - id: npm:@fumadocs/base-ui
     updated: false
   - id: npm:@fumadocs/changelog
     updated: false
-  - id: npm:@fumadocs/cli
-    updated: false
   - id: npm:@fumadocs/content
     updated: false
+  - changelogIds:
+      - 2026-12-13-docs-factory.md
+    id: npm:@fumadocs/cli
+    updated: true
   - id: npm:@fumadocs/content-collections
     updated: false
+  - id: npm:fumadocs-core
+    updated: false
   - changelogIds:
-      - 2026-12-02-accept-language-subtags.md
-      - 2026-12-16-page-by-url.md
-    id: npm:fumadocs-core
-    updated: true
-  - id: npm:create-fumadocs-app
+      - 2026-12-14-create-app-factory.md
+    id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
+  - changelogIds:
+      - 2026-12-13-docs-factory.md
+    id: npm:@fumadocs/factory
+    updated: true
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
     updated: false
   - id: npm:@fumadocs/json-schema
     updated: false
-  - id: npm:@fumadocs/language
-    updated: false
   - id: npm:@fumadocs/local-content
+    updated: false
+  - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/linear
     updated: false
-  - id: npm:@fumadocs/local-html
-    updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - changelogIds:
-      - 2026-12-18-macro-include-folders.md
-    id: npm:fumadocs-mdx
-    updated: true
+  - id: npm:fumadocs-mdx
+    updated: false
   - id: npm:@fumadocs/mdx-remote
     updated: false
-  - changelogIds:
-      - 2026-12-16-notion-server-icons.md
-    id: npm:@fumadocs/notion
-    updated: true
-  - id: npm:fumadocs-obsidian
+  - id: npm:@fumadocs/local-html
     updated: false
-  - id: npm:fumadocs-openapi
+  - id: npm:@fumadocs/notion
+    updated: false
+  - id: npm:fumadocs-obsidian
     updated: false
   - id: npm:@fumadocs/openapi-standalone
     updated: false
-  - id: npm:@fumari/oxc-wasm
-    updated: false
   - id: npm:fumadocs-preview
     updated: false
+  - id: npm:fumadocs-openapi
+    updated: false
   - id: npm:fumadocs-python
+    updated: false
+  - id: npm:@fumari/oxc-wasm
     updated: false
   - id: npm:@fumadocs/sanity
     updated: false
   - id: npm:@fumadocs/radix-ui
-    updated: true
+    updated: false
   - id: npm:@fumadocs/satteri
     updated: false
   - id: npm:shared-api
     updated: false
   - id: npm:@fumari/stf
     updated: false
-  - changelogIds:
-      - 2026-12-18-typescript-7-1-stable.md
-    id: npm:@fumadocs/story
-    updated: true
+  - id: npm:@fumadocs/story
+    updated: false
   - id: npm:@fumadocs/tailwind
     updated: false
-  - changelogIds:
-      - 2026-12-18-typescript-7-1-stable.md
-    id: npm:fumadocs-twoslash
-    updated: true
-  - changelogIds:
-      - 2026-12-18-typescript-7-1-stable.md
-    id: npm:fumadocs-typescript
-    updated: true
+  - id: npm:fumadocs-twoslash
+    updated: false
+  - id: npm:fumadocs-typescript
+    updated: false
   - id: npm:fumadocs-ui
-    updated: true
+    updated: false
   - id: npm:@fumadocs/vite
     updated: false
 npm:packages:
@@ -117,29 +103,30 @@ npm:packages:
   - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/changelog
-  - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
+  - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
+  - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
-  - id: npm:@fumadocs/language
   - id: npm:@fumadocs/local-content
+  - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
-  - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
+  - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
-  - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
-  - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
+  - id: npm:fumadocs-openapi
   - id: npm:fumadocs-python
+  - id: npm:@fumari/oxc-wasm
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
@@ -149,35 +136,3 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:docs
-  - id: npm:example-astro
-  - id: npm:example-astro-i18n
-  - id: npm:example-astro-min
-  - id: npm:example-asyncapi
-  - id: npm:example-content-collections
-  - id: npm:example-graphql
-  - id: npm:example-i18n
-  - id: npm:example-marble-cms
-  - id: npm:example-next
-  - id: npm:example-next-local-html
-  - id: npm:example-next-local-md
-  - id: npm:example-next-min
-  - id: npm:example-next-static
-  - id: npm:example-obsidian
-  - id: npm:example-openapi
-  - id: npm:example-python
-  - id: npm:example-react-router
-  - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-min
-  - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-spa
-  - id: npm:example-tanstack-start
-  - id: npm:example-tanstack-start-i18n
-  - id: npm:example-tanstack-start-local-md
-  - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-tanstack-start-spa
-  - id: npm:example-tanstack-start-story
-  - id: npm:example-waku
-  - id: npm:example-waku-i18n
-  - id: npm:example-radix-ui

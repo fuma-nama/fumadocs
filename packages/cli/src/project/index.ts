@@ -102,6 +102,7 @@ export interface Project {
   /** config file that registers bundler plugins, relative to `cwd` */
   configFile?: string;
   packageJson: {
+    scripts?: Record<string, string>;
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
