@@ -22,7 +22,10 @@ const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, 
 
 /** an export of a loader named `name`, or `getSource()` that creates one on demand */
 const loaderExport = (name = '\\w+') =>
-  new RegExp(`export (?:const (${name})\\b[^=]*= loader\\(|(?:async )?function (getSource)\\b)`);
+  new RegExp(
+    `^export (?:const (${name})\\b[^=]*= loader[<(]|(?:async )?function (getSource)\\b)`,
+    'm',
+  );
 
 /** @param sourceFile - the module of the loader, relative to the site */
 const config = (
