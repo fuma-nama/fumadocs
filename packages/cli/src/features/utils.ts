@@ -41,7 +41,7 @@ export async function findSource(
     const file = path.join(entry.parentPath, entry.name);
     if (!match(file)) continue;
     const content = await fs.readFile(file, 'utf-8');
-    if (typeof needle === 'string' ? content.includes(needle) : needle.test(content))
+    if (typeof needle === 'string' ? content.includes(needle) : content.search(needle) !== -1)
       return path.relative(cwd, file);
   }
 }

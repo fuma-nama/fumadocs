@@ -177,9 +177,11 @@ export const factory = {
     const sourceFile = posix(
       (await findSource(cwd, '', loaderExport)) ?? path.join(baseDir, 'lib/source.ts'),
     );
-    const exported = loaderExport.exec(
-      await fs.readFile(path.join(cwd, sourceFile), 'utf-8').catch(() => ''),
-    );
+    const content = await fs.readFile(path.join(cwd, sourceFile), 'utf-8').catch(() => '');
+    // the names of the templates, before other loaders of the module like one of a blog
+    const exported =
+      /export (?:const|(?:async )?function) (source|getSource)\b/.exec(content) ??
+      loaderExport.exec(content);
     await ctx.write(
       'factory.config.ts',
       config(

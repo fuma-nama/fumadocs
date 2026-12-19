@@ -676,7 +676,7 @@ export const ${name} = loader({ baseUrl: '/', source: docs.toFumadocsSource() })
   expect(
     await configOf({
       'app/layout.tsx': '',
-      'loaders/source.ts': `${loader('source')}\nexport const blog = loader({});`,
+      'loaders/source.ts': `${loader('blog')}\nexport const source = loader({});`,
       'loaders/get-llm-text.ts': type,
     }),
   ).toEqual(["import { source } from './loaders/source';", 'source']);
