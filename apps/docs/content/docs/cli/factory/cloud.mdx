@@ -124,7 +124,7 @@ In a repository with several docs sites, each one has its own runs and pull requ
 
 - A push starts a run for each docs site that it can affect. A change in the folder of one docs site doesn't start a run for the others.
 - A comment with `@fumadocs` on a pull request of Factory only starts a run for the docs site of that pull request. Issues and other comments start a run for each docs site.
-- The branches of a docs site start with its folder, like `docs-factory/apps/docs/changes.<id>`, and the titles of its pull requests start with `docs(apps/docs):`. A docs site at the root of the repository keeps `docs-factory/changes.<id>` and `docs:`.
+- The branches of a docs site start with its folder, like `docs-factory/apps/docs/changes.<id>`, and the titles of its pull requests start with `docs(apps/docs):`. A docs site at the root of the repository keeps `docs-factory/changes.<id>` and `docs:`, like any docs site while it's the only one in its repository.
 
 The **Settings** of the repository apply to all of its docs sites.
 
