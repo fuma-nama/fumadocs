@@ -1,0 +1,157 @@
+---
+title: 設定
+description: factory.config.ts 的選項。
+---
+
+`factory.config.ts` 位於您文件網站的資料夾中：
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  model: 'provider/model',
+  // AI 代理可以編輯的內容
+  include: ['content/docs', 'components', 'public'],
+  checks: ['npm run types:check'],
+});
+```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
+
+## 內容來源 [#content-source]
+
+`source` 是您的 [`loader()`](/docs/headless/source-api) 所輸出的結果。AI 代理會載入其中所有頁面並逐一檢查。若載入器是隨需建立的，請傳入函式；若有多個載入器，請傳入陣列：
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { blog, getSource } from './lib/source';
+
+export default defineConfig({
+  source: [getSource, blog],
+  include: ['content'],
+});
+```
+
+### Vite [#vite]
+
+`factory.config.ts` 會搭配 Vite 設定檔 `factory.vite.ts` 一起載入。請加入 `lib/source.ts` 所需的外掛與別名，但不要包含您所用框架的外掛：
+
+```ts title="factory.vite.ts"
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { defineConfig } from 'vite';
+import { myPlugin } from './my-plugin';
+
+export default defineConfig({
+  plugins: [fumadocsMdx(), myPlugin()],
+  resolve: { tsconfigPaths: true },
+});
+```
+
+在 Astro 中，它會透過 `getViteConfig()` 載入您的 Astro 設定，因此您不必重複設定其中的外掛。
+
+### 指令 [#commands]
+
+若要測試您的設定，請載入所有頁面。AI 代理完成編輯後也會這麼做：
+
+```bash
+npx --no @fumadocs/factory check
+```
+
+指令碼可以匯入您網站的任何模組，例如您的內容來源。程式設計 AI 代理可以透過指令碼讀取沒有對應檔案的頁面，例如由 OpenAPI schema 產生的頁面：
+
+```bash
+npx --no @fumadocs/factory eval <<'END'
+import { source } from './lib/source';
+console.log(source.getPageByUrl('/docs')?.data);
+END
+```
+
+## 檔案 [#files]
+
+`include` 列出 AI 代理可以編輯的檔案，`ignore` 則列出它不會更動的檔案，例如測試與自動產生的頁面。兩者皆為相對於儲存庫根目錄的路徑。若某次推送僅變更這些檔案，便不會觸發任何執行。
+
+預覽部署會在您審查之前就建置這些變更，因此請勿將 `package.json` 之類的檔案加入 `include`。AI 代理一律無法編輯 `.github`。
+
+## 檢查 [#checks]
+
+AI 代理完成編輯後，會在 `factory.config.ts` 所在的資料夾中執行 `checks`，並修正回報的問題。若要找出失效的連結，請新增一個可[驗證連結](/docs/markdown/validate-links)的指令碼。
+
+## 模型 [#models]
+
+在 GitHub Actions 中，只能透過 AI Gateway 使用模型。AI Gateway 也支援使用[您自己的供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
+
+在其他環境中，您可以傳入 [AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) 支援的任何模型：
+
+```ts title="factory.config.ts"
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const provider = createOpenAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://llm.example.com/v1',
+  apiKey: process.env.LLM_API_KEY,
+});
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  model: provider('your-model'),
+});
+```
+
+## 工具 [#tools]
+
+加入 [AI SDK 的工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)，即可取得網站以外的資訊：
+
+```package-install
+npm i ai zod -D
+```
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { tool } from 'ai';
+import { z } from 'zod';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  tools: () => ({
+    readTicket: tool({
+      description: 'Read a ticket that a commit message mentions.',
+      inputSchema: z.object({ id: z.number() }),
+      async execute({ id }) {
+        const res = await fetch(`https://tickets.example.com/${id}.json`);
+        return res.text();
+      },
+    }),
+  }),
+});
+```
+
+在 GitHub Actions 中，請[允許存取您的工具所請求的網站](/docs/cli/factory/hosting#github-workflow)。
+
+## 外掛 [#plugins]
+
+在多個儲存庫之間共用 `include`、`ignore`、`checks` 與 `tools`：
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    ignore: ['**/*.test.ts'],
+    checks: ['npm run lint'],
+  };
+}
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [acme()],
+});
+```
