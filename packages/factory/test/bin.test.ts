@@ -23,27 +23,36 @@ test('an unknown command fails', async () => {
   expect(stderr).toContain('unknown command: upgrade\n\nUsage:');
 });
 
-test('`prepare` writes the task of a push', async () => {
-  const { git, write, read, commit } = await createRepo({ 'site/content/index.mdx': page('Home') });
-  const before = (await git('rev-parse', 'HEAD')).trim();
-  await write({ 'src/a.ts': 'export const a = 1;\n' });
-  const after = await commit('feat: a');
-  // no pull request is open
-  const server = createServer((_, res) =>
-    res.setHeader('content-type', 'application/json').end('[]'),
-  ).listen();
+/** a repository with a push of code, and a GitHub API with the open pull requests of `pulls` */
+async function setupPush() {
+  const repo = await createRepo({ 'site/content/index.mdx': page('Home') });
+  const before = (await repo.git('rev-parse', 'HEAD')).trim();
+  await repo.write({ 'src/a.ts': 'export const a = 1;\n' });
+  const after = await repo.commit('feat: a');
+  const pulls: object[] = [];
+  const server = createServer(({ url = '' }, res) => {
+    const [, number] = /^\/repos\/acme\/docs\/(?:issues|pulls)\/(\d+)$/.exec(url) ?? [];
+    let body: unknown = [];
+    if (number) body = pulls[Number(number) - 1];
+    else if (url.startsWith('/repos/acme/docs/pulls?')) body = pulls;
+    res.setHeader('content-type', 'application/json').end(JSON.stringify(body));
+  }).listen();
   onTestFinished(() => void server.close());
   await once(server, 'listening');
-  await write({ 'bin/event.json': JSON.stringify({ before, after }) });
-
+  await repo.write({ 'bin/event.json': JSON.stringify({ before, after }) });
   const env = {
     GITHUB_EVENT_NAME: 'push',
-    GITHUB_EVENT_PATH: path.join(git.root, 'bin/event.json'),
+    GITHUB_EVENT_PATH: path.join(repo.git.root, 'bin/event.json'),
     GITHUB_API_URL: `http://localhost:${(server.address() as AddressInfo).port}`,
     GITHUB_REPOSITORY: 'acme/docs',
     GITHUB_TOKEN: '',
     GH_TOKEN: 'x',
   };
+  return { ...repo, before, after, pulls, env };
+}
+
+test('`prepare` writes the task of a push', async () => {
+  const { git, write, read, commit, before, after, env } = await setupPush();
   expect(await factory(['prepare', '--out', '../bin/task.json'], env)).toMatchObject({ code: 0 });
   expect(JSON.parse(await read('bin/task.json'))).toEqual({
     id: 'changes',
@@ -54,7 +63,7 @@ test('`prepare` writes the task of a push', async () => {
     base: after,
     files: ['site/content/**', '!**/.git*', '!**/.git*/**'],
     site: 'site',
-    branch: expect.stringMatching(/^docs-factory\/site\/changes\.\w+$/),
+    branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
     target: 'main',
     draft: true,
     limits: { steps: 500, minutes: 60, spend: 5 },
@@ -101,11 +110,7 @@ test('`prepare` writes the task of a push', async () => {
 });
 
 test('`prepare` continues only the pull requests of its docs site', async () => {
-  const { git, write, read, commit } = await createRepo({ 'site/content/index.mdx': page('Home') });
-  const before = (await git('rev-parse', 'HEAD')).trim();
-  await write({ 'src/a.ts': 'export const a = 1;\n' });
-  const after = await commit('feat: a');
-  const pulls: object[] = [];
+  const { write, read, commit, before, after, pulls, env } = await setupPush();
   for (const ref of [
     'docs-factory/changes.a',
     'docs-factory/apps/blog/changes.b',
@@ -120,24 +125,6 @@ test('`prepare` continues only the pull requests of its docs site', async () => 
       head: { ref, sha: after, repo: { full_name: 'acme/docs' } },
       base: { ref: 'main', sha: before },
     });
-  const server = createServer(({ url = '' }, res) => {
-    const [, number] = /^\/repos\/acme\/docs\/(?:issues|pulls)\/(\d+)$/.exec(url) ?? [];
-    let body: unknown = [];
-    if (number) body = pulls[Number(number) - 1];
-    else if (url.startsWith('/repos/acme/docs/pulls?')) body = pulls;
-    res.setHeader('content-type', 'application/json').end(JSON.stringify(body));
-  }).listen();
-  onTestFinished(() => void server.close());
-  await once(server, 'listening');
-  await write({ 'bin/event.json': JSON.stringify({ before, after }) });
-  const env = {
-    GITHUB_EVENT_NAME: 'push',
-    GITHUB_EVENT_PATH: path.join(git.root, 'bin/event.json'),
-    GITHUB_API_URL: `http://localhost:${(server.address() as AddressInfo).port}`,
-    GITHUB_REPOSITORY: 'acme/docs',
-    GITHUB_TOKEN: '',
-    GH_TOKEN: 'x',
-  };
   const prepare = async (...args: string[]) => {
     await write({ 'bin/task.json': '{}' });
     const { stdout } = await factory(['prepare', ...args, '--out', '../bin/task.json'], env);
@@ -146,12 +133,19 @@ test('`prepare` continues only the pull requests of its docs site', async () => 
       () => stdout,
     );
   };
+  const nothing = 'the event asks for nothing\n';
 
+  // the only docs site of a repository, in a folder
+  expect(await prepare()).toBe('docs-factory/changes.a');
+  expect(await prepare('--issue', '1')).toBe('docs-factory/changes.a');
+  for (const issue of ['2', '3']) expect(await prepare('--issue', issue)).toBe(nothing);
+
+  await write({ 'apps/blog/factory.config.ts': config('') });
+  await commit('feat: add the blog');
   expect(await prepare()).toBe('docs-factory/site/changes.c');
   expect(await prepare('--issue', '3')).toBe('docs-factory/site/changes.c');
   // a comment on the pull request of another docs site
-  for (const issue of ['1', '2'])
-    expect(await prepare('--issue', issue)).toBe('the event asks for nothing\n');
+  for (const issue of ['1', '2']) expect(await prepare('--issue', issue)).toBe(nothing);
 });
 
 test('a command that fails leaves the reason in `--out`', async () => {

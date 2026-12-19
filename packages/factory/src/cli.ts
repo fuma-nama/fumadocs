@@ -9,7 +9,7 @@ import type { Answer, ToolCalls } from './agent';
 import { formatResult, type Platform } from './platform';
 import { loadConfig } from './config';
 import { openGit, repositoryOf } from './git';
-import { prepare, siteOf } from './prepare';
+import { prepare, siteOf, sitesOf } from './prepare';
 import { publishResult } from './publish';
 import { finish, run, type RunState, start } from './run';
 import { checkPages, runScript } from './site';
@@ -155,7 +155,8 @@ async function main(platforms: Platform[]): Promise<void> {
         // a run costs money, so this can't wait for `publish`
         if (!platforms.some((platform) => platform.publish))
           throw new Error('no platform can publish, pass one like `github()` to `cli()`');
-        const site = siteOf(await openGit());
+        const git = await openGit();
+        const site = (await sitesOf(git)).length > 1 ? siteOf(git) : '';
         task = await readTask(values, platforms);
         // a comment on the pull request of another docs site asks nothing of this one
         if (task?.pull?.own && !isBranchOf(task.pull.branch, site)) task = undefined;

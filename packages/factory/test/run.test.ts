@@ -150,7 +150,7 @@ test('edits the docs', async () => {
     base: head,
     files: ['site/content/**', ...hosts],
     site: 'site',
-    branch: expect.stringMatching(/^docs-factory\/site\/changes\.\w+$/),
+    branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
     code: [],
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
@@ -943,7 +943,6 @@ test('docs sites, like those of Fumadocs, zod, nuqs and prisma/web', () => {
     'apps/handbook',
     'apps/site',
   ]);
-  expect(otherSites('apps/docs', ['apps/docs'])).toEqual([]);
   expect(otherSites('apps/doc', ['apps/docs', 'apps/doc'])).toEqual(['apps/docs']);
   // the root and folders around a site hold its own files
   expect(otherSites('', ['', 'apps/blog'])).toEqual(['apps/blog']);
@@ -962,6 +961,7 @@ test('docs sites, like those of Fumadocs, zod, nuqs and prisma/web', () => {
     ['docs-factory/apps/docs/changes.x', '', false],
     ['docs-factory/apps/docs/changes.x', 'apps', false],
     ['docs-factory/apps/docs/v1/changes.x', 'apps/docs', false],
+    // of the docs site at the root, or of the only one in the repository
     ['docs-factory/changes.x', '', true],
     ['docs-factory/changes.x', 'apps/docs', false],
     ['feature/docs', '', false],

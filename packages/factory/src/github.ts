@@ -8,7 +8,14 @@ import { z } from 'zod';
 import { openGit, repositoryOf } from './git';
 import { defuse, defuseText, mentions } from './markdown';
 import { formatResult, type Platform, type Published } from './platform';
-import { branchPrefix, type PreparedTask, type Range, type Result, type Task } from './task';
+import {
+  branchPrefix,
+  isBranchOf,
+  type PreparedTask,
+  type Range,
+  type Result,
+  type Task,
+} from './task';
 
 export interface GitHubOptions {
   token: string;
@@ -355,8 +362,8 @@ async function publish(
     );
     return { url: data.html_url };
   };
-  const { site } = task;
-  // the other docs sites of the repository answer in the same thread
+  // the docs sites of a repository answer in the same thread. Like the branch, the title and the answer name the site only when there are several.
+  const site = task.site && isBranchOf(task.branch, task.site) ? task.site : '';
   const where = site ? ` in \`${site}\`` : '';
   if (files.length === 0) return reply(`No docs changed${where}. ${formatResult(result)}`);
 

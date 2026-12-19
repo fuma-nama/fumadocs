@@ -76,7 +76,7 @@ export const preparedTaskSchema = taskSchema
     range: rangeSchema.required().optional(),
     /** the commits of all ranges in Markdown, if they change code */
     change: z.string().optional(),
-    /** the folder of the docs site relative to the root of the repository, `''` at the root. Its pull requests name it. */
+    /** the folder of the docs site relative to the root of the repository, `''` at the root */
     site: z.string().optional(),
     /** open the pull request as a draft */
     draft: z.boolean(),
@@ -98,7 +98,11 @@ export const branchPrefix = 'docs-factory/';
 // git refuses some characters, and with dots the branches of a site in `changes.v2` would start like those of `changes` at the root
 const scopeOf = (site: string) => site && `${site.replace(/[^\w/-]/g, '-')}/`;
 
-/** where the branches of a task start, like `docs-factory/apps/docs/issue-12.` for the docs site in `apps/docs` */
+/**
+ * Where the branches of a task start, like `docs-factory/apps/docs/issue-12.` for the docs site in `apps/docs`.
+ *
+ * @param site - the folder of the docs site, or `''` when the repository has only one, so that runs continue the pull requests opened before Factory supported several
+ */
 export const prefixOf = (id: string, site: string): string =>
   `${branchPrefix}${scopeOf(site)}${id}.`;
 

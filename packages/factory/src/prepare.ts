@@ -40,9 +40,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
-  const sites: string[] = [];
-  for (const file of (await git('ls-files', '-z', ':(glob)**/factory.config.*')).split('\0'))
-    if (isSiteConfig(file)) sites.push(file.slice(0, Math.max(0, file.lastIndexOf('/'))));
+  const sites = await sitesOf(git);
   const ignore = [...config.ignore, ...otherSites(site, sites)];
   // a request can be about the edits of the docs
   const range =
@@ -64,7 +62,8 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     change: change || undefined,
     site,
     pull,
-    branch: task.branch ?? `${prefixOf(id, site)}${Date.now().toString(36)}`,
+    branch:
+      task.branch ?? `${prefixOf(id, sites.length > 1 ? site : '')}${Date.now().toString(36)}`,
     base,
     files: task.files ?? filesOf(site, kind, config.include, ignore),
     // none in a detached checkout
@@ -77,6 +76,14 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
 /** the folder of the site, relative to the root of the repository */
 export const siteOf = ({ root }: Git) =>
   path.relative(root, process.cwd()).split(path.sep).join('/');
+
+/** the folders of the docs sites in the repository, relative to its root */
+export async function sitesOf(git: Git): Promise<string[]> {
+  const sites: string[] = [];
+  for (const file of (await git('ls-files', '-z', ':(glob)**/factory.config.*')).split('\0'))
+    if (isSiteConfig(file)) sites.push(file.slice(0, Math.max(0, file.lastIndexOf('/'))));
+  return sites;
+}
 
 /** hosts run the CI of a branch before anyone reviews it, `publish()` refuses these too */
 export const hostFiles = ['!**/.git*', '!**/.git*/**'];

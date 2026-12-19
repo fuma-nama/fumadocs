@@ -297,16 +297,24 @@ test('answers a request without edits', async () => {
   ]);
 });
 
-test('names the docs site that is not at the root of the repository', async () => {
+test('names the docs site of a repository with several', async () => {
   const repo = createGitHub({ ...withPull, issues: { 12: {} } });
-  const site = { ...task, site: 'apps/docs', branch: 'docs-factory/apps/docs/issue-12.mb3k' };
+  const internal = { ...result, files: [], summary: 'It is internal.' };
+  // the only docs site, its branch names no folder
+  const only = { ...task, site: 'apps/docs' };
+  await publish(only, result, [platform]);
+  await publish(only, internal, [platform]);
+  const site = { ...only, branch: 'docs-factory/apps/docs/issue-12.mb3k' };
   await publish(site, result, [platform]);
-  expect(repo.pulls[1].title).toBe('docs(apps/docs): Document the `@\u200bacme/client` package');
-  await publish(site, { ...result, files: [], summary: 'It is internal.' }, [platform]);
+  await publish(site, internal, [platform]);
   // a person's pull request
-  const ownPull = { ...ownTask.pull!, own: false };
-  await publish({ ...site, pull: ownPull }, result, [platform]);
+  await publish({ ...site, pull: { ...ownTask.pull!, own: false } }, result, [platform]);
+  expect(repo.pulls.slice(1).map(({ title }) => title)).toEqual([
+    'docs: Document the `@\u200bacme/client` package',
+    'docs(apps/docs): Document the `@\u200bacme/client` package',
+  ]);
   expect(repo.issues[12].comments!.map(({ body }) => body.split('\n', 1)[0])).toEqual([
+    'No docs changed. It is internal.',
     'No docs changed in `apps/docs`. It is internal.',
     'Updated the docs in `apps/docs`: Document the `@acme/client` package',
   ]);
