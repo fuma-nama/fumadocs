@@ -32,7 +32,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
   // a request can be about the edits of the docs
-  const ignore = request ? config.ignore : [...config.ignore, ...config.include];
+  const ignore = request ? config.ignore : [...config.include, ...config.ignore];
   const range = task.range && (await read(git, task.range, ignore));
   const code: Task['code'] = [];
   for (const { repository, dir, range } of task.code ?? []) {
@@ -43,7 +43,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
       range: range && (await read(await openGit(dir), range, config.ignore, repository)),
     });
   }
-  if (!change && !request && (range || code.some(({ range }) => range))) return;
+  if (!change && !request && !kind && (range || code.some(({ range }) => range))) return;
   return preparedTaskSchema.parse({
     ...task,
     range,

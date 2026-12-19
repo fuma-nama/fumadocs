@@ -16,6 +16,8 @@ export async function bash(
   command: string,
   { cwd, timeout, signal }: { cwd: string; timeout?: number; signal?: AbortSignal },
 ): Promise<{ failure?: string; output: string }> {
+  const late = 'stopped, the time of the run was up';
+  if (signal?.aborted) return { failure: late, output: '' };
   const run = x('bash', ['-c', `exec 2>&1\n${command}`], {
     // a process group, to end it as a whole. The folder is absolute, for `node_modules/.bin` of the ones above it.
     nodeOptions: { cwd: path.resolve(cwd), detached: true, stdio: ['ignore', 'pipe', 'ignore'] },
@@ -32,17 +34,17 @@ export async function bash(
   const stop = (reason: string) => {
     failure = reason;
     kill();
-    // a process that left the group can keep it open
-    child.stdout!.destroy();
   };
   const timer = timeout && setTimeout(stop, timeout * 1000, `stopped after ${timeout} seconds`);
-  const abort = () => stop('stopped, the time of the run was up');
+  const abort = () => stop(late);
   signal?.addEventListener('abort', abort);
-  // it can be up before the command starts
-  if (signal?.aborted) abort();
   process.once('exit', kill);
-  // what still runs in the background keeps the output open
-  child.once('exit', kill);
+  child.once('exit', () => {
+    // what still runs in the background keeps the output open
+    kill();
+    // a process that left the group too, the second is for the output before it
+    setTimeout(() => child.stdout!.destroy(), 1000).unref();
+  });
   try {
     const half = maxOutput / 2;
     let start = '';

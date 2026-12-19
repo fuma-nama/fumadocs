@@ -60,10 +60,12 @@ jobs:
       - run: mkdir home && echo "HOME=$PWD/home" >> "$GITHUB_ENV"
         working-directory: .
       # `actions/checkout` would run Git after the agent, in a folder that the agent could change
-      - run: gh auth setup-git && git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" repo
+      - run: gh auth setup-git && git clone --quiet ${BRANCH:+--branch "$BRANCH"} "https://github.com/$GITHUB_REPOSITORY.git" repo
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
+          # the one of a push or picked by hand, other events are on the default branch or a pull request
+          BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name || '' }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -105,11 +107,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.inputs.issue }}
           CODE: ${{ inputs.code }}
+      # anyone can download the artifacts of a public repository, and the publish job only needs them now
       - if: steps.prepare.outputs.version
         uses: actions/upload-artifact@v7
         with:
           name: task
           path: ${{ runner.temp }}/task.json
+          retention-days: 1
       # https://github.com/github/gh-aw-firewall. Its action installs a binary that fails when packages are hard links, like those of pnpm.
       - if: steps.prepare.outputs.version
         run: |
@@ -148,6 +152,7 @@ jobs:
         with:
           name: result
           path: ${{ runner.temp }}/factory/result.json
+          retention-days: 1
 
   # opens the pull request, with nothing of the agent but its result
   publish:

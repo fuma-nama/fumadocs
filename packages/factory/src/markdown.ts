@@ -11,8 +11,9 @@ const markdown = remark().use(remarkGfm, { tablePipeAlign: false });
  * @param allowed - the number of an issue that the text may name
  */
 export const defuseText = (text: string, allowed?: string) =>
-  text.replace(/@(?=\w)|(?:#|\bGH-)(?=(\d+))/gi, (match, number?: string) =>
-    number && number === allowed ? match : `${match}\u200b`,
+  text.replace(/@(?=\w)|(?:#|\bGH-)(?=(\d+))/gi, (match, number: string | undefined, at: number) =>
+    // `owner/repo#12` is of another repository
+    number && number === allowed && !/[\w.-]/.test(text[at - 1] ?? '') ? match : `${match}\u200b`,
   );
 
 /**

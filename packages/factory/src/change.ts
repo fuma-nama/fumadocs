@@ -17,6 +17,20 @@ const generated = [
 
 const tests = ['**/{test,tests,__tests__,fixtures}/**', '**/*.{test,spec}.*'];
 
+const escapes: Record<string, string> = {
+  a: '\x07',
+  b: '\b',
+  t: '\t',
+  n: '\n',
+  v: '\v',
+  f: '\f',
+  r: '\r',
+};
+
+/** Git quotes a name with `"`, `\` or a control character like a string of C, so other names have no `\` */
+const unquote = (_: string, code: string) =>
+  code.length === 3 ? String.fromCharCode(parseInt(code, 8)) : (escapes[code] ?? code);
+
 /**
  * The commits of a range in Markdown, empty when they change no code.
  *
@@ -48,8 +62,7 @@ export async function describeChange(
   );
   const patches: { file: string; patch: string; test: number }[] = [];
   for (const patch of diff.split(/^(?=diff --git )/m)) {
-    // Git quotes some names
-    const file = / "?b\/(.+?)"?$/m.exec(patch)?.[1];
+    const file = / "?b\/(.+?)"?$/m.exec(patch)?.[1].replace(/\\([0-7]{3}|.)/g, unquote);
     if (file && !matches(file, generated) && !matches(file, ignore))
       patches.push({ file, patch, test: Number(matches(file, tests)) });
   }

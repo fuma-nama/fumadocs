@@ -63,7 +63,7 @@ export async function publish(
   const check = () => {
     for (const { path } of result.files)
       // hosts run the CI of a branch before anyone reviews it
-      if (!matches(path, task.files) || /(?:^|\/)(?:\.{1,2}|\.git[^/]*)(?:\/|$)/i.test(path))
+      if (!matches(path, task.files) || /^\/|(?:^|\/)(?:\.{1,2}|\.git[^/]*)(?:\/|$)/i.test(path))
         throw new Error(`the task can't change \`${path}\``);
   };
   // a glob like `{1..30000000}` takes hours

@@ -3,7 +3,7 @@ import { loadConfig } from '@/config';
 import { checkPages } from '@/site';
 import { config, createRepo, page, source } from './utils';
 
-test('checks the pages of all loaders and languages, each file once', async () => {
+test('checks every page of all loaders and languages, each problem once', async () => {
   const i18n = "i18n: { defaultLanguage: 'en', languages: ['en', 'ja'] }";
   await createRepo({
     'site/content/[os]/index.mdx':
@@ -13,7 +13,16 @@ test('checks the pages of all loaders and languages, each file once', async () =
     'site/api.ts': `
 import { loader } from 'fumadocs-core/source';
 const structuredData = () => { throw new Error('no schema'); };
-const files = [{ type: 'page', path: 'users.mdx', data: { title: 'Users', structuredData } }];
+const files = [
+  { type: 'page', path: 'users.mdx', data: { title: 'Users', structuredData } },
+  {
+    type: 'page',
+    path: '[id].mdx',
+    absolutePath: 'api/[id].ts',
+    data: { title: 'User', staticParams: [{ id: 'a' }, { id: 'b' }] },
+    dataAt: ({ id }) => ({ title: 'User', structuredData: id === 'a' ? structuredData : undefined }),
+  },
+];
 export const getSource = async () => loader({ files }, { baseUrl: '/api' });
 `,
     'site/factory.config.ts': `
@@ -25,6 +34,7 @@ export default { source: [source, getSource], include: [] };
   const problems = (await checkPages(await loadConfig())).trim().split('\n\n').sort();
   expect(problems).toEqual([
     '/api/users: no schema',
+    'api/[id].ts: no schema',
     expect.stringMatching(/index\.ja\.mdx: .*<b>/),
     expect.stringMatching(/index\.mdx: .*<a>/),
   ]);
@@ -56,11 +66,14 @@ export default { source: [], include: [...names, typeof logo] };
 });
 
 test('leaves `NODE_ENV` of the commands unset', async () => {
-  await createRepo({ 'site/factory.config.ts': config('') });
+  const repo = await createRepo({ 'site/factory.config.ts': config('') });
   const nodeEnv = process.env.NODE_ENV;
   delete process.env.NODE_ENV;
   try {
     await loadConfig();
+    expect(process.env.NODE_ENV).toBeUndefined();
+    await repo.write({ 'site/factory.vite.ts': "import './gone';\n" });
+    await expect(loadConfig()).rejects.toThrow('gone');
     expect(process.env.NODE_ENV).toBeUndefined();
   } finally {
     process.env.NODE_ENV = nodeEnv;

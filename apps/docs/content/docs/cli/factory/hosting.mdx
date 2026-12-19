@@ -81,7 +81,7 @@ For older changes, send the event from your machine, with a tag as `before` and 
 
 <Callout type="warn">
 
-If your docs are public and the code is private, anyone can see the pull requests of the agent and the commands in its logs.
+If your docs are public and the code is private, anyone can see the pull requests of the agent and the commands in its logs. For a day, anyone can also download the artifacts of a run, which contain the edits of the agent and the output of its checks, even when the run opens no pull request.
 
 </Callout>
 
@@ -97,6 +97,7 @@ A run has three steps:
 
 ```bash
 npx --no @fumadocs/factory prepare --since HEAD~1 --out task.json
+test -f task.json || exit 0
 npx --no @fumadocs/factory run task.json --out result.json
 npx --no @fumadocs/factory publish task.json result.json
 ```
@@ -127,7 +128,7 @@ const slack: Platform = {
 cli(github(), slack);
 ```
 
-Then use `node factory.ts` in place of `npx --no @fumadocs/factory`, also in your copy of the GitHub workflow.
+Then use `node factory.ts` in place of `npx --no @fumadocs/factory` in your CI. The GitHub workflow publishes with `github()` only, because its publish job installs no packages.
 
 A platform can implement:
 

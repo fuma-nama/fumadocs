@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import type { ResolvedCommand } from 'package-manager-detector';
 import { resolveCommand } from 'package-manager-detector/commands';
 import { xSync } from 'tinyexec';
 import type { Feature } from '@/features';
@@ -66,10 +67,11 @@ const managers: Partial<Record<PackageManager, string>> = {
   deno: 'npm install -g deno && ',
 };
 
+const line = ({ command, args }: ResolvedCommand) => [command, ...args].join(' ');
+
 function install(pm: PackageManager, dirs: string[]): string {
   const berry = pm === 'yarn' && dirs.some((dir) => existsSync(path.join(dir, '.yarnrc.yml')));
-  const { command, args } = resolveCommand(berry ? 'yarn@berry' : pm, 'frozen', [])!;
-  return `${managers[pm]}${command} ${args.join(' ')}`;
+  return managers[pm] + line(resolveCommand(berry ? 'yarn@berry' : pm, 'frozen', [])!);
 }
 
 const workflow = (install: string, dir: string, branch: string) => `name: Fumadocs Factory
@@ -173,7 +175,7 @@ export const factory = {
           path.posix.join(dir, folder),
         ),
         model,
-        check && `${packageManager} run ${check}`,
+        check && line(resolveCommand(packageManager, 'run', [check])!),
       ),
     );
     await ctx.write('factory.vite.ts', viteConfig(ctx.project));
@@ -187,15 +189,16 @@ export const factory = {
     ctx.note(
       `Let the agent check and finish the setup: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`.`,
     );
+    const branch = defaultBranch(cwd);
     if (!withWorkflow) {
       ctx.note(
-        `Try it on your branch: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --since main --model ${model ?? 'provider/model'}\`. See ${guide}.`,
+        `Try it on your branch: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --since ${branch} --model ${model ?? 'provider/model'}\`. See ${guide}.`,
       );
       return;
     }
     await ctx.write(
       path.join(git(cwd, 'rev-parse', '--show-cdup'), '.github/workflows/docs-factory.yml'),
-      workflow(install(packageManager, [root, cwd]), dir, defaultBranch(cwd)),
+      workflow(install(packageManager, [root, cwd]), dir, branch),
     );
     ctx.note(
       'Add an AI Gateway key to the secrets of the repository: `gh secret set AI_GATEWAY_API_KEY`.',

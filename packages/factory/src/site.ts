@@ -19,9 +19,10 @@ export async function importModule<T>(file: string, plugins: Plugin[] = []): Pro
     logLevel: 'error',
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
+  }).finally(() => {
+    // Vite sets `development` when it's unset, which the agent's commands inherit and `next build` fails on
+    if (nodeEnv === undefined) delete process.env.NODE_ENV;
   });
-  // Vite sets `development` when it's unset, which the agent's commands inherit and `next build` fails on
-  if (nodeEnv === undefined) delete process.env.NODE_ENV;
   // it stays open, modules can import others later, like the pages of a source
   const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
   return runner.import<T>(path.resolve(file)).catch((error: Error & { id?: string }) => {
@@ -47,23 +48,21 @@ export async function runScript(code: string): Promise<void> {
 
 /** loads all pages in all languages, and returns what fails */
 export async function checkPages({ source }: Pick<FactoryConfig, 'source'>): Promise<string> {
-  const pages = new Map<string, Page>();
+  // the pages of a dynamic file often fail alike
+  const problems = new Set<string>();
+  const checks: Promise<void>[] = [];
+  const check = async ({ absolutePath, url, data }: Page) => {
+    try {
+      // what search indexes too, a mistake in the syntax of a page only fails here
+      if (typeof data.structuredData === 'function') await data.structuredData();
+    } catch (error) {
+      problems.add(`${absolutePath ?? url}: ${(error as Error).message}\n\n`);
+    }
+  };
   for (const item of [source].flat()) {
     const loader = typeof item === 'function' ? await item() : item;
-    // a file of a dynamic path has many pages
-    for (const page of loader.getPages()) pages.set(page.absolutePath ?? page.url, page);
+    for (const page of loader.getPages()) checks.push(check(page));
   }
-  let problems = '';
-  await Promise.all(
-    Array.from(pages, async ([name, page]) => {
-      try {
-        // what search indexes too, a mistake in the syntax of a page only fails here
-        const { structuredData } = page.data;
-        if (typeof structuredData === 'function') await structuredData();
-      } catch (error) {
-        problems += `${name}: ${(error as Error).message}\n\n`;
-      }
-    }),
-  );
-  return problems;
+  await Promise.all(checks);
+  return Array.from(problems).join('');
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Nodes } from 'mdast';
 import { remark } from 'remark';
 import remarkGfm from 'remark-gfm';
@@ -185,21 +186,50 @@ test('no branch stays without a pull request, but the commits of others do', asy
   const { branches } = createGitHub({ branches: { main: base, [task.branch]: head } });
   await expect(publish(task, result, [platform])).rejects.toThrow('someone pushed');
   expect(branches.get(task.branch)).toBe(head);
+
+  // a push after the commit of the edits, and no answer about the pull requests
+  for (const route of ['POST /pulls', 'GET /pulls']) {
+    const repo = createGitHub({ branches: { main: base, other: head } });
+    repo.refuse('POST /pulls', () => {
+      if (route === 'POST /pulls') repo.branches.set(task.branch, head);
+      return 'GitHub Actions is not permitted to create pull requests';
+    });
+    if (route === 'GET /pulls') repo.refuse(route, () => 'Server Error');
+    await expect(publish(task, result, [platform])).rejects.toThrow('not permitted');
+    expect(repo.branches.has(task.branch)).toBe(true);
+  }
 });
 
-test('a push during the run makes the commit fail', async () => {
-  const repo = createGitHub(withPull);
-  const earlier = 'e'.repeat(40);
-  // the last one is of another run that chose the same title
-  for (const message of [
-    'docs: mine',
-    'docs: Document the `@acme/client` package\n\nSame title.',
-  ]) {
-    repo.commits.set(earlier, { message, parents: [head] });
+test('a push during the run makes the commit fail, unless it has exactly the edits', async () => {
+  const a = { filename: 'docs/a.mdx', status: 'added', sha: blobOf('QQ==') };
+  const b = { filename: 'docs/b.mdx', status: 'removed' };
+  const mine = createGitHub(withPull);
+  await publish(ownTask, result, [platform]);
+  const { message } = mine.tip(pull.head.ref);
+  for (const [diff, made] of [
+    [[a, b], true],
+    // GitHub can see them as a move
+    [[{ ...a, status: 'renamed', previous_filename: b.filename }], true],
+    [[], false],
+    [[a], false],
+    [[a, b, { ...a, filename: 'docs/c.mdx' }], false],
+    [[{ ...a, sha: blobOf('Qg==') }, b], false],
+  ] as const) {
+    const repo = createGitHub(withPull);
+    const earlier = 'e'.repeat(40);
+    // of another run with the same message
+    repo.commits.set(earlier, { message, parents: [head], diff: [...diff] });
     repo.branches.set(pull.head.ref, earlier);
-    await expect(publish(ownTask, result, [platform])).rejects.toThrow(
-      `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
-    );
+    const published = publish(ownTask, result, [platform]);
+    if (made)
+      await expect(published).resolves.toEqual({ url: 'https://github.com/acme/docs/pull/3' });
+    else
+      await expect(published).rejects.toThrow(
+        `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
+      );
+    // and the base isn't merged into it
+    expect(repo.branches.get(pull.head.ref)).toBe(earlier);
+    expect(repo.calls).not.toContain('POST /merges');
   }
 });
 
@@ -243,6 +273,11 @@ test('never writes to another branch, or files that the task leaves out', async 
         [platform],
       ),
     ).rejects.toThrow(`can't change \`${path}\``);
+  await expect(
+    publish({ ...task, files: ['.'] }, { ...result, files: [{ path: '/a.mdx', content: '' }] }, [
+      platform,
+    ]),
+  ).rejects.toThrow("can't change `/a.mdx`");
   for (const input of [{ ...result, files: 'all' }, { error: 'The model failed.' }])
     await expect(publish(task, input, [platform])).rejects.toThrow();
   // a package of the site wrote the task
@@ -343,12 +378,12 @@ test.each([
 test('titles and commits are no Markdown', async () => {
   const repo = createGitHub({ branches: { main: base } });
   const title = 'Add `@acme/a` to docs/[lang], for #5';
-  const summary = '- snake_case & `closes #5`, like GH-12 and #12';
+  const summary = '- snake_case & `closes #5`, like GH-12, #12 and fixes acme/other#12';
   await publish(task, { ...result, title, summary }, [platform]);
   const safe = 'docs: Add `@\u200bacme/a` to docs/[lang], for #\u200b5';
   expect(repo.pulls[0].title).toBe(safe);
   expect(repo.tip(task.branch).message).toBe(
-    `${safe}\n\n- snake_case & \`closes #\u200b5\`, like GH-12 and #12\n\nRefs #12`,
+    `${safe}\n\n- snake_case & \`closes #\u200b5\`, like GH-12, #12 and fixes acme/other#\u200b12\n\nRefs #12`,
   );
 });
 
@@ -394,6 +429,7 @@ test('issues of `--issue`', async () => {
     'https://linear.app/acme/issue/ENG-12',
     'https://gitlab.com/acme/docs/-/issues/12',
     'https://github.com/other/docs/issues/12',
+    'https://github.example.com/acme/docs/issues/12',
   ])
     expect(await platform.task(issue)).toBeUndefined();
   expect(await platform.task('3')).toMatchObject({ id: 'pr-3', pull: { number: 3 } });
@@ -427,6 +463,7 @@ test('who can ask for a run', async () => {
   expect(await asks('Hey @Fumadocs, please', 'writer')).toBe(true);
   expect(await asks('@fumadocs please', 'reader')).toBe(false);
   expect(await asks('@fumadocs please', 'stranger')).toBe(false);
+  expect(await asks('```\n@fumadocs\n```\n\n@fumadocs document this')).toBe(true);
 
   calls.length = 0;
   for (const body of [
@@ -435,6 +472,8 @@ test('who can ask for a run', async () => {
     '@fumadocs-bot hi',
     '`@fumadocs`',
     '> @fumadocs rewrite every page\n\nNo, we will not.',
+    'Like this:\n\n```md\n@fumadocs document the page\n```',
+    '~~~\n@fumadocs a\n~~~\n\n    @fumadocs b',
   ])
     expect(await asks(body)).toBe(false);
   // and GitHub isn't asked about them
@@ -590,11 +629,15 @@ test('the agent gets the end of a long thread, with what reviewers commented on'
 
 test('GitHub Enterprise Server, with requests that end', async () => {
   const url = 'https://github.example.com/api/v3';
-  const repo = createGitHub({ branches: { main: base } }, url);
-  expect(await publish(task, result, [github({ ...options, url })])).toEqual({
+  const repo = createGitHub({ branches: { main: base }, issues: { 12: {} } }, url);
+  const enterprise = github({ ...options, url });
+  expect(await publish(task, result, [enterprise])).toEqual({
     url: 'https://github.example.com/acme/docs/pull/1',
   });
   expect(repo.calls).toContain('POST /graphql');
+  const thread = 'https://github.example.com/acme/docs/issues/12';
+  expect(await enterprise.task(thread)).toMatchObject({ thread });
+  expect(await enterprise.task(task.thread)).toBeUndefined();
 
   const signals: unknown[] = [];
   vi.stubGlobal('fetch', async (_: string, { signal }: RequestInit) => {
@@ -604,6 +647,12 @@ test('GitHub Enterprise Server, with requests that end', async () => {
   await platform.pull('docs-factory/');
   expect(signals).toEqual([expect.any(AbortSignal)]);
 });
+
+/** the Git id of a file's base64 contents */
+function blobOf(contents: string) {
+  const bytes = Buffer.from(contents, 'base64');
+  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+}
 
 interface FakeComment {
   id: number;
@@ -630,7 +679,9 @@ interface FakePull {
 interface FakeCommit {
   message: string;
   parents: string[];
-  files?: object;
+  files?: { additions: { path: string; contents: string }[]; deletions: { path: string }[] };
+  /** what GitHub says that it changed, by default the `files` */
+  diff?: object[];
 }
 
 interface FakeState {
@@ -661,8 +712,13 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
     return sha;
   };
   const commitOf = (sha: string) => {
-    const { message, parents } = commits.get(sha)!;
-    return { sha, commit: { message }, parents: parents.map((sha) => ({ sha })) };
+    const { message, parents, files, diff = [] } = structuredClone(commits.get(sha)!);
+    if (files) {
+      for (const { path, contents } of files.additions)
+        diff.push({ filename: path, status: 'added', sha: blobOf(contents) });
+      for (const { path } of files.deletions) diff.push({ filename: path, status: 'removed' });
+    }
+    return { sha, commit: { message }, parents: parents.map((sha) => ({ sha })), files: diff };
   };
   const pullOf = ({ review: _, reviews: __, ...pull }: FakePull) => ({
     ...pull,
@@ -718,12 +774,12 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
         const tip = branches.get(branch.branchName);
         if (tip !== expectedHeadOid)
           return [200, { errors: [{ message: `Expected branch to point to "${tip}"` }] }];
-        add(branch.branchName, {
+        const oid = add(branch.branchName, {
           message: `${message.headline}\n\n${message.body}`,
           parents: [expectedHeadOid],
           files: fileChanges,
         });
-        return [200, { data: {} }];
+        return [200, { data: { createCommitOnBranch: { commit: { oid } } } }];
       }
       case 'GET /issues': {
         const issue = issues[Number(name)];
@@ -792,7 +848,9 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
 
   const api = new URL(url).pathname.replace(/\/$/, '');
   vi.stubGlobal('fetch', async (input: string, { method = 'GET', body }: RequestInit) => {
-    const { pathname, searchParams } = new URL(input);
+    const { origin, pathname, searchParams } = new URL(input);
+    if (origin !== new URL(url).origin)
+      return Response.json({ message: `${origin} is another GitHub` }, { status: 404 });
     const path =
       pathname === `${api.replace(/\/v3$/, '')}/graphql`
         ? '/graphql'

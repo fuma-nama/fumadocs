@@ -50,9 +50,19 @@ function fail(error: unknown): never {
   let message = error instanceof Error ? error.message : String(error);
   if (error instanceof z.ZodError) message = z.prettifyError(error);
   console.error(message);
-  const { out } = parseArgs({ strict: false, options: { out: { type: 'string' } } }).values;
-  if (typeof out === 'string')
-    writeFileSync(out, JSON.stringify({ error: stripVTControlCharacters(message) }));
+  const { tokens } = parseArgs({
+    strict: false,
+    tokens: true,
+    options: { out: { type: 'string' } },
+  });
+  const out = tokens.findLast((token) => token.kind === 'option' && token.name === 'out');
+  try {
+    // like the strict parse, `--out --since` names no file, but `--out=--since` does
+    if (out?.kind === 'option' && out.value && (out.inlineValue || !out.value.startsWith('-')))
+      writeFileSync(out.value, JSON.stringify({ error: stripVTControlCharacters(message) }));
+  } catch {
+    // `--out` can be a folder, the reason is on stderr already
+  }
   process.exit(1);
 }
 
@@ -92,6 +102,9 @@ async function readTask(
   { since, issue, request, upgrade, init, code: dirs = [] }: Values,
   platforms: Platform[],
 ): Promise<Task | undefined> {
+  // an empty one would leave the task to the event
+  if ([since, issue, request].includes(''))
+    throw new Error('`--since`, `--issue` and `--request` need a value');
   const asked = since ? { from: since } : undefined;
   const code: NonNullable<Task['code']> = [];
   for (const dir of dirs) {

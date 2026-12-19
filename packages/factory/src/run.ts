@@ -91,14 +91,22 @@ export async function run(
   let { state } = started;
   if (!state.prompt) return state.result;
 
+  const { limits } = task;
+  // of all rounds, with the notes
+  let steps = 0;
   let spent = 0;
   const tokens = { input: 0, cached: 0, output: 0 };
-  const count = ({ usage, providerMetadata }: StepResult<ToolSet>) => {
+  const count = ({ usage, providerMetadata, finishReason }: StepResult<ToolSet>) => {
     const { cost, marketCost = cost } = providerMetadata?.gateway ?? {};
     spent += Number(marketCost ?? 0);
     tokens.input += usage.inputTokens ?? 0;
     tokens.cached += usage.inputTokenDetails?.cacheReadTokens ?? 0;
     tokens.output += usage.outputTokens ?? 0;
+    if (!brokeOff(finishReason)) steps++;
+  };
+  const overLimit = (): keyof typeof limits | undefined => {
+    if (steps >= limits.steps) return 'steps';
+    if (spent >= limits.spend) return 'spend';
   };
 
   const model = override ?? config.model;
@@ -119,7 +127,7 @@ export async function run(
       const unseen = text.length / 2;
       if ((done.at(-1)?.usage.totalTokens ?? 0) + unseen < 100_000) return;
       // the run ends now
-      if (steps >= limits.steps || spent >= limits.spend) return;
+      if (overLimit()) return;
       // the model hasn't seen the last results
       const { older, recent } = splitMessages({
         messages,
@@ -147,7 +155,7 @@ export async function run(
         );
       let notes = await write();
       // it called a tool
-      if (notes.incomplete) notes = await write('none');
+      if (notes.incomplete && !overLimit()) notes = await write('none');
       if (notes.incomplete) return;
       const asked = older.filter(
         (message) => message.role === 'user' && !isSummaryMessage(message),
@@ -178,14 +186,11 @@ export async function run(
   const own = config.agent?.(settings) ?? settings;
   const agent = new ToolLoopAgent(own);
 
-  const { limits } = task;
   using time = until(state.end);
   const calls = new AbortController();
   const end = (limit: keyof typeof limits) => calls.abort(new Error(reached(limit)));
   const signal = AbortSignal.any([time.signal, calls.signal]);
   let messages: ModelMessage[] = [];
-  // of all rounds
-  let steps = 0;
   /** the last step that was asked for twice */
   let failed = -1;
   // a stream, because Node.js gives up on an answer that takes 5 minutes to start
@@ -196,14 +201,12 @@ export async function run(
         abortSignal: signal,
         onStepStart(step) {
           messages = step.messages;
-          if (steps >= limits.steps) end('steps');
-          else if (spent >= limits.spend) end('spend');
+          const limit = overLimit();
+          if (limit) end(limit);
         },
         onStepEnd(step) {
           count(step);
-          if (brokeOff(step.finishReason)) return;
-          messages = [...messages, ...step.response.messages];
-          steps++;
+          if (!brokeOff(step.finishReason)) messages = [...messages, ...step.response.messages];
         },
       });
       return await readAnswer(stream);
@@ -333,6 +336,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
     result.incomplete = true;
     return done(edited);
   }
+  result.incomplete = answer.incomplete;
   // without more edits, the checks fail like before, and the summary stays true
   if (round > 0 && edited === state.tree) return done(edited);
   if (answer.text)
@@ -342,7 +346,6 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       edited === before ? { summary: answer.text } : splitSummary(answer.text, result),
     );
   else result.summary ||= 'The model ended without an answer.';
-  result.incomplete = answer.incomplete;
 
   const feedback: string[] = [];
   if (leftOut.length > 0)
@@ -392,7 +395,8 @@ function within<T>(signal: AbortSignal, work: PromiseLike<T>): Promise<T> {
 async function checkout(git: Git, { base, pull }: PreparedTask): Promise<boolean> {
   const head = await commit(git, 'HEAD');
   const target = pull?.head ?? base;
-  if (head === target) return false;
+  // the merge goes on a detached checkout, never on the branch of the user
+  if (head === target && !pull?.own) return false;
   // the hooks of the project are for people
   const noHooks = ['-c', 'core.hooksPath=/dev/null'];
   await git(...noHooks, 'checkout', '--quiet', '--detach', target);

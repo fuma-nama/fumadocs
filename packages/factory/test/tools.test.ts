@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import type { ToolExecutionOptions } from 'ai';
 import { expect, test } from 'vitest';
 import { describeChange } from '@/change';
@@ -40,6 +41,7 @@ test('keeps the start and the end of a long output', async () => {
 });
 
 test('ends everything that a command started', async () => {
+  await setup();
   const { output } = await bash('sleep 60 & echo $!', { cwd: '.' });
   const started = performance.now();
   const stopped = await bash('sleep 60 & echo $!; sleep 60', { cwd: '.', timeout: 0.2 });
@@ -48,15 +50,13 @@ test('ends everything that a command started', async () => {
   const aborted = bash('sleep 60', { cwd: '.', signal: abort.signal });
   abort.abort();
   expect((await aborted).failure).toBe('stopped, the time of the run was up');
-  const late = await bash('sleep 60', { cwd: '.', signal: abort.signal });
+  const late = await bash('touch ran', { cwd: '.', signal: abort.signal });
   expect(late.failure).toBe('stopped, the time of the run was up');
-  // one that left the process group, and keeps the output open
-  const script = `const { pid } = require('child_process').spawn('sleep', ['60'], { detached: true, stdio: 'inherit' }); console.log(pid)`;
-  const left = await bash(`node -e "${script}"`, { cwd: '.', timeout: 1 });
-  expect(left).toEqual({
-    failure: 'stopped after 1 seconds',
-    output: expect.stringMatching(/^\d+\n$/),
-  });
+  await expect(fs.access('ran')).rejects.toThrow();
+  // one that left the process group, and keeps the output open after the command
+  const script = `const child = require('child_process').spawn('sleep', ['60'], { detached: true, stdio: 'inherit' }); child.unref(); console.log(child.pid)`;
+  const left = await bash(`node -e "${script}"`, { cwd: '.' });
+  expect(left).toEqual({ output: expect.stringMatching(/^\d+\n$/) });
   process.kill(Number(left.output));
   expect(performance.now() - started).toBeLessThan(5000);
   for (const pid of [output, stopped.output])

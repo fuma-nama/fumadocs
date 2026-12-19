@@ -227,6 +227,20 @@ test('checks go back to the agent, and into the result when they keep failing', 
   expect(result.files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
 });
 
+test('an answer that ends early without edits after a failed check is incomplete', async () => {
+  const { task } = await setup(`checks: ['exit 1']`);
+  const { model } = script([
+    edit('client.mdx', 'Call', 'Then call'),
+    'A\n\nB',
+    { stream: [finish('stop', 10, '0')] },
+  ]);
+  expect(await run(await prepare(task), { model })).toMatchObject({
+    title: 'A',
+    summary: 'B',
+    incomplete: true,
+  });
+});
+
 test('edits of other files are never part of the result', async () => {
   const { task } = await setup();
   const { model, prompts } = script([
@@ -282,6 +296,20 @@ test('ignored files start no run, and are never edited', async () => {
   const { files: allowed } = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
   // last, so that `ignore` can't drop the new versions
   expect(allowed).toEqual(['site/**', '!src/api.ts', '!**/server.mdx', ...manifests, ...hosts]);
+});
+
+test('`ignore` decides after `include`, also for names that Git quotes', async () => {
+  const name = 'src/a "b"\\c\t\x01.ts';
+  const { repo, head } = await setup(
+    `include: ['site/content/**', '!site/content/generated/**'], ignore: ['site/content/generated/**', ${JSON.stringify(name)}]`,
+  );
+  await repo.write({ 'site/content/generated/a.mdx': page('A'), [name]: '' });
+  await repo.commit('chore: generate');
+  const range = { from: head, to: 'HEAD' };
+  expect(await prepareTask({ id: 'changes', title: 'Update', range })).toBeUndefined();
+  // without changes, what the task asks for is still to do
+  for (const kind of ['upgrade', 'init'] as const)
+    expect(await prepareTask({ id: kind, title: 'Do it', kind, range })).toBeDefined();
 });
 
 test('paths of files and folders, and globs', () => {
@@ -613,6 +641,18 @@ test('starts over from the base when the pull request conflicts', async () => {
   expect(task.pull).toBeUndefined();
 });
 
+test('merges the base into a pull request that is checked out already', async () => {
+  const { repo, task, head } = await setup();
+  const branch = 'docs-factory/changes.1';
+  await repo.git('checkout', '-q', '-b', branch, `${head}~1`);
+  await repo.write({ 'site/content/index.mdx': page('Home', 'From a reviewer.') });
+  const pull = { number: 3, branch, head: await repo.commit('docs: earlier run'), own: true };
+  const { model } = script(['Nothing to do.']);
+  await run(await prepare({ ...task, base: head, pull }), { model });
+  expect(await repo.git('log', '-1', '--format=%P')).toBe(`${pull.head} ${head}\n`);
+  expect(await repo.git('rev-parse', branch)).toBe(`${pull.head}\n`);
+});
+
 test('keeps the edits when the model fails after them', async () => {
   const { task } = await setup();
   const { model } = script([edit('client.mdx', 'createClient', 'openClient')]);
@@ -824,6 +864,19 @@ test('a model that calls a tool instead of writing notes', async () => {
     'none',
     'auto',
   ]);
+});
+
+test.each(['steps: 3', 'spend: 0.5'])('notes count for the limits, with `%s`', async (limits) => {
+  const { task } = await setup(`limits: { ${limits} }`);
+  let requests = 0;
+  const model = createModel({
+    cost: '0.2',
+    tokens: () => 120_000,
+    answer: () => [call(String(++requests), 'bash', { command: 'true' })],
+  });
+  await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.(steps|spend)/);
+  // two steps, and notes that called a tool
+  expect(requests).toBe(3);
 });
 
 test('the code can be in other repositories', async () => {

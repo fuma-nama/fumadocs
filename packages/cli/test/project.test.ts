@@ -547,15 +547,19 @@ for (const dir of ['', 'apps/docs']) {
 }
 
 test.each([
-  ['package-lock.json', 'npm ci'],
-  ['pnpm-lock.yaml', 'pnpm i --frozen-lockfile'],
-  ['yarn.lock', 'yarn install --frozen-lockfile'],
-  ['.yarnrc.yml', 'yarn install --immutable'],
-  ['bun.lock', 'npm install -g bun && bun install --frozen-lockfile'],
-  ['deno.lock', 'npm install -g deno && deno install --frozen'],
-])('factory: the installation with %s', async (file, install) => {
+  ['package-lock.json', 'npm ci', 'npm run'],
+  ['pnpm-lock.yaml', 'pnpm i --frozen-lockfile', 'pnpm run'],
+  ['yarn.lock', 'yarn install --frozen-lockfile', 'yarn run'],
+  ['.yarnrc.yml', 'yarn install --immutable', 'yarn run'],
+  ['bun.lock', 'npm install -g bun && bun install --frozen-lockfile', 'bun run'],
+  ['deno.lock', 'npm install -g deno && deno install --frozen', 'deno task'],
+])('factory: the commands with %s', async (file, install, script) => {
   const app = await project({
     ...nextDocs,
+    'package.json': JSON.stringify({
+      scripts: { 'types:check': 'tsc --noEmit' },
+      dependencies: { next: '16.0.0' },
+    }),
     [file]: '',
     ...(file === '.yarnrc.yml' ? { 'yarn.lock': '' } : {}),
   });
@@ -564,6 +568,7 @@ test.each([
   expect(await read(app, '.github/workflows/docs-factory.yml')).toContain(
     `\n      install: ${install}\n`,
   );
+  expect(await read(app, 'factory.config.ts')).toContain(`checks: ['${script} types:check']`);
 });
 
 test('factory: a package manager that it has no command for', async () => {
@@ -622,7 +627,7 @@ test('factory: without a workflow', async () => {
     'src/lib/source.ts': "const docs = defineDocs({ dir: 'content' });",
     'src/lib/i18n.ts': '',
   });
-  execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+  execFileSync('git', ['init', '-b', 'master'], { cwd: app.cwd });
   const { notes } = await run(factory, { workflow: false }, app);
   expect(await read(app, 'factory.config.ts'))
     .toBe(`import { defineConfig } from '@fumadocs/factory';
@@ -650,7 +655,7 @@ export default defineConfig({
   expect(notes).toEqual([
     expect.stringContaining('`content/**/*.ja.mdx`'),
     expect.stringContaining('run --init --model provider/model'),
-    expect.stringContaining('run --since main --model provider/model'),
+    expect.stringContaining('run --since master --model provider/model'),
   ]);
 });
 

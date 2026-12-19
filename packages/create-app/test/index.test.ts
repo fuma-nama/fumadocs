@@ -86,6 +86,37 @@ test('factory: keeps the files of the repository around the project', async () =
   );
 });
 
+test('reports a failed initial commit', async () => {
+  // Git without an identity
+  const config = path.join(tmp, 'no-identity.gitconfig');
+  await fs.writeFile(config, '[user]\n\tuseConfigOnly = true\n');
+  vi.stubEnv('GIT_CONFIG_GLOBAL', config);
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+  for (const name of [
+    'GIT_AUTHOR_NAME',
+    'GIT_AUTHOR_EMAIL',
+    'GIT_COMMITTER_NAME',
+    'GIT_COMMITTER_EMAIL',
+    'EMAIL',
+  ])
+    vi.stubEnv(name, undefined);
+  const dest = path.join(await fs.mkdtemp(path.join(tmp, 'root-')), 'my-docs');
+  try {
+    const { notes } = await create({
+      outputDir: dest,
+      template: '+next+fuma-docs-mdx',
+      packageManager: 'pnpm',
+      initializeGit: true,
+      log: () => {},
+      plugins: [feature(factory, { workflow: true, model: 'example/model' })],
+    });
+    expect(notes[0]).toContain("Git couldn't make the initial commit");
+  } finally {
+    vi.unstubAllEnvs();
+    vi.stubEnv('GIT_CONFIG_GLOBAL', path.join(tmp, '.gitconfig'));
+  }
+});
+
 /** what the bin prints to stderr before it exits with 1, run in `tmp` with `args` and without a terminal */
 async function binError(args: string[]): Promise<string> {
   const { argv } = process;

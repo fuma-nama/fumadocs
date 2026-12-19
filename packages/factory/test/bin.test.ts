@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
@@ -110,6 +111,22 @@ test('a command that fails leaves the reason in `--out`', async () => {
   });
   expect(await failure('run', '--minutes', '5')).toEqual({
     code: 1,
+    error: expect.stringContaining("Unknown option '--minutes'"),
+  });
+  // instead of the task of the event
+  expect(await failure('run', '--issue=')).toEqual({
+    code: 1,
+    error: '`--since`, `--issue` and `--request` need a value',
+  });
+  // the file is missing, or a folder
+  expect(await factory(['run', '--out', '--since'])).toMatchObject({ code: 1 });
+  await expect(read('site/--since')).rejects.toThrow('ENOENT');
+  expect(await factory(['run', '--minutes', '5', '--out', '..'])).toMatchObject({
+    code: 1,
+    stderr: expect.not.stringContaining('EISDIR'),
+  });
+  expect(await factory(['run', '--minutes', '5', '--out=--since'])).toMatchObject({ code: 1 });
+  expect(JSON.parse(await read('site/--since'))).toEqual({
     error: expect.stringContaining("Unknown option '--minutes'"),
   });
 
@@ -229,19 +246,24 @@ ${config(`tools: () => ({ wait: tool({
 });
 
 test('`publish` works as a file without packages', async () => {
-  const { git, write } = await createRepo({});
+  // with no `node_modules` that Node.js could find
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'factory-publish-'));
+  onTestFinished(() => fs.rm(dir, { recursive: true }));
   const base = 'a'.repeat(40);
   const limits = {};
   const task = { id: 'a', title: 'A', base, files: [], branch: 'main', draft: true, limits };
   const tokens = { input: 0, cached: 0, output: 0 };
   const result = { title: 'A', summary: '', files: [], checks: [], incomplete: false, tokens };
-  await write({ 'task.json': JSON.stringify(task), 'result.json': JSON.stringify(result) });
-  const file = path.join(git.root, 'publish.mjs');
-  await fs.copyFile(path.resolve(import.meta.dirname, '../dist/publish.js'), file);
-  const { stderr } = await promisify(execFile)(process.execPath, [
-    file,
-    '../task.json',
-    '../result.json',
-  ]).catch((error: { stderr: string }) => error);
+  await fs.writeFile(path.join(dir, 'task.json'), JSON.stringify(task));
+  await fs.writeFile(path.join(dir, 'result.json'), JSON.stringify(result));
+  await fs.copyFile(
+    path.resolve(import.meta.dirname, '../dist/publish.js'),
+    path.join(dir, 'publish.mjs'),
+  );
+  const { stderr } = await promisify(execFile)(
+    process.execPath,
+    ['publish.mjs', 'task.json', 'result.json'],
+    { cwd: dir },
+  ).catch((error: { stderr: string }) => error);
   expect(stderr).toContain("the branch `main` doesn't start with `docs-factory/`");
 });

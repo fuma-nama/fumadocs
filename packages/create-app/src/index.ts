@@ -130,8 +130,13 @@ export async function create(createOptions: Options): Promise<{ notes: string[] 
     }
   }
 
-  if (git && (await tryGitCommit(outputDir))) {
-    log('Initialized Git repository');
+  if (git) {
+    if (await tryGitCommit(outputDir)) log('Initialized Git repository');
+    // before the notes of plugins, like Factory, that need the repository
+    else
+      notes.unshift(
+        'Git couldn\'t make the initial commit, so the project has no repository. Create it with `git init && git add -A && git commit -m "Initial commit"` and follow what Git asks for, like your name and email.',
+      );
   }
 
   return { notes };
