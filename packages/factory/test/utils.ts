@@ -52,7 +52,7 @@ export default { plugins: [fumadocsMdx()] };
     'site/factory.config.ts': config(''),
     ...files,
     // the real one takes a second to start
-    'node_modules/.bin/npx': `#!/bin/sh\nwhile [ "$1" != @fumadocs/factory ]; do shift; done; shift\nexec node '${path.resolve(import.meta.dirname, '../dist/bin.js')}' "$@"\n`,
+    'node_modules/.bin/npx': `#!/bin/sh\nwhile [ "$1" != @fumadocs/factory ]; do shift; done; shift\nexec node '${path.resolve(import.meta.dirname, '../dist/bin.js').replaceAll("'", "'\\''")}' "$@"\n`,
   });
   await fs.chmod(path.join(root, 'node_modules/.bin/npx'), 0o755);
   for (const name of ['ai', 'fumadocs-core', 'fumadocs-mdx', 'react', 'vite'])

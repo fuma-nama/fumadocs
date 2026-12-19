@@ -45,7 +45,7 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
       if (issue) {
         // a number, `#12` or the URL
         const [, digits] = /^#?(\d+)$/.exec(issue) ?? [];
-        if (!digits && !/^https:\/\/.+\/(?:issues|pull)\/\d+$/.test(issue)) return;
+        if (!digits && !/^https:\/\/[^/]+\/[^/]+\/[^/]+\/(?:issues|pull)\/\d+$/.test(issue)) return;
         const connection = connect(await readOptions());
         const { octokit, repo } = connection;
         // another platform can know the issue of another repository, or of another GitHub

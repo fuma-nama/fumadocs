@@ -96,8 +96,8 @@ npx @fumadocs/cli feature factory --no-workflow
 A run has three commands, like in [`factory.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml):
 
 - `prepare --since <ref> --out task.json` runs in a checkout with its history and a `GITHUB_TOKEN` that can read. It writes no file when there is nothing to do. Send `task.json` to the machine that publishes before the agent starts, because `publish` only takes the files that this copy allows.
-- `run task.json --out result.json` runs in the checkout, inside a container with the key of your model and no other secrets. Set `model` in `factory.config.ts` or pass `--model`. Send `result.json` to the machine that publishes.
-- `publish task.json result.json` runs on another machine, with a `GITHUB_TOKEN` that can write and `GITHUB_REPOSITORY` set to `owner/repo`. It needs no checkout or install: unpack `npm pack @fumadocs/factory@<version>` and run `node package/dist/publish.js`, with the version that `npx --no @fumadocs/factory --version` prints in the checkout.
+- `run task.json --out result.json` runs in the checkout, inside a container with no secrets. A proxy outside the container adds the key of your model to its requests. Set `model` in `factory.config.ts` or pass `--model`. Send `result.json` to the machine that publishes.
+- `publish task.json result.json` runs on another machine, with a `GITHUB_TOKEN` that can write and `GITHUB_REPOSITORY` set to `owner/repo`. It needs no checkout or install: unpack `npm pack @fumadocs/factory@<version>` and run `node package/dist/publish.js task.json result.json`, with the version that `npx --no @fumadocs/factory --version` prints in the checkout.
 - Keep both files outside the checkout, because the next run counts files in the checkout as changes.
 
 ## Platforms

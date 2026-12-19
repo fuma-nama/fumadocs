@@ -51,8 +51,12 @@ function fail(error: unknown): never {
   if (error instanceof z.ZodError) message = z.prettifyError(error);
   console.error(message);
   const { out } = parseArgs({ strict: false, options: { out: { type: 'string' } } }).values;
-  if (typeof out === 'string')
-    writeFileSync(out, JSON.stringify({ error: stripVTControlCharacters(message) }));
+  try {
+    if (typeof out === 'string')
+      writeFileSync(out, JSON.stringify({ error: stripVTControlCharacters(message) }));
+  } catch {
+    // `--out` can be a folder, the reason is on stderr already
+  }
   process.exit(1);
 }
 

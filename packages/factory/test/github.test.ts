@@ -424,7 +424,11 @@ test('issues of `--issue`', async () => {
   ])
     expect(await platform.task(issue)).toBeUndefined();
   // a ticket needs no token of GitHub
-  expect(await github().task('https://linear.app/acme/issue/ENG-12')).toBeUndefined();
+  for (const issue of [
+    'https://linear.app/acme/issue/ENG-12',
+    'https://gitlab.com/acme/docs/-/issues/12',
+  ])
+    expect(await github().task(issue)).toBeUndefined();
   expect(await platform.task('3')).toMatchObject({ id: 'pr-3', pull: { number: 3 } });
   await expect(platform.task('99')).rejects.toThrow(
     'GET https://api.github.com/repos/acme/docs/issues/99: Not Found',
@@ -465,6 +469,8 @@ test('who can ask for a run', async () => {
     '@fumadocs-bot hi',
     '`@fumadocs`',
     '> @fumadocs rewrite every page\n\nNo, we will not.',
+    'Like this:\n\n```md\n@fumadocs document the page\n```',
+    '~~~\n@fumadocs a\n~~~\n\n    @fumadocs b',
   ])
     expect(await asks(body)).toBe(false);
   // and GitHub isn't asked about them
