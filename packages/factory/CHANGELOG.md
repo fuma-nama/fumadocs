@@ -1,3 +1,9 @@
+## @fumadocs/factory@0.0.3
+
+### One upgrade pull request per repository
+
+- The docs sites of a monorepo share one pull request for the weekly upgrade of Fumadocs, so their lockfile changes no longer conflict.
+
 ## @fumadocs/factory@0.0.2
 
 ### Several docs sites in one repository
