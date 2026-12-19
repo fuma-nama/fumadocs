@@ -9,7 +9,6 @@ description: Let Fumadocs run Factory for your GitHub repositories.
 
 Factory Cloud supports repositories with one docs site and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
 
-- If your packages come from a private registry, use [GitHub Actions](/docs/cli/factory) instead. Factory Cloud can't reach private registries.
 - If your site imports other packages of a monorepo, build them in a `postinstall` script. Factory Cloud installs your packages and builds nothing else.
 - Only owners of the GitHub account can choose its repositories and change their settings.
 
@@ -30,9 +29,9 @@ Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repositorie
 
 For each repository, a setup run finds the docs site and checks that Factory can load its pages.
 
-<Callout title="Content from another website">
+<Callout title="Private packages and content from other websites">
 
-If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) in the **Settings** of the repository. Then open the setup run, and choose **Run again**.
+If your packages come from a private registry, the setup run can't install them until you add its token under [Secrets](#secrets) in the **Settings** of the repository. If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites). Then open the setup run, and choose **Run again**.
 
 </Callout>
 
@@ -140,6 +139,31 @@ Add a website under **Websites** in the **Settings** of the repository, and each
   ![The websites that Factory can read](/docs/factory/websites-dark.webp)
 </div>
 
+### Variables
+
+Add environment variables under **Variables** in the **Settings** of the repository, like `SITE_URL=https://example.com`. They're set for every command of a run, from the installation of your packages to the checks and tools of the agent. The agent can read them, so add tokens under [Secrets](#secrets) instead.
+
+### Secrets
+
+Add a token under **Secrets** with the website that it's for, like the token of a private registry or a CMS. For this `.npmrc`, add `NPM_TOKEN=<your token>` with the website `npm.pkg.github.com`:
+
+```ini title=".npmrc"
+@acme:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+```
+
+GitHub Packages needs a classic personal access token with the `read:packages` scope.
+
+In the sandbox of a run, `NPM_TOKEN` only holds the placeholder `factory-secret`, so neither your packages nor the agent can read the token. Requests to the website of a secret can only be `GET` or `HEAD`, and the firewall of the sandbox adds the token to each of them as an `Authorization: Bearer` header. For basic authentication, write the value as `user:password`.
+
+A registry in a private network, or one whose tokens expire within hours, like AWS CodeArtifact, still needs [GitHub Actions](/docs/cli/factory).
+
+<Callout type="warn">
+
+Anyone who can push to the repository can start a run, and a run can read whatever the token can read on its website. A website that sends request headers back in its responses would also show the token to the agent, so use a token that can only read.
+
+</Callout>
+
 ### Configuration
 
 `factory.config.ts` takes the same [options](/docs/cli/factory/config) as in GitHub Actions, with a few differences:
@@ -166,7 +190,7 @@ To use fewer credits, [ignore](/docs/cli/factory/config#files) the files that yo
 
 ## Security
 
-Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token or a key of the model. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token, a key of the model or your [secrets](#secrets). Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
 The agent can only reach package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the repository. It can only send `GET` and `HEAD` requests, but they can still carry data in their URL.
 
@@ -180,6 +204,7 @@ Preview deployments and your workflows run on the commits of the agent before yo
 
 - The content that the agent reads goes to an AI model, whose providers don't store it or train on it.
 - Your code and the conversation of the agent are deleted after the run.
+- Your secrets are stored encrypted, and only the firewall of a run receives them. The dashboard only shows their names and websites.
 - The title, summary and error of each run are kept until you uninstall the GitHub App. For a failed run, so is the comment that started it.
 
 The [privacy policy](https://factory.fumadocs.dev/privacy) has the full list.
@@ -199,7 +224,7 @@ Run `npx @fumadocs/cli feature factory --no-workflow` in the folder of your site
 </Accordion>
 <Accordion title="The config can't be loaded">
 
-Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website that isn't in the **Settings** of the repository.
+Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website, a variable or a secret that isn't in the **Settings** of the repository.
 
 </Accordion>
 </Accordions>
