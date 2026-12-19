@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ResolvedCommand } from 'package-manager-detector';
 import { resolveCommand } from 'package-manager-detector/commands';
 import { xSync } from 'tinyexec';
 import type { Feature } from '@/features';
 import type { PackageManager, Project } from '@/project';
-import { sourceRef } from './utils';
+import { findSource, posix } from './utils';
 
 // a type, not an interface: only types are assignable to the `Record` of `AnyFeature`
 type Options = {
@@ -19,27 +20,29 @@ const guide = 'https://fumadocs.dev/docs/cli/factory';
 
 const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
+/** an export of a loader, or `getSource()` that creates one on demand */
+const loaderExport = /export (?:const (\w+)[^=]*= loader\(|(?:async )?function (getSource)\b)/;
+
+/** @param sourceFile - the module of the loader, relative to the site */
 const config = (
-  { source: { dynamic }, baseDir }: Project,
+  sourceFile: string,
+  ref: string,
   include: string[],
   model?: string,
   check?: string,
-) => {
-  const { ref } = sourceRef(dynamic);
-  return `import { defineConfig } from '@fumadocs/factory';
-import { ${ref} } from ${quote(`./${path.posix.join(baseDir, 'lib/source')}`)};
+) => `import { defineConfig } from '@fumadocs/factory';
+import { ${ref} } from ${quote(`./${sourceFile.replace(/\.tsx?$/, '')}`)};
 
 export default defineConfig({
   // the pages of your docs
-  ${dynamic ? `source: ${ref}` : ref},
+  ${ref === 'source' ? ref : `source: ${ref}`},
 ${model ? `  model: ${quote(model)},\n` : ''}  // what the agent can edit, relative to the root of the repository
   include: [${include.map(quote).join(', ')}],
 ${check ? `  // commands that have to pass\n  checks: [${quote(check)}],\n` : ''}});
 `;
-};
 
 /** for the content of the site, without the plugins of its framework */
-const viteConfig = ({ framework, source }: Project) =>
+const viteConfig = ({ framework, source }: Project, sourceFile: string) =>
   framework === 'astro'
     ? `import { sync } from 'astro';
 import { getViteConfig } from 'astro/config';
@@ -52,7 +55,7 @@ export default getViteConfig({}, astro);
 `
     : `${source.collections ? "import { fumadocsMdx } from 'fumadocs-mdx/vite';\n" : ''}import { defineConfig } from 'vite';
 
-// loads \`factory.config.ts\`, add the plugins that your \`lib/source.ts\` needs
+// loads \`factory.config.ts\`, add the plugins that \`${sourceFile}\` needs
 export default defineConfig({
 ${source.collections ? '  plugins: [fumadocsMdx()],\n' : ''}  resolve: { tsconfigPaths: true },
 });
@@ -74,7 +77,8 @@ function install(pm: PackageManager, dirs: string[]): string {
   return managers[pm] + line(resolveCommand(berry ? 'yarn@berry' : pm, 'frozen', [])!);
 }
 
-const workflow = (install: string, dir: string, branch: string) => `name: Fumadocs Factory
+// the same for each docs site, the workflow finds them
+const workflow = (install: string, branch: string) => `name: Fumadocs Factory
 
 on:
   push:
@@ -113,7 +117,7 @@ jobs:
   factory:
     uses: fuma-nama/fumadocs/.github/workflows/factory.yml@main
     with:
-${dir ? `      directory: ${JSON.stringify(dir)}\n` : ''}      install: ${install}
+      install: ${install}
     secrets:
       AI_GATEWAY_API_KEY: \${{ secrets.AI_GATEWAY_API_KEY }}
 `;
@@ -170,10 +174,17 @@ export const factory = {
     const check = ['types:check', 'typecheck', 'type-check'].find(
       (name) => packageJson.scripts?.[name],
     );
+    const sourceFile = posix(
+      (await findSource(cwd, '', loaderExport)) ?? path.join(baseDir, 'lib/source.ts'),
+    );
+    const exported = loaderExport.exec(
+      await fs.readFile(path.join(cwd, sourceFile), 'utf-8').catch(() => ''),
+    );
     await ctx.write(
       'factory.config.ts',
       config(
-        ctx.project,
+        sourceFile,
+        exported?.[1] ?? exported?.[2] ?? 'source',
         [source.dir, path.posix.join(baseDir, 'components'), 'public'].map((folder) =>
           path.posix.join(dir, folder),
         ),
@@ -181,7 +192,7 @@ export const factory = {
         check && line(resolveCommand(packageManager, 'run', [check])!),
       ),
     );
-    await ctx.write('factory.vite.ts', viteConfig(ctx.project));
+    await ctx.write('factory.vite.ts', viteConfig(ctx.project, sourceFile));
     ctx.addDependencies({ '@fumadocs/factory': null }, true);
     // Astro has its own
     if (framework !== 'astro') ctx.addDependencies({ vite: null }, true);
@@ -196,7 +207,7 @@ export const factory = {
     const branch = defaultBranch(cwd);
     await ctx.write(
       path.join(git(cwd, 'rev-parse', '--show-cdup'), '.github/workflows/docs-factory.yml'),
-      workflow(install(packageManager, [root, cwd]), dir, branch),
+      workflow(install(packageManager, [root, cwd]), branch),
     );
     ctx.note(
       'Add an AI Gateway key to the secrets of the repository: `gh secret set AI_GATEWAY_API_KEY`.',
