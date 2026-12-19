@@ -1,5 +1,15 @@
 // for services that call the model themselves: what the commands `start`, `tool` and `finish` read and write, and how each call of a model works
-import type { FinishReason, StreamTextResult, ToolCallPart, ToolSet } from 'ai';
+import {
+  createSummaryMessage,
+  type FinishReason,
+  isSummaryMessage,
+  type ModelMessage,
+  pruneMessages,
+  splitMessages,
+  type StreamTextResult,
+  type ToolCallPart,
+  type ToolSet,
+} from 'ai';
 import { z } from 'zod';
 import type { AgentSettings } from './config';
 import { type PreparedTask, resultSchema } from './task';
@@ -89,4 +99,54 @@ export async function readAnswer(
   if (brokeOff(reason)) throw new Error('the answer broke off');
   const text = await answer.text;
   return { text, incomplete: !text || reason !== 'stop' };
+}
+
+const notesRequest = `Your context is full, so all steps above get removed now, and only the task stays. Write the notes that you need to go on, and call no tools. At most 800 words: copy names, paths and wrong text exactly, keep what is still true of earlier notes, and leave out what \`git diff\` or the code shows.
+
+1. What is wrong in the docs and not fixed yet: the file, the wrong text, the right fact and the file that proves it.
+2. The commits that you are done with, in one line, and those that are left.
+3. What you edited, what you found to be fine, and what doesn't exist.
+4. What you haven't checked yet, and the next step.`;
+
+/**
+ * Notes of the model in place of the steps of a conversation, once its context is full. The request for them is the last step with a message at its end, so it reads that step from the cache.
+ *
+ * @param tokens - of the last step, its answer included
+ * @returns `undefined` while the context has room
+ */
+export function notesFor(
+  messages: ModelMessage[],
+  tokens: number,
+):
+  | { request: ModelMessage[]; compact: (notes: string, modelId: string) => ModelMessage[] }
+  | undefined {
+  // as the provider counted it. The last results come on top, with up to a token for each character, and images have none.
+  const text = JSON.stringify(messages.at(-1), (_, value) =>
+    value?.mediaType || value?.type === 'image' ? null : value,
+  );
+  if (!text || tokens + text.length / 2 < 100_000) return;
+  // the model hasn't seen the last results
+  const { system, custom, older, recent } = splitMessages({
+    messages,
+    keepRecentExchanges: 1,
+    keepCurrentTurn: false,
+  });
+  if (!older.some(({ role }) => role === 'assistant')) return;
+  return {
+    request: [...system, ...custom, ...older, { role: 'user', content: notesRequest }],
+    compact(notes, modelId) {
+      const asked = older.filter(
+        (message) => message.role === 'user' && !isSummaryMessage(message),
+      );
+      // without the second sentence, agents go on reading, and edit nothing of a large change
+      const summary = createSummaryMessage(
+        `Your notes on the work so far. Make the edits for everything under 1 now, before you read anything that they don't need. Go on with the rest after that:\n\n${notes}`,
+      );
+      return pruneMessages({
+        messages: [...system, ...custom, ...asked, summary, ...recent],
+        // Claude can refuse its reasoning after a change before it, and Kimi a call without its reasoning
+        reasoning: modelId.includes('claude') ? 'all' : 'none',
+      });
+    },
+  };
 }
