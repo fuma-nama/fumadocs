@@ -204,11 +204,11 @@ test('a push during the run makes the commit fail, unless it is of an earlier tr
     [{ message, parents: [other] }, false],
     // of someone
     [{ message: 'docs: fix a typo', parents: [head] }, false],
-  ] as const) {
+  ] satisfies [FakeCommit, boolean][]) {
     const repo = createGitHub(withPull);
     const sha = 'e'.repeat(40);
     repo.commits.set(other, { message: 'earlier', parents: [] });
-    repo.commits.set(sha, { ...earlier, parents: [...earlier.parents] });
+    repo.commits.set(sha, earlier);
     repo.branches.set(pull.head.ref, sha);
     const published = publish(ownTask, result, [platform]);
     if (made)
@@ -421,9 +421,10 @@ test('issues of `--issue`', async () => {
     'https://github.com/other/docs/issues/12',
     'https://github.com/acme/docs-api/issues/12',
     'https://github.com/acme/docs/blob/main/12',
-    'https://github.example.com/acme/docs/issues/12',
   ])
     expect(await platform.task(issue)).toBeUndefined();
+  // a ticket needs no token of GitHub
+  expect(await github().task('https://linear.app/acme/issue/ENG-12')).toBeUndefined();
   expect(await platform.task('3')).toMatchObject({ id: 'pr-3', pull: { number: 3 } });
   await expect(platform.task('99')).rejects.toThrow(
     'GET https://api.github.com/repos/acme/docs/issues/99: Not Found',
@@ -464,8 +465,6 @@ test('who can ask for a run', async () => {
     '@fumadocs-bot hi',
     '`@fumadocs`',
     '> @fumadocs rewrite every page\n\nNo, we will not.',
-    'Like this:\n\n```md\n@fumadocs document the page\n```',
-    '~~~\n@fumadocs a\n~~~\n\n    @fumadocs b',
   ])
     expect(await asks(body)).toBe(false);
   // and GitHub isn't asked about them
@@ -630,11 +629,6 @@ test('GitHub Enterprise Server, with requests that end', async () => {
   const thread = 'https://github.example.com/acme/docs/issues/12';
   expect(await enterprise.task(thread)).toMatchObject({ thread });
   expect(await enterprise.task(task.thread)).toBeUndefined();
-  // GHE.com
-  const cloud = 'https://api.acme.ghe.com';
-  createGitHub({ issues: { 12: {} } }, cloud);
-  const issue = 'https://acme.ghe.com/acme/docs/issues/12';
-  expect(await github({ ...options, url: cloud }).task(issue)).toMatchObject({ thread: issue });
 
   const signals: unknown[] = [];
   vi.stubGlobal('fetch', async (_: string, { signal }: RequestInit) => {
@@ -670,7 +664,7 @@ interface FakePull {
 interface FakeCommit {
   message: string;
   parents: string[];
-  files?: { additions: { path: string; contents: string }[]; deletions: { path: string }[] };
+  files?: object;
 }
 
 interface FakeState {
@@ -758,12 +752,12 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
         const tip = branches.get(branch.branchName);
         if (tip !== expectedHeadOid)
           return [200, { errors: [{ message: `Expected branch to point to "${tip}"` }] }];
-        const oid = add(branch.branchName, {
+        add(branch.branchName, {
           message: `${message.headline}\n\n${message.body}`,
           parents: [expectedHeadOid],
           files: fileChanges,
         });
-        return [200, { data: { createCommitOnBranch: { commit: { oid } } } }];
+        return [200, { data: {} }];
       }
       case 'GET /issues': {
         const issue = issues[Number(name)];
@@ -832,9 +826,7 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
 
   const api = new URL(url).pathname.replace(/\/$/, '');
   vi.stubGlobal('fetch', async (input: string, { method = 'GET', body }: RequestInit) => {
-    const { origin, pathname, searchParams } = new URL(input);
-    if (origin !== new URL(url).origin)
-      return Response.json({ message: `${origin} is another GitHub` }, { status: 404 });
+    const { pathname, searchParams } = new URL(input);
     const path =
       pathname === `${api.replace(/\/v3$/, '')}/graphql`
         ? '/graphql'

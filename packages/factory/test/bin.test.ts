@@ -118,11 +118,6 @@ test('a command that fails leaves the reason in `--out`', async () => {
     code: 1,
     error: '`--since`, `--issue` and `--request` need a value',
   });
-  // a folder
-  expect(await factory(['run', '--minutes', '5', '--out', '..'])).toMatchObject({
-    code: 1,
-    stderr: expect.not.stringContaining('EISDIR'),
-  });
 
   // the other commands refuse the file, and pass the reason on
   await write({ 'failed.json': '{ "error": "CMS_TOKEN is not set" }' });

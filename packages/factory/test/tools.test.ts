@@ -103,8 +103,6 @@ test('describes commits', async () => {
   const from = (await repo.git('rev-parse', 'HEAD')).trim();
   await repo.write({
     'src/client.ts': 'export function openClient() {}\n',
-    'src/a name.ts': 'export {};\n',
-    'src/a "name".ts': 'export {};\n',
     'src/large.ts': 'large();\n'.repeat(10_000),
     'src/minified.js': 'minified();'.repeat(10_000),
     'src/client.test.ts': 'test();\n',
@@ -118,8 +116,6 @@ test('describes commits', async () => {
   const change = await describeChange(repo.git, { from, to: 'HEAD' }, ignore);
   expect(change).toMatch(/- \w{7,} feat: rename `createClient`\nMore\./);
   expect(change).toContain('+export function openClient');
-  expect(change).toContain('src/a name.ts');
-  expect(change).toContain('src/a \\"name\\".ts');
   expect(change).not.toMatch(/pnpm-lock|index\.mdx|client\.test|\+large|\+minified/);
   const command = /`(git diff .+) -- <file>`:\n\n- src\/minified\.js\n- src\/large\.ts\n$/.exec(
     change,

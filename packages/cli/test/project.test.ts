@@ -663,33 +663,18 @@ test('factory: the branch of the workflow', async () => {
     await run(factory, { workflow: true, model: 'example/model' }, app);
     return /branches: (.+)/.exec(await read(app, '.github/workflows/docs-factory.yml'))?.[1];
   };
-  const git = (cwd: string, ...args: string[]) =>
-    execFileSync('git', args, { cwd, stdio: 'ignore' });
 
   const fresh = await project(nextDocs);
-  git(fresh.cwd, 'init', '-b', 'trunk');
+  execFileSync('git', ['init', '-b', 'trunk'], { cwd: fresh.cwd });
   expect(await branches(fresh)).toBe('["trunk"]');
 
-  // a clone on another branch, with its origin gone
-  const upstream = await project(nextDocs);
-  git(upstream.cwd, 'init', '-b', 'trunk');
-  git(upstream.cwd, 'add', '--all');
-  git(
-    upstream.cwd,
-    '-c',
-    'user.name=test',
-    '-c',
-    'user.email=test@example.com',
-    'commit',
-    '--no-gpg-sign',
-    '-m',
-    'init',
-  );
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
-  git(upstream.cwd, 'clone', '--quiet', '.', dir);
-  git(dir, 'switch', '--quiet', '-c', 'topic');
-  await fs.rename(upstream.cwd, `${upstream.cwd}-gone`);
-  expect(await branches(await loadProject(await getDefaultConfig(dir), dir))).toBe('["trunk"]');
+  // the default branch that `git clone` records, with no remote to reach
+  const clone = await project(nextDocs);
+  execFileSync('git', ['init', '-b', 'topic'], { cwd: clone.cwd });
+  execFileSync('git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk'], {
+    cwd: clone.cwd,
+  });
+  expect(await branches(clone)).toBe('["trunk"]');
 });
 
 test('factory: another content source, and Astro', async () => {

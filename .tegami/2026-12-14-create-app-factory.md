@@ -17,7 +17,7 @@ packages:
 ### Existing Folders
 
 - With `--yes` or in CI, the CLI stops when the project folder isn't empty, instead of writing into it.
-- A folder with only `.git`, like a clone of a new repository, counts as empty.
+- A folder with only `.git`, like a clone of a new repository, counts as empty and gets the initial commit.
 - When you decline to delete the files of a folder, the CLI stops without creating anything, and deleting them keeps `.git`.
 
 ### Reported Failures

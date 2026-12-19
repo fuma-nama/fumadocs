@@ -29,3 +29,12 @@ export function defuse(input: string): string {
   walk(tree);
   return markdown.stringify(tree).trimEnd();
 }
+
+/** whether a Markdown text mentions `@fumadocs`. Quotes of others and code don't, nor do the packages of `@fumadocs/*`. */
+export function mentions(text: string): boolean {
+  const walk = (node: Nodes): boolean =>
+    node.type === 'text'
+      ? /(?<![\w/@])@fumadocs(?![\w/-])/i.test(node.value)
+      : node.type !== 'blockquote' && 'children' in node && node.children.some(walk);
+  return walk(markdown.parse(text));
+}

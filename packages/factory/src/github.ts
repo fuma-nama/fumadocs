@@ -4,11 +4,9 @@ import { paginateRest } from '@octokit/plugin-paginate-rest';
 import { retry } from '@octokit/plugin-retry';
 import { throttling } from '@octokit/plugin-throttling';
 import { RequestError } from '@octokit/request-error';
-import type { Nodes } from 'mdast';
-import { remark } from 'remark';
 import { z } from 'zod';
 import { openGit, repositoryOf } from './git';
-import { defuse, defuseText } from './markdown';
+import { defuse, defuseText, mentions } from './markdown';
 import { formatResult, type Platform, type Published } from './platform';
 import { branchPrefix, type PreparedTask, type Range, type Result, type Task } from './task';
 
@@ -47,7 +45,7 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
       if (issue) {
         // a number, `#12` or the URL
         const [, digits] = /^#?(\d+)$/.exec(issue) ?? [];
-        if (!digits && !issue.startsWith('https://')) return;
+        if (!digits && !/^https:\/\/.+\/(?:issues|pull)\/\d+$/.test(issue)) return;
         const connection = connect(await readOptions());
         const { octokit, repo } = connection;
         // another platform can know the issue of another repository, or of another GitHub
@@ -169,13 +167,8 @@ export async function isRequest(
 ): Promise<boolean> {
   // like an app that labels the issues of strangers
   if (!sender || sender.type === 'Bot') return false;
-  // quotes of others and code don't, nor do the packages of `@fumadocs/*`
-  const mentions = (node: Nodes): boolean =>
-    node.type === 'text'
-      ? /(?<![\w/@])@fumadocs(?![\w/-])/i.test(node.value)
-      : node.type !== 'blockquote' && 'children' in node && node.children.some(mentions);
   const asks = comment
-    ? action === 'created' && mentions(remark().parse(comment.body))
+    ? action === 'created' && mentions(comment.body)
     : // the one of an issue template is added by who opened the issue
       action === 'labeled' && issue;
   if (!asks) return false;

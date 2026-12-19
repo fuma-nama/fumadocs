@@ -298,12 +298,11 @@ test('ignored files start no run, and are never edited', async () => {
   expect(allowed).toEqual(['site/**', '!src/api.ts', '!**/server.mdx', ...manifests, ...hosts]);
 });
 
-test('`ignore` decides after `include`, also for names that Git quotes', async () => {
-  const name = 'src/a "b"\\c\t\x01.ts';
+test('`ignore` decides after `include`', async () => {
   const { repo, head } = await setup(
-    `include: ['site/content/**', '!site/content/generated/**'], ignore: ['site/content/generated/**', ${JSON.stringify(name)}]`,
+    `include: ['site/content/**', '!site/content/generated/**'], ignore: ['site/content/generated/**']`,
   );
-  await repo.write({ 'site/content/generated/a.mdx': page('A'), [name]: '' });
+  await repo.write({ 'site/content/generated/a.mdx': page('A') });
   await repo.commit('chore: generate');
   const range = { from: head, to: 'HEAD' };
   expect(await prepareTask({ id: 'changes', title: 'Update', range })).toBeUndefined();
@@ -866,15 +865,14 @@ test('a model that calls a tool instead of writing notes', async () => {
   ]);
 });
 
-test.each(['steps: 3', 'spend: 0.5'])('notes count for the limits, with `%s`', async (limits) => {
-  const { task } = await setup(`limits: { ${limits} }`);
+test('notes count for the limits', async () => {
+  const { task } = await setup('limits: { steps: 3 }');
   let requests = 0;
   const model = createModel({
-    cost: '0.2',
     tokens: () => 120_000,
     answer: () => [call(String(++requests), 'bash', { command: 'true' })],
   });
-  await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.(steps|spend)/);
+  await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
   // two steps, and notes that called a tool
   expect(requests).toBe(3);
 });

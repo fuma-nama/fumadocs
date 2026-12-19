@@ -58,7 +58,13 @@ export async function tryGitInit(cwd: string): Promise<boolean> {
   const { exitCode } = await x('git', ['--version']);
   if (exitCode !== 0) return false;
 
-  if (await isInGitRepository(cwd)) return false;
+  // a clone of a new repository: the initial commit is ours
+  if (await isInGitRepository(cwd))
+    return (
+      existsSync(join(cwd, '.git')) &&
+      (await x('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], { nodeOptions: { cwd } }))
+        .exitCode !== 0
+    );
 
   try {
     await x('git', ['init'], {
