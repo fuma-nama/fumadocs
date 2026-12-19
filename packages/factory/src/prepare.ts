@@ -79,10 +79,10 @@ export const siteOf = ({ root }: Git) =>
 
 /** the folders of the docs sites in the repository, relative to its root */
 export async function sitesOf(git: Git): Promise<string[]> {
-  const sites: string[] = [];
+  const sites = new Set<string>();
   for (const file of (await git('ls-files', '-z', ':(glob)**/factory.config.*')).split('\0'))
-    if (isSiteConfig(file)) sites.push(file.slice(0, Math.max(0, file.lastIndexOf('/'))));
-  return sites;
+    if (isSiteConfig(file)) sites.add(file.slice(0, Math.max(0, file.lastIndexOf('/'))));
+  return [...sites];
 }
 
 /** hosts run the CI of a branch before anyone reviews it, `publish()` refuses these too */

@@ -135,7 +135,9 @@ test('`prepare` continues only the pull requests of its docs site', async () => 
   };
   const nothing = 'the event asks for nothing\n';
 
-  // the only docs site of a repository, in a folder
+  // the only docs site of a repository, in a folder, with two configs
+  await write({ 'site/factory.config.mts': config('') });
+  await commit('chore: a second config');
   expect(await prepare()).toBe('docs-factory/changes.a');
   expect(await prepare('--issue', '1')).toBe('docs-factory/changes.a');
   for (const issue of ['2', '3']) expect(await prepare('--issue', issue)).toBe(nothing);
