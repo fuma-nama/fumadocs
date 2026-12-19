@@ -23,7 +23,7 @@ test('an unknown command fails', async () => {
   expect(stderr).toContain('unknown command: upgrade\n\nUsage:');
 });
 
-/** a repository with a push of code, and a GitHub API with the open pull requests of `pulls` */
+/** a repository with a push of code, and a GitHub API with the pull requests that `open()` adds */
 async function setupPush() {
   const repo = await createRepo({ 'site/content/index.mdx': page('Home') });
   const before = (await repo.git('rev-parse', 'HEAD')).trim();
@@ -48,7 +48,17 @@ async function setupPush() {
     GITHUB_TOKEN: '',
     GH_TOKEN: 'x',
   };
-  return { ...repo, before, after, pulls, env };
+  const open = (ref: string) =>
+    pulls.push({
+      number: pulls.length + 1,
+      title: 'docs: earlier',
+      state: 'open',
+      html_url: `https://github.com/acme/docs/pull/${pulls.length + 1}`,
+      pull_request: {},
+      head: { ref, sha: after, repo: { full_name: 'acme/docs' } },
+      base: { ref: 'main', sha: before },
+    });
+  return { ...repo, before, after, open, env };
 }
 
 test('`prepare` writes the task of a push', async () => {
@@ -110,21 +120,13 @@ test('`prepare` writes the task of a push', async () => {
 });
 
 test('`prepare` continues only the pull requests of its docs site', async () => {
-  const { write, read, commit, before, after, pulls, env } = await setupPush();
+  const { write, read, commit, open, env } = await setupPush();
   for (const ref of [
     'docs-factory/changes.a',
     'docs-factory/apps/blog/changes.b',
     'docs-factory/site/changes.c',
   ])
-    pulls.push({
-      number: pulls.length + 1,
-      title: 'docs: earlier',
-      state: 'open',
-      html_url: `https://github.com/acme/docs/pull/${pulls.length + 1}`,
-      pull_request: {},
-      head: { ref, sha: after, repo: { full_name: 'acme/docs' } },
-      base: { ref: 'main', sha: before },
-    });
+    open(ref);
   const prepare = async (...args: string[]) => {
     await write({ 'bin/task.json': '{}' });
     const { stdout } = await factory(['prepare', ...args, '--out', '../bin/task.json'], env);
@@ -148,6 +150,30 @@ test('`prepare` continues only the pull requests of its docs site', async () => 
   expect(await prepare('--issue', '3')).toBe('docs-factory/site/changes.c');
   // a comment on the pull request of another docs site
   for (const issue of ['1', '2']) expect(await prepare('--issue', issue)).toBe(nothing);
+});
+
+test('the docs sites of a repository continue one upgrade', async () => {
+  const { git, write, read, commit, open, env } = await setupPush();
+  await write({
+    'apps/blog/factory.config.ts': "export default { source: [], include: ['apps/blog/**'] };\n",
+  });
+  await commit('feat: add the blog');
+  const prepare = async (site: string, ...args: string[]) => {
+    process.chdir(path.join(git.root, site));
+    const out = path.join(git.root, 'bin/task.json');
+    expect(await factory(['prepare', ...args, '--out', out], env)).toMatchObject({ code: 0 });
+    const { branch, pull } = JSON.parse(await read('bin/task.json'));
+    return pull?.branch ?? branch;
+  };
+
+  for (const site of ['site', 'apps/blog'])
+    expect(await prepare(site, '--upgrade')).toMatch(/^docs-factory\/upgrade\.\w+$/);
+  open('docs-factory/upgrade.a');
+  for (const site of ['site', 'apps/blog']) {
+    expect(await prepare(site, '--upgrade')).toBe('docs-factory/upgrade.a');
+    // a comment on it
+    expect(await prepare(site, '--issue', '1')).toBe('docs-factory/upgrade.a');
+  }
 });
 
 test('a command that fails leaves the reason in `--out`', async () => {
