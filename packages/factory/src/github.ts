@@ -8,7 +8,14 @@ import { z } from 'zod';
 import { openGit, repositoryOf } from './git';
 import { defuse, defuseText, mentions } from './markdown';
 import { formatResult, type Platform, type Published } from './platform';
-import { branchPrefix, type PreparedTask, type Range, type Result, type Task } from './task';
+import {
+  branchPrefix,
+  isBranchOf,
+  type PreparedTask,
+  type Range,
+  type Result,
+  type Task,
+} from './task';
 
 export interface GitHubOptions {
   token: string;
@@ -355,10 +362,15 @@ async function publish(
     );
     return { url: data.html_url };
   };
-  if (files.length === 0) return reply(`No docs changed. ${formatResult(result)}`);
+  // the docs sites of a repository answer in the same thread. Like the branch, the title and the answer name the site only when there are several.
+  const site = task.site && isBranchOf(task.branch, task.site) ? task.site : '';
+  const where = site ? ` in \`${site}\`` : '';
+  if (files.length === 0) return reply(`No docs changed${where}. ${formatResult(result)}`);
 
   const base = task.target ?? default_branch;
-  const title = defuseText(`docs: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200));
+  const title = defuseText(
+    `docs${site ? `(${site})` : ''}: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200),
+  );
   let reason = `Task: ${task.title}`;
   if (task.thread) reason = `Refs ${issue ? `#${issue}` : task.thread}`;
   else {
@@ -381,7 +393,7 @@ async function publish(
 
   const head = await mergeBase(connection, task.pull, task.base, base);
   await createCommit(connection, task.pull.branch, head, message, files);
-  if (issue) await reply(`Updated the docs: ${result.title}\n\n${formatResult(result)}`);
+  if (issue) await reply(`Updated the docs${where}: ${result.title}\n\n${formatResult(result)}`);
 
   const pull_number = task.pull.number;
   const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {

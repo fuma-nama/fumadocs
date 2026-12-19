@@ -617,14 +617,14 @@ test('factory: the options', async () => {
 
 test('factory: without a workflow', async () => {
   const app = await project({
-    ...nextDocs,
     'package.json': JSON.stringify({
       scripts: { lint: 'eslint', typecheck: 'tsc --noEmit' },
       dependencies: { next: '16.0.0' },
     }),
     'pnpm-lock.yaml': '',
     'src/app/layout.tsx': '',
-    'src/lib/source.ts': "const docs = defineDocs({ dir: 'content' });",
+    'src/lib/source.ts': `const docs = defineDocs({ dir: 'content' });
+export const source = loader(docs.toFumadocsSource());`,
     'src/lib/i18n.ts': '',
   });
   execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
@@ -645,7 +645,7 @@ export default defineConfig({
   expect(await read(app, 'factory.vite.ts')).toBe(`import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { defineConfig } from 'vite';
 
-// loads \`factory.config.ts\`, add the plugins that your \`lib/source.ts\` needs
+// loads \`factory.config.ts\`, add the plugins that \`src/lib/source.ts\` needs
 export default defineConfig({
   plugins: [fumadocsMdx()],
   resolve: { tsconfigPaths: true },
@@ -656,6 +656,82 @@ export default defineConfig({
     expect.stringContaining('`content/**/*.ja.mdx`'),
     expect.stringContaining('run --init --model provider/model'),
   ]);
+});
+
+test('factory: the module of the loader, like in zod, nuqs, Fumadocs and prisma/web', async () => {
+  const configOf = async (files: Record<string, string>) => {
+    const app = await project({ ...files, 'package.json': pkg, 'package-lock.json': '' });
+    execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+    await run(factory, { workflow: false }, app);
+    const [, imported, option] =
+      /^(import .+ from '\.\/.+';)\n[^]+\n {2}(source.*),$/m.exec(
+        await read(app, 'factory.config.ts'),
+      ) ?? [];
+    return [imported, option];
+  };
+  const loader = (name: string) => `import { loader } from 'fumadocs-core/source';
+export const ${name} = loader({ baseUrl: '/', source: docs.toFumadocsSource() });`;
+  const type = "import type { InferPageType } from 'fumadocs-core/source';";
+
+  expect(
+    await configOf({
+      'app/layout.tsx': '',
+      'loaders/source.ts': `${loader('blog')}\nexport const source = loader<Docs>({});`,
+      'loaders/get-llm-text.ts': type,
+      'loader.test.ts': "const fixture = 'export const ghost = loader({});';",
+    }),
+  ).toEqual(["import { source } from './loaders/source';", 'source']);
+  expect(
+    await configOf({ 'src/app/layout.tsx': '', 'src/app/source.ts': loader('source') }),
+  ).toEqual(["import { source } from './src/app/source';", 'source']);
+  expect(
+    await configOf({
+      'app/layout.tsx': '',
+      'lib/source.ts':
+        'export const source = { files: [] };\nexport function getSource() {\n  return loader(source, {});\n}',
+    }),
+  ).toEqual(["import { getSource } from './lib/source';", 'source: getSource']);
+  expect(
+    await configOf({
+      'app/layout.tsx': '',
+      'lib/llms.ts':
+        "import { llms } from 'fumadocs-core/source';\nexport const docsLlms = llms(source);",
+      'lib/source/index.tsx': loader('source'),
+    }),
+  ).toEqual(["import { source } from './lib/source/index';", 'source']);
+  expect(
+    await configOf({
+      'src/app/layout.tsx': '',
+      'scripts/lint.ts': type,
+      'src/lib/source.tsx': loader('blog'),
+    }),
+  ).toEqual(["import { blog } from './src/lib/source';", 'source: blog']);
+});
+
+test('factory: the docs sites of a monorepo share the workflow', async () => {
+  const files: Record<string, string> = { 'pnpm-lock.yaml': '' };
+  for (const [file, content] of Object.entries(nextDocs)) {
+    files[`apps/docs/${file}`] = content;
+    files[`apps/blog/${file}`] = content;
+  }
+  const docs = await project(files, 'apps/docs');
+  const root = path.resolve(docs.cwd, '../..');
+  execFileSync('git', ['init', '-b', 'main'], { cwd: root });
+  const confirmOverwrite = vi.fn(async () => false);
+  for (const cwd of [docs.cwd, path.join(root, 'apps/blog')])
+    await runFeature(
+      factory,
+      { workflow: true, model: 'example/model' },
+      {
+        project: await loadProject(await getDefaultConfig(cwd), cwd),
+        connector: registry([]),
+        io: { log: () => {}, confirmOverwrite, installDependencies: false },
+      },
+    );
+  expect(confirmOverwrite).not.toHaveBeenCalled();
+  expect(await fs.readFile(path.join(root, 'apps/blog/factory.config.ts'), 'utf-8')).toContain(
+    "include: ['apps/blog/content/docs', 'apps/blog/components', 'apps/blog/public']",
+  );
 });
 
 test('factory: the branch of the workflow', async () => {
