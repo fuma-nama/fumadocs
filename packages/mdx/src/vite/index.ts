@@ -192,6 +192,18 @@ export default function mdx(
           resolve: { dedupe: ['react', 'fumadocs-core'] },
         });
       },
+      configEnvironment(name, config) {
+        // Vite's dependency scan doesn't run our transforms, so a server environment that discovers dependencies
+        // (like Cloudflare Workers) finds the imports they add on the first request, and re-optimizes mid-render
+        const consumer = config.consumer ?? (name === 'client' ? 'client' : 'server');
+        if (consumer !== 'server' || config.optimizeDeps?.noDiscovery !== false) return;
+
+        // compiled pages import `fumadocs-core/server`, macro modules import the macro runtime and default schemas
+        const include = ['fumadocs-core/server'];
+        if (pluginOptions.macro !== false)
+          include.push('fumadocs-mdx/runtime/macro', 'fumadocs-core/source/schema');
+        return { optimizeDeps: { include } };
+      },
       async configResolved(config) {
         if (config.command !== 'build') return;
         rsc = await import('@vitejs/plugin-rsc').then(
