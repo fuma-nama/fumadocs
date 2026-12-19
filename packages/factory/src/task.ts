@@ -76,6 +76,8 @@ export const preparedTaskSchema = taskSchema
     range: rangeSchema.required().optional(),
     /** the commits of all ranges in Markdown, if they change code */
     change: z.string().optional(),
+    /** the folder of the docs site relative to the root of the repository, `''` at the root */
+    site: z.string().optional(),
     /** open the pull request as a draft */
     draft: z.boolean(),
     limits: z.strictObject({
@@ -92,6 +94,35 @@ export type PreparedTask = z.infer<typeof preparedTaskSchema>;
 
 /** of the branches that runs open pull requests from, like `docs-factory/issue-12.mb3k` */
 export const branchPrefix = 'docs-factory/';
+
+// git refuses some characters, and with dots the branches of a site in `changes.v2` would start like those of `changes` at the root
+const scopeOf = (site: string) => site && `${site.replace(/[^\w/-]/g, '-')}/`;
+
+/**
+ * Where the branches of a task start, like `docs-factory/apps/docs/issue-12.` for the docs site in `apps/docs`.
+ *
+ * @param site - the folder of the docs site, or `''` when the repository has only one, so that runs continue the pull requests opened before Factory supported several
+ */
+export const prefixOf = (id: string, site: string): string =>
+  `${branchPrefix}${scopeOf(site)}${id}.`;
+
+/** whether a branch of {@link prefixOf} is of the docs site in `site` */
+export function isBranchOf(branch: string, site: string): boolean {
+  const start = branchPrefix + scopeOf(site);
+  return branch.startsWith(start) && !branch.includes('/', start.length);
+}
+
+/** whether a file of the repository is the config of a docs site, and not of an example or a test */
+export const isSiteConfig = (file: string): boolean =>
+  /(^|\/)factory\.config\.m?[jt]s$/.test(file) &&
+  !/(^|\/)(examples?|templates?|fixtures?|tests?)\//.test(file);
+
+/** the folders of `sites` that aren't `site` or around it, their files are no code of `site` */
+export function otherSites(site: string, sites: string[]): string[] {
+  const others: string[] = [];
+  for (const dir of sites) if (!`${site}/`.startsWith(dir && `${dir}/`)) others.push(dir);
+  return others;
+}
 
 /** whether a file is one of `files` or in one of its folders, like in `.gitignore`. Empty entries, like of an unset variable, match nothing. */
 export function matches(file: string, files: string[]): boolean {

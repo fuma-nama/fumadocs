@@ -22,11 +22,11 @@ import {
 } from '@/codemod';
 import { exists } from '@/utils/fs';
 
-/** the shallowest `.ts`/`.tsx` file under `dir` whose content includes `needle`, relative to `cwd` */
+/** the shallowest `.ts`/`.tsx` file under `dir` whose content includes or matches `needle`, relative to `cwd` */
 export async function findSource(
   cwd: string,
   dir: string,
-  needle: string,
+  needle: string | RegExp,
   match: (file: string) => boolean = () => true,
 ) {
   const entries = await fs
@@ -40,7 +40,9 @@ export async function findSource(
       continue;
     const file = path.join(entry.parentPath, entry.name);
     if (!match(file)) continue;
-    if ((await fs.readFile(file, 'utf-8')).includes(needle)) return path.relative(cwd, file);
+    const content = await fs.readFile(file, 'utf-8');
+    if (typeof needle === 'string' ? content.includes(needle) : content.search(needle) !== -1)
+      return path.relative(cwd, file);
   }
 }
 

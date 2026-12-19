@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import type { LanguageModel, OutputInterface, ToolLoopAgentSettings, ToolSet } from 'ai';
 import type { LoaderOutput } from 'fumadocs-core/source';
 import { importModule } from './site';
-import type { PreparedTask, Task } from './task';
+import { isSiteConfig, type PreparedTask, type Task } from './task';
 
 export type Awaitable<T> = T | Promise<T>;
 
@@ -81,7 +81,7 @@ export function defineConfig(config: FactoryConfig): FactoryConfig {
 /** the default export of `factory.config.ts` in the current directory, loaded with `factory.vite.ts` */
 export async function loadConfig(): Promise<LoadedConfig> {
   const files = await fs.readdir('.');
-  const name = files.find((file) => /^factory\.config\.m?[jt]s$/.test(file));
+  const name = files.find(isSiteConfig);
   if (!name)
     throw new Error(
       `no \`factory.config.ts\` in ${process.cwd()}, create it with \`npx @fumadocs/cli feature factory\`, or merge the branch that has it`,

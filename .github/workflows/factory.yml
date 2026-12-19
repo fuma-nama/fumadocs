@@ -6,9 +6,9 @@ on:
   workflow_call:
     inputs:
       directory:
-        description: The folder of the docs site
+        description: The folder of the docs site, every folder with `factory.config.ts` by default
         type: string
-        default: .
+        default: ''
       install:
         description: The command that installs the packages
         type: string
@@ -39,7 +39,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  run:
+  sites:
     # a comment on the diff of a fork gets no secrets
     if: >-
       (github.event_name != 'issues' || github.event.label.name == 'docs') &&
@@ -48,135 +48,44 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: read
-      pull-requests: read
-    defaults:
-      run:
-        working-directory: repo/${{ inputs.directory }}
     outputs:
-      version: ${{ steps.prepare.outputs.version }}
+      directories: ${{ steps.find.outputs.directories }}
     steps:
-      # Packages are installed and used with the same home, package managers keep their stores there. The container shares this folder.
-      - run: mkdir home && echo "HOME=$PWD/home" >> "$GITHUB_ENV"
-        working-directory: .
-      # `actions/checkout` would run Git after the agent, in a folder that the agent could change
-      - run: gh auth setup-git && git clone --quiet ${BRANCH:+--branch "$BRANCH"} "https://github.com/$GITHUB_REPOSITORY.git" repo
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # the one of a push or picked by hand, other events are on the default branch or a pull request
-          BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name || '' }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - run: corepack enable
-        working-directory: /
-      - run: ${{ inputs.install }}
-      - if: inputs.build
-        run: ${{ inputs.build }}
-      # they can write to committed files, then Git couldn't check out a pull request
-      - run: git restore :/
-      - if: inputs.code
+      # like `isSiteConfig()` of `@fumadocs/factory`, at the commit that the run clones
+      - id: find
         run: |
-          for repository in ${CODE//,/ }; do
-            dir="$RUNNER_TEMP/factory/code/$repository"
-            git clone --quiet "https://github.com/$repository.git" "$dir"
-            # a force push to one of them leaves the commit before it out of the clone
-            test -z "$BEFORE" || git -C "$dir" fetch --quiet origin "$BEFORE" || true
-          done
-        env:
-          CODE: ${{ inputs.code }}
-          BEFORE: ${{ github.event.client_payload.before }}
-          GH_TOKEN: ${{ secrets.CODE_TOKEN || github.token }}
-      # decides what the agent may change, before it starts
-      - id: prepare
-        run: |
-          mkdir -p "$RUNNER_TEMP/factory"
-          code=()
-          for repository in ${CODE//,/ }; do code+=(--code "$RUNNER_TEMP/factory/code/$repository"); done
-          npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} "${code[@]}" --out "$RUNNER_TEMP/factory/task.json"
-          if test -f "$RUNNER_TEMP/factory/task.json"; then
-            # without the diff, anyone can download the artifacts of a public repository
-            jq 'del(.change)' "$RUNNER_TEMP/factory/task.json" > "$RUNNER_TEMP/task.json"
-            echo "version=$(npx --no @fumadocs/factory --version)" >> "$GITHUB_OUTPUT"
+          if [ -z "$DIRECTORY" ]; then
+            gh auth setup-git
+            git clone --quiet --depth 1 --filter=blob:none --no-checkout ${BRANCH:+--branch "$BRANCH"} "https://github.com/$GITHUB_REPOSITORY.git" repo
+            files=$(git -C repo -c core.quotePath=false ls-tree -r --name-only HEAD)
+            DIRECTORY=$(grep -E '(^|/)factory\.config\.m?[jt]s$' <<< "$files" | grep -vE '(^|/)(examples?|templates?|fixtures?|tests?)/' | sed -E 's#/?[^/]+$##; s#^$#.#' | sort -u)
           fi
-        # it loads the site, and `limits` only end the agent
-        timeout-minutes: 10
+          # without a config, the run at the root says how to add one
+          echo "directories=$(printf %s "$DIRECTORY" | jq -Rnc '[inputs] | if . == [] then ["."] else . end')" >> "$GITHUB_OUTPUT"
         env:
+          DIRECTORY: ${{ inputs.directory }}
           GH_TOKEN: ${{ github.token }}
-          ISSUE: ${{ github.event.inputs.issue }}
-          CODE: ${{ inputs.code }}
-      # anyone can download the artifacts of a public repository, and the publish job only needs them now
-      - if: steps.prepare.outputs.version
-        uses: actions/upload-artifact@v7
-        with:
-          name: task
-          path: ${{ runner.temp }}/task.json
-          retention-days: 1
-      # https://github.com/github/gh-aw-firewall. Its action installs a binary that fails when packages are hard links, like those of pnpm.
-      - if: steps.prepare.outputs.version
-        run: |
-          curl -fsSL https://github.com/github/gh-aw-firewall/releases/download/v0.29.31/awf-bundle.js -o "$RUNNER_TEMP/awf.js"
-          echo "4410d69af746f73f6ee8dbb3776aae3c7681ee7316e332987fc59944d3381b39  $RUNNER_TEMP/awf.js" | sha256sum --check
-      # The agent works in a container, without the home of the runner. The proxy next to it adds the key to
-      # the requests for the model, so the container never has the key. Node.js and Yarn only use the other
-      # proxy, which allows the websites, when they are told to.
-      - if: steps.prepare.outputs.version
-        run: |
-          : "${OPENAI_API_KEY:?add the secret AI_GATEWAY_API_KEY to the repository}"
-          mkdir "$RUNNER_TEMP/home"
-          HOME="$RUNNER_TEMP/home" node "$RUNNER_TEMP/awf.js" \
-            --config "$(node -p "require.resolve('@fumadocs/factory/awf.json')")" \
-            --allow-domains-file <(echo "$WEBSITES") \
-            --image-tag "$IMAGES" \
-            --env AI_GATEWAY_BASE_URL=http://172.30.0.30:10000/v4/ai \
-            --env AI_GATEWAY_API_KEY=placeholder \
-            --env NODE_USE_ENV_PROXY=1 \
-            --env YARN_HTTPS_PROXY=http://172.30.0.10:3128 \
-            --env CI=true \
-            --env NODE_OPTIONS=--max-old-space-size=8192 \
-            --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
-            --home "$RUNNER_TEMP/home" \
-            --container-workdir "$PWD" \
-            -- env HOME="$HOME" npx --no @fumadocs/factory run "$RUNNER_TEMP/factory/task.json" --out "$RUNNER_TEMP/factory/result.json"
-          # a file, and not a link to another one of the runner
-          test -f "$RUNNER_TEMP/factory/result.json" && test ! -L "$RUNNER_TEMP/factory/result.json"
-        env:
-          WEBSITES: ${{ inputs.websites }}
-          # from `containers.txt` of the release
-          IMAGES: 0.29.31,squid=sha256:2556810408fdd0ed0d465d50e5f64128ed471815b3832d8e82976519575807bd,agent=sha256:903a3159f30e644f69b5b101424d8bad259ad3da8254b4a59a5b0aa1699f0b69,api-proxy=sha256:e80a649e96fdd3a4070b6cda1b5270c9b1e186649d127a4672be1480abcd4d1a
-          OPENAI_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-      - if: steps.prepare.outputs.version
-        uses: actions/upload-artifact@v7
-        with:
-          name: result
-          path: ${{ runner.temp }}/factory/result.json
-          retention-days: 1
+          BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name || '' }}
 
-  # opens the pull request, with nothing of the agent but its result
-  publish:
-    needs: run
-    if: needs.run.outputs.version
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  site:
+    needs: sites
+    strategy:
+      fail-fast: false
+      # the docs sites of a thread can commit to one pull request
+      max-parallel: ${{ (github.event.issue || github.event.pull_request || github.event.inputs.issue) && 1 || 256 }}
+      matrix:
+        directory: ${{ fromJSON(needs.sites.outputs.directories) }}
     permissions:
       contents: write
       issues: write
       pull-requests: write
-    steps:
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - uses: actions/download-artifact@v8
-        with:
-          merge-multiple: true
-      # a job that can write installs no packages, this file has all that it needs
-      - run: |
-          npm pack "@fumadocs/factory@$VERSION"
-          tar -xzf fumadocs-factory-*.tgz
-          node package/dist/publish.js task.json result.json >> "$GITHUB_STEP_SUMMARY"
-        env:
-          VERSION: ${{ needs.run.outputs.version }}
-          GITHUB_TOKEN: ${{ github.token }}
+    uses: fuma-nama/fumadocs/.github/workflows/factory-site.yml@main
+    with:
+      directory: ${{ matrix.directory }}
+      install: ${{ inputs.install }}
+      build: ${{ inputs.build }}
+      code: ${{ inputs.code }}
+      websites: ${{ inputs.websites }}
+    secrets:
+      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+      CODE_TOKEN: ${{ secrets.CODE_TOKEN }}

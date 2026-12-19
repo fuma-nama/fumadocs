@@ -1,9 +1,17 @@
 import path from 'node:path';
 import { describeChange, maxPatches } from './change';
-import { configFor, type LoadedConfig } from './config';
+import { configFor } from './config';
 import { commit, type Git, merges, openGit } from './git';
 import { manifests } from './packages';
-import { branchPrefix, type PreparedTask, preparedTaskSchema, type Range, type Task } from './task';
+import {
+  isSiteConfig,
+  otherSites,
+  prefixOf,
+  type PreparedTask,
+  preparedTaskSchema,
+  type Range,
+  type Task,
+} from './task';
 
 /**
  * Fetches the commits of a task, and decides what its run may do.
@@ -14,6 +22,7 @@ import { branchPrefix, type PreparedTask, preparedTaskSchema, type Range, type T
  */
 export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const git = await openGit();
+  const site = siteOf(git);
   const { id, kind, request } = task;
   const base = task.base ?? (await commit(git, 'HEAD'));
   let { pull } = task;
@@ -31,9 +40,11 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
+  const sites = await sitesOf(git);
+  const ignore = [...config.ignore, ...otherSites(site, sites)];
   // a request can be about the edits of the docs
-  const ignore = request ? config.ignore : [...config.include, ...config.ignore];
-  const range = task.range && (await read(git, task.range, ignore));
+  const range =
+    task.range && (await read(git, task.range, request ? ignore : [...config.include, ...ignore]));
   const code: Task['code'] = [];
   for (const { repository, dir, range } of task.code ?? []) {
     if (!dir) throw new Error(`the commits are of \`${repository}\`, add it to \`code\``);
@@ -49,10 +60,12 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     range,
     code,
     change: change || undefined,
+    site,
     pull,
-    branch: task.branch ?? `${branchPrefix}${id}.${Date.now().toString(36)}`,
+    branch:
+      task.branch ?? `${prefixOf(id, sites.length > 1 ? site : '')}${Date.now().toString(36)}`,
     base,
-    files: task.files ?? filesOf(siteOf(git), kind, config),
+    files: task.files ?? filesOf(site, kind, config.include, ignore),
     // none in a detached checkout
     target: task.target ?? ((await git('branch', '--show-current')).trim() || undefined),
     draft: config.draft ?? true,
@@ -64,10 +77,18 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
 export const siteOf = ({ root }: Git) =>
   path.relative(root, process.cwd()).split(path.sep).join('/');
 
+/** the folders of the docs sites in the repository, relative to its root */
+export async function sitesOf(git: Git): Promise<string[]> {
+  const sites = new Set<string>();
+  for (const file of (await git('ls-files', '-z', ':(glob)**/factory.config.*')).split('\0'))
+    if (isSiteConfig(file)) sites.add(file.slice(0, Math.max(0, file.lastIndexOf('/'))));
+  return [...sites];
+}
+
 /** hosts run the CI of a branch before anyone reviews it, `publish()` refuses these too */
 export const hostFiles = ['!**/.git*', '!**/.git*/**'];
 
-function filesOf(site: string, kind: Task['kind'], config: LoadedConfig): string[] {
+function filesOf(site: string, kind: Task['kind'], include: string[], ignore: string[]): string[] {
   if (kind === 'init') {
     // the package, and what its Vite config needs
     const files = [...manifests];
@@ -76,8 +97,8 @@ function filesOf(site: string, kind: Task['kind'], config: LoadedConfig): string
     return files;
   }
   // globs leave out hidden files
-  const files = kind === 'upgrade' ? [path.posix.join(site, '**')] : [...config.include];
-  for (const file of config.ignore) files.push(`!${file}`);
+  const files = kind === 'upgrade' ? [path.posix.join(site, '**')] : [...include];
+  for (const file of ignore) files.push(`!${file}`);
   // after `ignore`, so that it can't drop the new versions
   if (kind === 'upgrade') files.push(...manifests);
   return [...files, ...hostFiles];

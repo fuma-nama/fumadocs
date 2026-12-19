@@ -38,7 +38,6 @@ jobs:
   factory:
     uses: fuma-nama/fumadocs/.github/workflows/factory.yml@main
     with:
-      directory: "apps/docs"
       install: yarn install --frozen-lockfile
     secrets:
       AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}

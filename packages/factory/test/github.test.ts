@@ -297,6 +297,30 @@ test('answers a request without edits', async () => {
   ]);
 });
 
+test('names the docs site of a repository with several', async () => {
+  const repo = createGitHub({ ...withPull, issues: { 12: {} } });
+  const internal = { ...result, files: [], summary: 'It is internal.' };
+  // the only docs site, its branch names no folder
+  const only = { ...task, site: 'apps/docs' };
+  await publish(only, result, [platform]);
+  await publish(only, internal, [platform]);
+  const site = { ...only, branch: 'docs-factory/apps/docs/issue-12.mb3k' };
+  await publish(site, result, [platform]);
+  await publish(site, internal, [platform]);
+  // a person's pull request
+  await publish({ ...site, pull: { ...ownTask.pull!, own: false } }, result, [platform]);
+  expect(repo.pulls.slice(1).map(({ title }) => title)).toEqual([
+    'docs: Document the `@\u200bacme/client` package',
+    'docs(apps/docs): Document the `@\u200bacme/client` package',
+  ]);
+  expect(repo.issues[12].comments!.map(({ body }) => body.split('\n', 1)[0])).toEqual([
+    'No docs changed. It is internal.',
+    'No docs changed in `apps/docs`. It is internal.',
+    'Updated the docs in `apps/docs`: Document the `@acme/client` package',
+  ]);
+  expect(repo.tip(pull.head.ref).message).toMatch(/^docs\(apps\/docs\): Document/);
+});
+
 test('text from anyone mentions nobody, and reads like it did', async () => {
   const repo = createGitHub({ issues: { 12: {} } });
   const summary = `Thanks @jane and (@acme/team), closes #5, GH-6 and acme/app#7.

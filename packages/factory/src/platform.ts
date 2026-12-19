@@ -2,7 +2,11 @@ import { runInNewContext } from 'node:vm';
 import type { Awaitable } from './config';
 import {
   branchPrefix,
+  isBranchOf,
+  isSiteConfig,
   matches,
+  otherSites,
+  prefixOf,
   type PreparedTask,
   preparedTaskSchema,
   type Result,
@@ -12,6 +16,10 @@ import {
 
 export {
   branchPrefix,
+  isBranchOf,
+  isSiteConfig,
+  otherSites,
+  prefixOf,
   type PreparedTask,
   preparedTaskSchema,
   type Result,
