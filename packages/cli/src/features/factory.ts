@@ -20,8 +20,9 @@ const guide = 'https://fumadocs.dev/docs/cli/factory';
 
 const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
-/** an export of a loader, or `getSource()` that creates one on demand */
-const loaderExport = /export (?:const (\w+)[^=]*= loader\(|(?:async )?function (getSource)\b)/;
+/** an export of a loader named `name`, or `getSource()` that creates one on demand */
+const loaderExport = (name = '\\w+') =>
+  new RegExp(`export (?:const (${name})\\b[^=]*= loader\\(|(?:async )?function (getSource)\\b)`);
 
 /** @param sourceFile - the module of the loader, relative to the site */
 const config = (
@@ -175,13 +176,11 @@ export const factory = {
       (name) => packageJson.scripts?.[name],
     );
     const sourceFile = posix(
-      (await findSource(cwd, '', loaderExport)) ?? path.join(baseDir, 'lib/source.ts'),
+      (await findSource(cwd, '', loaderExport())) ?? path.join(baseDir, 'lib/source.ts'),
     );
     const content = await fs.readFile(path.join(cwd, sourceFile), 'utf-8').catch(() => '');
     // the names of the templates, before other loaders of the module like one of a blog
-    const exported =
-      /export (?:const|(?:async )?function) (source|getSource)\b/.exec(content) ??
-      loaderExport.exec(content);
+    const exported = loaderExport('source').exec(content) ?? loaderExport().exec(content);
     await ctx.write(
       'factory.config.ts',
       config(

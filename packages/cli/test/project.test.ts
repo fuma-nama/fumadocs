@@ -686,6 +686,13 @@ export const ${name} = loader({ baseUrl: '/', source: docs.toFumadocsSource() })
   expect(
     await configOf({
       'app/layout.tsx': '',
+      'lib/source.ts':
+        'export const source = { files: [] };\nexport function getSource() {\n  return loader(source, {});\n}',
+    }),
+  ).toEqual(["import { getSource } from './lib/source';", 'source: getSource']);
+  expect(
+    await configOf({
+      'app/layout.tsx': '',
       'lib/llms.ts':
         "import { llms } from 'fumadocs-core/source';\nexport const docsLlms = llms(source);",
       'lib/source/index.tsx': loader('source'),
