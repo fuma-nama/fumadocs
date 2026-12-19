@@ -1,8 +1,4 @@
----
-packages:
-  '@fumadocs/factory': patch
-  '@fumadocs/cli': patch
----
+## @fumadocs/factory@0.0.1
 
 ### Fumadocs Factory
 
