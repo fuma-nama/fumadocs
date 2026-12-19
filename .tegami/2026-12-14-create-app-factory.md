@@ -5,8 +5,14 @@ packages:
 
 ### Fumadocs Factory
 
-- Set up [Fumadocs Factory](https://fumadocs.dev/docs/cli/factory) in your new project with the prompt, or with `--factory <provider/model>`.
+- Set up [Fumadocs Factory](https://fumadocs.dev/docs/cli/factory) in your new project from the features list, or with `--factory <provider/model>`.
 - If a feature leaves something for you to do, like adding a secret, the CLI tells you at the end.
+
+### Fewer Prompts
+
+- The CLI asks for the project name, the template and the features to add, then only about the features you pick.
+- The template list names each framework, with a hint only where it helps you choose.
+- The last screen lists the commands to run next, including the install command when packages weren't installed.
 
 ### Notes in Template Plugins
 
