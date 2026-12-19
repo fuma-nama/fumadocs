@@ -62,7 +62,7 @@ Factory starts updating the docs once you merge the pull request. Until then, th
 
 <Callout>
 
-A repository runs Factory in one place. If it runs Factory in GitHub Actions already, delete `.github/workflows/docs-factory.yml` and add its other docs sites to Factory Cloud too. If one of them needs GitHub Actions, like for a registry in a private network, keep the whole repository there. A docs site that has a `factory.config.ts` already needs no setup pull request.
+A repository runs Factory in one place. If it runs Factory in GitHub Actions already, check every docs site in the repository, including the one you add. If any site needs GitHub Actions, like for a registry in a private network, keep the whole repository there. Otherwise, delete `.github/workflows/docs-factory.yml` and add all its docs sites to Factory Cloud. A docs site that has a `factory.config.ts` already needs no setup pull request.
 
 </Callout>
 
