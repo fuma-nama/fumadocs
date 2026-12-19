@@ -7,7 +7,7 @@ description: Let Fumadocs run Factory for your GitHub repositories.
 
 ## Setup
 
-Factory Cloud supports repositories with one docs site and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
+Factory Cloud supports repositories with one or more docs sites and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
 
 - If your site imports other packages of a monorepo, build them in a `postinstall` script. Factory Cloud installs your packages and builds nothing else.
 - Only owners of the GitHub account can choose its repositories and change their settings.
@@ -29,6 +29,15 @@ Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repositorie
 
 For each repository, a setup run finds the docs site and checks that Factory can load its pages.
 
+If a repository has several docs sites, like a blog next to the docs in a monorepo, the setup run opens no pull request. On the page of the repository, choose the docs sites that Factory keeps up to date. Each one gets a setup run of its own:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
+  ![Choosing the docs sites of a repository](/docs/factory/sites-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
+  ![Choosing the docs sites of a repository](/docs/factory/sites-dark.webp)
+</div>
+
 <Callout title="Private packages and content from other websites">
 
 If your packages come from a private registry, the setup run can't install them until you add its token under [Environment variables](#environment-variables) in the **Settings** of the repository. If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) and its key as an environment variable. Then open the setup run, and choose **Run again**.
@@ -37,7 +46,7 @@ If your packages come from a private registry, the setup run can't install them 
 
 ### Merge the Pull Request [step]
 
-The setup run opens a pull request that adds Factory to the folder of your docs site, like `apps/docs` in a monorepo:
+Each setup run opens a pull request that adds Factory to the folder of its docs site, like `apps/docs` in a monorepo:
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -51,7 +60,7 @@ The setup run opens a pull request that adds Factory to the folder of your docs 
 
 `factory.config.ts` holds the [options of the agent](/docs/cli/factory/config). `AGENTS.md` only changes when your docs follow conventions that the files don't show.
 
-Factory starts updating your docs once you merge the pull request. Until then, the repository in the dashboard links to it:
+Factory starts updating the docs of a site once you merge its pull request. Until then, the repository in the dashboard links to it:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The notice to merge the setup pull request](/docs/factory/setup-pull-request-light.webp)
@@ -108,6 +117,18 @@ Factory adds the updates of later pushes to the same pull request until you merg
 ```
 
 You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise Factory starts over in a new pull request.
+
+### Several Docs Sites
+
+In a repository with several docs sites, each one has its own runs and pull requests:
+
+- A push starts a run for each docs site that it can affect. A change in the folder of one docs site doesn't start a run for the others.
+- A comment with `@fumadocs` on a pull request of Factory only starts a run for the docs site of that pull request. Issues and other comments start a run for each docs site.
+- The branches of a docs site start with its folder, like `docs-factory/apps/docs/changes.<id>`, and the titles of its pull requests start with `docs(apps/docs):`. A docs site at the root of the repository keeps `docs-factory/changes.<id>` and `docs:`.
+
+The **Settings** of the repository apply to all of its docs sites.
+
+To set up another docs site later, run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes to the default branch. Factory updates its docs from the next push on.
 
 ### Watched Repositories
 
@@ -217,7 +238,7 @@ With SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then 
 </Accordion>
 <Accordion title="The setup can't find your docs site">
 
-Run `npx @fumadocs/cli feature factory --no-workflow` in the folder of your site, and push the changes. Then open the failed setup run, and choose **Run again**.
+The setup looks for folders whose `package.json` lists a Fumadocs package and a framework, like `next`, in `dependencies`, outside of examples, templates, fixtures and tests. To set up a site that it doesn't find, run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes to the default branch. Factory updates its docs from the next push on.
 
 </Accordion>
 <Accordion title="The config can't be loaded">
