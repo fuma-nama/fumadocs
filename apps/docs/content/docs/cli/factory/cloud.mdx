@@ -36,7 +36,7 @@ Factory looks for the docs sites of each repository that you choose. If it finds
   ![Choosing the docs sites of a repository](/docs/factory/sites-dark.webp)
 </div>
 
-Each docs site gets a setup run, which checks that Factory can load its pages. If Factory finds no docs site, the setup run is for the root of the repository.
+Each docs site without Factory gets a setup run, which checks that Factory can load its pages. A docs site that already has a `factory.config.ts` starts right away. If Factory finds no docs site, the setup run is for the root of the repository.
 
 <Callout title="Private packages and content from other websites">
 
