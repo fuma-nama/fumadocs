@@ -29,7 +29,7 @@ packages:
 
 - Template plugins can show instructions to the user with `note()`, and `create()` returns them as `notes`.
 - `create()` returns `installed`, which is `true` only when the packages were installed.
-- The `packageJson`, `readme` and `afterWrite` hooks of template plugins receive the chosen `packageManager`. With `initializeGit`, they run after the Git repository is created.
+- The `packageJson`, `readme` and `afterWrite` hooks of template plugins receive the chosen `packageManager`. With `initializeGit`, they run after `create()` tries to create the Git repository.
 
 ### Type Checks in New TanStack Start Projects
 
