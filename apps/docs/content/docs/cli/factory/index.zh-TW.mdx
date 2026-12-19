@@ -3,13 +3,13 @@ title: Factory
 description: 程式碼變更時，透過 AI 代理自動更新您的文件。
 ---
 
-Fumadocs Factory 是專為您的文件打造的 AI 代理。程式碼變更後，它會找出已過時的頁面，並開啟 pull request 加以更新。
+Fumadocs Factory 是專為您的文件打造的 AI 代理。程式碼變更後，它會找出已過時的頁面，並開啟 pull request 來更新這些頁面。
 
 本頁說明如何使用您自己的 API 金鑰，在 GitHub Actions 中設定 Factory。您也可以交由 Fumadocs 代為執行：
 
 <Cards>
   <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
-    為您的 GitHub 儲存庫執行 Factory，不需要 API 金鑰，也不需要設定工作流程。
+    在您的 GitHub 儲存庫上執行 Factory，不需要 API 金鑰或工作流程。
   </Card>
 </Cards>
 
@@ -19,32 +19,34 @@ Fumadocs Factory 是專為您的文件打造的 AI 代理。程式碼變更後�
 
 ### 新增檔案 [step] [#add-the-files]
 
-請在您的文件網站資料夾中執行以下指令：
+請在您文件網站的資料夾中執行：
 
 ```package-install
 npx @fumadocs/cli feature factory
 ```
 
-它會要求您選擇一個 [AI Gateway 模型](https://vercel.com/ai-gateway/models)，並新增以下檔案：
+指令會詢問要使用的 [AI Gateway 模型](https://vercel.com/ai-gateway/models)，並新增以下檔案：
 
 * `factory.config.ts`：AI 代理的選項，包含您的內容來源。
-* `factory.vite.ts`：用來載入 `factory.config.ts` 的 Vite 設定，即使網站未使用 Vite 也需要此檔案。
+* `factory.vite.ts`：載入 `factory.config.ts` 的 Vite 設定，未使用 Vite 的網站也需要此檔案。
 * `.github/workflows/docs-factory.yml`：觸發 AI 代理的事件。
+
+若 monorepo 中有多個文件網站，請在每個網站的資料夾中分別執行此指令。這些網站會共用同一個 workflow，它會針對每個含有 `factory.config.ts` 的資料夾執行 AI 代理。每個文件網站都需要 `@fumadocs/factory` 0.0.2 或更新版本。
 
 ### 讓 AI 代理完成設定 [step] [#let-the-agent-finish-the-setup]
 
-請建立一組 [AI Gateway 金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok)，然後[在您的電腦上](#local-usage)執行一次 AI 代理：
+請建立一組 [AI Gateway 金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok)，然後在每個文件網站的資料夾中，[於您的電腦上](#local-usage)執行一次 AI 代理：
 
 ```bash
 export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-AI 代理會確認自己能載入您的內容，並決定在編輯完成後要執行哪些檢查。如果您的文件有某些慣例無法從檔案中看出，AI 代理會將這些慣例加入 `AGENTS.md`。提交之前，請先檢查它所做的變更。
+AI 代理會確認自己能載入您的內容，並決定編輯完成後要執行哪些檢查。如果您的文件有些慣例無法從檔案中看出，AI 代理會將這些慣例加入 `AGENTS.md`。請先檢查它所做的變更，再進行提交。
 
 ### 設定儲存庫 [step] [#configure-the-repository]
 
-新增金鑰，並允許工作流程 (workflow) 開啟 pull request：
+新增金鑰，並允許工作流程開啟 pull request：
 
 ```bash
 gh secret set AI_GATEWAY_API_KEY
@@ -58,28 +60,30 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_p
 | 事件                  | 動作                      |
 | ------------------- | ----------------------- |
 | 推送至預設分支             | 更新過時的頁面。                |
-| 加上 `docs` 標籤的 issue | 為該 issue 撰寫文件。          |
-| 包含 `@fumadocs` 的留言  | 依照留言的要求執行。              |
+| 標上 `docs` 標籤的 issue | 為該 issue 撰寫文件。          |
+| 含有 `@fumadocs` 的留言  | 依照留言的要求執行。              |
 | 每週一                 | 升級 Fumadocs 套件並遷移您的程式碼。 |
 
-推送所產生的更新都會加入同一個 pull request，直到您將其合併為止。若沒有任何頁面需要變更，可在該次 workflow 執行的摘要中查看原因。
+推送所產生的更新會持續加入同一個 pull request，直到您將其合併為止。若沒有任何頁面需要變更，workflow run 的摘要會說明原因。
 
-只有具備儲存庫寫入權限的使用者，才能透過標籤與留言觸發執行。請使用 `gh label create docs` 建立標籤。
+在包含多個文件網站的 monorepo 中，每個文件網站都會有各自的 pull request，標題中會註明其資料夾。其他文件網站資料夾中的變更不會更新該網站的頁面。所有文件網站共用同一個升級用的 pull request，因為它們都會變更同一個 lockfile。新增第二個文件網站後，請合併或關閉位於子資料夾的文件網站目前尚未關閉的 pull request，因為之後的執行不會再更新它。
 
-您也可以手動觸發執行：
+只有具備儲存庫寫入權限的使用者，才能透過標籤與留言觸發執行。請使用 `gh label create docs` 建立該標籤。
+
+您也可以手動啟動執行：
 
 ```bash
-# 處理某個 commit 或 tag 之後的變更
+# 自某個 commit 或 tag 以來的變更
 gh workflow run docs-factory.yml -f since=v1.2.0
-# 處理某個 issue
+# 針對某個 issue
 gh workflow run docs-factory.yml -f issue=42
 # 升級 Fumadocs
 gh workflow run docs-factory.yml -f upgrade=true
 ```
 
-### Pull Request [#pull-requests]
+### Pull Requests [#pull-requests]
 
-若要要求修改，請在 pull request 或其 diff 中的某一行留言 `@fumadocs`：
+若要要求變更，請在 pull request 或其 diff 的某一行留言並標記 `@fumadocs`：
 
 ```md
 @fumadocs 為新的 `retries` 選項撰寫文件，並附上範例
@@ -88,37 +92,37 @@ gh workflow run docs-factory.yml -f upgrade=true
 您也可以將自己的 commit 推送到該分支。請在下一次執行前解決合併衝突，否則 AI 代理會另開新的 pull request 重新開始。
 
 <Callout>
-  在您核准之前，GitHub 不會對這些 pull request 執行您的其他 workflow。請改將型別檢查等命令加入 [`checks`](/docs/cli/factory/config)。
+  在您核准之前，GitHub 不會對這些 pull request 執行您的其他工作流程。請改將型別檢查等指令加入 [`checks`](/docs/cli/factory/config)。
 </Callout>
 
 ### 本機使用 [#local-usage]
 
-更新您目前分支的文件，包含尚未提交的變更：
+更新目前分支的文件，包含尚未提交的變更：
 
 ```bash
 npx --no @fumadocs/factory run --since main
 ```
 
-AI 代理會直接編輯您本機簽出 (checkout) 的檔案，但不會提交 (commit) 這些變更。
+AI 代理會直接編輯您本機 checkout 中的檔案，但不會提交這些變更。
 
-AI 代理也能處理其他任務：
+AI 代理也能處理其他工作：
 
 ```bash
 # 用您自己的話描述需求
 npx --no @fumadocs/factory run --request "document the retries option"
-# 處理 issue 或 pull request，需搭配有權讀取它的 GITHUB_TOKEN
+# 處理 issue 或 pull request，需搭配有讀取權限的 GITHUB_TOKEN
 npx --no @fumadocs/factory run --issue 42
-# 升級 Fumadocs 套件，並一併遷移您的程式碼
+# 升級 Fumadocs 套件，並遷移您的程式碼
 npx --no @fumadocs/factory run --upgrade
-# 網站有較大幅度的變更後，重新執行設定
+# 網站大幅變更後，重新執行設定
 npx --no @fumadocs/factory run --init
 ```
 
 <Callout type="warn">
-  在您的電腦上，AI 代理會以您的權限執行 shell 指令。處理他人提出的 issue 時，請在容器或沙箱中執行。
+  在您的電腦上，AI 代理會以您的權限執行 shell 指令。處理其他人提出的 issue 時，請使用容器或沙箱。
 </Callout>
 
-如果程式碼位於其他儲存庫，請透過 `--code` 傳入各儲存庫的資料夾。此時 `--since` 會改以這些儲存庫的 commit 為準：
+若程式碼位於其他儲存庫，請用 `--code` 傳入每個儲存庫的資料夾，此時 `--since` 會改以這些儲存庫的 commit 為準：
 
 ```bash
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main

@@ -1,19 +1,17 @@
 ---
-title: 託管
+title: 部署託管
 description: 自訂 GitHub 工作流程，或在其他平台上執行 Factory。
 ---
 
-## GitHub Workflow [#github-workflow]
+## GitHub 工作流程 [#github-workflow]
 
-`.github/workflows/docs-factory.yml` 列出會觸發執行的事件，並以下列輸入呼叫 [Fumadocs 的 workflow](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml)：
+`.github/workflows/docs-factory.yml` 列出觸發執行的事件，並以下列輸入呼叫 [Fumadocs 的工作流程](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml)：
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
-  # 文件網站所在的資料夾
-  directory: apps/docs
-  # 安裝套件
+  # 安裝您的套件
   install: pnpm i --frozen-lockfile
-  # 建置網站所匯入的其他套件
+  # 建置您的網站所匯入的其他套件
   build: pnpm build
   # AI 代理可額外存取的網站
   websites: example.com,nextjs.org
@@ -21,11 +19,13 @@ with:
 
 預設情況下，AI 代理只能存取套件 registry、`fumadocs.dev`，以及公開 GitHub 儲存庫中的檔案。
 
-若要自訂這些 job (例如傳入您 CMS 的 token) ，請將 workflow 複製到您的儲存庫，並將 `uses` 改為該 workflow 的路徑。AI 代理只會取得您同樣傳給 `awf` 的變數 (例如 `--env CMS_TOKEN="$CMS_TOKEN"`) ，並且可以讀取這些變數的值。
+此工作流程會在每個含有 `factory.config.ts` 的資料夾中執行 AI 代理，但 `examples`、`templates`、`fixtures` 與 `tests` 資料夾除外。若只想針對單一文件網站執行，請設定 `directory: apps/docs`。若文件網站的安裝指令各不相同，則需要分別為每個網站建立工作流程。
+
+若要自訂這些 job，例如傳入 CMS 的 token，請將 `factory.yml` 與 [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) 複製到您的儲存庫中。接著將您的工作流程與 `factory.yml` 中的 `uses` 改為這些副本的路徑，並在兩者的 `secrets` 中加入該 token。AI 代理只會取得您在 `factory-site.yml` 中也一併傳給 `awf` 的變數，例如 `--env CMS_TOKEN="$CMS_TOKEN"`，而且 AI 代理能讀取這些變數的值。
 
 ### 外部事件 [#external-events]
 
-您可以從其他系統發送 `docs-factory` 事件來觸發執行：
+您可以透過 `docs-factory` 事件，從其他系統觸發執行：
 
 ```bash
 gh api repos/my-org/my-repo/dispatches \
@@ -35,7 +35,7 @@ gh api repos/my-org/my-repo/dispatches \
   -f 'client_payload[body]=The client retries failed requests up to 3 times.'
 ```
 
-`id` 相同的事件會延續使用同一個 pull request。
+`id` 相同的事件會在同一個 pull request 上繼續進行。
 
 ### 位於其他儲存庫的程式碼 [#code-in-other-repositories]
 
@@ -43,17 +43,16 @@ gh api repos/my-org/my-repo/dispatches \
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
-  directory: .
   install: pnpm i --frozen-lockfile
-  # 以逗號分隔
+  # 多個儲存庫以逗號分隔
   code: my-org/sdk
 secrets:
   AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-  # 用於私有儲存庫，需具備讀取其內容的權限
+  # 用於私有儲存庫，須具備其內容的讀取權限
   CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
 ```
 
-若要在每次推送程式碼時觸發執行，請在程式碼所在的儲存庫中新增工作流程：
+若要在每次推送程式碼時自動觸發執行，請在該程式碼所在的儲存庫中新增一個 workflow：
 
 ```yaml title="my-org/sdk/.github/workflows/docs.yml"
 name: Docs
@@ -80,27 +79,27 @@ jobs:
 若要處理較早的變更，請從您的電腦傳送事件，並將某個 git 標籤設為 `before`、`main` 設為 `after`。
 
 <Callout type="warn">
-  若您的文件是公開的，而程式碼是私有的，任何人都能看到 AI 代理建立的 pull request，以及其記錄中的指令。此外，在一天之內，任何人也都能下載該次執行產生的 artifacts，其中包含 AI 代理所做的修改及其檢查的輸出結果；即使該次執行並未開啟任何 pull request 也一樣。
+  如果您的文件是公開的，而程式碼是私有的，任何人都能看到 AI 代理建立的 pull request，以及其日誌中的指令。此外，任何人在一天內也都能下載該次執行產生的 artifacts，其中包含 AI 代理所做的修改及其檢查的輸出結果；即使該次執行並未建立任何 pull request，也是如此。
 </Callout>
 
 ## 其他 CI [#other-ci]
 
-建立設定檔，但不建立工作流程：
+僅建立設定檔，不包含工作流程：
 
 ```package-install
 npx @fumadocs/cli feature factory --no-workflow
 ```
 
-一次執行包含三個指令，如 [`factory.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml) 所示：
+每次執行時，每個文件網站都會用到三個指令，如 [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) 所示：
 
-* `prepare --since <ref> --out task.json` 在保有歷史紀錄的 checkout 中執行，並使用具備讀取權限的 `GITHUB_TOKEN`。若沒有需要處理的工作，就不會寫入任何檔案。請在 AI 代理啟動前，先將 `task.json` 傳送到負責發布的機器，因為 `publish` 只會採用這份副本所允許的檔案。
-* `run task.json --out result.json` 在 checkout 中執行，並位於不含任何密鑰的容器內。容器外的代理伺服器會在請求中加入您模型的金鑰。請在 `factory.config.ts` 中設定 `model`，或傳入 `--model`。接著將 `result.json` 傳送到負責發布的機器。
-* `publish task.json result.json` 在另一台機器上執行，需要具備寫入權限的 `GITHUB_TOKEN`，並將 `GITHUB_REPOSITORY` 設為 `owner/repo`。此步驟不需要 checkout，也不需要安裝：解開 `npm pack @fumadocs/factory@<version>` 後執行 `node package/dist/publish.js task.json result.json`。版本請使用在 checkout 中執行 `npx --no @fumadocs/factory --version` 所輸出的版本。
-* 請將這兩個檔案存放在 checkout 之外，因為下一次執行會將 checkout 中的檔案視為變更。
+* `prepare --since <ref> --out task.json` 在保留歷史紀錄的 checkout 中執行，並使用具有讀取權限的 `GITHUB_TOKEN`。若沒有需要處理的工作，則不會寫入任何檔案。請在 AI 代理啟動前，將 `task.json` 傳送到負責發布的機器，因為 `publish` 只會接受這份副本所允許的檔案。
+* `run task.json --out result.json` 在 checkout 中執行，且位於不含任何密鑰的容器內。容器外的代理伺服器會在請求中加上您模型的金鑰。請在 `factory.config.ts` 中設定 `model`，或傳入 `--model`。接著將 `result.json` 傳送到負責發布的機器。
+* `publish task.json result.json` 在另一台機器上執行，使用具有寫入權限的 `GITHUB_TOKEN`，並將 `GITHUB_REPOSITORY` 設為 `owner/repo`。它不需要 checkout，也不需要安裝：解開 `npm pack @fumadocs/factory@<version>` 後執行 `node package/dist/publish.js task.json result.json` 即可，其中的版本請使用在 checkout 中執行 `npx --no @fumadocs/factory --version` 所輸出的版本。
+* 請將這兩個檔案放在 checkout 之外，因為下一次執行時，checkout 中的檔案都會被視為變更。
 
 ## 平台 [#platforms]
 
-若要支援其他 Git 託管服務、工單系統或聊天平台，請將 `Platform` 傳給 `cli()`：
+若要支援其他 Git 託管平台、工單系統或聊天服務，請將 `Platform` 傳給 `cli()`：
 
 ```ts title="factory.ts"
 import { cli } from '@fumadocs/factory';
@@ -120,20 +119,20 @@ const slack: Platform = {
 cli(github(), slack);
 ```
 
-接著在您的 CI 中，以 `node factory.ts` 取代 `npx --no @fumadocs/factory`。GitHub workflow 僅使用 `github()` 進行發布，因為其發布 job 不會安裝任何套件。
+接著，請在 CI 中以 `node factory.ts` 取代 `npx --no @fumadocs/factory`。GitHub 工作流程只透過 `github()` 發布，因為其發布 job 不會安裝任何套件。
 
 平台可以實作以下方法：
 
 * `task()`：從事件或 issue 讀取任務。
-* `pull()`：找出先前執行時開啟、且仍未關閉的 pull request。
-* `publish()`：以修改內容開啟 pull request。
+* `pull()`：找出先前執行時開啟、目前仍未關閉的 pull request。
+* `publish()`：以這些修改內容開啟 pull request。
 * `notify()`：回報結果。
 
 ## 安全性 [#security]
 
-AI 代理會讀取 issue 和網站，而這些內容可能含有惡意指令。GitHub 工作流程會限制 AI 代理可存取的範圍：
+AI 代理會讀取 issue 與網站，而這些內容可能夾帶惡意指令。GitHub 工作流程會限制 AI 代理可存取的範圍：
 
-* 它在容器中執行，既沒有您儲存庫的權杖，也沒有您模型的金鑰。
-* 由另一個工作開啟 pull request，且只包含[它可以編輯的檔案](/docs/cli/factory/config#files)。
+* AI 代理在容器中執行，無法取得您儲存庫的 token，也無法取得您模型的金鑰。
+* 由另一個 job 開啟 pull request，且只會包含[AI 代理可編輯的檔案](/docs/cli/factory/config#files)。
 
-它仍可能將您的程式碼傳送到它能存取的網站，包括套件登錄庫。此外，預覽部署會在您審查前建置它的提交，因此請勿將敏感的密鑰提供給預覽部署。
+即便如此，AI 代理仍可能將您的程式碼傳送到它可存取的網站，包括套件登錄庫。此外，預覽部署會在您審查前就建置 AI 代理的 commit，因此請勿將敏感的密鑰提供給預覽部署。
