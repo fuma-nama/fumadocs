@@ -879,8 +879,10 @@ test('notes count for the limits', async () => {
   expect(requests).toBe(3);
 });
 
-test('notes keep the system messages of a service that calls the model itself', () => {
+test('notes for a service that calls the model itself', () => {
   expect(notesFor([], 200_000)).toBeUndefined();
+  const image = { type: 'image', image: 'a'.repeat(300_000) } as const;
+  expect(notesFor([{ role: 'user', content: [image] }], 0)).toBeUndefined();
   const system: ModelMessage = { role: 'system', content: 'the task' };
   const notes = notesFor(
     [

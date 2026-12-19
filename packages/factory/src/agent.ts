@@ -121,7 +121,9 @@ export function notesFor(
   | { request: ModelMessage[]; compact: (notes: string, modelId: string) => ModelMessage[] }
   | undefined {
   // as the provider counted it. The last results come on top, with up to a token for each character, and images have none.
-  const text = JSON.stringify(messages.at(-1), (_, value) => (value?.mediaType ? null : value));
+  const text = JSON.stringify(messages.at(-1), (_, value) =>
+    value?.mediaType || value?.type === 'image' ? null : value,
+  );
   if (!text || tokens + text.length / 2 < 100_000) return;
   // the model hasn't seen the last results
   const { system, custom, older, recent } = splitMessages({
