@@ -31,7 +31,7 @@ For each repository, a setup run finds the docs site and checks that Factory can
 
 <Callout title="Private packages and content from other websites">
 
-If your packages come from a private registry, the setup run can't install them until you add its token under [Secrets](#secrets) in the **Settings** of the repository. If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites). Then open the setup run, and choose **Run again**.
+If your packages come from a private registry, the setup run can't install them until you add its token under [Environment variables](#environment-variables) in the **Settings** of the repository. If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) and its key as an environment variable. Then open the setup run, and choose **Run again**.
 
 </Callout>
 
@@ -139,13 +139,11 @@ Add a website under **Websites** in the **Settings** of the repository, and each
   ![The websites that Factory can read](/docs/factory/websites-dark.webp)
 </div>
 
-### Variables
+### Environment Variables
 
-Add environment variables under **Variables** in the **Settings** of the repository, like `SITE_URL=https://example.com`. They're set for every command of a run, from the installation of your packages to the checks and tools of the agent. The agent can read them, so add tokens under [Secrets](#secrets) instead.
+Add up to 50 variables under **Environment variables** in the **Settings** of the repository, and every command of a run has them, from the installation of your packages to the checks and tools of the agent. The agent and the members of your GitHub account can read their values, including keys that your build reads itself, like a CMS key. To change or remove a variable, open it in the list.
 
-### Secrets
-
-Add a token under **Secrets** with the website that it's for, like the token of a private registry or a CMS. For this `.npmrc`, add `NPM_TOKEN=<your token>` with the website `npm.pkg.github.com`:
+To keep the token of a private registry out of runs, check **Token for a private registry** when you add it. For this `.npmrc`, add `NPM_TOKEN` with `npm.pkg.github.com` as its **Registry**:
 
 ```ini title=".npmrc"
 @acme:registry=https://npm.pkg.github.com
@@ -154,13 +152,13 @@ Add a token under **Secrets** with the website that it's for, like the token of 
 
 GitHub Packages needs a classic personal access token with the `read:packages` scope.
 
-In the sandbox of a run, `NPM_TOKEN` only holds the placeholder `factory-secret`, so neither your packages nor the agent can read the token. Requests to the website of a secret can only be `GET` or `HEAD`, and the firewall of the sandbox adds the token to each of them as an `Authorization: Bearer` header. For basic authentication, write the value as `user:password`.
+In a run, `NPM_TOKEN` only holds the placeholder `factory-secret`, so neither your packages nor the agent can read the token. Factory sends the token with each `GET` and `HEAD` request to the registry, as a bearer token, or with basic authentication if you enter `user:password`. You don't need to add the registry under Websites.
 
 A registry in a private network, or one whose tokens expire within hours, like AWS CodeArtifact, still needs [GitHub Actions](/docs/cli/factory).
 
 <Callout type="warn">
 
-Anyone who can push to the repository can start a run, and a run can read whatever the token can read on its website. A website that sends request headers back in its responses would also show the token to the agent, so use a token that can only read.
+Anyone who can push to the repository can start a run, and a run can read whatever the token can read from the registry. A registry that sends request headers back in its responses would also show the token to the agent, so use a token that can only read.
 
 </Callout>
 
@@ -190,7 +188,7 @@ To use fewer credits, [ignore](/docs/cli/factory/config#files) the files that yo
 
 ## Security
 
-Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token, a key of the model or your [secrets](#secrets). Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token, a key of the model or the tokens of your private registries. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
 The agent can only reach package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the repository. It can only send `GET` and `HEAD` requests, but they can still carry data in their URL.
 
@@ -204,7 +202,7 @@ Preview deployments and your workflows run on the commits of the agent before yo
 
 - The content that the agent reads goes to an AI model, whose providers don't store it or train on it.
 - Your code and the conversation of the agent are deleted after the run.
-- Your secrets are stored encrypted, and only the firewall of a run receives them. The dashboard only shows their names and websites.
+- The tokens of private registries are stored encrypted, and only the firewall of a run receives them. The dashboard can't show them.
 - The title, summary and error of each run are kept until you uninstall the GitHub App. For a failed run, so is the comment that started it.
 
 The [privacy policy](https://factory.fumadocs.dev/privacy) has the full list.
@@ -224,7 +222,7 @@ Run `npx @fumadocs/cli feature factory --no-workflow` in the folder of your site
 </Accordion>
 <Accordion title="The config can't be loaded">
 
-Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website, a variable or a secret that isn't in the **Settings** of the repository.
+Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website or an environment variable that isn't in the **Settings** of the repository.
 
 </Accordion>
 </Accordions>
