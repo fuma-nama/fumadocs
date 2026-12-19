@@ -1,3 +1,9 @@
+## fumadocs-mdx@16.1.6
+
+### Vite dev server on Cloudflare Workers
+
+- With `@cloudflare/vite-plugin`, the first page request on a fresh dev server renders instead of failing with an invalid hook call.
+
 ## fumadocs-mdx@16.1.5
 
 ### Fix folders in `macro.include`
