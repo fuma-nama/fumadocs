@@ -1,0 +1,92 @@
+// for services that call the model themselves: what the commands `start`, `tool` and `finish` read and write, and how each call of a model works
+import type { FinishReason, StreamTextResult, ToolCallPart, ToolSet } from 'ai';
+import { z } from 'zod';
+import type { AgentSettings } from './config';
+import { type PreparedTask, resultSchema } from './task';
+
+/** what the agent works with in a round, from `start` and `finish` */
+export const roundSchema = z.object({
+  instructions: z.string(),
+  /** by name */
+  tools: z.record(
+    z.string(),
+    z.object({
+      description: z.string().optional(),
+      /** a JSON Schema */
+      inputSchema: z.record(z.string(), z.unknown()),
+    }),
+  ),
+  /** the next message for the agent, the run is done without one */
+  prompt: z.string().optional(),
+  result: resultSchema,
+});
+
+export type Round = z.infer<typeof roundSchema>;
+
+/** how the agent ended a round, for `finish` */
+export type Answer =
+  | { text: string; incomplete: boolean }
+  /** why a run can't go on, like a limit */
+  | { stopped: string }
+  /** the error of its model */
+  | { failed: string };
+
+/** for `tool` */
+export interface ToolCalls {
+  calls: Pick<ToolCallPart, 'toolCallId' | 'toolName' | 'input'>[];
+  /** the longest that all of them can take */
+  seconds: number;
+}
+
+/** from `tool`: what the model gets, by the ids of the calls. A provider would fetch the URL of a file, past every firewall. */
+export const toolOutputsSchema = z
+  .record(
+    z.string(),
+    z
+      .union([
+        z.object({ type: z.enum(['text', 'error-text']), value: z.string() }),
+        z.object({ type: z.enum(['json', 'error-json']), value: z.json() }),
+      ])
+      .catch({
+        type: 'error-text',
+        value: 'The result has files, and the agent only reads text here.',
+      }),
+  )
+  .default({});
+
+export const callSettings = {
+  // the defaults of providers differ
+  reasoning: 'medium',
+  // models without it ignore it, the AI SDK would say so for each call
+  onWarning({ warnings }) {
+    for (const warning of warnings)
+      if (!('feature' in warning && warning.feature === 'reasoning'))
+        console.warn('AI SDK:', warning);
+  },
+  // an overloaded model gets a minute to recover
+  maxRetries: 5,
+  // `readAnswer()` throws it, the AI SDK would also print it
+  onError() {},
+} satisfies Partial<AgentSettings>;
+
+/** why a run ends early, like at `limits.steps` */
+export const reached = (limit: keyof PreparedTask['limits']): string =>
+  `The run reached \`limits.${limit}\`.`;
+
+/** `other` is also the reason of an answer whose end never arrived */
+export const brokeOff = (reason: FinishReason): boolean => reason === 'error' || reason === 'other';
+
+/** reads an answer to its end, and throws when it broke off */
+export async function readAnswer(
+  answer: Pick<StreamTextResult<ToolSet, never, never>, 'stream' | 'finishReason' | 'text'>,
+): Promise<Extract<Answer, { text: string }>> {
+  for await (const part of answer.stream) {
+    if (part.type === 'error')
+      throw part.error instanceof Error ? part.error : new Error(JSON.stringify(part.error));
+    if (part.type === 'abort') throw new Error(part.reason);
+  }
+  const reason = await answer.finishReason;
+  if (brokeOff(reason)) throw new Error('the answer broke off');
+  const text = await answer.text;
+  return { text, incomplete: !text || reason !== 'stop' };
+}

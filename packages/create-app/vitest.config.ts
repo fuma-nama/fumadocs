@@ -7,4 +7,5 @@ export default defineProject({
       '@': path.resolve(import.meta.dirname, 'src'),
     },
   },
+  test: { unstubEnvs: true },
 });

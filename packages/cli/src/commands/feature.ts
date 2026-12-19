@@ -1,5 +1,5 @@
 import type { CAC, Command } from 'cac';
-import { cancel, confirm, intro, log, note, outro, select, spinner } from '@clack/prompts';
+import { cancel, confirm, intro, log, note, outro, select, spinner, text } from '@clack/prompts';
 import { canPrompt, isCancel } from '@/utils/prompt';
 import { styleText } from 'node:util';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
@@ -51,6 +51,8 @@ function register(command: Command, list: AnyFeature[]) {
           `--${key} <value>`,
           `${option.message} (${option.choices.map((choice) => choice.value).join(', ')})`,
         );
+      } else if ('placeholder' in option) {
+        command.option(`--${key} <${option.placeholder}>`, option.message);
       } else {
         command.option(`--${key}`, option.message);
       }
@@ -70,7 +72,27 @@ async function run(feature: AnyFeature, options: CommandOptions, connector: Regi
   const values: Record<string, unknown> = {};
   for (const [key, option] of Object.entries(feature.options ?? {})) {
     const given = options[key];
-    if ('choices' in option) {
+    if (given === undefined && option.when && !option.when(values)) continue;
+    if ('placeholder' in option) {
+      if (given !== undefined) {
+        const problem = option.validate?.(String(given));
+        if (problem) throw new Error(`invalid value for --${key}: ${problem}`);
+        values[key] = String(given);
+        continue;
+      }
+
+      if (!canPrompt) throw new Error(`--${key} is required without a terminal`);
+      const value = await text({
+        message: option.message,
+        placeholder: option.placeholder,
+        validate: (value) => option.validate?.(value ?? ''),
+      });
+      if (isCancel(value)) {
+        cancel('Stopped.');
+        process.exit(0);
+      }
+      values[key] = value;
+    } else if ('choices' in option) {
       if (given !== undefined) {
         if (!option.choices.some((choice) => choice.value === given))
           throw new Error(`invalid value for --${key}: ${given}`);

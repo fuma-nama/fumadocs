@@ -1,0 +1,19 @@
+{
+  "network": {
+    "allowDomains": [
+      "registry.npmjs.org",
+      "registry.yarnpkg.com",
+      "repo.yarnpkg.com",
+      "raw.githubusercontent.com",
+      "fumadocs.dev"
+    ]
+  },
+  "apiProxy": {
+    "targets": {
+      "openai": { "host": "ai-gateway.vercel.sh", "basePath": "/v4/ai" }
+    }
+  },
+  "container": {
+    "memoryLimit": "12g"
+  }
+}

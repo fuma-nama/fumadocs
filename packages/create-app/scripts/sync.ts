@@ -65,7 +65,6 @@ async function main() {
           switch (base) {
             case 'next-env.d.ts':
             case 'pages.gen.ts':
-            case 'routeTree.gen.ts':
             case 'README.md':
             case 'tsconfig.tsbuildinfo':
               return false;

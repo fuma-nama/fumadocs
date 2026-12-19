@@ -55,13 +55,14 @@ npx @fumadocs/cli feature ai --provider openrouter
 | `feedback`   | [Feedback](/docs/integrations/feedback) component on docs pages.                           |
 | `epub`       | Route to [export EPUB](/docs/guides/export-epub).                                          |
 | `lint`       | Configure ESLint (Next.js only), Biome or Oxlint, `--linter`.                              |
+| `factory`    | [Factory](/docs/cli/factory), an AI agent that updates your docs, `--workflow`, `--model`. |
 
 Features adapt to your setup:
 
 - Fumadocs MDX collections of the [Macro API](/docs/mdx/macro): other content sources can't use `llms`, `mcp` and `epub`.
 - The `baseUrl` of your docs, `src/` directory, `next.config.ts`, i18n, static export and SPA modes.
 - React Router with file-based routes: the routes to register are printed instead.
-- Astro with `@fumadocs/astro` collections: `ai` is not available, `mcp` and `epub` need an adapter.
+- Astro with `@fumadocs/astro` collections: `ai`, `mcp` and `epub` need an adapter.
 
 The paths of routes are placed under the constants of `lib/shared.ts`.
 

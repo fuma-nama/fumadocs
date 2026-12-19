@@ -1,0 +1,141 @@
+---
+title: Hosting
+description: Customize the GitHub workflow, or run Factory on other platforms.
+---
+
+## GitHub Workflow
+
+`.github/workflows/docs-factory.yml` lists the events that start a run, and calls the [workflow of Fumadocs](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml) with these inputs:
+
+```yaml title=".github/workflows/docs-factory.yml"
+with:
+  # the folder of your docs site
+  directory: apps/docs
+  # installs your packages
+  install: pnpm i --frozen-lockfile
+  # builds other packages that your site imports
+  build: pnpm build
+  # more websites that the agent can access
+  websites: example.com,nextjs.org
+```
+
+By default, the agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories.
+
+To customize the jobs, like to pass a token for your CMS, copy the workflow into your repository and change `uses` to its path. The agent only gets the variables that you also pass to `awf`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
+
+### External Events
+
+Start a run from another system with a `docs-factory` event:
+
+```bash
+gh api repos/my-org/my-repo/dispatches \
+  -f event_type=docs-factory \
+  -f 'client_payload[id]=ticket-42' \
+  -f 'client_payload[title]=Document the retries option' \
+  -f 'client_payload[body]=The client retries failed requests up to 3 times.'
+```
+
+Events with the same `id` continue on the same pull request.
+
+### Code in Other Repositories
+
+If your code is in other repositories, list them in `code` so the agent can read them:
+
+```yaml title=".github/workflows/docs-factory.yml"
+with:
+  directory: .
+  install: pnpm i --frozen-lockfile
+  # separated by commas
+  code: my-org/sdk
+secrets:
+  AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+  # for private repositories, with read access to their contents
+  CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
+```
+
+To start a run for each push to the code, add a workflow to its repository:
+
+```yaml title="my-org/sdk/.github/workflows/docs.yml"
+name: Docs
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh api repos/my-org/docs/dispatches \
+            -f event_type=docs-factory \
+            -f "client_payload[repository]=$GITHUB_REPOSITORY" \
+            -f "client_payload[before]=$BEFORE" \
+            -f "client_payload[after]=$GITHUB_SHA"
+        env:
+          BEFORE: ${{ github.event.before }}
+          # with write access to the contents of `my-org/docs`
+          GH_TOKEN: ${{ secrets.DOCS_TOKEN }}
+```
+
+For older changes, send the event from your machine, with a tag as `before` and `main` as `after`.
+
+<Callout type="warn">
+
+If your docs are public and the code is private, anyone can see the pull requests of the agent and the commands in its logs. For a day, anyone can also download the artifacts of a run, which contain the edits of the agent and the output of its checks, even when the run opens no pull request.
+
+</Callout>
+
+## Other CI
+
+Create the config without the workflow:
+
+```package-install
+npx @fumadocs/cli feature factory --no-workflow
+```
+
+A run has three commands, like in [`factory.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml):
+
+- `prepare --since <ref> --out task.json` runs in a checkout with its history and a `GITHUB_TOKEN` that can read. It writes no file when there is nothing to do. Send `task.json` to the machine that publishes before the agent starts, because `publish` only takes the files that this copy allows.
+- `run task.json --out result.json` runs in the checkout, inside a container with no secrets. A proxy outside the container adds the key of your model to its requests. Set `model` in `factory.config.ts` or pass `--model`. Send `result.json` to the machine that publishes.
+- `publish task.json result.json` runs on another machine, with a `GITHUB_TOKEN` that can write and `GITHUB_REPOSITORY` set to `owner/repo`. It needs no checkout or install: unpack `npm pack @fumadocs/factory@<version>` and run `node package/dist/publish.js task.json result.json`, with the version that `npx --no @fumadocs/factory --version` prints in the checkout.
+- Keep both files outside the checkout, because the next run counts files in the checkout as changes.
+
+## Platforms
+
+To support another Git host, a ticket system or a chat, pass a `Platform` to `cli()`:
+
+```ts title="factory.ts"
+import { cli } from '@fumadocs/factory';
+import { github } from '@fumadocs/factory/github';
+import type { Platform } from '@fumadocs/factory/platform';
+
+const slack: Platform = {
+  async notify(task, result, { url }) {
+    if (!url || result.files.length === 0) return;
+    await fetch(process.env.SLACK_WEBHOOK_URL!, {
+      method: 'POST',
+      body: JSON.stringify({ text: `Docs to review: ${url}` }),
+    });
+  },
+};
+
+cli(github(), slack);
+```
+
+Then use `node factory.ts` in place of `npx --no @fumadocs/factory` in your CI. The GitHub workflow publishes with `github()` only, because its publish job installs no packages.
+
+A platform can implement:
+
+- `task()`: read the task from an event or an issue.
+- `pull()`: find the open pull request of an earlier run.
+- `publish()`: open a pull request with the edits.
+- `notify()`: report the result.
+
+## Security
+
+The agent reads issues and websites, which can contain malicious instructions. The GitHub workflow limits what the agent can access:
+
+- It runs in a container without a token for your repository or the key of your model.
+- Another job opens the pull request, with only the [files it can edit](/docs/cli/factory/config#files).
+
+It can still send your code to the websites it can access, including package registries. Preview deployments also build its commits before your review, so don't give them sensitive secrets.

@@ -1,0 +1,93 @@
+{
+  "name": "@fumadocs/factory",
+  "version": "0.0.0",
+  "description": "An AI agent that updates your docs when the code changes",
+  "keywords": [
+    "AI",
+    "Docs",
+    "Fumadocs"
+  ],
+  "homepage": "https://fumadocs.dev/docs/cli/factory",
+  "license": "MIT",
+  "author": "Fuma Nama",
+  "repository": "github:fuma-nama/fumadocs",
+  "bin": {
+    "fumadocs-factory": "./dist/bin.js"
+  },
+  "files": [
+    "awf.json",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./agent": "./dist/agent.js",
+    "./bin": "./dist/bin.js",
+    "./github": "./dist/github.js",
+    "./platform": "./dist/platform.js",
+    "./package.json": "./package.json",
+    "./awf.json": "./awf.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "clean": "rimraf dist",
+    "dev": "tsdown --watch",
+    "lint": "oxlint .",
+    "test": "tsdown && vitest run",
+    "types:check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ai": "^7.1.3",
+    "package-manager-detector": "^1.10.0",
+    "remark": "^15.0.1",
+    "remark-gfm": "^4.0.1",
+    "semver": "^7.8.6",
+    "tinyexec": "^1.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@octokit/core": "^7.0.8",
+    "@octokit/plugin-paginate-rest": "^16.0.0",
+    "@octokit/plugin-retry": "^8.1.1",
+    "@octokit/plugin-throttling": "^11.0.5",
+    "@octokit/request-error": "^7.1.2",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "26.6.11",
+    "@types/semver": "^7.7.1",
+    "fumadocs-core": "workspace:*",
+    "fumadocs-mdx": "workspace:*",
+    "react": "^19.3.1",
+    "tsconfig": "workspace:*",
+    "tsdown": "0.23.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "fumadocs-core": "^16.18.0 || ^17.0.1",
+    "vite": "7.x.x || 8.x.x"
+  },
+  "engines": {
+    "node": "^22.20.0 || >=24.11.0"
+  },
+  "inlinedDependencies": {
+    "@octokit/auth-token": "6.0.0",
+    "@octokit/core": "7.0.8",
+    "@octokit/endpoint": "11.0.5",
+    "@octokit/graphql": "9.0.5",
+    "@octokit/plugin-paginate-rest": "16.0.0",
+    "@octokit/plugin-retry": "8.1.1",
+    "@octokit/plugin-throttling": "11.0.5",
+    "@octokit/request": "10.0.16",
+    "@octokit/request-error": "7.1.2",
+    "before-after-hook": "4.0.0",
+    "bottleneck": "2.19.5",
+    "content-type": "3.1.1",
+    "json-with-bigint": "3.5.12",
+    "universal-user-agent": "7.0.3"
+  }
+}

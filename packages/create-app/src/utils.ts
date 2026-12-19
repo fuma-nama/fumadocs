@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path, { join } from 'node:path';
 import { x } from 'tinyexec';
@@ -29,7 +30,10 @@ export async function copy(
   }
 }
 
-async function isInGitRepository(cwd: string) {
+/** `dir` may not exist yet, then the check runs in its nearest existing parent */
+export async function isInGitRepository(dir: string) {
+  let cwd = path.resolve(dir);
+  while (!existsSync(cwd)) cwd = path.dirname(cwd);
   const { exitCode } = await x('git', ['rev-parse', '--is-inside-work-tree'], {
     nodeOptions: { cwd },
   });
@@ -54,7 +58,13 @@ export async function tryGitInit(cwd: string): Promise<boolean> {
   const { exitCode } = await x('git', ['--version']);
   if (exitCode !== 0) return false;
 
-  if (await isInGitRepository(cwd)) return false;
+  // a clone of a new repository: the initial commit is ours
+  if (await isInGitRepository(cwd))
+    return (
+      existsSync(join(cwd, '.git')) &&
+      (await x('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], { nodeOptions: { cwd } }))
+        .exitCode !== 0
+    );
 
   try {
     await x('git', ['init'], {
@@ -70,24 +80,21 @@ export async function tryGitInit(cwd: string): Promise<boolean> {
         },
       });
     }
-
-    await x('git', ['add', '-A'], {
-      throwOnError: true,
-      nodeOptions: {
-        cwd,
-      },
-    });
-
-    await x('git', ['commit', '-m', 'Initial commit from Create Fumadocs App'], {
-      throwOnError: true,
-      nodeOptions: {
-        cwd,
-      },
-    });
     return true;
   } catch {
     await fs.rm(join(cwd, '.git'), { recursive: true, force: true });
 
     return false;
+  }
+}
+
+/** the initial commit of a repository from `tryGitInit()`, returns Git's error when it fails */
+export async function tryGitCommit(cwd: string): Promise<string | undefined> {
+  for (const args of [
+    ['add', '-A'],
+    ['commit', '-m', 'Initial commit from Create Fumadocs App'],
+  ]) {
+    const { exitCode, stderr } = await x('git', args, { nodeOptions: { cwd } });
+    if (exitCode !== 0) return stderr.trim();
   }
 }

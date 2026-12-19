@@ -1,0 +1,1074 @@
+import fs from 'node:fs/promises';
+import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { manifests } from '@/packages';
+import { prepare as prepareTask } from '@/prepare';
+import { finish as finishRound, run, type RunState, start } from '@/run';
+import { matches, type Task } from '@/task';
+import { callTools } from '@/tools';
+import { config, createCode, createRepo, page, source } from './utils';
+
+/** a task that has something to do */
+const prepare = async (task: Task) => (await prepareTask(task))!;
+
+type Answer = string | { tool: string; input: object } | { stream: StreamPart[] };
+
+type Part = { type: 'text' | 'reasoning'; text: string } | ReturnType<typeof call>;
+
+const call = (toolCallId: string, toolName: string, input: object) => ({
+  type: 'tool-call' as const,
+  toolCallId,
+  toolName,
+  input: JSON.stringify(input),
+});
+
+type Prompt = MockLanguageModelV4['doStreamCalls'][number]['prompt'];
+
+interface ModelOptions {
+  modelId?: string;
+  /** USD of each call */
+  cost?: string;
+  tokens?: (prompt: Prompt) => number;
+  answer: (prompt: Prompt) => Part[] | { stream: StreamPart[] };
+}
+
+function createModel({ modelId, cost = '0', tokens = () => 10, answer }: ModelOptions) {
+  return new MockLanguageModelV4({
+    modelId,
+    async doStream({ prompt, abortSignal }) {
+      // `fetch` sends no request then
+      abortSignal!.throwIfAborted();
+      const total = tokens(prompt);
+      const parts = answer(prompt);
+      if ('stream' in parts) return { stream: convertArrayToReadableStream(parts.stream) };
+      const stream: StreamPart[] = [];
+      const id = '1';
+      let isDone = true;
+      for (const part of parts) {
+        if (part.type === 'tool-call') {
+          isDone = false;
+          stream.push(part);
+          continue;
+        }
+        stream.push({ type: `${part.type}-start`, id });
+        stream.push({ type: `${part.type}-delta`, id, delta: part.text });
+        stream.push({ type: `${part.type}-end`, id });
+      }
+      stream.push(finish(isDone ? 'stop' : 'tool-calls', total, cost));
+      return { stream: convertArrayToReadableStream(stream) };
+    },
+  });
+}
+
+type StreamPart =
+  Awaited<ReturnType<MockLanguageModelV4['doStream']>>['stream'] extends ReadableStream<infer T>
+    ? T
+    : never;
+
+const finish = (unified: 'stop' | 'tool-calls' | 'error', total: number, cost: string) => ({
+  type: 'finish' as const,
+  finishReason: { unified, raw: undefined },
+  usage: {
+    inputTokens: { total, noCache: total - 2, cacheRead: 2, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  },
+  providerMetadata: { gateway: { cost } },
+});
+
+/** an answer that starts, and ends with `parts` */
+const cut = (...parts: StreamPart[]): Answer => ({
+  stream: [
+    { type: 'text-start', id: '1' },
+    { type: 'text-delta', id: '1', delta: 'I will' },
+    ...parts,
+  ],
+});
+
+/** answers the agent in order */
+function script(answers: Answer[], cost?: string) {
+  const prompts: string[] = [];
+  const model = createModel({
+    cost,
+    answer(prompt) {
+      const last = prompt.at(-1)!;
+      let content = '';
+      if (typeof last.content === 'string') content = last.content;
+      else
+        for (const part of last.content)
+          content += 'text' in part ? part.text : JSON.stringify(part);
+      prompts.push(content);
+      const answer = answers.shift();
+      if (answer === undefined) throw new Error(`no answer for: ${content}`);
+      if (typeof answer === 'string') return [{ type: 'text', text: answer }];
+      if ('stream' in answer) return answer;
+      return [call(String(prompts.length), answer.tool, answer.input)];
+    },
+  });
+  return { model, prompts };
+}
+
+/** the first check of every run */
+const check = 'npx --no @fumadocs/factory check';
+
+const decode = (content: string | null) => content && Buffer.from(content, 'base64').toString();
+
+async function setup(options = '') {
+  const repo = await createRepo({
+    'AGENTS.md': 'Use short sentences.\n',
+    'src/client.ts': 'export function createClient() {}\n',
+    'site/factory.config.ts': config(options),
+    'site/content/index.mdx': page('Home', 'Nothing about code.'),
+    'site/content/client.mdx': page('Client', 'Call `createClient()`.'),
+    'site/content/server.mdx': page('Server', 'Start it, then use createClient from the client.'),
+  });
+  const from = (await repo.git('rev-parse', 'HEAD')).trim();
+  await repo.write({ 'src/client.ts': 'export function openClient() {}\n' });
+  const head = await repo.commit('feat: rename createClient to openClient');
+  const task: Task = { id: 'changes', title: 'Update the docs', range: { from, to: head } };
+  return { repo, task, head };
+}
+
+const edit = (file: string, old_string: string, new_string: string): Answer => ({
+  tool: 'edit',
+  input: { file_path: `site/content/${file}`, old_string, new_string },
+});
+const bash = (command: string): Answer => ({ tool: 'bash', input: { command } });
+
+const hosts = ['!**/.git*', '!**/.git*/**'];
+
+test('edits the docs', async () => {
+  const { repo, task, head } = await setup();
+  // uncommitted work of the user
+  await repo.write({ 'site/content/index.mdx': page('Home', 'Draft of the user.') });
+  const { model, prompts } = script([
+    bash('sed -i.bak s/createClient/openClient/ site/content/*.mdx && rm site/content/*.bak'),
+    'Rename `createClient`\n\nUpdated two pages.',
+  ]);
+  const prepared = await prepare({ ...task, range: { from: 'HEAD~1', to: 'HEAD' } });
+  expect(prepared).toEqual({
+    ...task,
+    base: head,
+    files: ['site/content/**', ...hosts],
+    branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
+    code: [],
+    change: expect.stringContaining('+export function openClient'),
+    target: 'main',
+    draft: true,
+    limits: { steps: 500, minutes: 60, spend: 5 },
+  });
+  const result = await run(prepared, { model });
+
+  expect(prompts[0]).toContain('+export function openClient');
+  expect(result).toMatchObject({
+    title: 'Rename `createClient`',
+    summary: 'Updated two pages.',
+    incomplete: false,
+    checks: [{ name: check }],
+    tokens: { input: 20, cached: 4, output: 10 },
+  });
+  expect(result.files.map(({ path, content }) => [path, decode(content)])).toEqual([
+    ['site/content/client.mdx', page('Client', 'Call `openClient()`.')],
+    ['site/content/server.mdx', page('Server', 'Start it, then use openClient from the client.')],
+  ]);
+  expect(JSON.stringify(model.doStreamCalls[0].prompt)).toContain('Use short sentences.');
+  expect(await repo.git('status', '--short')).toBe(
+    ' M site/content/client.mdx\n M site/content/index.mdx\n M site/content/server.mdx\n',
+  );
+});
+
+test('no docs to change', async () => {
+  const { repo, task, head } = await setup();
+  const { model } = script(['Nothing to update, the function is internal.']);
+  expect(await run(await prepare(task), { model })).toMatchObject({
+    files: [],
+    checks: [],
+    summary: 'Nothing to update, the function is internal.',
+  });
+
+  // a reply shows no title
+  const answer = 'The change is a refactor.\n\nI checked the pages about clients.';
+  const { model: long } = script([answer]);
+  expect(await run(await prepare(task), { model: long })).toMatchObject({ summary: answer });
+
+  // without a run when only the docs changed
+  await repo.write({ 'site/content/index.mdx': page('Home') });
+  await repo.commit('docs: shorten');
+  expect(await prepare({ ...task, range: { from: head } })).toBeUndefined();
+  // settings of the user
+  await repo.git('config', 'diff.noprefix', 'true');
+  expect(await prepare(task)).toBeDefined();
+});
+
+test('checks go back to the agent, and into the result when they keep failing', async () => {
+  // a check can write files too
+  const command = 'echo a >> next-env.d.ts; cat nope.txt';
+  const { task } = await setup(`checks: ['${command}']`);
+  const { model, prompts } = script([
+    edit('client.mdx', 'Call', 'Then call'),
+    '**Title:** docs: A\n\nB',
+    edit('client.mdx', 'Then', 'Now'),
+    'Done.',
+    'These failures\n\nexisted before my edits.',
+  ]);
+  const result = await run(await prepare(task), { model });
+  // it stops after a round without edits, and the first answer describes all of them
+  expect(prompts).toHaveLength(5);
+  expect(prompts[2]).toContain('nope.txt');
+  expect(result).toMatchObject({
+    title: 'A',
+    summary: 'B',
+    leftOut: [],
+    incomplete: false,
+    checks: [
+      { name: check },
+      { name: command, output: expect.stringMatching(/nope\.txt[\s\S]*exit code 1/) },
+    ],
+  });
+  expect(result.files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
+});
+
+test('an answer that ends early without edits after a failed check is incomplete', async () => {
+  const { task } = await setup(`checks: ['exit 1']`);
+  const { model } = script([
+    edit('client.mdx', 'Call', 'Then call'),
+    'A\n\nB',
+    { stream: [finish('stop', 10, '0')] },
+  ]);
+  expect(await run(await prepare(task), { model })).toMatchObject({
+    title: 'A',
+    summary: 'B',
+    incomplete: true,
+  });
+});
+
+test('edits of other files are never part of the result', async () => {
+  const { task } = await setup();
+  const { model, prompts } = script([
+    bash('echo a >> src/client.ts; echo a >> AGENTS.md; echo a >> site/content/client.mdx'),
+    'A\n\nB',
+    bash('git checkout src'),
+    'A\n\nB',
+    'A\n\nB',
+  ]);
+  const { files, leftOut } = await run(await prepare(task), { model });
+  expect(prompts[2]).toContain("the task can't change them:\n\n- AGENTS.md\n- src/client.ts\n");
+  expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
+  expect(leftOut).toEqual(['AGENTS.md']);
+});
+
+test('names some of many files that the task cannot change', async () => {
+  const { task } = await setup();
+  const { model, prompts } = script([
+    bash('for i in $(seq 1000 1200); do touch $(printf %0200d $i).txt; done'),
+    'A\n\nB',
+    'A\n\nB',
+  ]);
+  const { leftOut } = await run(await prepare(task), { model });
+  expect(prompts[2].length).toBeLessThan(25_000);
+  expect(leftOut).toHaveLength(100);
+});
+
+test('ignored files start no run, and are never edited', async () => {
+  const { repo, head } = await setup(
+    "include: ['src/**'], ignore: ['src/api.ts', '**/server.mdx']",
+  );
+  await repo.write({
+    'src/api.ts': 'export {};\n',
+    'lib/dist/index.js': '',
+    'lib/.next/a.js': '',
+    'lib/tsconfig.tsbuildinfo': '',
+  });
+  await repo.commit('chore: build');
+  const task: Task = { id: 'changes', title: 'Update the docs', range: { from: head } };
+  expect(await prepare(task)).toBeUndefined();
+
+  const { model, prompts } = script([
+    bash('for f in src/api.ts src/client.ts site/content/server.mdx; do echo a >> $f; done'),
+    'A\n\nB',
+    'A\n\nB',
+  ]);
+  const asked = await prepare({ id: 'request', title: 'Update', request: 'Do it' });
+  const { files, leftOut } = await run(asked, { model });
+  expect(prompts[0]).toContain('- src/**\n- !src/api.ts\n- !**/server.mdx\n');
+  expect(files.map((file) => file.path)).toEqual(['src/client.ts']);
+  expect(leftOut).toEqual(['site/content/server.mdx', 'src/api.ts']);
+
+  const { files: allowed } = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
+  // last, so that `ignore` can't drop the new versions
+  expect(allowed).toEqual(['site/**', '!src/api.ts', '!**/server.mdx', ...manifests, ...hosts]);
+});
+
+test('`ignore` decides after `include`', async () => {
+  const { repo, head } = await setup(
+    `include: ['site/content/**', '!site/content/generated/**'], ignore: ['site/content/generated/**']`,
+  );
+  await repo.write({ 'site/content/generated/a.mdx': page('A') });
+  await repo.commit('chore: generate');
+  const range = { from: head, to: 'HEAD' };
+  expect(await prepareTask({ id: 'changes', title: 'Update', range })).toBeUndefined();
+  // without changes, what the task asks for is still to do
+  for (const kind of ['upgrade', 'init'] as const)
+    expect(await prepareTask({ id: kind, title: 'Do it', kind, range })).toBeDefined();
+});
+
+test('paths of files and folders, and globs', () => {
+  const file = 'apps/docs/app/[lang]/(home)/[[...slug]]/page.tsx';
+  for (const entry of [
+    '.',
+    './',
+    'apps/docs',
+    'apps/docs/',
+    './apps/docs',
+    'apps/*/app/',
+    'apps/docs/app/[lang]/**',
+    'apps/docs/app/**/(home)/**',
+    '**/[[...slug]]/*.{ts,tsx}',
+    'apps/!(web|api)/**',
+    './**/*.tsx',
+  ]) {
+    expect([entry, matches(file, [entry])]).toEqual([entry, true]);
+    expect([entry, matches(file, ['**/*', `!${entry}`])]).toEqual([entry, false]);
+  }
+  for (const entry of ['', '!', 'apps/doc', 'docs/', 'apps/*', '**/[a-z]age.tsx', '../apps'])
+    expect([entry, matches(file, [entry])]).toEqual([entry, false]);
+});
+
+test('the last match decides which files a task can change', () => {
+  const files = ['!(lib)/**', '!src/api', 'src/api/index.ts'];
+  expect(matches('src/client.ts', files)).toBe(true);
+  expect(matches('lib/client.ts', files)).toBe(false);
+  expect(matches('src/api/types.ts', files)).toBe(false);
+  expect(matches('src/api/index.ts', files)).toBe(true);
+});
+
+test('only the files of `include` can change, and never those of the host', async () => {
+  const { task } = await setup("include: ['site/**', '**/.gitlab-ci.yml']");
+  const { files } = await prepare(task);
+  for (const [file, allowed] of [
+    ['site/components/demo.tsx', true],
+    ['src/client.ts', false],
+    ['site/.gitlab-ci.yml', false],
+    ['site/.github/workflows/ci.yml', false],
+  ] as const)
+    expect([file, matches(file, files)]).toEqual([file, allowed]);
+});
+
+test('what only a check wrote is no edit, unless the task changed the file before', async () => {
+  const { repo } = await setup("checks: ['echo >> package.json; echo >> lib.lock']");
+  await repo.write({ 'site/package.json': '{ "type": "module", "private": true }\n' });
+  const { model } = script([
+    { tool: 'write', input: { file_path: 'site/AGENTS.md', content: '## Writing docs\n' } },
+    'A\n\nB',
+  ]);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files } = await run({ ...task, files: ['site/**'] }, { model });
+  expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/package.json']);
+});
+
+test('plugins add to the config, and the last match decides', async () => {
+  const { task } = await setup(`
+    plugins: [
+      { ignore: ['site/content/server.mdx'], checks: ['exit 1'] },
+      { include: ['README.md'] },
+    ],
+    ignore: ['site/content/index.mdx'],
+    checks: ['true'],
+  `);
+  const { files } = await prepare(task);
+  expect(files).toEqual([
+    'README.md',
+    'site/content/**',
+    '!site/content/server.mdx',
+    '!site/content/index.mdx',
+    ...hosts,
+  ]);
+  const { model } = script([edit('client.mdx', 'Call', 'Now call'), 'A\n\nB', 'A\n\nB']);
+  const { checks } = await run(await prepare(task), { model });
+  expect(checks.map(({ name, output }) => [name, Boolean(output)])).toEqual([
+    [check, false],
+    ['exit 1', true],
+    ['true', false],
+  ]);
+});
+
+test('the limits are those of the whole run', async () => {
+  const { task } = await setup(`checks: ['exit 1'], limits: { steps: 3 }`);
+  const { model, prompts } = script([
+    edit('client.mdx', 'Call', 'Now call'),
+    'A\n\nB',
+    edit('client.mdx', 'Now call', 'Then call'),
+    'never asked',
+  ]);
+  const result = await run(await prepare(task), { model });
+  expect(prompts).toHaveLength(3);
+  expect(result.incomplete).toBe(true);
+
+  const { model: slow } = script([bash('echo a >> site/content/client.mdx; sleep 20'), 'A\n\nB']);
+  const prepared = await prepare(task);
+  const late = await run(
+    { ...prepared, limits: { ...prepared.limits, minutes: 0.02 } },
+    { model: slow },
+  );
+  expect(late).toMatchObject({ incomplete: true, summary: 'The run reached `limits.minutes`.' });
+  expect(late.files).toHaveLength(1);
+});
+
+test('the call that reaches the spending limit is the last one', async () => {
+  const { task } = await setup(`checks: ['exit 1'], limits: { spend: 0.5 }`);
+  const answers = [
+    edit('client.mdx', 'Call', 'Now call'),
+    'A\n\nB',
+    edit('client.mdx', 'Now call', 'Then call'),
+    'never asked',
+  ];
+  const { model, prompts } = script(answers, '0.2');
+  const result = await run(await prepare(task), { model });
+  expect(prompts).toHaveLength(3);
+  expect(result).toMatchObject({ incomplete: true, title: 'A' });
+});
+
+test.each(['steps: 2', 'spend: 0.4'])(
+  'the answer that reaches a limit can finish the work, with `%s`',
+  async (limits) => {
+    const { task } = await setup(`limits: { ${limits} }`);
+    const { model } = script([edit('client.mdx', 'Call', 'Now call'), 'A\n\nB'], '0.2');
+    expect(await run(await prepare(task), { model })).toMatchObject({
+      incomplete: false,
+      title: 'A',
+      summary: 'B',
+    });
+  },
+);
+
+test('the limits hold for an agent of the config', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'site/factory.config.ts': `
+import { isStepCount } from 'ai';
+${config(`limits: { spend: 0.5, steps: undefined },
+  agent: (settings) => ({ ...settings, stopWhen: isStepCount(200) })`)}`,
+  });
+  const prepared = await prepare(task);
+  expect(prepared.limits).toEqual({ steps: 500, minutes: 60, spend: 0.5 });
+  const answers = [
+    edit('client.mdx', 'Call', 'Now call'),
+    bash('true'),
+    edit('client.mdx', 'Now call', 'Then call'),
+    'never asked',
+  ];
+  const { model, prompts } = script(answers, '0.2');
+  const result = await run(prepared, { model });
+  expect(prompts).toHaveLength(3);
+  expect(result).toMatchObject({ incomplete: true, summary: 'The run reached `limits.spend`.' });
+  // with the edit of the last call
+  expect(decode(result.files[0].content)).toContain('Then call');
+
+  // without edits, only an issue gets an answer, and the next run looks at the commits again
+  const summary = 'The run reached `limits.steps`.';
+  const early = { ...prepared, limits: { ...prepared.limits, steps: 1 } };
+  const read = () => script([bash('true'), 'never asked']).model;
+  await expect(run(early, { model: read() })).rejects.toThrow(summary);
+  const thread = 'https://github.com/acme/docs/issues/12';
+  expect(await run({ ...early, thread }, { model: read() })).toMatchObject({
+    files: [],
+    incomplete: true,
+    summary,
+  });
+});
+
+test('a tool that waits forever ends with the time of the run', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'site/factory.config.ts': `
+import { jsonSchema, tool } from 'ai';
+${config(`tools: () => (process.env.TEST_WAIT ? new Promise(() => {}) : { wait: tool({
+  inputSchema: jsonSchema({ type: 'object' }),
+  execute: () => new Promise(() => {}),
+}) })`)}`,
+  });
+  const prepared = await prepare(task);
+  const late = { ...prepared, limits: { ...prepared.limits, minutes: 0.03 } };
+  const { model } = script([
+    edit('client.mdx', 'Call', 'Now call'),
+    { tool: 'wait', input: {} },
+    'never asked',
+  ]);
+  const result = await run(late, { model });
+  expect(result).toMatchObject({ incomplete: true, summary: 'The run reached `limits.minutes`.' });
+  expect(result.files).toHaveLength(1);
+
+  vi.stubEnv('TEST_WAIT', '1');
+  onTestFinished(() => void vi.unstubAllEnvs());
+  await expect(run(late, { model })).rejects.toThrow('The run reached `limits.minutes`.');
+});
+
+test.each([
+  ['limits: { spend: 0 }', {}, '"spend"'],
+  ['limits: { spent: 1 }', {}, '"spent"'],
+  ['', { id: 'ENG 3/x' }, 'expected up to 80 letters'],
+])('a wrong task fails before the agent starts: %s %o', async (options, changes, message) => {
+  const { task } = await setup(options);
+  await expect(prepare({ ...task, ...changes })).rejects.toThrow(message);
+});
+
+test('checks end with the time of the run', async () => {
+  const { task } = await setup("checks: ['sleep 20', 'sleep 30']");
+  const { model } = script([edit('client.mdx', 'Call', 'Now call'), 'A\n\nB']);
+  const prepared = await prepare(task);
+  const started = performance.now();
+  const result = await run(
+    { ...prepared, limits: { ...prepared.limits, minutes: 0.05 } },
+    { model },
+  );
+  expect(performance.now() - started).toBeLessThan(10_000);
+  expect(result).toMatchObject({
+    incomplete: true,
+    files: [{ path: 'site/content/client.mdx' }],
+    checks: [
+      { name: check },
+      { name: 'sleep 20', output: expect.stringContaining('the time of the run was up') },
+      // it was asked for, so a reviewer hears that it didn't run
+      { name: 'sleep 30', output: expect.stringContaining('the time of the run was up') },
+    ],
+  });
+});
+
+test.each([
+  ['medium', ''],
+  ['high', 'agent: (settings) => ({ ...settings, reasoning: "high" })'],
+])('models reason at %s effort with the config %s', async (effort, options) => {
+  const { task } = await setup(options);
+  const { model } = script(['Nothing to do.']);
+  await run(await prepare(task), { model });
+  expect(model.doStreamCalls[0].reasoning).toBe(effort);
+});
+
+test('a model without an effort setting warns of nothing, other warnings stay', async () => {
+  const { task } = await setup();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const emit = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+  const other = { type: 'other' as const, message: 'The model is old.' };
+  const { model } = script([
+    {
+      stream: [
+        {
+          type: 'stream-start',
+          warnings: [
+            { type: 'unsupported', feature: 'reasoning' },
+            { type: 'compatibility', feature: 'reasoning' },
+            other,
+          ],
+        },
+        { type: 'text-start', id: '1' },
+        { type: 'text-delta', id: '1', delta: 'Nothing to do.' },
+        { type: 'text-end', id: '1' },
+        finish('stop', 10, '0'),
+      ],
+    },
+  ]);
+  await run(await prepare(task), { model });
+  expect(emit.mock.calls).toEqual([]);
+  expect(warn.mock.calls).toEqual([['AI SDK:', other]]);
+  vi.restoreAllMocks();
+});
+
+test('the tools of plugins open once', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'site/factory.config.ts': `
+import fs from 'node:fs';
+${config(`plugins: [{ async tools() { fs.appendFileSync('../opened', 'a'); return {}; } }]`)}`,
+  });
+  const { model } = script([edit('client.mdx', 'Call', 'Now call'), 'A\n\nB']);
+  await run(await prepare(task), { model });
+  expect(await repo.read('opened')).toBe('a');
+});
+
+test('scripts of the agent can read the site, and a page that it breaks goes back', async () => {
+  const { repo, task } = await setup();
+  const { model, prompts } = script([
+    bash(`cd site && npx --no @fumadocs/factory eval <<'END'
+import config from './factory.config';
+const page = config.source.getPageByUrl('/docs/client') as any;
+console.log(await page.data.getText('raw'));
+END`),
+    edit('index.mdx', 'Nothing', '<Callout> Nothing'),
+    'A\n\nB',
+    edit('index.mdx', '<Callout> ', ''),
+    edit('index.mdx', 'Nothing', 'Not much'),
+    'A\n\nB',
+  ]);
+  const { files, checks } = await run(await prepare(task), { model });
+  expect(prompts[1]).toContain('Call `createClient()`.');
+  expect(prompts[3]).toMatch(/check` fails:[^]*content\/index\.mdx: [^]*Callout/);
+  expect(files).toHaveLength(1);
+  expect(checks).toEqual([{ name: check }]);
+  expect(await repo.read('site/content/index.mdx')).toContain('Not much about code.');
+});
+
+async function setupPull(change: Record<string, string>) {
+  const { repo, task, head } = await setup();
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', `${head}~1`);
+  await repo.write(change);
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('docs: earlier run'),
+    own: true,
+  };
+  await repo.git('checkout', '-q', 'main');
+  // the project wants a ticket in each message
+  await fs.writeFile('../.git/hooks/commit-msg', '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const { model } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const prepared = await prepare({ ...task, pull });
+  const { files } = await run(prepared, { model });
+  expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
+  return { repo, pull, head, task: prepared };
+}
+
+test('continues a pull request', async () => {
+  const { repo, pull, head } = await setupPull({
+    'site/content/index.mdx': page('Home', 'From a reviewer.'),
+  });
+  expect(await repo.read('site/content/index.mdx')).toContain('From a reviewer.');
+  expect(await repo.git('log', '-1', '--format=%P')).toBe(`${pull.head} ${head}\n`);
+});
+
+test('starts over from the base when the pull request conflicts', async () => {
+  const { repo, head, task } = await setupPull({ 'src/client.ts': 'export const other = 1;\n' });
+  expect(await repo.git('rev-parse', 'HEAD')).toBe(`${head}\n`);
+  expect(task.pull).toBeUndefined();
+});
+
+test('merges the base into a pull request that is checked out already', async () => {
+  const { repo, task, head } = await setup();
+  const branch = 'docs-factory/changes.1';
+  await repo.git('checkout', '-q', '-b', branch, `${head}~1`);
+  await repo.write({ 'site/content/index.mdx': page('Home', 'From a reviewer.') });
+  const pull = { number: 3, branch, head: await repo.commit('docs: earlier run'), own: true };
+  const { model } = script(['Nothing to do.']);
+  await run(await prepare({ ...task, base: head, pull }), { model });
+  expect(await repo.git('log', '-1', '--format=%P')).toBe(`${pull.head} ${head}\n`);
+  expect(await repo.git('rev-parse', branch)).toBe(`${pull.head}\n`);
+});
+
+test('keeps the edits when the model fails after them', async () => {
+  const { task } = await setup();
+  const { model } = script([edit('client.mdx', 'createClient', 'openClient')]);
+  const result = await run(await prepare(task), { model });
+  expect(result).toMatchObject({
+    incomplete: true,
+    title: 'Update the docs',
+    summary: expect.stringContaining('The model failed: no answer'),
+    checks: [],
+  });
+  expect(result.files).toHaveLength(1);
+
+  const other = await setup();
+  await expect(run(await prepare(other.task), { model: script([]).model })).rejects.toThrow(
+    'no answer',
+  );
+});
+
+const terminated = cut({ type: 'error', error: new Error('terminated') });
+
+test.each<[string, Answer]>([
+  ['with an error', terminated],
+  ['without its end', cut()],
+  ['before a tool runs', cut(call('1', 'bash', { command: 'rm site/content/*' }))],
+  ['with a bad end', cut(finish('error', 10, '0'))],
+])(
+  'an answer that breaks off %s is asked for again, with the steps before it',
+  async (_, broken) => {
+    const { task } = await setup("checks: ['grep -q openClient content/server.mdx']");
+    const { model, prompts } = script([
+      broken,
+      edit('client.mdx', 'createClient', 'openClient'),
+      broken,
+      'A\n\nB',
+      // the first one after a check failed
+      broken,
+      edit('server.mdx', 'createClient', 'openClient'),
+      'Title:\nA\n\nB',
+    ]);
+    const result = await run(await prepare(task), { model });
+    expect(result).toMatchObject({ incomplete: false, title: 'A', files: [{}, {}] });
+    for (const i of [0, 2, 4]) expect(prompts[i + 1]).toBe(prompts[i]);
+  },
+);
+
+// the gateway can report an error as text, or as an object without a message
+test.each<[string, Answer]>([
+  ['terminated', terminated],
+  ['"Upstream failed"', cut({ type: 'error', error: 'Upstream failed' })],
+  ['{"name":"AI_Error"}', cut({ type: 'error', error: { name: 'AI_Error' } })],
+  ['the answer broke off', cut()],
+])('an answer that breaks off twice ends the run: %s', async (reason, broken) => {
+  const { task } = await setup();
+  const { model, prompts } = script([
+    edit('client.mdx', 'createClient', 'openClient'),
+    broken,
+    broken,
+    'never asked',
+  ]);
+  expect(await run(await prepare(task), { model })).toMatchObject({
+    incomplete: true,
+    summary: `The model failed: ${reason}`,
+    files: [{}],
+  });
+  expect(prompts).toHaveLength(3);
+});
+
+test('an empty answer is not the end of the work', async () => {
+  const { task } = await setup();
+  const { model } = script([{ stream: [finish('stop', 10, '0')] }]);
+  await expect(run(await prepare(task), { model })).rejects.toThrow(
+    'The model ended without an answer.',
+  );
+});
+
+test('an answer that fails at its end is counted', async () => {
+  const { task } = await setup();
+  const { model } = script([cut(finish('error', 10, '0')), 'Nothing to do.']);
+  expect(await run(await prepare(task), { model })).toMatchObject({
+    tokens: { input: 20, cached: 4, output: 10 },
+  });
+});
+
+test('what Git cannot add does not end the run, and links are no part of the result', async () => {
+  const { task } = await setup();
+  const { model, prompts } = script([
+    bash('mkdir try && git init -q try && echo a > try/a'),
+    bash('cd site/content && mv client.mdx real.mdx && ln -s real.mdx client.mdx'),
+    'A\n\nB',
+    'A\n\nB',
+  ]);
+  const { files, leftOut } = await run(await prepare(task), { model });
+  expect(prompts[3]).toContain("the task can't change them:\n\n- site/content/client.mdx\n");
+  expect(files.map((file) => file.path)).toEqual(['site/content/real.mdx']);
+  expect(leftOut).toEqual(['site/content/client.mdx']);
+});
+
+// each provider refuses a history that lost something else
+test.each(['anthropic/claude-opus-5.5', 'moonshotai/kimi-k3', 'openai/gpt-6'])(
+  'a conversation that outgrows the context window of %s',
+  async (modelId) => {
+    const { repo, task } = await setup();
+    await repo.write({ 'big.txt': 'word '.repeat(5_000) });
+    const signed = new Map<string, string>();
+    const sizes: number[] = [];
+    let notes = 0;
+    const tokens = (prompt: Prompt) => Math.ceil(JSON.stringify(prompt).length / 4);
+    const model = createModel({
+      modelId,
+      tokens,
+      answer(prompt) {
+        const total = tokens(prompt);
+        if (total > 200_000) throw new Error('prompt is too long');
+        expect(JSON.stringify(prompt[1])).toContain('+export function openClient');
+        if (prompt.length > 2 && prompt.at(-1)!.role === 'user')
+          return [{ type: 'text', text: `notes ${++notes}` }];
+        if (notes > 0) expect(JSON.stringify(prompt[2])).toContain(`notes ${notes}`);
+        sizes.push(total);
+        for (const [i, { role, content }] of prompt.entries()) {
+          if (role !== 'assistant') continue;
+          const reasoning = content.find((part) => part.type === 'reasoning');
+          if (!reasoning && modelId.includes('kimi')) throw new Error('reasoning is missing');
+          if (
+            reasoning &&
+            modelId.includes('claude') &&
+            signed.get(reasoning.text) !== JSON.stringify(prompt.slice(0, i))
+          )
+            throw new Error('reasoning of a different conversation');
+        }
+        const step = sizes.length;
+        signed.set(`step ${step}`, JSON.stringify(prompt));
+        if (step === 8) return [{ type: 'text', text: 'Nothing to do.' }];
+        const parts: Part[] = [{ type: 'reasoning', text: `step ${step}` }];
+        for (let i = 0; i < 10; i++)
+          parts.push(call(`${step}-${i}`, 'bash', { command: 'cat big.txt' }));
+        return parts;
+      },
+    });
+    const result = await run(await prepare(task), { model });
+    expect(result).toMatchObject({ summary: 'Nothing to do.', incomplete: false });
+    expect(sizes).toHaveLength(8);
+    expect(notes).toBeGreaterThan(1);
+    expect(Math.max(...sizes)).toBeLessThan(200_000);
+  },
+);
+
+test('the size of the last results counts for the context, without images', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'big.txt': '字'.repeat(25_000),
+    'site/factory.config.ts': `import { tool, jsonSchema } from 'ai';
+${config(`tools: () => ({ screenshot: tool({
+  inputSchema: jsonSchema({ type: 'object' }),
+  execute: () => 'x',
+  toModelOutput: () => ({ type: 'content', value: [
+    { type: 'file', mediaType: 'image/png', data: { type: 'data', data: 'a'.repeat(300_000) } },
+  ] }),
+}) })`)}`,
+  });
+  const notes: number[] = [];
+  const answers = [
+    [call('1', 'screenshot', {})],
+    [call('2', 'screenshot', {})],
+    [call('3', 'bash', { command: 'cat big.txt' }), call('4', 'bash', { command: 'cat big.txt' })],
+  ];
+  const model = createModel({
+    tokens: () => 80_000,
+    answer(prompt) {
+      if (prompt.length > 2 && prompt.at(-1)!.role === 'user') {
+        notes.push(answers.length);
+        return [{ type: 'text', text: 'notes' }];
+      }
+      return answers.shift() ?? [{ type: 'text', text: 'Nothing to do.' }];
+    },
+  });
+  await run(await prepare(task), { model });
+  // once, after the two long texts
+  expect(notes).toEqual([0]);
+});
+
+test('a model that calls a tool instead of writing notes', async () => {
+  const { repo, task } = await setup();
+  const step = (id: string): Part[] => [
+    call(id, 'bash', { command: 'mkdir -p bin; echo a >> bin/ran' }),
+  ];
+  const requests: string[] = [];
+  const model = createModel({
+    tokens: () => 120_000,
+    answer(prompt) {
+      const last = prompt.at(-1)!;
+      requests.push(JSON.stringify(prompt));
+      if (requests.length < 3) return step(String(requests.length));
+      if (last.role === 'tool') return [{ type: 'text', text: 'Nothing to do.' }];
+      return requests.length === 3
+        ? [{ type: 'text', text: 'Let me look.' }, ...step('3')]
+        : [{ type: 'text', text: 'the notes' }];
+    },
+  });
+  await run(await prepare(task), { model });
+  expect(requests).toHaveLength(5);
+  expect(requests[4]).toContain('the notes');
+  expect(requests[4]).not.toContain('Let me look');
+  // only the two steps ran
+  expect(await repo.read('bin/ran')).toBe('a\na\n');
+  expect(model.doStreamCalls.map(({ toolChoice }) => toolChoice?.type)).toEqual([
+    'auto',
+    'auto',
+    'auto',
+    'none',
+    'auto',
+  ]);
+});
+
+test('notes count for the limits', async () => {
+  const { task } = await setup('limits: { steps: 3 }');
+  let requests = 0;
+  const model = createModel({
+    tokens: () => 120_000,
+    answer: () => [call(String(++requests), 'bash', { command: 'true' })],
+  });
+  await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
+  // two steps, and notes that called a tool
+  expect(requests).toBe(3);
+});
+
+test('the code can be in other repositories', async () => {
+  const { repo } = await setup("ignore: ['**/*.test.ts']");
+  const { dir, before, after } = await createCode(repo.git.root, {
+    // `include` is about the repository of the docs
+    'site/content/client.ts': 'export function openClient() {}\n',
+    'client.test.ts': 'test();\n',
+    'big.ts': 'big();\n'.repeat(20_000),
+    'middle.ts': 'middle();\n'.repeat(3500),
+  });
+  const sdk = { repository: 'acme/sdk', dir, range: { from: before, to: after } };
+  const cli = { repository: 'acme/cli', dir: '/code/acme/cli' };
+  const asked: Task = { id: 'changes', title: 'Update the docs', code: [sdk, cli] };
+  const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const { files } = await run(await prepare(asked), { model });
+  expect(prompts[0]).toContain('## Commits of acme/sdk\n');
+  expect(prompts[0]).toContain('+export function openClient');
+  expect(prompts[0]).toContain(
+    `\`git -C ${dir} diff ${before} ${after} -- <file>\`:\n\n- big.ts\n`,
+  );
+  expect(prompts[0]).toContain(`- acme/sdk: \`${dir}\`\n- acme/cli: \`/code/acme/cli\`\n`);
+  expect(prompts[0]).not.toContain('client.test');
+  expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
+
+  // all of them share the room of a message
+  const all = [1, 2, 3].map((i) => ({ ...sdk, repository: `acme/${i}` }));
+  const one = (await prepare({ ...asked, code: [sdk] }))!.change!;
+  expect((await prepare({ ...asked, code: all }))!.change!.length).toBeLessThan(one.length * 2);
+
+  // nothing is new in any of them
+  const same = { ...sdk, range: { from: after, to: after } };
+  expect(await prepare({ ...asked, code: [same, cli] })).toBeUndefined();
+  for (const dir of [undefined, '/nope'])
+    await expect(prepare({ ...asked, code: [{ ...sdk, dir }] })).rejects.toThrow(
+      dir ?? 'the commits are of `acme/sdk`',
+    );
+});
+
+test('a request sees the edits of the docs', async () => {
+  const { repo, task } = await setup();
+  await repo.write({ 'site/content/index.mdx': page('Home', 'A new paragraph.') });
+  const to = await repo.commit('docs: add a paragraph');
+  const { model, prompts } = script(['Nothing to do.']);
+  const range = { from: task.range!.from, to };
+  await run(await prepare({ ...task, request: 'Undo it', range }), { model });
+  expect(prompts[0]).toContain('+A new paragraph.');
+});
+
+test('each guide is in the prompt once', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'CLAUDE.md': 'Use short sentences.\n',
+    'site/CLAUDE.md': 'Rules of the site.\n',
+    'site/content/AGENTS.md': 'Writing docs.\n',
+    'src/AGENTS.md': 'Only code.\n',
+  });
+  const { model } = script(['Nothing to do.']);
+  await run(await prepare(task), { model });
+  const prompt = JSON.stringify(model.doStreamCalls[0].prompt);
+  expect(prompt.split('Use short sentences.')).toHaveLength(2);
+  expect(prompt).toContain('# site/CLAUDE.md\\n\\nRules of the site.');
+  expect(prompt).toContain('Writing docs.');
+  expect(prompt).not.toContain('Only code.');
+
+  // the most specific ones matter most
+  await repo.write({ 'AGENTS.md': 'a'.repeat(70_000) });
+  const { model: other } = script(['Nothing to do.']);
+  await run(await prepare(task), { model: other });
+  expect(JSON.stringify(other.doStreamCalls[0].prompt)).toContain('Writing docs.');
+});
+
+test('writes the conventions of the docs', async () => {
+  const { repo } = await setup();
+  // the CLI wrote it, and committed nothing
+  await repo.write({ 'site/factory.config.ts': null });
+  await repo.commit('chore: before the setup');
+  await repo.write({ 'site/factory.config.ts': config(''), 'src/draft.ts': 'export {};\n' });
+  const { model, prompts } = script([
+    { tool: 'write', input: { file_path: 'site/AGENTS.md', content: '## Writing docs\n' } },
+    'A\n\nB',
+  ]);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files, leftOut } = await run(task, { model });
+  expect(prompts[0]).toContain('`## Writing docs` into `site/AGENTS.md`');
+  expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.config.ts']);
+  // the draft is the work of the user
+  expect(leftOut).toEqual([]);
+});
+
+test('a setup makes a site load that needs its own plugin', async () => {
+  const { repo } = await setup();
+  await repo.write({
+    'site/source.ts': `${source("{ baseUrl: '/docs' }")}import 'virtual:nav';\n`,
+  });
+  await repo.commit('feat: add a plugin');
+  const fix = `
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+const nav = { name: 'nav', resolveId: (id) => id === 'virtual:nav' ? '\\0nav' : undefined, load: (id) => id === '\\0nav' ? '' : undefined };
+export default { plugins: [fumadocsMdx(), nav] };
+`;
+  const { model, prompts } = script([
+    bash('cd site && npx --no @fumadocs/factory check'),
+    { tool: 'write', input: { file_path: 'site/AGENTS.md', content: '## Writing docs\n' } },
+    'A\n\nB',
+    { tool: 'write', input: { file_path: 'site/factory.vite.ts', content: fix } },
+    'A\n\nB',
+  ]);
+  await expect(prepare({ id: 'request', title: 'Edit', request: 'Edit' })).rejects.toThrow(
+    'virtual:nav',
+  );
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files, checks } = await run(task, { model });
+  expect(prompts[1]).toContain('virtual:nav');
+  expect(prompts[3]).toMatch(/check` fails:[^]*virtual:nav/);
+  expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.vite.ts']);
+  expect(checks).toEqual([{ name: check }]);
+});
+
+test('writes the conventions where `AGENTS.md` links to', async () => {
+  const { repo } = await setup();
+  await repo.write({ 'site/CLAUDE.md': 'Rules of the site.\n' });
+  await fs.symlink('CLAUDE.md', 'AGENTS.md');
+  await repo.commit('docs: add guides');
+  const { model } = script([bash("echo '## Writing docs' >> site/AGENTS.md"), 'A\n\nB']);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files, leftOut } = await run(task, { model });
+  expect(files.map(({ path, content }) => [path, decode(content)])).toEqual([
+    ['site/CLAUDE.md', 'Rules of the site.\n## Writing docs\n'],
+  ]);
+  expect(leftOut).toEqual([]);
+});
+
+test('says when the agent was stopped', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'site/factory.config.ts': `
+import { isStepCount } from 'ai';
+${config('agent: (settings) => ({ ...settings, stopWhen: isStepCount(1) })')}`,
+  });
+  const { model } = script([edit('client.mdx', 'createClient', 'openClient')]);
+  const result = await run(await prepare(task), { model });
+  expect(result).toMatchObject({ incomplete: true, title: 'Update the docs' });
+  expect(result.files).toHaveLength(1);
+});
+
+test('a service that calls the model itself works with what the model of `run()` gets', async () => {
+  const { repo, task } = await setup("checks: ['exit 1']");
+  await repo.write({
+    'site/factory.config.ts': `
+import { jsonSchema, tool } from 'ai';
+${config(`checks: ['exit 1'], tools: () => ({ ticket: tool({
+  description: () => 'Read a ticket.',
+  inputSchema: jsonSchema({ type: 'object', properties: { id: { type: 'number' } } }),
+  execute: async ({ id }) => ({ id, date: new Date(0), none: undefined }),
+}) })`)}`,
+  });
+  await repo.commit('chore: add a tool');
+  const prepared = await prepare(task);
+  const calls = [
+    call('1', 'ticket', { id: 1 }),
+    call('2', 'read', { file_path: 'src/client.ts' }),
+    call('3', 'read', { file_path: 'none' }),
+    call('4', 'edit', { file_path: 'src/client.ts' }),
+    call('5', 'bash', { command: 'echo a >> site/content/client.mdx; exit 2' }),
+  ];
+  const answers: Part[][] = [calls];
+  for (let i = 0; i < 2; i++) answers.push([{ type: 'text', text: 'A\n\nB' }]);
+  const model = createModel({ answer: () => answers.shift()! });
+  const { tokens: _, ...result } = await run(prepared, { model });
+  const [first, second, third] = model.doStreamCalls;
+  await repo.git('checkout', '--', '.');
+
+  const step = (state: RunState): RunState => JSON.parse(JSON.stringify(state));
+  let state = step((await start(prepared, () => {})).state);
+  expect(first.prompt).toMatchObject([
+    { role: 'system', content: state.instructions },
+    { role: 'user', content: [{ type: 'text', text: state.prompt }] },
+  ]);
+  expect(
+    Object.entries(state.tools).map(([name, tool]) => ({ type: 'function', name, ...tool })),
+  ).toEqual(first.tools);
+
+  const parsed = calls.map(({ input, ...call }) => ({ ...call, input: JSON.parse(input) }));
+  const outputs = await callTools(state.ownTools, parsed);
+  const expected: Record<string, unknown> = {};
+  for (const part of second.prompt.at(-1)!.content as { toolCallId: string; output: unknown }[])
+    expected[part.toolCallId] = part.output;
+  expect(outputs).toEqual(expected);
+
+  state = step(await finishRound(state, { text: 'A\n\nB', incomplete: false }, () => {}));
+  expect(third.prompt.at(-1)).toMatchObject({ content: [{ type: 'text', text: state.prompt }] });
+  state = step(await finishRound(state, { text: 'A\n\nB', incomplete: false }, () => {}));
+  expect(state.prompt).toBeUndefined();
+  const { tokens: __, ...same } = state.result;
+  expect(same).toEqual(result);
+});
