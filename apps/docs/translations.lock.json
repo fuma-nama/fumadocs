@@ -77,8 +77,13 @@
   "content/docs/(framework)/meta.ts": "f9d0e8b835045cdd8e8ada0376ec098629572a8e55ff36f2efae02c8c6a07f91",
   "content/docs/asyncapi/index.mdx": "0ae090a107e645faf4cc6b083930baa2f408c050c3370350fce6f707e16b9fb8",
   "content/docs/asyncapi/meta.ts": "21bcc41e391dd6369e194c1d820ad47a1ba86b00a7fd917f01cf26ae42dec49b",
-  "content/docs/cli/create-fumadocs-app.mdx": "034037a170da8847e433fa9028dd8c619f70fb16405f12caaf2c15622165baef",
-  "content/docs/cli/index.mdx": "72253c5865d4aaf9c295f8f573308c49be7e6cede079b8b82cbe889628797aab",
+  "content/docs/cli/create-fumadocs-app.mdx": "7d4656bb466fd32569a5cc7245908bccdd2ca4a6f2921cca8844943f1cee1937",
+  "content/docs/cli/factory/cloud.mdx": "8fcfaccfc26420ea2d7027c2ec9df53b7cd98f65925cfe9389f966a608b574ad",
+  "content/docs/cli/factory/config.mdx": "bb7e24757723daff3674035a871ed49e0a23199ccc8cc14920344e85f4fa64f2",
+  "content/docs/cli/factory/hosting.mdx": "540eb41ea294ece91a7cfc697a77f9d5b35e913eecada4a8678425984686375b",
+  "content/docs/cli/factory/index.mdx": "74a482bc2b88241733796e0aa4365c47efa8d6bce04e50c9ad3aee30141e61c4",
+  "content/docs/cli/factory/meta.ts": "2ff04128a713f621d4c558337c4af6ba4e8b2e0db1fecb7b5d84fce57c3598a5",
+  "content/docs/cli/index.mdx": "a607274a8de27b2322d3acf74c313cee69716065c032b1a3fd75e83692fe1cdf",
   "content/docs/cli/meta.ts": "305df67df1a90137debc16a994889c5089490ec3e4ae33fcdf02e862740ae1c8",
   "content/docs/cli/preview.mdx": "296eababdc0fa46572a29969e952344bb3a6176504cbb6bfe9c84f18d43fd3b2",
   "content/docs/graphql/index.mdx": "bc6c0fa91f0f8d2e9d860bd84ce71e97322e8e02a13b5a7284224d79d7f56b97",
@@ -182,5 +187,5 @@
   "content/docs/ui/search.mdx": "3c482fa0e0df547cab0821cf7f19798036dc23fa60e4efd4e2a0b925d1fe0c06",
   "content/docs/ui/theme.mdx": "d3d01940d3ab82ad1038a41c10da0dd246599cec991f76880837653c896eea58",
   "content/docs/ui/translations.mdx": "98c96f168c873ba21b32ce61df83957eefa63bd6c53dbb8f807787a5b8d0f51e",
-  "gt-context.json": "f67707f8c16e0a0188c3f1b2d236e1059d3a48257d97f299f5945d434dd40f01"
+  "gt-context.json": "8f91f0b3bb33fad10e1e280afa9c4f69feeed0a82ffa176712ae8e3c7c4588f6"
 }
