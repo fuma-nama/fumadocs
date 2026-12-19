@@ -7,38 +7,37 @@ description: Let Fumadocs run Factory for your GitHub repositories.
 
 ## Setup
 
-Factory Cloud supports repositories with one docs site and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
+Factory Cloud supports repositories with one or more docs sites and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
 
-- If your packages come from a private registry, use [GitHub Actions](/docs/cli/factory) instead. Factory Cloud can't reach private registries.
 - If your site imports other packages of a monorepo, build them in a `postinstall` script. Factory Cloud installs your packages and builds nothing else.
-- Only owners of the GitHub account can choose its repositories and change their settings.
+- Only owners of the GitHub account can add docs sites and change their settings.
 
 ### Install the GitHub App [step]
 
 [Install Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new) on the GitHub account that owns your repository. In an organization, an owner has to approve the installation.
 
-### Choose Your Repositories [step]
+### Add Your Docs Site [step]
 
-Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repositories that have docs, and press **Set up**.
+Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repository of your docs, and press **Set up**. Under **Root directory**, Factory fills in the folder of the docs site that it found, like `apps/docs` in a monorepo, or the root of the repository when it found none. Press **Edit** to pick another folder.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
-  ![Choosing the repositories with docs](/docs/factory/setup-light.webp)
+  ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
 </div>
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
-  ![Choosing the repositories with docs](/docs/factory/setup-dark.webp)
+  ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-dark.webp)
 </div>
 
-For each repository, a setup run finds the docs site and checks that Factory can load its pages.
+A docs site without Factory gets a setup run, which checks that Factory can load its pages. A docs site that already has a `factory.config.ts` starts right away.
 
-<Callout title="Content from another website">
+<Callout title="Private packages and content from other websites">
 
-If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) in the **Settings** of the repository. Then open the setup run, and choose **Run again**.
+If your packages come from a private registry, the setup run can't install them until you add its token under [Environment variables](#environment-variables) in the **Settings** of the docs site. If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) and its key as an environment variable. Then open the setup run, and choose **Run again**.
 
 </Callout>
 
 ### Merge the Pull Request [step]
 
-The setup run opens a pull request that adds Factory to the folder of your docs site, like `apps/docs` in a monorepo:
+The setup run opens a pull request that adds Factory to the folder of the docs site:
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -52,7 +51,7 @@ The setup run opens a pull request that adds Factory to the folder of your docs 
 
 `factory.config.ts` holds the [options of the agent](/docs/cli/factory/config). `AGENTS.md` only changes when your docs follow conventions that the files don't show.
 
-Factory starts updating your docs once you merge the pull request. Until then, the repository in the dashboard links to it:
+Factory starts updating the docs once you merge the pull request. Until then, the page of the docs site in the dashboard links to it:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The notice to merge the setup pull request](/docs/factory/setup-pull-request-light.webp)
@@ -63,7 +62,7 @@ Factory starts updating your docs once you merge the pull request. Until then, t
 
 <Callout>
 
-If your repository has a `factory.config.ts` already, the setup opens no pull request. Delete `.github/workflows/docs-factory.yml` in this case, so that GitHub Actions doesn't run Factory too.
+A repository runs Factory in one place. If it runs Factory in GitHub Actions already, check every docs site in the repository, including the one you add. If any site needs GitHub Actions, like for a registry in a private network, keep the whole repository there. Otherwise, delete `.github/workflows/docs-factory.yml` and add all its docs sites to Factory Cloud. A docs site that has a `factory.config.ts` already needs no setup pull request.
 
 </Callout>
 
@@ -82,13 +81,13 @@ Labels and comments only start runs for people who can push to the repository. C
 
 To turn off the weekly upgrade, set [`upgrade: false`](/docs/cli/factory/config) in `factory.config.ts`.
 
-The dashboard lists the runs of each repository. Press **Run now** to start one for the latest changes:
+The dashboard lists the runs of each docs site. Press **Run now** to start one for the latest changes:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![The runs of a repository](/docs/factory/runs-light.webp)
+  ![The runs of a docs site](/docs/factory/runs-light.webp)
 </div>
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![The runs of a repository](/docs/factory/runs-dark.webp)
+  ![The runs of a docs site](/docs/factory/runs-dark.webp)
 </div>
 
 Open a run for its summary and a link to its pull request:
@@ -110,9 +109,21 @@ Factory adds the updates of later pushes to the same pull request until you merg
 
 You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise Factory starts over in a new pull request.
 
+### Several Docs Sites
+
+To add another docs site of a monorepo, choose **Add docs site** in the dashboard, then pick the same repository and the folder of the other docs site under **Root directory**. The folders that are in Factory already aren't offered.
+
+Each docs site has its own runs, pull requests and **Settings**:
+
+- A push starts a run for each docs site that it can affect. A change in the folder of one docs site doesn't start a run for the others.
+- A comment with `@fumadocs` on a pull request of Factory only starts a run for the docs site of that pull request. Issues and other comments start a run for each docs site.
+- The branches of a docs site start with its folder, like `docs-factory/apps/docs/changes.<id>`, and the titles of its pull requests start with `docs(apps/docs):`. A docs site at the root of the repository keeps `docs-factory/changes.<id>` and `docs:`, like any docs site while it's the only one in its repository.
+
+Removing a docs site in its **Settings** leaves the other docs sites of the repository in Factory.
+
 ### Watched Repositories
 
-If your docs describe code in other repositories, like an SDK, add up to 10 of them under **Watched repositories** in the **Settings** of the docs repository. Factory then updates the docs after each push to them too:
+If your docs describe code in other repositories, like an SDK, add up to 10 of them under **Watched repositories** in the **Settings** of the docs site. Factory then updates the docs after each push to them too:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![The repositories that Factory watches for the docs](/docs/factory/watched-light.webp)
@@ -131,7 +142,7 @@ A run can read the watched repositories, and anyone who can push to the docs rep
 
 ### Websites
 
-Add a website under **Websites** in the **Settings** of the repository, and each run can read it, like the docs of a library that your code uses:
+Add a website under **Websites** in the **Settings** of the docs site, and its runs can read the website, like the docs of a library that your code uses:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![The websites that Factory can read](/docs/factory/websites-light.webp)
@@ -139,6 +150,29 @@ Add a website under **Websites** in the **Settings** of the repository, and each
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![The websites that Factory can read](/docs/factory/websites-dark.webp)
 </div>
+
+### Environment Variables
+
+Add up to 50 variables under **Environment variables** in the **Settings** of the docs site, and every command of its runs has them, from the installation of your packages to the checks and tools of the agent. The agent and the members of your GitHub account can read their values, including keys that your build reads itself, like a CMS key. To change or remove a variable, open it in the list.
+
+To keep the token of a private registry out of runs, check **Token for a private registry** when you add it. For this `.npmrc`, add `NPM_TOKEN` with `npm.pkg.github.com` as its **Registry**:
+
+```ini title=".npmrc"
+@acme:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+```
+
+GitHub Packages needs a classic personal access token with the `read:packages` scope.
+
+In a run, `NPM_TOKEN` only holds the placeholder `factory-secret`, so neither your packages nor the agent can read the token. Factory sends the token with each `GET` and `HEAD` request to the registry, as a bearer token, or with basic authentication if you enter `user:password`. You don't need to add the registry under Websites.
+
+A registry in a private network, or one whose tokens expire within hours, like AWS CodeArtifact, still needs [GitHub Actions](/docs/cli/factory).
+
+<Callout type="warn">
+
+Anyone who can push to the repository can start a run, and a run can read whatever the token can read from the registry. A registry that sends request headers back in its responses would also show the token to the agent, so use a token that can only read.
+
+</Callout>
 
 ### Configuration
 
@@ -166,9 +200,9 @@ To use fewer credits, [ignore](/docs/cli/factory/config#files) the files that yo
 
 ## Security
 
-Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token or a key of the model. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token, a key of the model or the tokens of your private registries. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
-The agent can only reach package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the repository. It can only send `GET` and `HEAD` requests, but they can still carry data in their URL.
+The agent can only reach package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the docs site. It can only send `GET` and `HEAD` requests, but they can still carry data in their URL.
 
 <Callout type="warn">
 
@@ -180,6 +214,7 @@ Preview deployments and your workflows run on the commits of the agent before yo
 
 - The content that the agent reads goes to an AI model, whose providers don't store it or train on it.
 - Your code and the conversation of the agent are deleted after the run.
+- The tokens of private registries are stored encrypted, and only the firewall of a run receives them. The dashboard can't show them.
 - The title, summary and error of each run are kept until you uninstall the GitHub App. For a failed run, so is the comment that started it.
 
 The [privacy policy](https://factory.fumadocs.dev/privacy) has the full list.
@@ -192,14 +227,14 @@ The [privacy policy](https://factory.fumadocs.dev/privacy) has the full list.
 With SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then sign in to the dashboard again.
 
 </Accordion>
-<Accordion title="The setup can't find your docs site">
+<Accordion title="Root directory doesn't offer the folder of your docs site">
 
-Run `npx @fumadocs/cli feature factory --no-workflow` in the folder of your site, and push the changes. Then open the failed setup run, and choose **Run again**.
+**Edit** offers the folders whose `package.json` lists a Fumadocs package and a framework, like `next`, in `dependencies`, outside of examples, templates, fixtures and tests. To add a docs site that Factory doesn't find, run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes to the default branch. **Edit** offers its folder from then on, and the docs site starts without a setup run.
 
 </Accordion>
 <Accordion title="The config can't be loaded">
 
-Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website that isn't in the **Settings** of the repository.
+Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website or an environment variable that isn't in the **Settings** of the docs site.
 
 </Accordion>
 </Accordions>
