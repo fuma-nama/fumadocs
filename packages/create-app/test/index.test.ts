@@ -57,7 +57,8 @@ for (const template of ['+next+fuma-docs-mdx', 'astro'] satisfies Template[]) {
       expect(config).toContain("model: 'example/model'");
       expect(config).toContain("checks: ['pnpm run types:check']");
       const workflow = await read(path.join(repo, '.github/workflows/docs-factory.yml'));
-      expect(workflow.includes('directory: "apps/docs"')).toBe(monorepo);
+      // every docs site of a repository shares the workflow, which finds them itself
+      expect(workflow).not.toContain('directory:');
       expect(workflow).toContain('install: pnpm i --frozen-lockfile');
       expect(git(repo, 'log', '--format=%s')).toBe(
         monorepo ? 'monorepo' : 'Initial commit from Create Fumadocs App',
