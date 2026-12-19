@@ -54,14 +54,14 @@ jobs:
       # like `isSiteConfig()` of `@fumadocs/factory`, at the commit that the run clones
       - id: find
         run: |
-          list() {
-            if [ -n "$DIRECTORY" ]; then echo "$DIRECTORY"; return; fi
+          if [ -z "$DIRECTORY" ]; then
             gh auth setup-git
             git clone --quiet --depth 1 --filter=blob:none --no-checkout ${BRANCH:+--branch "$BRANCH"} "https://github.com/$GITHUB_REPOSITORY.git" repo
-            git -C repo ls-tree -r --name-only HEAD | grep -E '(^|/)factory\.config\.m?[jt]s$' | grep -vE '(^|/)(examples?|templates?|fixtures?|tests?)/' | sed -E 's#/?[^/]+$##; s#^$#.#'
-          }
+            files=$(git -C repo -c core.quotePath=false ls-tree -r --name-only HEAD)
+            DIRECTORY=$(grep -E '(^|/)factory\.config\.m?[jt]s$' <<< "$files" | grep -vE '(^|/)(examples?|templates?|fixtures?|tests?)/' | sed -E 's#/?[^/]+$##; s#^$#.#' | sort -u)
+          fi
           # without a config, the run at the root says how to add one
-          echo "directories=$(list | jq -Rnc '[inputs] | if . == [] then ["."] else . end')" >> "$GITHUB_OUTPUT"
+          echo "directories=$(printf %s "$DIRECTORY" | jq -Rnc '[inputs] | if . == [] then ["."] else . end')" >> "$GITHUB_OUTPUT"
         env:
           DIRECTORY: ${{ inputs.directory }}
           GH_TOKEN: ${{ github.token }}
