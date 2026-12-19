@@ -9,8 +9,6 @@ description: Customize the GitHub workflow, or run Factory on other platforms.
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
-  # the folder of your docs site
-  directory: apps/docs
   # installs your packages
   install: pnpm i --frozen-lockfile
   # builds other packages that your site imports
@@ -20,6 +18,8 @@ with:
 ```
 
 By default, the agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories.
+
+The workflow runs the agent in every folder with `factory.config.ts`, outside of `examples`, `templates`, `fixtures` and `tests` folders. To run it for one docs site only, set `directory: apps/docs`. Docs sites with different install commands need a workflow each.
 
 To customize the jobs, like to pass a token for your CMS, copy the workflow into your repository and change `uses` to its path. The agent only gets the variables that you also pass to `awf`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
 
@@ -43,7 +43,6 @@ If your code is in other repositories, list them in `code` so the agent can read
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
-  directory: .
   install: pnpm i --frozen-lockfile
   # separated by commas
   code: my-org/sdk
@@ -93,7 +92,7 @@ Create the config without the workflow:
 npx @fumadocs/cli feature factory --no-workflow
 ```
 
-A run has three commands, like in [`factory.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml):
+A run has three commands for each docs site, like in [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml):
 
 - `prepare --since <ref> --out task.json` runs in a checkout with its history and a `GITHUB_TOKEN` that can read. It writes no file when there is nothing to do. Send `task.json` to the machine that publishes before the agent starts, because `publish` only takes the files that this copy allows.
 - `run task.json --out result.json` runs in the checkout, inside a container with no secrets. A proxy outside the container adds the key of your model to its requests. Set `model` in `factory.config.ts` or pass `--model`. Send `result.json` to the machine that publishes.

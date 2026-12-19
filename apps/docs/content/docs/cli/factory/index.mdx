@@ -31,9 +31,11 @@ It asks for a [model of AI Gateway](https://vercel.com/ai-gateway/models), and a
 - `factory.vite.ts`: the Vite config that loads `factory.config.ts`, also for sites that don't use Vite.
 - `.github/workflows/docs-factory.yml`: the events that start the agent.
 
+In a monorepo with several docs sites, run the command in the folder of each one. They share the workflow, which runs the agent for every folder with `factory.config.ts`.
+
 ### Let the Agent Finish the Setup [step]
 
-Create an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok), and run the agent once [on your machine](#local-usage):
+Create an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok), and run the agent once [on your machine](#local-usage), in the folder of each docs site:
 
 ```bash
 export AI_GATEWAY_API_KEY=your-key
@@ -63,6 +65,8 @@ Then commit the new files to your default branch.
 | Every Monday                 | Upgrades the Fumadocs packages and migrates your code. |
 
 Updates for pushes are added to the same pull request until you merge it. If no page has to change, the summary of the workflow run has the reason.
+
+In a monorepo, each docs site gets its own pull requests, with its folder in the title. Changes in the folders of other docs sites don't update its pages.
 
 Labels and comments only work for people with write access to the repository. Create the label with `gh label create docs`.
 

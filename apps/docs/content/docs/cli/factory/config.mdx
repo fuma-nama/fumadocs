@@ -3,7 +3,7 @@ title: Configuration
 description: The options of factory.config.ts.
 ---
 
-`factory.config.ts` is in the folder of your docs site:
+Each docs site has a `factory.config.ts` in its folder:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -71,6 +71,8 @@ END
 ## Files
 
 `include` lists the files that the agent can edit, and `ignore` the files that it leaves alone, like tests and generated pages. Both are relative to the root of the repository. A push that only changes these files starts no run.
+
+In a monorepo, the folders of other docs sites are ignored too.
 
 Preview deployments build the changes before your review, so don't add files like `package.json` to `include`. The agent can never edit `.github`.
 
