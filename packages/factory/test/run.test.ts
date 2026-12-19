@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
+import type { ModelMessage } from 'ai';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { expect, onTestFinished, test, vi } from 'vitest';
+import { notesFor } from '@/agent';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, run, type RunState, start } from '@/run';
@@ -875,6 +877,22 @@ test('notes count for the limits', async () => {
   await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
   // two steps, and notes that called a tool
   expect(requests).toBe(3);
+});
+
+test('notes keep the system messages of a service that calls the model itself', () => {
+  expect(notesFor([], 200_000)).toBeUndefined();
+  const system: ModelMessage = { role: 'system', content: 'the task' };
+  const notes = notesFor(
+    [
+      system,
+      { role: 'user', content: 'a' },
+      { role: 'assistant', content: 'b' },
+      { role: 'user', content: 'c' },
+    ],
+    100_000,
+  )!;
+  expect(notes.request[0]).toBe(system);
+  expect(notes.compact('notes', 'openai/gpt-6')[0]).toEqual(system);
 });
 
 test('the code can be in other repositories', async () => {

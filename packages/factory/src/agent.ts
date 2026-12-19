@@ -122,16 +122,16 @@ export function notesFor(
   | undefined {
   // as the provider counted it. The last results come on top, with up to a token for each character, and images have none.
   const text = JSON.stringify(messages.at(-1), (_, value) => (value?.mediaType ? null : value));
-  if (tokens + text.length / 2 < 100_000) return;
+  if (!text || tokens + text.length / 2 < 100_000) return;
   // the model hasn't seen the last results
-  const { older, recent } = splitMessages({
+  const { system, custom, older, recent } = splitMessages({
     messages,
     keepRecentExchanges: 1,
     keepCurrentTurn: false,
   });
   if (!older.some(({ role }) => role === 'assistant')) return;
   return {
-    request: [...older, { role: 'user', content: notesRequest }],
+    request: [...system, ...custom, ...older, { role: 'user', content: notesRequest }],
     compact(notes, modelId) {
       const asked = older.filter(
         (message) => message.role === 'user' && !isSummaryMessage(message),
@@ -141,7 +141,7 @@ export function notesFor(
         `Your notes on the work so far. Make the edits for everything under 1 now, before you read anything that they don't need. Go on with the rest after that:\n\n${notes}`,
       );
       return pruneMessages({
-        messages: [...asked, summary, ...recent],
+        messages: [...system, ...custom, ...asked, summary, ...recent],
         // Claude can refuse its reasoning after a change before it, and Kimi a call without its reasoning
         reasoning: modelId.includes('claude') ? 'all' : 'none',
       });
