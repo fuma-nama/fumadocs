@@ -355,10 +355,15 @@ async function publish(
     );
     return { url: data.html_url };
   };
-  if (files.length === 0) return reply(`No docs changed. ${formatResult(result)}`);
+  const { site } = task;
+  // the other docs sites of the repository answer in the same thread
+  const where = site ? ` in \`${site}\`` : '';
+  if (files.length === 0) return reply(`No docs changed${where}. ${formatResult(result)}`);
 
   const base = task.target ?? default_branch;
-  const title = defuseText(`docs: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200));
+  const title = defuseText(
+    `docs${site ? `(${site})` : ''}: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200),
+  );
   let reason = `Task: ${task.title}`;
   if (task.thread) reason = `Refs ${issue ? `#${issue}` : task.thread}`;
   else {
@@ -381,7 +386,7 @@ async function publish(
 
   const head = await mergeBase(connection, task.pull, task.base, base);
   await createCommit(connection, task.pull.branch, head, message, files);
-  if (issue) await reply(`Updated the docs: ${result.title}\n\n${formatResult(result)}`);
+  if (issue) await reply(`Updated the docs${where}: ${result.title}\n\n${formatResult(result)}`);
 
   const pull_number = task.pull.number;
   const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {

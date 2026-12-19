@@ -4,7 +4,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, run, type RunState, start } from '@/run';
-import { matches, type Task } from '@/task';
+import { isBranchOf, isSiteConfig, matches, otherSites, prefixOf, type Task } from '@/task';
 import { callTools } from '@/tools';
 import { config, createCode, createRepo, page, source } from './utils';
 
@@ -149,7 +149,8 @@ test('edits the docs', async () => {
     ...task,
     base: head,
     files: ['site/content/**', ...hosts],
-    branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
+    site: 'site',
+    branch: expect.stringMatching(/^docs-factory\/site\/changes\.\w+$/),
     code: [],
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
@@ -912,6 +913,96 @@ test('the code can be in other repositories', async () => {
     await expect(prepare({ ...asked, code: [{ ...sdk, dir }] })).rejects.toThrow(
       dir ?? 'the commits are of `acme/sdk`',
     );
+});
+
+test('docs sites, like those of Fumadocs, zod, nuqs and prisma/web', () => {
+  const sites: string[] = [];
+  for (const file of [
+    'apps/docs/factory.config.ts',
+    'examples/next/factory.config.ts',
+    'packages/create-app/template/+next+fuma-docs-mdx/factory.config.ts',
+    'packages/factory/test/fixtures/site/factory.config.mts',
+    'packages/docs/factory.config.ts',
+    'packages/docs/factory.vite.ts',
+    'apps/blog/factory.config.js',
+    'apps/blog/my-factory.config.ts',
+    'factory.config.mjs',
+  ])
+    if (isSiteConfig(file)) sites.push(file);
+  expect(sites).toEqual([
+    'apps/docs/factory.config.ts',
+    'packages/docs/factory.config.ts',
+    'apps/blog/factory.config.js',
+    'factory.config.mjs',
+  ]);
+
+  const prisma = ['apps/blog', 'apps/docs', 'apps/eclipse', 'apps/handbook', 'apps/site'];
+  expect(otherSites('apps/docs', prisma)).toEqual([
+    'apps/blog',
+    'apps/eclipse',
+    'apps/handbook',
+    'apps/site',
+  ]);
+  expect(otherSites('apps/docs', ['apps/docs'])).toEqual([]);
+  expect(otherSites('apps/doc', ['apps/docs', 'apps/doc'])).toEqual(['apps/docs']);
+  // the root and folders around a site hold its own files
+  expect(otherSites('', ['', 'apps/blog'])).toEqual(['apps/blog']);
+  expect(otherSites('apps/v1/apps/www', ['', 'apps/v1', 'apps/v1/apps/www', 'apps/v2'])).toEqual([
+    'apps/v2',
+  ]);
+  expect(otherSites('apps/v1', ['apps/v1', 'apps/v1/apps/www'])).toEqual(['apps/v1/apps/www']);
+
+  expect(prefixOf('changes', '')).toBe('docs-factory/changes.');
+  expect(prefixOf('issue-12', 'apps/docs')).toBe('docs-factory/apps/docs/issue-12.');
+  // no site starts like the root
+  expect(prefixOf('changes', 'changes.v2/www')).toBe('docs-factory/changes-v2/www/changes.');
+  expect(prefixOf('changes', 'apps/my docs~')).toBe('docs-factory/apps/my-docs-/changes.');
+  for (const [branch, site, expected] of [
+    ['docs-factory/apps/docs/changes.x', 'apps/docs', true],
+    ['docs-factory/apps/docs/changes.x', '', false],
+    ['docs-factory/apps/docs/changes.x', 'apps', false],
+    ['docs-factory/apps/docs/v1/changes.x', 'apps/docs', false],
+    ['docs-factory/changes.x', '', true],
+    ['docs-factory/changes.x', 'apps/docs', false],
+    ['feature/docs', '', false],
+  ] as const)
+    expect([branch, site, isBranchOf(branch, site)]).toEqual([branch, site, expected]);
+});
+
+test('the files of other docs sites are no code of a site, like in prisma/web', async () => {
+  const { repo, task } = await setup();
+  const config = "export default { source: [], include: ['apps/blog/content/**'] };\n";
+  await repo.write({
+    'apps/blog/factory.config.ts': config,
+    'apps/blog/src/lib/source.tsx': 'export const blog = loader({});\n',
+    'site/v1/factory.config.ts': config,
+    'site/v1/api.ts': 'export function v1() {}\n',
+    'examples/next/factory.config.ts': config,
+    'packages/ui/button.tsx': 'export function Button() {}\n',
+  });
+  const from = await repo.commit('feat: add the blog');
+  await repo.write({
+    'apps/blog/src/lib/source.tsx': 'export const posts = loader({});\n',
+    'site/v1/api.ts': 'export function legacy() {}\n',
+  });
+  await repo.commit('feat(blog): rename the loader');
+  expect(await prepareTask({ ...task, range: { from, to: 'HEAD' } })).toBeUndefined();
+
+  // the config of an example makes no docs site
+  await repo.write({
+    'packages/ui/button.tsx': 'export function UIButton() {}\n',
+    'examples/next/page.tsx': 'export default function Page() {}\n',
+  });
+  await repo.commit('feat(ui): rename Button');
+  const { change, files, branch } = await prepare({ ...task, range: { from, to: 'HEAD' } });
+  expect(change).toContain('+export function UIButton() {}');
+  expect(change).toContain('+export default function Page() {}');
+  expect(change).not.toMatch(/apps\/blog|site\/v1/);
+  expect(files).toEqual(['site/content/**', '!apps/blog', '!site/v1', ...hosts]);
+  expect(branch).toMatch(/^docs-factory\/site\/changes\.\w+$/);
+
+  const upgrade = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
+  expect(upgrade.files).toEqual(['site/**', '!apps/blog', '!site/v1', ...manifests, ...hosts]);
 });
 
 test('a request sees the edits of the docs', async () => {

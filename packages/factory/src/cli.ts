@@ -9,11 +9,18 @@ import type { Answer, ToolCalls } from './agent';
 import { formatResult, type Platform } from './platform';
 import { loadConfig } from './config';
 import { openGit, repositoryOf } from './git';
-import { prepare } from './prepare';
+import { prepare, siteOf } from './prepare';
 import { publishResult } from './publish';
 import { finish, run, type RunState, start } from './run';
 import { checkPages, runScript } from './site';
-import { branchPrefix, type PreparedTask, preparedTaskSchema, type Task, taskSchema } from './task';
+import {
+  isBranchOf,
+  type PreparedTask,
+  preparedTaskSchema,
+  prefixOf,
+  type Task,
+  taskSchema,
+} from './task';
 import { callTools } from './tools';
 
 const help = `Usage: fumadocs-factory <command>, in the folder of factory.config.ts
@@ -148,13 +155,16 @@ async function main(platforms: Platform[]): Promise<void> {
         // a run costs money, so this can't wait for `publish`
         if (!platforms.some((platform) => platform.publish))
           throw new Error('no platform can publish, pass one like `github()` to `cli()`');
+        const site = siteOf(await openGit());
         task = await readTask(values, platforms);
+        // a comment on the pull request of another docs site asks nothing of this one
+        if (task?.pull?.own && !isBranchOf(task.pull.branch, site)) task = undefined;
         if (!task) {
           await write();
           return console.log('the event asks for nothing');
         }
         for (const platform of platforms)
-          task.pull ??= await platform.pull?.(`${branchPrefix}${task.id}.`);
+          task.pull ??= await platform.pull?.(prefixOf(task.id, site));
       }
       const prepared = await prepare(task);
       if (!prepared) console.log(noChange);

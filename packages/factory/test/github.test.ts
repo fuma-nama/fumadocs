@@ -297,6 +297,22 @@ test('answers a request without edits', async () => {
   ]);
 });
 
+test('names the docs site that is not at the root of the repository', async () => {
+  const repo = createGitHub({ ...withPull, issues: { 12: {} } });
+  const site = { ...task, site: 'apps/docs', branch: 'docs-factory/apps/docs/issue-12.mb3k' };
+  await publish(site, result, [platform]);
+  expect(repo.pulls[1].title).toBe('docs(apps/docs): Document the `@\u200bacme/client` package');
+  await publish(site, { ...result, files: [], summary: 'It is internal.' }, [platform]);
+  // a person's pull request
+  const ownPull = { ...ownTask.pull!, own: false };
+  await publish({ ...site, pull: ownPull }, result, [platform]);
+  expect(repo.issues[12].comments!.map(({ body }) => body.split('\n', 1)[0])).toEqual([
+    'No docs changed in `apps/docs`. It is internal.',
+    'Updated the docs in `apps/docs`: Document the `@acme/client` package',
+  ]);
+  expect(repo.tip(pull.head.ref).message).toMatch(/^docs\(apps\/docs\): Document/);
+});
+
 test('text from anyone mentions nobody, and reads like it did', async () => {
   const repo = createGitHub({ issues: { 12: {} } });
   const summary = `Thanks @jane and (@acme/team), closes #5, GH-6 and acme/app#7.
