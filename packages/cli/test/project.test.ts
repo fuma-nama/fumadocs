@@ -627,7 +627,7 @@ test('factory: without a workflow', async () => {
     'src/lib/source.ts': "const docs = defineDocs({ dir: 'content' });",
     'src/lib/i18n.ts': '',
   });
-  execFileSync('git', ['init', '-b', 'master'], { cwd: app.cwd });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
   const { notes } = await run(factory, { workflow: false }, app);
   expect(await read(app, 'factory.config.ts'))
     .toBe(`import { defineConfig } from '@fumadocs/factory';
@@ -655,8 +655,41 @@ export default defineConfig({
   expect(notes).toEqual([
     expect.stringContaining('`content/**/*.ja.mdx`'),
     expect.stringContaining('run --init --model provider/model'),
-    expect.stringContaining('run --since master --model provider/model'),
   ]);
+});
+
+test('factory: the branch of the workflow', async () => {
+  const branches = async (app: Project) => {
+    await run(factory, { workflow: true, model: 'example/model' }, app);
+    return /branches: (.+)/.exec(await read(app, '.github/workflows/docs-factory.yml'))?.[1];
+  };
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', args, { cwd, stdio: 'ignore' });
+
+  const fresh = await project(nextDocs);
+  git(fresh.cwd, 'init', '-b', 'trunk');
+  expect(await branches(fresh)).toBe('["trunk"]');
+
+  // a clone on another branch, with its origin gone
+  const upstream = await project(nextDocs);
+  git(upstream.cwd, 'init', '-b', 'trunk');
+  git(upstream.cwd, 'add', '--all');
+  git(
+    upstream.cwd,
+    '-c',
+    'user.name=test',
+    '-c',
+    'user.email=test@example.com',
+    'commit',
+    '--no-gpg-sign',
+    '-m',
+    'init',
+  );
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+  git(upstream.cwd, 'clone', '--quiet', '.', dir);
+  git(dir, 'switch', '--quiet', '-c', 'topic');
+  await fs.rename(upstream.cwd, `${upstream.cwd}-gone`);
+  expect(await branches(await loadProject(await getDefaultConfig(dir), dir))).toBe('["trunk"]');
 });
 
 test('factory: another content source, and Astro', async () => {

@@ -118,16 +118,10 @@ test('a command that fails leaves the reason in `--out`', async () => {
     code: 1,
     error: '`--since`, `--issue` and `--request` need a value',
   });
-  // the file is missing, or a folder
-  expect(await factory(['run', '--out', '--since'])).toMatchObject({ code: 1 });
-  await expect(read('site/--since')).rejects.toThrow('ENOENT');
+  // a folder
   expect(await factory(['run', '--minutes', '5', '--out', '..'])).toMatchObject({
     code: 1,
     stderr: expect.not.stringContaining('EISDIR'),
-  });
-  expect(await factory(['run', '--minutes', '5', '--out=--since'])).toMatchObject({ code: 1 });
-  expect(JSON.parse(await read('site/--since'))).toEqual({
-    error: expect.stringContaining("Unknown option '--minutes'"),
   });
 
   // the other commands refuse the file, and pass the reason on

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { Octokit } from '@octokit/core';
 import { paginateRest } from '@octokit/plugin-paginate-rest';
@@ -47,14 +46,18 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
     async task(issue) {
       if (issue) {
         // a number, `#12` or the URL
-        const [, name, number] =
-          /^(?:#|https:\/\/([^/]+\/[^/]+\/[^/]+)\/(?:issues|pull)\/)?(\d+)$/.exec(issue) ?? [];
-        if (!number) return;
-        const options = await readOptions();
+        const [, digits] = /^#?(\d+)$/.exec(issue) ?? [];
+        if (!digits && !issue.startsWith('https://')) return;
+        const connection = connect(await readOptions());
+        const { octokit, repo } = connection;
         // another platform can know the issue of another repository, or of another GitHub
-        const host = new URL(options.url ?? 'https://api.github.com').host.replace(/^api\./, '');
-        if (name && name.toLowerCase() !== `${host}/${options.repository}`.toLowerCase()) return;
-        return issueTask(connect(options), Number(number));
+        const number = digits
+          ? Number(digits)
+          : numberOf(
+              issue,
+              (await octokit.request('GET /repos/{owner}/{repo}', repo)).data.html_url,
+            );
+        return number ? issueTask(connection, number) : undefined;
       }
       const { GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: file } = env;
       if (!name || !file) return;
@@ -105,6 +108,14 @@ function connect({ token, repository, url }: GitHubOptions) {
     throw error;
   });
   return { octokit, repository, repo: { owner, repo } };
+}
+
+/** the number of an issue or a pull request of the repository at `home`, by its URL */
+function numberOf(thread: string, home: string): number | undefined {
+  // GitHub ignores the case of names
+  if (!thread.toLowerCase().startsWith(`${home.toLowerCase()}/`)) return;
+  const [, number] = /^(?:issues|pull)\/(\d+)$/.exec(thread.slice(home.length + 1)) ?? [];
+  return number ? Number(number) : undefined;
 }
 
 /** whether a branch is in the repository itself. The types don't know that the repository of a deleted fork is `null`. */
@@ -328,7 +339,7 @@ async function describeThread(
 const place = (path: string, line?: number | null) => `${path}${line ? ` line ${line}` : ''}`;
 
 /**
- * Commits the edits of a run to its pull request, or opens one. No commit is ever overwritten, a branch that someone else pushed to is left as it is, and the URL is only returned for a branch with exactly these edits.
+ * Commits the edits of a run to its pull request, or opens one. No commit is ever overwritten, and a branch that someone else pushed to stays as it is.
  *
  * GitHub can do what a request asks for and lose the answer. So Octokit and callers may try again, each step finds what an earlier try did. Only a comment can appear twice.
  */
@@ -342,12 +353,12 @@ async function publish(
   const { data } = await octokit.request('GET /repos/{owner}/{repo}', repo);
   const { html_url, default_branch } = data;
   // another platform answers in its own threads
-  const issue = task.thread?.startsWith(`${html_url}/`) ? /\d+$/.exec(task.thread)?.[0] : undefined;
+  const issue = task.thread ? numberOf(task.thread, html_url) : undefined;
   const reply = async (body: string) => {
     if (!issue) return;
     const { data } = await octokit.request(
       'POST /repos/{owner}/{repo}/issues/{issue_number}/comments',
-      { ...repo, issue_number: Number(issue), body: defuse(body) },
+      { ...repo, issue_number: issue, body: defuse(body) },
     );
     return { url: data.html_url };
   };
@@ -368,15 +379,10 @@ async function publish(
         links += ` ${new URL(`/${repository}/compare/${range.from}...${range.to}`, html_url)}`;
     if (links) reason = `Changes:${links}`;
   }
-  const message = {
-    headline: title,
-    body: defuseText(`${result.summary}\n\n${reason}`, issue),
-  };
+  // the reason is of the task, which the agent can't change
+  const message = { headline: title, body: `${defuseText(result.summary)}\n\n${reason}` };
   if (!task.pull) {
-    const body = defuse(
-      `${reason}\n\n${formatResult(result)}\n\nYou can push to this branch, or comment with \`@fumadocs\` and what to change.`,
-      issue,
-    );
+    const body = `${reason}\n\n${defuse(formatResult(result))}\n\nYou can push to this branch, or comment with \`@fumadocs\` and what to change.`;
     return { url: await openPull(connection, task, { title, body, base }, message, files) };
   }
 
@@ -426,23 +432,25 @@ async function openPull(
       // of an earlier try, only this task has the name
       if (!/reference already exists/i.test(error.message)) throw error;
     });
-  let commit: string | undefined;
   try {
-    commit = await createCommit(connection, branch, sha, message, files);
+    await createCommit(connection, branch, sha, message, files);
     return await open(draft).catch((error: Error) => {
       // private repositories of free plans have no drafts
       if (/draft pull requests are not supported/i.test(error.message)) return open(false);
       throw error;
     });
   } catch (error) {
-    // GitHub can open it and lose the answer, or an earlier try opened it
-    const { data } = await octokit
-      .request('GET /repos/{owner}/{repo}/pulls', { ...repo, head: `${repo.owner}:${branch}` })
-      .catch(() => Promise.reject(error));
-    if (commit && data[0]?.head.sha === commit) return data[0].html_url;
-    // only a branch with nothing of others goes, GitHub has no deletion that checks its commit
-    const tip = await tipOf(connection, branch).catch(() => undefined);
-    if (tip && (tip.sha === sha || tip.sha === commit))
+    // GitHub can still do what a request asks for when it answers with a 5xx or times out
+    if (!(error instanceof RequestError) || error.status >= 500) throw error;
+    // an earlier try opened it, or GitHub did and lost the answer
+    if (/already exists/i.test(error.message)) {
+      const { data } = await octokit.request('GET /repos/{owner}/{repo}/pulls', {
+        ...repo,
+        head: `${repo.owner}:${branch}`,
+      });
+      if (data[0]) return data[0].html_url;
+    } else
+      // GitHub refused, and nobody else knows the branch of the task
       await octokit
         .request('DELETE /repos/{owner}/{repo}/git/refs/{ref}', { ...repo, ref: `heads/${branch}` })
         .catch(() => undefined);
@@ -450,10 +458,11 @@ async function openPull(
   }
 }
 
-async function tipOf({ octokit, repo }: Connection, branch: string) {
+/** @param ref - a commit, or `heads/<branch>` */
+async function commitOf({ octokit, repo }: Connection, ref: string) {
   const { data } = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}', {
     ...repo,
-    ref: `heads/${branch}`,
+    ref,
   });
   return data;
 }
@@ -484,7 +493,7 @@ async function mergeBase(
       `#${number} targets \`${pull.base.ref}\` instead of \`${base}\`, close it or change its base, and run it again`,
     );
 
-  let { sha: tip, parents } = await tipOf(connection, branch);
+  let { sha: tip, parents } = await commitOf(connection, `heads/${branch}`);
   // a branch that moved since, by an earlier try or by someone, stays as it is, and the commit of the edits tells which. GitHub has no merge that checks the commit of the branch.
   if (tip === head) {
     // like the run did. Nothing happens when the branch has the base already, and without the permission to change workflows, GitHub refuses a base that changed them.
@@ -493,8 +502,10 @@ async function mergeBase(
       .catch((error: Error) => {
         if (!(error instanceof RequestError && error.status === 403)) throw error;
       });
-    ({ sha: tip, parents } = await tipOf(connection, branch));
-  }
+    ({ sha: tip, parents } = await commitOf(connection, `heads/${branch}`));
+    // an earlier try can have committed the edits on top of its merge
+  } else if (parents.length === 1)
+    ({ sha: tip, parents } = await commitOf(connection, parents[0].sha));
   return parents[0]?.sha === head && parents[1]?.sha === sha ? tip : head;
 }
 
@@ -503,22 +514,21 @@ interface CommitMessage {
   body: string;
 }
 
-/** @returns the commit */
 async function createCommit(
   connection: Connection,
   branch: string,
   expectedHeadOid: string,
   message: CommitMessage,
   files: Result['files'],
-): Promise<string> {
+): Promise<void> {
   const additions: { path: string; contents: string }[] = [];
   const deletions: { path: string }[] = [];
   for (const { path, content } of files)
     if (content === null) deletions.push({ path });
     else additions.push({ path, contents: content });
 
-  return connection.octokit
-    .graphql<{ createCommitOnBranch: { commit: { oid: string } } }>(
+  await connection.octokit
+    .graphql(
       'mutation ($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
       {
         input: {
@@ -529,28 +539,15 @@ async function createCommit(
         },
       },
     )
-    .then((data) => data.createCommitOnBranch.commit.oid)
     .catch(async (cause: unknown) => {
-      const { sha, files: changed = [] } = await tipOf(connection, branch);
+      const { sha, parents, commit } = await commitOf(connection, `heads/${branch}`);
       if (sha === expectedHeadOid) throw cause;
-      // an earlier try made it when the commit has exactly these edits, by the Git ids of their contents
-      const blobs = new Map<string, string | null>();
-      for (const { filename, previous_filename, status, sha } of changed) {
-        if (status === 'renamed' && previous_filename) blobs.set(previous_filename, null);
-        blobs.set(filename, status === 'removed' ? null : sha);
-      }
+      // of an earlier try: runs on a branch take turns, and the commits of people have other messages
       if (
-        blobs.size === files.length &&
-        files.every(
-          ({ path, content }) => blobs.get(path) === (content === null ? null : blobOf(content)),
-        )
+        parents[0]?.sha === expectedHeadOid &&
+        commit.message === `${message.headline}\n\n${message.body}`
       )
-        return sha;
+        return;
       throw new Error(`someone pushed to \`${branch}\` during the run, start a new one`, { cause });
     });
-}
-
-function blobOf(base64: string): string {
-  const bytes = Buffer.from(base64, 'base64');
-  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 }

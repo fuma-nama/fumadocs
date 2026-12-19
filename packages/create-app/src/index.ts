@@ -65,7 +65,9 @@ export interface TemplatePlugin {
   readme?: (this: TemplatePluginContext, content: string) => Awaitable<void | string>;
 }
 
-export async function create(createOptions: Options): Promise<{ notes: string[] }> {
+export async function create(
+  createOptions: Options,
+): Promise<{ installed: boolean; notes: string[] }> {
   const {
     outputDir,
     plugins = [],
@@ -121,25 +123,22 @@ export async function create(createOptions: Options): Promise<{ notes: string[] 
     await plugin.afterWrite?.call(pluginContext);
   }
 
-  if (installDeps) {
-    try {
-      await autoInstall(packageManager, outputDir);
-      log('Installed dependencies');
-    } catch (err) {
-      log(`Failed to install dependencies: ${err}`);
-    }
-  }
+  const installed =
+    installDeps &&
+    (await autoInstall(packageManager, outputDir).then(
+      () => true,
+      () => false,
+    ));
+  if (installed) log('Installed dependencies');
 
   if (git) {
-    if (await tryGitCommit(outputDir)) log('Initialized Git repository');
-    // before the notes of plugins, like Factory, that need the repository
-    else
-      notes.unshift(
-        'Git couldn\'t make the initial commit, so the project has no repository. Create it with `git init && git add -A && git commit -m "Initial commit"` and follow what Git asks for, like your name and email.',
-      );
+    const error = await tryGitCommit(outputDir);
+    // before the notes of plugins, like Factory, that need the commit
+    if (error !== undefined) notes.unshift(`Git couldn't make the initial commit:\n${error}`);
+    else log('Initialized Git repository');
   }
 
-  return { notes };
+  return { installed, notes };
 }
 
 async function initPackageJson(

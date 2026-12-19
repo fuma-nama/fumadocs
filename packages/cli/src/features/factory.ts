@@ -99,7 +99,7 @@ on:
         type: string
       issue:
         description: Work on this issue
-        type: string
+        type: number
       upgrade:
         description: Upgrade Fumadocs
         type: boolean
@@ -119,15 +119,18 @@ ${dir ? `      directory: ${JSON.stringify(dir)}\n` : ''}      install: ${instal
 `;
 
 function git(cwd: string, ...args: string[]): string {
-  return xSync('git', args, { timeout: 30_000, nodeOptions: { cwd } }).stdout.trim();
+  return xSync('git', args, { nodeOptions: { cwd } }).stdout.trim();
 }
 
+// no network: `git clone` records the default branch of origin, and so does `git fetch` since Git 2.48.
+// A repository from `git init` only has the branch it's on.
 function defaultBranch(cwd: string): string {
-  // a new clone doesn't know it before its first fetch
-  const remote = /^ref: refs\/heads\/(\S+)/.exec(
-    git(cwd, 'ls-remote', '--symref', 'origin', 'HEAD'),
+  const remote = git(cwd, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD');
+  return (
+    remote.replace(/^origin\//, '') ||
+    git(cwd, 'symbolic-ref', '--quiet', '--short', 'HEAD') ||
+    'main'
   );
-  return remote?.[1] ?? (git(cwd, 'symbolic-ref', '--quiet', '--short', 'HEAD') || 'main');
 }
 
 export const factory = {
@@ -187,15 +190,10 @@ export const factory = {
         `If your translations are generated, add them to \`ignore\` in \`factory.config.ts\`, like \`${path.posix.join(dir, source.dir)}/**/*.ja.mdx\`.`,
       );
     ctx.note(
-      `Let the agent check and finish the setup: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`.`,
+      `Let the agent check and finish the setup: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`. See ${guide}.`,
     );
+    if (!withWorkflow) return;
     const branch = defaultBranch(cwd);
-    if (!withWorkflow) {
-      ctx.note(
-        `Try it on your branch: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --since ${branch} --model ${model ?? 'provider/model'}\`. See ${guide}.`,
-      );
-      return;
-    }
     await ctx.write(
       path.join(git(cwd, 'rev-parse', '--show-cdup'), '.github/workflows/docs-factory.yml'),
       workflow(install(packageManager, [root, cwd]), dir, branch),
@@ -206,6 +204,6 @@ export const factory = {
     ctx.note(
       'Allow GitHub Actions to open pull requests: `gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true`.',
     );
-    ctx.note(`Commit the new files to your default branch. See ${guide}.`);
+    ctx.note(`Commit the new files to \`${branch}\`, the branch that the workflow runs on.`);
   },
 } satisfies Feature<Options>;

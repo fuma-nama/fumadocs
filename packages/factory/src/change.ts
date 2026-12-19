@@ -17,20 +17,6 @@ const generated = [
 
 const tests = ['**/{test,tests,__tests__,fixtures}/**', '**/*.{test,spec}.*'];
 
-const escapes: Record<string, string> = {
-  a: '\x07',
-  b: '\b',
-  t: '\t',
-  n: '\n',
-  v: '\v',
-  f: '\f',
-  r: '\r',
-};
-
-/** Git quotes a name with `"`, `\` or a control character like a string of C, so other names have no `\` */
-const unquote = (_: string, code: string) =>
-  code.length === 3 ? String.fromCharCode(parseInt(code, 8)) : (escapes[code] ?? code);
-
 /**
  * The commits of a range in Markdown, empty when they change no code.
  *
@@ -56,27 +42,38 @@ export async function describeChange(
     })
   ).trim();
   const to = range.to ? head : await snapshot(git);
-  const diff = await git(
-    ...['-c', 'core.quotePath=false', 'diff', '--no-ext-diff', '--no-color', '-M'],
-    ...['--src-prefix=a/', '--dst-prefix=b/', '--submodule=short', base, to],
-  );
-  const patches: { file: string; patch: string; test: number }[] = [];
-  for (const patch of diff.split(/^(?=diff --git )/m)) {
-    const file = / "?b\/(.+?)"?$/m.exec(patch)?.[1].replace(/\\([0-7]{3}|.)/g, unquote);
-    if (file && !matches(file, generated) && !matches(file, ignore))
-      patches.push({ file, patch, test: Number(matches(file, tests)) });
+  const diff = (...args: string[]) =>
+    git(
+      ...['--literal-pathspecs', '-c', 'core.quotePath=false', 'diff', '--no-ext-diff'],
+      ...['--no-color', '-M', '--submodule=short', base, to, ...args],
+    );
+  const names = (await diff('-z', '--numstat')).split('\0');
+  const files: { file: string; paths: string[]; lines: number; test: number }[] = [];
+  for (let i = 0; i + 1 < names.length; i++) {
+    const [added, removed] = names[i].split('\t', 2);
+    const name = names[i].slice(added.length + removed.length + 2);
+    // a rename has no name in the record, its old and new names follow
+    const paths = name ? [name] : [names[++i], names[++i]];
+    const file = paths[paths.length - 1];
+    if (matches(file, generated) || matches(file, ignore)) continue;
+    // binary files have `-`
+    const lines = Number(added) + Number(removed) || 0;
+    files.push({ file, paths, lines, test: Number(matches(file, tests)) });
   }
-  if (patches.length === 0) return '';
+  if (files.length === 0) return '';
 
   // tests last, then small patches first, so that neither hides the others
-  patches.sort((a, b) => a.test - b.test || a.patch.length - b.patch.length);
+  files.sort((a, b) => a.test - b.test || a.lines - b.lines);
   let shown = '';
   let cut = '';
   let more = 0;
-  for (const { file, patch } of patches) {
-    room -= patch.length;
-    if (room >= 0) shown += patch;
-    else if (cut.length < maxCut) cut += `- ${file}\n`;
+  for (const { file, paths, lines } of files) {
+    // few patches are smaller, with the name 3 times in the header and context around the lines
+    const patch = 3 * (lines + file.length) + 100 > room ? '' : await diff('--', ...paths);
+    if (patch && patch.length <= room) {
+      room -= patch.length;
+      shown += patch;
+    } else if (cut.length < maxCut) cut += `- ${file}\n`;
     else more++;
   }
 

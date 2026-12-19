@@ -82,26 +82,13 @@ export async function tryGitInit(cwd: string): Promise<boolean> {
   }
 }
 
-/** the initial commit of a repository from `tryGitInit()`, removes the repository on failure */
-export async function tryGitCommit(cwd: string): Promise<boolean> {
-  try {
-    await x('git', ['add', '-A'], {
-      throwOnError: true,
-      nodeOptions: {
-        cwd,
-      },
-    });
-
-    await x('git', ['commit', '-m', 'Initial commit from Create Fumadocs App'], {
-      throwOnError: true,
-      nodeOptions: {
-        cwd,
-      },
-    });
-    return true;
-  } catch {
-    await fs.rm(join(cwd, '.git'), { recursive: true, force: true });
-
-    return false;
+/** the initial commit of a repository from `tryGitInit()`, returns Git's error when it fails */
+export async function tryGitCommit(cwd: string): Promise<string | undefined> {
+  for (const args of [
+    ['add', '-A'],
+    ['commit', '-m', 'Initial commit from Create Fumadocs App'],
+  ]) {
+    const { exitCode, stderr } = await x('git', args, { nodeOptions: { cwd } });
+    if (exitCode !== 0) return stderr.trim();
   }
 }

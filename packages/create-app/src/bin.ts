@@ -6,7 +6,6 @@ import {
   confirm,
   group,
   intro,
-  isCancel,
   log,
   multiselect,
   note,
@@ -274,7 +273,7 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
       '--factory needs the project in a Git repository, remove --no-git or create it in a repository.',
     );
 
-  if (!isCI) await checkDir(projectName, skipPrompts);
+  await checkDir(projectName, skipPrompts);
 
   const info = spinner();
   info.start('Generating project');
@@ -293,7 +292,7 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   if (options.factory)
     plugins.push(feature(factory, { workflow: true, model: options.factoryModel }));
 
-  const { notes } = await create({
+  const { installed, notes } = await create({
     packageManager: config.pm,
     template: options.template,
     outputDir: projectName,
@@ -305,12 +304,14 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
     },
   });
 
-  info.stop('Project generated');
+  if (options.installDeps && !installed)
+    info.error(`Project generated, but \`${config.pm} install\` failed`);
+  else info.stop('Project generated');
 
   const run = config.pm === 'npm' || config.pm === 'bun' ? `${config.pm} run` : config.pm;
   const { appDir } = templates.find((item) => item.value === options.template)!;
   const commands = [`cd ${projectName}`];
-  if (!options.installDeps) commands.push(`${config.pm} install`);
+  if (!installed) commands.push(`${config.pm} install`);
   commands.push(`${run} dev`);
   note(
     [
@@ -325,35 +326,29 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
   process.exit(0);
 }
 
+/** a folder with only `.git` counts as empty, like a clone of a new repository */
 async function checkDir(outputDir: string, skipPrompts: boolean) {
-  const destDir = await fs.readdir(outputDir).catch(() => null);
-  if (!destDir || destDir.length === 0) return;
+  const files = (await fs.readdir(outputDir).catch(() => [])).filter((file) => file !== '.git');
+  if (files.length === 0) return;
   if (skipPrompts) {
     cancel(`directory ${outputDir} already exists and is not empty.`);
     process.exit(1);
   }
   const del = await confirm({
-    message: `${outputDir} is not empty. Delete its files?`,
+    message: `${outputDir} has files. Delete them (keeps .git) and continue?`,
     initialValue: false,
   });
-
-  if (isCancel(del)) {
+  // create() writes its own package.json and README.md, so it never runs among the user's files
+  if (del !== true) {
     cancel('Cancelled.');
     process.exit(0);
   }
-
-  if (!del) return;
 
   const info = spinner();
   info.start(`Deleting files in ${outputDir}`);
 
   await Promise.all(
-    destDir.map((item) => {
-      return fs.rm(path.join(outputDir, item), {
-        recursive: true,
-        force: true,
-      });
-    }),
+    files.map((file) => fs.rm(path.join(outputDir, file), { recursive: true, force: true })),
   );
 
   info.stop(`Deleted files in ${outputDir}`);

@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { ToolExecutionOptions } from 'ai';
 import { expect, test } from 'vitest';
 import { describeChange } from '@/change';
@@ -105,6 +106,7 @@ test('describes commits', async () => {
     'src/a name.ts': 'export {};\n',
     'src/a "name".ts': 'export {};\n',
     'src/large.ts': 'large();\n'.repeat(10_000),
+    'src/minified.js': 'minified();'.repeat(10_000),
     'src/client.test.ts': 'test();\n',
     'pnpm-lock.yaml': 'lock\n',
     'site/content/index.mdx': page('Home'),
@@ -118,8 +120,10 @@ test('describes commits', async () => {
   expect(change).toContain('+export function openClient');
   expect(change).toContain('src/a name.ts');
   expect(change).toContain('src/a \\"name\\".ts');
-  expect(change).not.toMatch(/pnpm-lock|index\.mdx|client\.test|\+large/);
-  const command = /`(git diff .+) -- <file>`:\n\n- src\/large\.ts\n$/.exec(change!)![1];
+  expect(change).not.toMatch(/pnpm-lock|index\.mdx|client\.test|\+large|\+minified/);
+  const command = /`(git diff .+) -- <file>`:\n\n- src\/minified\.js\n- src\/large\.ts\n$/.exec(
+    change,
+  )![1];
   expect((await bash(`${command} -- src/large.ts`, { cwd: repo.git.root })).output).toContain(
     '+large();',
   );
@@ -132,6 +136,40 @@ test('describes commits', async () => {
   const other = (await repo.git('commit-tree', '-m', 'other root', 'HEAD^{tree}')).trim();
   // the history was replaced
   expect(await describeChange(repo.git, { from: other }, [])).toContain('+export function connect');
+});
+
+test('names that Git quotes, or that look like the header of a patch', async () => {
+  const { repo } = await setup();
+  await repo.write({ 'src/old.ts': 'export const old = 1;\n'.repeat(5), 'src/link': 'link();\n' });
+  const from = await repo.commit('chore: start');
+  const names = {
+    'src/Plan b/x.ts': '+plan();',
+    'src/a "b"\\c\t\x01.ts': '+quoted();',
+    'src/a folder/': 'rename to src/a folder/new.ts',
+    'src/link': 'new file mode 120000',
+    'src/image.png': 'Binary files /dev/null and b/src/image.png differ',
+  };
+  await repo.write({
+    'src/Plan b/x.ts': 'plan();\n',
+    'src/a "b"\\c\t\x01.ts': 'quoted();\n',
+    'src/old.ts': null,
+    'src/a folder/new.ts': 'export const old = 1;\n'.repeat(5),
+    'src/link': null,
+    'src/image.png': '\0PNG',
+  });
+  await fs.symlink('client.ts', path.join(repo.git.root, 'src/link'));
+  await repo.commit('feat: add files');
+
+  const change = await describeChange(repo.git, { from, to: 'HEAD' }, []);
+  for (const shown of Object.values(names)) expect(change).toContain(shown);
+  // one name for both patches of a file that became a link
+  expect(change).toContain('deleted file mode 100644');
+  for (const name in names) {
+    const others = await describeChange(repo.git, { from, to: 'HEAD' }, [name]);
+    for (const [other, shown] of Object.entries(names))
+      expect(others.includes(shown), name).toBe(other !== name);
+  }
+  expect(await describeChange(repo.git, { from, to: 'HEAD' }, Object.keys(names))).toBe('');
 });
 
 test('a large test hides no code, and lock files are left out', async () => {

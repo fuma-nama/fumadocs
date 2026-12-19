@@ -24,7 +24,7 @@ on:
         type: string
       issue:
         description: Work on this issue
-        type: string
+        type: number
       upgrade:
         description: Upgrade Fumadocs
         type: boolean
@@ -55,9 +55,9 @@ export default defineConfig({
 });
 ",
   "notes": [
-    "Let the agent check and finish the setup: `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init`.",
+    "Let the agent check and finish the setup: `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init`. See https://fumadocs.dev/docs/cli/factory.",
     "Add an AI Gateway key to the secrets of the repository: `gh secret set AI_GATEWAY_API_KEY`.",
     "Allow GitHub Actions to open pull requests: `gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true`.",
-    "Commit the new files to your default branch. See https://fumadocs.dev/docs/cli/factory.",
+    "Commit the new files to `main`, the branch that the workflow runs on.",
   ],
 }

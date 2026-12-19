@@ -93,18 +93,27 @@ Create the config without the workflow:
 npx @fumadocs/cli feature factory --no-workflow
 ```
 
-A run has three steps:
+A run has three steps. The machine of the agent prepares the task and runs it:
 
 ```bash
-npx --no @fumadocs/factory prepare --since HEAD~1 --out task.json
-test -f task.json || exit 0
-npx --no @fumadocs/factory run task.json --out result.json
+set -e
+dir=$(mktemp -d)
+npx --no @fumadocs/factory prepare --since HEAD~1 --out "$dir/task.json"
+test -f "$dir/task.json" || exit 0
+# send task.json to the machine that publishes, before the agent starts
+npx --no @fumadocs/factory run "$dir/task.json" --out "$dir/result.json"
+```
+
+Then another machine publishes the result:
+
+```bash
 npx --no @fumadocs/factory publish task.json result.json
 ```
 
 - `prepare` decides which files the agent can edit. It needs the history of the repository and a `GITHUB_TOKEN` with read access, and writes no file if there is nothing to do.
-- `run` starts the agent in the same checkout. It needs the key of your model, and should run in a container without other secrets.
-- `publish` opens the pull request. It needs a `GITHUB_TOKEN` with write access, and should run on another machine than the agent.
+- `run` starts the agent in the checkout. It needs the key of your model, and should run in a container without other secrets.
+- `publish` opens the pull request. It needs a `GITHUB_TOKEN` with write access, and only takes the files that `task.json` allows. So it must get the copy from before the agent started, which the agent can never reach.
+- Both files are outside the checkout, because the next run counts files in the checkout as changes.
 
 ## Platforms
 

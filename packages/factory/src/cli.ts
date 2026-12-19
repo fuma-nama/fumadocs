@@ -50,16 +50,10 @@ function fail(error: unknown): never {
   let message = error instanceof Error ? error.message : String(error);
   if (error instanceof z.ZodError) message = z.prettifyError(error);
   console.error(message);
-  const { tokens } = parseArgs({
-    strict: false,
-    tokens: true,
-    options: { out: { type: 'string' } },
-  });
-  const out = tokens.findLast((token) => token.kind === 'option' && token.name === 'out');
+  const { out } = parseArgs({ strict: false, options: { out: { type: 'string' } } }).values;
   try {
-    // like the strict parse, `--out --since` names no file, but `--out=--since` does
-    if (out?.kind === 'option' && out.value && (out.inlineValue || !out.value.startsWith('-')))
-      writeFileSync(out.value, JSON.stringify({ error: stripVTControlCharacters(message) }));
+    if (typeof out === 'string')
+      writeFileSync(out, JSON.stringify({ error: stripVTControlCharacters(message) }));
   } catch {
     // `--out` can be a folder, the reason is on stderr already
   }
