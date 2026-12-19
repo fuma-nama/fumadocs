@@ -156,10 +156,16 @@ async function main(platforms: Platform[]): Promise<void> {
         if (!platforms.some((platform) => platform.publish))
           throw new Error('no platform can publish, pass one like `github()` to `cli()`');
         const git = await openGit();
-        const site = (await sitesOf(git)).length > 1 ? siteOf(git) : '';
         task = await readTask(values, platforms);
-        // a comment on the pull request of another docs site asks nothing of this one
-        if (task?.pull?.own && !isBranchOf(task.pull.branch, site)) task = undefined;
+        // like in `prepare()`, the docs sites share the pull request of upgrades
+        const site = (await sitesOf(git)).length > 1 && task?.kind !== 'upgrade' ? siteOf(git) : '';
+        // a comment on the pull request of another docs site asks nothing of this one, while one on the upgrade asks each docs site
+        if (
+          task?.pull?.own &&
+          !isBranchOf(task.pull.branch, site) &&
+          !task.pull.branch.startsWith(prefixOf('upgrade', ''))
+        )
+          task = undefined;
         if (!task) {
           await write();
           return console.log('the event asks for nothing');

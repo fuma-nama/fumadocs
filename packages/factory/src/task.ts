@@ -101,7 +101,7 @@ const scopeOf = (site: string) => site && `${site.replace(/[^\w/-]/g, '-')}/`;
 /**
  * Where the branches of a task start, like `docs-factory/apps/docs/issue-12.` for the docs site in `apps/docs`.
  *
- * @param site - the folder of the docs site, or `''` when the repository has only one, so that runs continue the pull requests opened before Factory supported several
+ * @param site - the folder of the docs site, or `''` when the repository has only one, so that runs continue the pull requests opened before Factory supported several. Upgrades use `''` too, because the docs sites share their pull request.
  */
 export const prefixOf = (id: string, site: string): string =>
   `${branchPrefix}${scopeOf(site)}${id}.`;

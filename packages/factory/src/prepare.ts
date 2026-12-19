@@ -41,6 +41,8 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
   const sites = await sitesOf(git);
+  // the docs sites of a repository share the pull request of upgrades, because they all change the lockfile
+  const scope = sites.length > 1 && kind !== 'upgrade' ? site : '';
   const ignore = [...config.ignore, ...otherSites(site, sites)];
   // a request can be about the edits of the docs
   const range =
@@ -62,8 +64,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     change: change || undefined,
     site,
     pull,
-    branch:
-      task.branch ?? `${prefixOf(id, sites.length > 1 ? site : '')}${Date.now().toString(36)}`,
+    branch: task.branch ?? `${prefixOf(id, scope)}${Date.now().toString(36)}`,
     base,
     files: task.files ?? filesOf(site, kind, config.include, ignore),
     // none in a detached checkout

@@ -71,8 +71,8 @@ jobs:
     needs: sites
     strategy:
       fail-fast: false
-      # the docs sites of a thread can commit to one pull request
-      max-parallel: ${{ (github.event.issue || github.event.pull_request || github.event.inputs.issue) && 1 || 256 }}
+      # the docs sites of a thread can commit to one pull request, those of an upgrade do
+      max-parallel: ${{ (github.event.issue || github.event.pull_request || github.event.inputs.issue || github.event_name == 'schedule' || github.event.inputs.upgrade == 'true') && 1 || 256 }}
       matrix:
         directory: ${{ fromJSON(needs.sites.outputs.directories) }}
     permissions:
