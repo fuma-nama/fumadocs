@@ -1,9 +1,12 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Fumadocs Factory\n\n- An AI agent that updates your docs when the code changes, and opens pull requests for you to review. See the [docs](https://fumadocs.dev/docs/cli/factory).\n- Set it up in GitHub Actions with `npx @fumadocs/cli feature factory`, using any model of AI Gateway.\n- It loads all pages of your `loader()` after its edits to find mistakes.\n- `run --init` lets it finish the setup for your project.\n- Ask for docs by labeling an issue with `docs`, or by mentioning `@fumadocs` in a comment.\n- Get the Fumadocs packages upgraded every week, with the migrations of your code.\n- Keep docs up to date with code in other repositories.\n- Update the docs of your current branch with `npx --no @fumadocs/factory run --since main`.\n- Use it without an API key or a workflow on [Fumadocs Factory Cloud](https://fumadocs.dev/docs/cli/factory/cloud).\n"
-    filename: 2026-12-13-docs-factory.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Several docs sites in one repository\n\n- Factory works in monorepos with several docs sites: each one gets its own runs and pull requests, with its folder in the branch name and the title.\n- A docs site ignores changes in the folders of other docs sites, and the agent can't edit them.\n- A comment on a pull request of Factory only runs the agent of its docs site.\n- `fumadocs feature factory` finds the module of your loader, like `loaders/source.ts`, instead of assuming `lib/source.ts`.\n- The workflow of `fumadocs feature factory` runs the agent for every folder with `factory.config.ts`, so all docs sites of a monorepo share it.\n"
+    filename: 2026-12-19-factory-multisite.md
     v: 0.0.0
-  - content: "---\npackages:\n  create-fumadocs-app:\n    type: patch\n---\n\n### Fumadocs Factory\n\n- Set up [Fumadocs Factory](https://fumadocs.dev/docs/cli/factory) in your new project from the features list, or with `--factory <provider/model>`.\n- If a feature leaves something for you to do, like adding a secret, the CLI tells you at the end.\n\n### Fewer Prompts\n\n- The CLI asks for the project name, the template and the features to add, then only about the features you pick.\n- The template list names each framework, with a hint only where it helps you choose.\n- The last screen lists the commands to run next, including the install command when packages weren't installed.\n\n### Existing Folders\n\n- With `--yes` or in CI, the CLI stops when the project folder isn't empty, instead of writing into it.\n- A folder with only `.git`, like a clone of a new repository, counts as empty and gets the initial commit.\n- When you decline to delete the files of a folder, the CLI stops without creating anything, and deleting them keeps `.git`.\n\n### Reported Failures\n\n- When installing packages fails, the CLI says so and lists the install command in the next steps.\n- When the initial commit fails, the CLI keeps the repository and shows the error from Git at the end.\n\n### Notes in Template Plugins\n\n- Template plugins can show instructions to the user with `note()`, and `create()` returns them as `notes`.\n- `create()` returns `installed`, which is `true` only when the packages were installed.\n- The `packageJson`, `readme` and `afterWrite` hooks of template plugins receive the chosen `packageManager`. With `initializeGit`, they run after `create()` tries to create the Git repository.\n\n### Type Checks in New TanStack Start Projects\n\n- `types:check` works before you run `dev` for the first time.\n"
-    filename: 2026-12-14-create-app-factory.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Notes for services that call the model themselves\n\n- `@fumadocs/factory/agent` exports `notesFor()`, which shortens a full context with notes of the model like `run()` does.\n"
+    filename: 2026-12-19-factory-notes.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Vite dev server on Cloudflare Workers\n\n- With `@cloudflare/vite-plugin`, the first page request on a fresh dev server renders instead of failing with an invalid hook call.\n"
+    filename: 2026-12-19-mdx-vite-worker-deps.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
@@ -12,65 +15,66 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - id: npm:@fumadocs/base-ui
-    updated: false
   - id: npm:@fumadocs/changelog
     updated: false
-  - id: npm:@fumadocs/content
+  - id: npm:@fumadocs/base-ui
     updated: false
   - changelogIds:
-      - 2026-12-13-docs-factory.md
+      - 2026-12-19-factory-multisite.md
     id: npm:@fumadocs/cli
     updated: true
+  - id: npm:@fumadocs/content
+    updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:fumadocs-core
-    updated: false
-  - changelogIds:
-      - 2026-12-14-create-app-factory.md
-    id: npm:create-fumadocs-app
+  - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
-  - id: npm:fumadocs-epub
+  - id: npm:fumadocs-core
     updated: false
   - changelogIds:
-      - 2026-12-13-docs-factory.md
+      - 2026-12-19-factory-multisite.md
+      - 2026-12-19-factory-notes.md
     id: npm:@fumadocs/factory
     updated: true
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
     updated: false
-  - id: npm:@fumadocs/json-schema
-    updated: false
-  - id: npm:@fumadocs/local-content
+  - id: npm:fumadocs-epub
     updated: false
   - id: npm:@fumadocs/language
     updated: false
+  - id: npm:@fumadocs/local-content
+    updated: false
+  - id: npm:@fumadocs/json-schema
+    updated: false
   - id: npm:@fumadocs/linear
-    updated: false
-  - id: npm:@fumadocs/local-md
-    updated: false
-  - id: npm:fumadocs-mdx
-    updated: false
-  - id: npm:@fumadocs/mdx-remote
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
+  - id: npm:@fumadocs/local-md
+    updated: false
+  - id: npm:@fumadocs/mdx-remote
+    updated: false
+  - changelogIds:
+      - 2026-12-19-mdx-vite-worker-deps.md
+    id: npm:fumadocs-mdx
+    updated: true
   - id: npm:@fumadocs/notion
-    updated: false
-  - id: npm:fumadocs-obsidian
-    updated: false
-  - id: npm:@fumadocs/openapi-standalone
-    updated: false
-  - id: npm:fumadocs-preview
     updated: false
   - id: npm:fumadocs-openapi
     updated: false
-  - id: npm:fumadocs-python
+  - id: npm:fumadocs-obsidian
+    updated: false
+  - id: npm:fumadocs-preview
     updated: false
   - id: npm:@fumari/oxc-wasm
+    updated: false
+  - id: npm:@fumadocs/openapi-standalone
+    updated: false
+  - id: npm:fumadocs-python
     updated: false
   - id: npm:@fumadocs/sanity
     updated: false
@@ -103,30 +107,30 @@ npm:packages:
   - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/changelog
-  - id: npm:@fumadocs/content
   - id: npm:@fumadocs/cli
+  - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
-  - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
-  - id: npm:@fumadocs/json-schema
-  - id: npm:@fumadocs/local-content
+  - id: npm:fumadocs-epub
   - id: npm:@fumadocs/language
+  - id: npm:@fumadocs/local-content
+  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/linear
-  - id: npm:@fumadocs/local-md
-  - id: npm:fumadocs-mdx
-  - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/local-html
+  - id: npm:@fumadocs/local-md
+  - id: npm:@fumadocs/mdx-remote
+  - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/notion
-  - id: npm:fumadocs-obsidian
-  - id: npm:@fumadocs/openapi-standalone
-  - id: npm:fumadocs-preview
   - id: npm:fumadocs-openapi
-  - id: npm:fumadocs-python
+  - id: npm:fumadocs-obsidian
+  - id: npm:fumadocs-preview
   - id: npm:@fumari/oxc-wasm
+  - id: npm:@fumadocs/openapi-standalone
+  - id: npm:fumadocs-python
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
@@ -136,3 +140,25 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
+  - id: npm:docs
+  - id: npm:example-asyncapi
+  - id: npm:example-graphql
+  - id: npm:example-i18n
+  - id: npm:example-next
+  - id: npm:example-next-min
+  - id: npm:example-next-static
+  - id: npm:example-openapi
+  - id: npm:example-react-router
+  - id: npm:example-radix-ui
+  - id: npm:example-react-router-i18n
+  - id: npm:example-react-router-min
+  - id: npm:example-react-router-rsc
+  - id: npm:example-tanstack-start
+  - id: npm:example-react-router-spa
+  - id: npm:example-tanstack-start-i18n
+  - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-openapi
+  - id: npm:example-waku
+  - id: npm:example-tanstack-start-story
+  - id: npm:example-waku-i18n
