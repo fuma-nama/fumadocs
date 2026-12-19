@@ -27,9 +27,7 @@ Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repositorie
   ![Choosing the repositories with docs](/docs/factory/setup-dark.webp)
 </div>
 
-For each repository, a setup run finds the docs site and checks that Factory can load its pages.
-
-If a repository has several docs sites, like a blog next to the docs in a monorepo, the setup run opens no pull request. On the page of the repository, choose the docs sites that Factory keeps up to date. Each one gets a setup run of its own:
+Factory looks for the docs sites of each repository that you choose. If it finds several, like a blog next to the docs in a monorepo, they appear under the repository, and you choose the ones that Factory keeps up to date:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![Choosing the docs sites of a repository](/docs/factory/sites-light.webp)
@@ -37,6 +35,8 @@ If a repository has several docs sites, like a blog next to the docs in a monore
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![Choosing the docs sites of a repository](/docs/factory/sites-dark.webp)
 </div>
+
+Each docs site gets a setup run, which checks that Factory can load its pages. If Factory finds no docs site, the setup run is for the root of the repository.
 
 <Callout title="Private packages and content from other websites">
 
@@ -238,7 +238,7 @@ With SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then 
 </Accordion>
 <Accordion title="The setup can't find your docs site">
 
-The setup looks for folders whose `package.json` lists a Fumadocs package and a framework, like `next`, in `dependencies`, outside of examples, templates, fixtures and tests. To set up a site that it doesn't find, run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes to the default branch. Factory updates its docs from the next push on.
+Factory looks for folders whose `package.json` lists a Fumadocs package and a framework, like `next`, in `dependencies`, outside of examples, templates, fixtures and tests. To set up a site that it doesn't find, run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes to the default branch. Factory updates its docs from the next push on.
 
 </Accordion>
 <Accordion title="The config can't be loaded">
