@@ -90,8 +90,8 @@ jobs:
             # without the diff, anyone can download the artifacts of a public repository
             jq 'del(.change)' "$RUNNER_TEMP/factory/task.json" > "$RUNNER_TEMP/task.json"
             echo "version=$(npx --no @fumadocs/factory --version)" >> "$GITHUB_OUTPUT"
-            # the docs sites of a run share its artifacts, their names can't have slashes
-            echo "artifact=${DIRECTORY//[^[:alnum:]._-]/-}" >> "$GITHUB_OUTPUT"
+            # the docs sites of a run share its artifacts. Their names can't have slashes, and percent-encoding keeps those of two folders apart.
+            echo "artifact=$(jq -rn 'env.DIRECTORY | @uri')" >> "$GITHUB_OUTPUT"
           fi
         # it loads the site, and `limits` only end the agent
         timeout-minutes: 10
