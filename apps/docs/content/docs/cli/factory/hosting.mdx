@@ -21,7 +21,7 @@ By default, the agent can only access package registries, `fumadocs.dev`, and fi
 
 The workflow runs the agent in every folder with `factory.config.ts`, outside of `examples`, `templates`, `fixtures` and `tests` folders. To run it for one docs site only, set `directory: apps/docs`. Docs sites with different install commands need a workflow each.
 
-To customize the jobs, like to pass a token for your CMS, copy the workflow into your repository and change `uses` to its path. The agent only gets the variables that you also pass to `awf`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
+To customize the jobs, like to pass a token for your CMS, copy `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository. Change `uses` in your workflow and in `factory.yml` to the paths of the copies, and add the token to the `secrets` of both. The agent only gets the variables that you also pass to `awf` in `factory-site.yml`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
 
 ### External Events
 
