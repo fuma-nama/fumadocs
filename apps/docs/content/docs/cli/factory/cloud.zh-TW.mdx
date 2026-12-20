@@ -3,41 +3,40 @@ title: 雲端
 description: 讓 Fumadocs 為您的 GitHub 儲存庫執行 Factory。
 ---
 
-[Fumadocs Factory Cloud](https://factory.fumadocs.dev) 會為您的 GitHub 儲存庫執行 Factory，無須設定 API 金鑰或工作流程。每次執行都在獨立的沙箱中進行，並會扣除您方案中的點數。
+[Fumadocs Factory Cloud](https://factory.fumadocs.dev) 會為您的 GitHub 儲存庫執行 Factory，無須設定 API 金鑰或工作流程。每次執行都在各自獨立的沙箱中進行，並會扣除您方案中的點數。
 
 ## 設定 [#setup]
 
-Factory Cloud 支援僅含單一文件網站，且使用 npm、pnpm、Yarn 或 Bun 鎖定檔的儲存庫。開始之前，請注意以下事項：
+Factory Cloud 支援包含一個或多個文件網站的儲存庫，且儲存庫須有 npm、pnpm、Yarn 或 Bun 的 lockfile。開始之前，請注意：
 
-* 如果您的套件來自私有 registry，請改用 [GitHub Actions](/docs/cli/factory)。Factory Cloud 無法存取私有 registry。
-* 如果您的網站匯入了 monorepo 中的其他套件，請在 `postinstall` 指令碼中建置這些套件。Factory Cloud 只會安裝您的套件，不會建置其他任何內容。
-* 只有 GitHub 帳號的擁有者才能選擇該帳號的儲存庫，並變更其設定。
+* 如果您的網站匯入了 monorepo 中的其他套件，請在 `postinstall` 指令碼中建置這些套件。Factory Cloud 只會安裝您的套件，不會另外建置任何內容。
+* 只有 GitHub 帳號的擁有者才能新增文件網站及變更其設定。
 
 ### 安裝 GitHub App [step] [#install-the-github-app]
 
-請在擁有您儲存庫的 GitHub 帳號上[安裝 Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new)。若儲存庫屬於組織，則須由組織擁有者核准安裝。
+請在擁有您儲存庫的 GitHub 帳號上[安裝 Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new)。如果儲存庫屬於組織，則需由組織擁有者核准安裝。
 
-### 選擇您的儲存庫 [step] [#choose-your-repositories]
+### 新增您的文件網站 [step] [#add-your-docs-site]
 
-登入[控制台](https://factory.fumadocs.dev)，選擇含有文件的儲存庫，然後按下 **Set up**。
+登入[控制台](https://factory.fumadocs.dev)，選擇文件所在的儲存庫，然後按下 **Set up**。Factory 會在 **Root directory** 中自動填入它找到的文件網站資料夾，例如 monorepo 中的 `apps/docs`；若沒有找到，則會填入儲存庫的根目錄。如需選擇其他資料夾，請按下 **Edit**。
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
-  ![選擇含有文件的儲存庫](/docs/factory/setup-light.webp)
+  ![選擇文件網站的儲存庫與根目錄](/docs/factory/setup-light.webp)
 </div>
 
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
-  ![選擇含有文件的儲存庫](/docs/factory/setup-dark.webp)
+  ![選擇文件網站的儲存庫與根目錄](/docs/factory/setup-dark.webp)
 </div>
 
-系統會為每個儲存庫執行一次設定流程，找出文件網站，並確認 Factory 能否載入其中的頁面。
+尚未使用 Factory 的文件網站會先進行一次設定執行，確認 Factory 能夠載入其頁面。已有 `factory.config.ts` 的文件網站則會直接開始。
 
-<Callout title="來自其他網站的內容">
-  如果您的頁面來自其他網站 (例如 CMS) ，請先在儲存庫 **Settings** 的 [Websites](#websites) 中新增該網站，否則設定流程無法載入這些頁面。新增完成後，請開啟該設定流程，並選擇 **Run again**。
+<Callout title="私有套件與來自其他網站的內容">
+  如果您的套件來自私有 registry，請先在文件網站 **Settings** 的 [Environment variables](#environment-variables) 中新增該 registry 的 token，設定執行才能安裝這些套件。如果您的頁面來自其他網站 (例如 CMS) ，請先在 [Websites](#websites) 中新增該網站，並將其金鑰新增為環境變數，設定執行才能載入這些頁面。完成後，開啟該設定執行並選擇 **Run again**。
 </Callout>
 
 ### 合併 Pull Request [step] [#merge-the-pull-request]
 
-設定流程會開啟一個 pull request，將 Factory 加入您文件網站所在的資料夾，例如 monorepo 中的 `apps/docs`：
+設定流程會開啟一個 pull request，將 Factory 加入文件網站所在的資料夾：
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -55,7 +54,7 @@ Factory Cloud 支援僅含單一文件網站，且使用 npm、pnpm、Yarn 或 B
 
 `factory.config.ts` 存放 [AI 代理的選項](/docs/cli/factory/config)。只有當您的文件遵循某些無法從檔案中看出的慣例時，`AGENTS.md` 才會有所變更。
 
-合併 pull request 後，Factory 便會開始更新您的文件。在此之前，儀表板中的儲存庫會提供該 pull request 的連結：
+合併 pull request 後，Factory 便會開始更新文件。在此之前，儀表板中該文件網站的頁面會提供這個 pull request 的連結：
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![提示合併設定 pull request 的通知](/docs/factory/setup-pull-request-light.webp)
@@ -66,35 +65,35 @@ Factory Cloud 支援僅含單一文件網站，且使用 npm、pnpm、Yarn 或 B
 </div>
 
 <Callout>
-  若您的儲存庫中已有 `factory.config.ts`，設定流程就不會開啟 pull request。此時請刪除 `.github/workflows/docs-factory.yml`，以免 GitHub Actions 也重複執行 Factory。
+  一個儲存庫只會在一個地方執行 Factory。如果該儲存庫已在 GitHub Actions 中執行 Factory，請檢查儲存庫中的每個文件網站，包括您要新增的那一個。若有任何網站需要 GitHub Actions (例如要存取私有網路中的 registry) ，請將整個儲存庫保留在 GitHub Actions。否則，請刪除 `.github/workflows/docs-factory.yml`，並將該儲存庫的所有文件網站加入 Factory Cloud。已有 `factory.config.ts` 的文件網站不需要設定 pull request。
 </Callout>
 
 ## 使用方式 [#usage]
 
 Factory 會在下列事件發生時啟動執行：
 
-| 事件                  | 動作                      |
-| ------------------- | ----------------------- |
-| 推送至預設分支             | 更新過時的頁面。                |
-| 加上 `docs` 標籤的 issue | 為該 issue 撰寫文件。          |
-| 含有 `@fumadocs` 的留言  | 依照留言的要求處理。              |
-| 每週一次                | 升級 Fumadocs 套件並遷移您的程式碼。 |
+| 事件                 | 動作                      |
+| ------------------ | ----------------------- |
+| 推送至預設分支            | 更新過時的頁面。                |
+| 議題被加上 `docs` 標籤    | 為該議題撰寫文件。               |
+| 包含 `@fumadocs` 的留言 | 依留言的要求執行。               |
+| 每週一次               | 升級 Fumadocs 套件並遷移您的程式碼。 |
 
-只有具備儲存庫推送權限的人加上的標籤或留言，才會觸發執行。請使用 `gh label create docs` 建立該標籤。
+只有具備儲存庫推送權限的人，透過標籤與留言才能觸發執行。請使用 `gh label create docs` 建立此標籤。
 
 若要關閉每週升級，請在 `factory.config.ts` 中設定 [`upgrade: false`](/docs/cli/factory/config)。
 
-儀表板會列出各儲存庫的執行紀錄。按下 **Run now** 即可針對最新變更啟動一次執行：
+儀表板會列出每個文件網站的執行紀錄。按下 **Run now** 即可針對最新變更啟動執行：
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![儲存庫的執行紀錄](/docs/factory/runs-light.webp)
+  ![文件網站的執行紀錄](/docs/factory/runs-light.webp)
 </div>
 
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![儲存庫的執行紀錄](/docs/factory/runs-dark.webp)
+  ![文件網站的執行紀錄](/docs/factory/runs-dark.webp)
 </div>
 
-開啟某次執行，即可查看其摘要及對應 pull request 的連結：
+開啟任一執行紀錄，即可查看摘要及對應 pull request 的連結：
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[592px]">
   ![已完成的執行及其摘要](/docs/factory/run-light.webp)
@@ -106,17 +105,30 @@ Factory 會在下列事件發生時啟動執行：
 
 ### Pull Request [#pull-requests]
 
-在您合併之前，Factory 會將之後推送的更新持續加入同一個 pull request。若要要求修改，請在 pull request 或其 diff 的某一行留言並提及 `@fumadocs`：
+在您合併 pull request 之前，Factory 會將後續推送的更新加入同一個 pull request。若要要求修改，請在 pull request 或其 diff 的某一行留言，並在留言中標記 `@fumadocs`：
 
 ```md
 @fumadocs 為新的 `retries` 選項撰寫文件，並附上範例
 ```
 
-您也可以將自己的 commit 推送到該分支。請在下次執行前解決合併衝突，否則 Factory 會另開新的 pull request 重新開始。
+您也可以將自己的 commit 推送到該分支。請在下次執行前解決合併衝突，否則 Factory 會改用新的 pull request 重新開始。
+
+### 多個文件網站 [#several-docs-sites]
+
+若要為 monorepo 新增另一個文件網站，請在儀表板中選擇 **Add docs site**，接著選取同一個儲存庫，並在 **Root directory** 下選擇另一個文件網站的資料夾。已加入 Factory 的資料夾不會列在選項中。
+
+每個文件網站都有各自的執行、pull request 與 **Settings**：
+
+* 每次 push 都會為可能受影響的每個文件網站各啟動一次執行。某個文件網站資料夾中的變更，不會為其他文件網站啟動執行。
+* 在 Factory 的 pull request 上留下含有 `@fumadocs` 的留言，只會為該 pull request 所屬的文件網站啟動執行。Issue 與其他留言則會為每個文件網站各啟動一次執行。
+* 文件網站的分支名稱會以其資料夾開頭，例如 `docs-factory/apps/docs/changes.<id>`，其 pull request 的標題則以 `docs(apps/docs):` 開頭。位於儲存庫根目錄的文件網站仍沿用 `docs-factory/changes.<id>` 與 `docs:`，與儲存庫中只有一個文件網站時相同。
+* 由於所有文件網站都會變更同一個 lockfile，因此它們共用一個升級 pull request，其分支為 `docs-factory/upgrade.<id>`，標題以 `docs:` 開頭。在該 pull request 上留下含有 `@fumadocs` 的留言，會為每個文件網站各啟動一次執行。
+
+在文件網站的 **Settings** 中移除該網站後，同一儲存庫的其他文件網站仍會保留在 Factory 中。
 
 ### 監看的儲存庫 [#watched-repositories]
 
-如果您的文件描述的是其他儲存庫中的程式碼 (例如 SDK) ，請在文件儲存庫的 **Settings** 中，於 **Watched repositories** 底下加入這些儲存庫，最多 10 個。之後每當這些儲存庫有新的推送，Factory 也會同步更新文件：
+如果您的文件描述的是其他儲存庫中的程式碼 (例如 SDK) ，可以在文件網站的 **Settings** 中，於 **Watched repositories** 下新增最多 10 個儲存庫。之後每當這些儲存庫有新的推送，Factory 也會一併更新文件：
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![Factory 為文件監看的儲存庫](/docs/factory/watched-light.webp)
@@ -126,15 +138,15 @@ Factory 會在下列事件發生時啟動執行：
   ![Factory 為文件監看的儲存庫](/docs/factory/watched-dark.webp)
 </div>
 
-**Add a repository** 欄位只會列出 GitHub App 有權存取的儲存庫。若要加入其他儲存庫，請點選清單底部的 **Manage access on GitHub**。
+**Add a repository** 欄位只會列出 GitHub App 有權存取的儲存庫。若要新增其他儲存庫，請點選清單底部的 **Manage access on GitHub**。
 
 <Callout type="warn">
-  每次執行都能讀取監看的儲存庫，而任何能推送到文件儲存庫的人都能觸發執行。如果文件是公開的，與私有程式碼相關的 pull request 也會一併公開。
+  每次執行都能讀取監看的儲存庫，而任何有權推送至文件儲存庫的人都能觸發執行。如果文件是公開的，與私有程式碼相關的 pull request 也會一併公開。
 </Callout>
 
 ### 網站 [#websites]
 
-在儲存庫的 **Settings** 中，於 **Websites** 下新增網站後，每次執行都能讀取該網站，例如您的程式碼所用函式庫的文件：
+在文件網站的 **Settings** 中，於 **Websites** 下新增網站後，其執行作業即可讀取該網站的內容，例如您程式碼所使用的函式庫文件：
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![Factory 可讀取的網站](/docs/factory/websites-light.webp)
@@ -144,61 +156,83 @@ Factory 會在下列事件發生時啟動執行：
   ![Factory 可讀取的網站](/docs/factory/websites-dark.webp)
 </div>
 
+### 環境變數 [#environment-variables]
+
+您可以在文件網站的 **Settings** 中，於 **Environment variables** 底下新增最多 50 個變數，該網站每次執行時的所有命令都能取得這些變數，從安裝套件到 AI 代理的檢查與工具皆是如此。AI 代理以及您 GitHub 帳號的成員都能讀取這些變數的值，包括建置流程本身會讀取的金鑰，例如 CMS 金鑰。若要變更或移除變數，請在清單中開啟該變數。
+
+若不希望私有 registry 的權杖出現在執行過程中，請在新增時勾選 **Token for a private registry**。以下方的 `.npmrc` 為例，請新增 `NPM_TOKEN`，並將其 **Registry** 設為 `npm.pkg.github.com`：
+
+```ini title=".npmrc"
+@acme:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+```
+
+GitHub Packages 需要具備 `read:packages` 範圍的傳統 (classic) 個人存取權杖。
+
+在執行期間，`NPM_TOKEN` 只會存放預留值 `factory-secret`，因此您的套件和 AI 代理都無法讀取該權杖。Factory 會在每個傳送至 registry 的 `GET` 與 `HEAD` 請求中附上該權杖，形式為 bearer token；若您輸入 `user:password`，則改用基本驗證。您不需要在 Websites 中新增該 registry。
+
+位於私人網路中的 registry，或權杖會在數小時內過期的 registry (例如 AWS CodeArtifact) ，仍然需要使用 [GitHub Actions](/docs/cli/factory)。
+
+<Callout type="warn">
+  任何能推送至該儲存庫的人都能啟動執行，而執行期間可讀取該權杖在 registry 上有權讀取的所有內容。若 registry 會在回應中回傳請求標頭，權杖也會暴露給 AI 代理，因此請使用唯讀權杖。
+</Callout>
+
 ### 設定 [#configuration]
 
-`factory.config.ts` 接受的[選項](/docs/cli/factory/config)與 GitHub Actions 相同，但有幾點差異：
+`factory.config.ts` 接受的[選項](/docs/cli/factory/config)與 GitHub Actions 相同，但有以下幾點差異：
 
-* 模型由 Factory Cloud 決定，因此會忽略 `model` 與 `agent`。
-* 若推送只變更 Markdown、測試、`package.json` 或隱藏檔案，則不會觸發執行，這些變更會併入下一次執行。
+* 模型由 Factory Cloud 自行選擇，因此會忽略 `model` 和 `agent`。
+* 若某次 push 僅變更 Markdown、測試、`package.json` 或隱藏檔案，則不會觸發執行，這些變更會併入下一次執行。
 * `tools` 無法在多次呼叫之間保留狀態。
 * 每次執行最長 60 分鐘，逾時即結束。
 
-## 額度 [#credits]
+## 點數 [#credits]
 
-額度以美元 (USD) 計算。每次執行都會消耗額度於模型與沙箱，即使沒有任何頁面需要變更也一樣。同一個 GitHub 帳號下的所有儲存庫共用該帳號的額度，您可在 **Plan** 頁面查看各儲存庫的用量：
+點數以 USD 計價。每次執行都會因模型與沙箱而消耗點數，即使沒有任何頁面需要變更也是如此。同一個 GitHub 帳號下的所有儲存庫共用該帳號的點數，**Plan** 頁面會顯示每個儲存庫的使用量：
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![本月各儲存庫使用的額度](/docs/factory/plan-light.webp)
+  ![本月各儲存庫使用的點數](/docs/factory/plan-light.webp)
 </div>
 
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![本月各儲存庫使用的額度](/docs/factory/plan-dark.webp)
+  ![本月各儲存庫使用的點數](/docs/factory/plan-dark.webp)
 </div>
 
-您[方案](https://factory.fumadocs.dev/#pricing)中的額度每月重置。額度用完時，目前的執行會停止，並以截至當下的修改開啟 pull request。之後的執行會等到額度重置或您取得更多額度後才開始，並涵蓋自上次執行以來的所有 push。
+您[方案](https://factory.fumadocs.dev/#pricing)中的點數每個月會重新發放。點數用完時，目前的執行會停止，並以截至當下的編輯內容開啟 pull request。之後的執行會等到點數重新發放或您取得更多點數後才進行，屆時會涵蓋自上次執行以來的所有 push。
 
-若要節省額度，請[忽略](/docs/cli/factory/config#files)文件未涵蓋的檔案，或設定 `limits.spend`，限制模型在每次執行中可使用的額度上限。
+若要節省點數，請[忽略](/docs/cli/factory/config#files)文件未涵蓋的檔案，或設定 `limits.spend`，限制模型在每次執行中可使用的點數上限。
 
 ## 安全性 [#security]
 
-每次執行都會使用各自獨立的 [Vercel Sandbox](https://vercel.com/docs/sandbox)，其中既沒有 GitHub token，也沒有模型的金鑰。Pull request 則由另一台伺服器開啟，且只會包含 [AI 代理可以編輯的檔案](/docs/cli/factory/config#files)。
+每次執行都會使用各自獨立的 [Vercel Sandbox](https://vercel.com/docs/sandbox)，其中不含 GitHub 權杖、模型金鑰，也不含您私有套件登錄庫的權杖。Pull request 則由另一台伺服器開啟，且僅包含 [AI 代理可編輯的檔案](/docs/cli/factory/config#files)。
 
-AI 代理只能存取套件 registry、`fumadocs.dev`、公開 GitHub 儲存庫中的檔案，以及儲存庫 **Settings** 中列出的網站。它只能傳送 `GET` 與 `HEAD` 請求，但這些請求仍可能透過 URL 夾帶資料。
+AI 代理只能存取套件登錄庫、`fumadocs.dev`、公開 GitHub 儲存庫中的檔案，以及文件網站 **Settings** 中所列的網站。它只能傳送 `GET` 和 `HEAD` 請求，但這些請求仍可能透過 URL 夾帶資料。
 
 <Callout type="warn">
-  預覽部署與您的工作流程會在您審查之前，就以 AI 代理的 commit 執行，因此請勿提供任何敏感的密鑰給它們。
+  預覽部署與您的工作流程會在您審查之前，就以 AI 代理的 commit 執行，因此請勿將敏感的密鑰提供給它們。
 </Callout>
 
 ### 資料 [#data]
 
-* AI 代理讀取的內容會傳送至 AI 模型，模型供應商不會儲存這些內容，也不會用來訓練模型。
-* 您的程式碼與 AI 代理的對話紀錄會在執行結束後刪除。
-* 每次執行的標題、摘要與錯誤訊息會保留至您解除安裝 GitHub App 為止。若執行失敗，觸發該次執行的留言也會一併保留。
+* AI 代理讀取的內容會傳送至 AI 模型，模型供應商不會儲存這些內容，也不會將其用於訓練。
+* 您的程式碼以及 AI 代理的對話紀錄會在執行結束後刪除。
+* 私有 registry 的 token 會加密儲存，且只有該次執行的防火牆會收到這些 token，儀表板也無法顯示它們。
+* 每次執行的標題、摘要與錯誤會保留至您解除安裝 GitHub App 為止。若執行失敗，觸發該次執行的留言也會一併保留。
 
 完整清單請參閱[隱私權政策](https://factory.fumadocs.dev/privacy)。
 
 ## 疑難排解 [#troubleshooting]
 
 <Accordions>
-  <Accordion title="儀表板沒有顯示您的組織">
+  <Accordion title="儀表板未顯示您的組織">
     若使用 SAML 單一登入，請先開啟 `https://github.com/orgs/my-org/sso`，再重新登入儀表板。
   </Accordion>
 
-  <Accordion title="設定流程找不到您的文件網站">
-    請在網站所在的資料夾中執行 `npx @fumadocs/cli feature factory --no-workflow`，並推送變更。接著開啟執行失敗的設定流程，再選擇 **Run again**。
+  <Accordion title="根目錄選項中沒有您文件網站的資料夾">
+    **Edit** 會列出 `package.json` 的 `dependencies` 中含有 Fumadocs 套件與框架 (例如 `next`) 的資料夾，但會排除範例、範本、fixtures 與測試。若要新增 Factory 找不到的文件網站，請在該資料夾中執行 `npx @fumadocs/cli feature factory --no-workflow`，並將變更推送至預設分支。之後 **Edit** 便會列出該資料夾，且文件網站不需執行設定流程即可啟動。
   </Accordion>
 
   <Accordion title="無法載入設定檔">
-    請在您的電腦上執行 `npx --no @fumadocs/factory check`，並修正它回報的問題。如果在本機檢查通過，您的網站可能需要一個未列在儲存庫 **Settings** 中的網站。
+    請在您的電腦上執行 `npx --no @fumadocs/factory check`，並修正其回報的問題。若在本機檢查通過，您的網站可能需要某個網站或環境變數，但文件網站的 **Settings** 中並未設定。
   </Accordion>
 </Accordions>
