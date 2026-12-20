@@ -12,6 +12,7 @@ export default defineConfig({
     'src/page-tree/index.ts',
     'src/{server,mcp}.ts',
     'src/server.browser.ts',
+    'src/server.react-server.ts',
     'src/{negotiation,content}/*',
     'src/content/md/*.ts',
     'src/content/mdx/preset-*.ts',
@@ -35,8 +36,10 @@ export default defineConfig({
     onlyBundle: ['path-to-regexp', 'npm-to-yarn', '@shikijs/transformers'],
   },
   exports: {
+    exclude: ['server.react-server'],
     customExports: {
       './server': {
+        'react-server': './dist/server.react-server.js',
         // server runtimes that also match `browser` (Cloudflare Workers, Vercel Edge) need the real build
         workerd: './dist/server.js',
         'edge-light': './dist/server.js',

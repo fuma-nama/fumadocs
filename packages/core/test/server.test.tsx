@@ -1,16 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Children,
+  Component,
+  createContext,
   createElement,
   forwardRef,
   lazy,
   memo,
   Suspense,
+  use,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { asMarkdown, jsxComponents, md, renderRoute, renderToMarkdown } from '@/server';
+import * as reactServer from '@/server.react-server';
 
 /** mimics Vite RSC: a callable proxy that throws when called on the server */
 function clientReference(id: string) {
@@ -612,5 +624,169 @@ describe('host elements', () => {
         </section>,
       ),
     ).toBe('inside');
+  });
+});
+
+describe('hook-using and class components (non-RSC SSR)', () => {
+  it('avoids invalid hook call warnings when probing components with React hooks', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const TabsContext = createContext<{ items: string[] } | null>(null);
+
+    function Tabs({ items, children }: { items: string[]; children?: ReactNode }) {
+      const value = useMemo(() => ({ items }), [items]);
+      const ref = useRef<HTMLDivElement>(null);
+      useEffect(() => undefined, []);
+      return (
+        <TabsContext.Provider value={value}>
+          <div ref={ref}>{children}</div>
+        </TabsContext.Provider>
+      );
+    }
+
+    function Tab({ value, children }: { value: string; children?: ReactNode }) {
+      const ctx = useContext(TabsContext);
+      if (!ctx) throw new Error('You must wrap your component in <Tabs>');
+      return <div data-value={value}>{children}</div>;
+    }
+
+    const MemoHook = memo(function MemoHook({ label }: { label: string }) {
+      const [v] = useState(label);
+      useLayoutEffect(() => undefined, []);
+      return <span>{v}</span>;
+    });
+
+    const ForwardRefHook = forwardRef<HTMLDivElement, { label: string }>(function ForwardRefHook(
+      { label },
+      ref,
+    ) {
+      const id = useId();
+      return (
+        <div ref={ref} id={id}>
+          {label}
+        </div>
+      );
+    });
+
+    const LazyHook = lazy(async () => ({
+      default: function LazyInner({ label }: { label: string }) {
+        const [v] = useState(label);
+        return <div>{v}</div>;
+      },
+    }));
+
+    function ExternalStoreHook() {
+      useSyncExternalStore(
+        () => () => undefined,
+        () => 'client',
+      );
+      return <div>store</div>;
+    }
+
+    function SuspendingHook() {
+      use(new Promise(() => undefined));
+      return null;
+    }
+
+    class ClassComp extends Component<{ label: string }> {
+      render() {
+        return <div>{this.props.label}</div>;
+      }
+    }
+
+    function Wrapper({ children }: { children?: ReactNode }) {
+      if (asMarkdown()) return md.linePrefix('> ')`${children}`;
+      return <div>{children}</div>;
+    }
+
+    const _c = jsxComponents({ Tabs, Tab });
+
+    try {
+      const tree = (
+        <>
+          <_c.Tabs items={['npm', 'pnpm']}>
+            <_c.Tab value="npm">{'`npm i`'}</_c.Tab>
+            <_c.Tab value="pnpm">{'`pnpm add`'}</_c.Tab>
+          </_c.Tabs>
+          {/* direct JSX elements (e.g. imported directly in MDX) */}
+          <Tabs items={['a']}>
+            <Tab value="a">direct</Tab>
+          </Tabs>
+          <Wrapper>
+            <MemoHook label="m" />
+            <ForwardRefHook label="f" />
+            <LazyHook label="l" />
+          </Wrapper>
+          <ExternalStoreHook />
+          <SuspendingHook />
+          <ClassComp label="c" />
+        </>
+      );
+
+      const markdown = await renderToMarkdown(tree);
+      const search = await renderToMarkdown(tree, { target: 'search' });
+
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(markdown).toContain('<Tabs items={["npm","pnpm"]}>');
+      expect(markdown).toContain('<Tab value="npm">\n`npm i`\n</Tab>');
+      expect(markdown).toContain('<Tabs items={["a"]}>\n<Tab value="a">\ndirect\n</Tab>\n</Tabs>');
+      expect(markdown).toContain('> <MemoHook label="m" />');
+      expect(markdown).toContain('> <ForwardRefHook label="f" />');
+      expect(markdown).toContain('> <LazyInner label="l" />');
+      expect(markdown).toContain('<ExternalStoreHook />');
+      expect(markdown).toContain('<SuspendingHook />');
+      expect(markdown).toContain('<ClassComp label="c" />');
+      expect(search).toContain('<Tabs>');
+      expect(search).toContain('<Tab value="npm">`npm i`</Tab>');
+      expect(await renderRoute(<ClassComp label="c" />)).toBeUndefined();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('supports components that call hooks before opting in with asMarkdown() and re-entrant calls', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    function HookBeforeOptIn({ items }: { items: string[] }) {
+      const joined = useMemo(() => items.join(' | '), [items]);
+      if (asMarkdown()) return joined;
+      return <span>{joined}</span>;
+    }
+
+    function Inner({ text }: { text: string }) {
+      const [v] = useState(text);
+      return <span>{v}</span>;
+    }
+
+    function Outer({ text }: { text: string }) {
+      return Inner({ text });
+    }
+
+    try {
+      const out = await renderToMarkdown(
+        <>
+          <HookBeforeOptIn items={['a', 'b']} />
+          <Outer text="nested" />
+        </>,
+      );
+
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(out).toBe('a | b\n<Outer text="nested" />');
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('react-server entry renders opted-in components and client references cleanly', async () => {
+    function Note({ children }: { children?: ReactNode }) {
+      if (reactServer.asMarkdown()) return reactServer.md.linePrefix('> ')`${children}`;
+      return <div>{children}</div>;
+    }
+    const Tabs = clientReference('/src/tabs.tsx#Tabs');
+
+    expect(
+      await reactServer.renderToMarkdown(
+        <Note>{createElement(Tabs, { items: ['npm'] }, 'body')}</Note>,
+      ),
+    ).toBe('> <Tabs items={["npm"]}>\n> body\n> </Tabs>');
   });
 });
