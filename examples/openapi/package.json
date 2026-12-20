@@ -1,6 +1,6 @@
 {
   "name": "example-openapi",
-  "version": "0.0.94",
+  "version": "0.0.95",
   "private": true,
   "scripts": {
     "build": "next build",

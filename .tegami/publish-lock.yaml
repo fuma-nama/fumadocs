@@ -1,6 +1,6 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### One upgrade pull request per repository\n\n- The docs sites of a monorepo share one pull request for the weekly upgrade of Fumadocs, so their lockfile changes no longer conflict.\n"
-    filename: 2026-12-20-factory-one-upgrade-pr.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Avoid invalid hook warnings in `renderToMarkdown()`\n\n- On non-RSC runtimes (such as Astro, TanStack Start, and React Router), `renderToMarkdown()` now probes function components inside `renderToStaticMarkup` so hook-using components do not emit React `Invalid hook call` warnings in development.\n"
+    filename: 2026-12-20-server-markdown-hooks.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
@@ -10,27 +10,27 @@ core:packages:
   - id: npm:@fumadocs/asyncapi
     updated: false
   - id: npm:@fumadocs/base-ui
-    updated: false
+    updated: true
   - id: npm:@fumadocs/changelog
     updated: false
   - id: npm:@fumadocs/cli
     updated: false
-  - id: npm:@fumadocs/content-collections
-    updated: false
   - id: npm:@fumadocs/content
     updated: false
-  - id: npm:fumadocs-core
+  - id: npm:@fumadocs/content-collections
     updated: false
+  - changelogIds:
+      - 2026-12-20-server-markdown-hooks.md
+    id: npm:fumadocs-core
+    updated: true
   - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - changelogIds:
-      - 2026-12-20-factory-one-upgrade-pr.md
-    id: npm:@fumadocs/factory
-    updated: true
+  - id: npm:@fumadocs/factory
+    updated: false
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
@@ -38,8 +38,6 @@ core:packages:
   - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/linear
-    updated: false
-  - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/local-content
     updated: false
@@ -49,9 +47,9 @@ core:packages:
     updated: false
   - id: npm:fumadocs-mdx
     updated: false
-  - id: npm:@fumadocs/notion
-    updated: false
   - id: npm:@fumadocs/mdx-remote
+    updated: false
+  - id: npm:@fumadocs/notion
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
@@ -63,13 +61,13 @@ core:packages:
     updated: false
   - id: npm:fumadocs-preview
     updated: false
-  - id: npm:@fumadocs/radix-ui
+  - id: npm:fumadocs-python
     updated: false
+  - id: npm:@fumadocs/radix-ui
+    updated: true
   - id: npm:@fumadocs/sanity
     updated: false
   - id: npm:@fumadocs/satteri
-    updated: false
-  - id: npm:fumadocs-python
     updated: false
   - id: npm:shared-api
     updated: false
@@ -79,13 +77,15 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/tailwind
     updated: false
-  - id: npm:fumadocs-typescript
-    updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - id: npm:fumadocs-ui
+  - id: npm:fumadocs-typescript
     updated: false
+  - id: npm:fumadocs-ui
+    updated: true
   - id: npm:@fumadocs/vite
+    updated: false
+  - id: npm:@fumadocs/language
     updated: false
 npm:packages:
   - id: npm:@fumadocs/base-ui
@@ -97,8 +97,8 @@ npm:packages:
   - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
-  - id: npm:@fumadocs/content-collections
   - id: npm:@fumadocs/content
+  - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
@@ -107,25 +107,57 @@ npm:packages:
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/linear
-  - id: npm:@fumadocs/language
   - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
-  - id: npm:@fumadocs/notion
   - id: npm:@fumadocs/mdx-remote
+  - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
+  - id: npm:fumadocs-python
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
-  - id: npm:fumadocs-python
   - id: npm:shared-api
   - id: npm:@fumari/stf
   - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
-  - id: npm:fumadocs-typescript
   - id: npm:fumadocs-twoslash
+  - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
+  - id: npm:@fumadocs/language
+  - id: npm:docs
+  - id: npm:example-astro
+  - id: npm:example-astro-i18n
+  - id: npm:example-astro-min
+  - id: npm:example-asyncapi
+  - id: npm:example-content-collections
+  - id: npm:example-graphql
+  - id: npm:example-i18n
+  - id: npm:example-marble-cms
+  - id: npm:example-next
+  - id: npm:example-next-local-html
+  - id: npm:example-next-local-md
+  - id: npm:example-next-min
+  - id: npm:example-next-static
+  - id: npm:example-obsidian
+  - id: npm:example-openapi
+  - id: npm:example-python
+  - id: npm:example-react-router
+  - id: npm:example-react-router-i18n
+  - id: npm:example-react-router-min
+  - id: npm:example-react-router-rsc
+  - id: npm:example-react-router-spa
+  - id: npm:example-tanstack-start
+  - id: npm:example-tanstack-start-i18n
+  - id: npm:example-tanstack-start-local-md
+  - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-openapi
+  - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-story
+  - id: npm:example-waku
+  - id: npm:example-waku-i18n
+  - id: npm:example-radix-ui
