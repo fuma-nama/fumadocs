@@ -240,6 +240,23 @@ Rows and panels hold their own state, `Custom.useController(field.fieldName)` re
     ```
 
   </Accordion>
+  <Accordion title="Persist secrets">
+    By default, auth values last until the tab closes. Enable `dangerouslyPersistSecrets` to keep them in `localStorage`, with the client credentials of OAuth flows and their refresh tokens. The playground then refreshes expired access tokens before sending requests.
+
+    <Callout type="warn">
+      Any script on your docs site can read persisted secrets, and they stay until users clear them. Enable it only where you trust every script of the site, like docs for internal APIs.
+    </Callout>
+
+    ```tsx title="components/api-page.tsx"
+    'use client';
+    import { createOpenAPIPage } from 'fumadocs-openapi/ui';
+
+    export const OpenAPIPage = createOpenAPIPage({
+      dangerouslyPersistSecrets: true,
+    });
+    ```
+
+  </Accordion>
 </Accordions>
 
 ## Customise UI

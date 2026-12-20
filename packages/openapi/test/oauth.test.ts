@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { finishOAuthFlow, type OAuthFlowInput, requestOAuthToken } from '@/playground/auth';
+import {
+  finishOAuthFlow,
+  type OAuthFlowInput,
+  refreshExpiredToken,
+  requestOAuthToken,
+} from '@/playground/auth';
 import type { SecuritySchemeObject } from '@/types';
 
 const input: OAuthFlowInput = {
@@ -269,4 +274,65 @@ test('token errors show the OAuth error', async () => {
   await expect(requestOAuthToken(scheme, 'clientCredentials', input)).rejects.toThrow(
     'invalid_client: Unknown client',
   );
+});
+
+test('expired tokens refresh with the refresh token at `refreshKey`', async () => {
+  vi.useFakeTimers();
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  });
+  const scheme: SecuritySchemeObject = {
+    type: 'oauth2',
+    flows: {
+      authorizationCode: {
+        authorizationUrl: '/authorize',
+        tokenUrl: '/token',
+        refreshUrl: '/refresh',
+        scopes: {},
+      },
+    },
+  };
+
+  let redirected: { data: unknown } | undefined;
+  await requestOAuthToken(scheme, 'authorizationCode', {
+    ...input,
+    clientSecret: 'secret',
+    refreshKey: 'refresh',
+    redirect: (_url, data) => (redirected = { data }),
+  });
+  const { state } = redirected!.data as { state: string };
+
+  mockFetch([200, { access_token: 'abc', refresh_token: 'r1', expires_in: 10 }]);
+  const token = await finishOAuthFlow(
+    new URL(`https://docs.example.com/docs/page?code=xyz&state=${state}`),
+    redirected!.data,
+  );
+  expect(token).toBe('Bearer abc');
+  expect(await refreshExpiredToken('refresh', token)).toBeUndefined();
+  vi.advanceTimersByTime(5_000);
+  expect(await refreshExpiredToken('refresh', 'Bearer other')).toBeUndefined();
+  expect(await refreshExpiredToken('missing', token)).toBeUndefined();
+
+  // the server may not rotate the refresh token
+  mockFetch([200, { access_token: 'def', expires_in: 300 }]);
+  expect(await refreshExpiredToken('refresh', token)).toBe('Bearer def');
+  expect(requests[0].url).toBe('https://api.example.com/refresh');
+  expect(requests[0].headers.Authorization).toBe(`Basic ${btoa('client:secret')}`);
+  expect(Object.fromEntries(requests[0].body)).toEqual({
+    grant_type: 'refresh_token',
+    refresh_token: 'r1',
+  });
+  expect(JSON.parse(storage.get('refresh')!)).toMatchObject({
+    refresh_token: 'r1',
+    token: 'Bearer def',
+  });
+
+  // a revoked refresh token is dropped
+  vi.advanceTimersByTime(300_000);
+  mockFetch([400, { error: 'invalid_grant' }]);
+  expect(await refreshExpiredToken('refresh', 'Bearer def')).toBeUndefined();
+  expect(storage.size).toBe(0);
 });

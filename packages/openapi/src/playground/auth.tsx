@@ -32,8 +32,20 @@ interface OAuthFlowData extends OAuthClient {
   state: string;
   redirect_uri: string;
   token_url?: string;
+  refresh_url?: string;
   /** the PKCE code verifier of `authorizationCode` */
   code_verifier?: string;
+  refresh_key?: string;
+}
+
+/** a refresh token kept in `localStorage`, with what refreshing needs */
+interface RefreshTokenData extends OAuthClient {
+  url: string;
+  refresh_token: string;
+  /** the access token it was issued with */
+  token: string;
+  /** when to refresh the access token, in milliseconds */
+  refresh_at: number;
 }
 
 /** a flow that left the page, in `sessionStorage` */
@@ -92,6 +104,10 @@ export interface OAuthFlowInput {
   onUserCode?: (code: DeviceUserCode) => void;
   /** cancel the flow, like the polling of `deviceAuthorization` */
   signal?: AbortSignal;
+  /**
+   * `localStorage` key to keep the refresh token and client credentials in, `usePlayground()` refreshes expired tokens with them.
+   */
+  refreshKey?: string;
 }
 
 export interface DeviceUserCode {
@@ -134,6 +150,7 @@ export async function requestOAuthToken(
     redirect,
     onUserCode,
     signal,
+    refreshKey,
   }: OAuthFlowInput,
 ): Promise<string | undefined> {
   const { flows, error } =
@@ -160,6 +177,8 @@ export async function requestOAuthToken(
       // redirect URIs cannot have a fragment
       redirect_uri: new URL(redirectUrl ?? window.location.pathname, window.location.origin).href,
       token_url: 'tokenUrl' in flow ? endpoint(flow.tokenUrl!) : undefined,
+      refresh_url: 'tokenUrl' in flow && flow.refreshUrl ? endpoint(flow.refreshUrl) : undefined,
+      refresh_key: refreshKey,
     };
 
     // keep the params of `authorizationUrl`, like `audience`
@@ -188,6 +207,7 @@ export async function requestOAuthToken(
   const flow = flows[type];
   if (!flow?.tokenUrl) return;
   const tokenUrl = endpoint(flow.tokenUrl);
+  const refreshUrl = flow.refreshUrl ? endpoint(flow.refreshUrl) : undefined;
 
   if (type === 'deviceAuthorization') {
     const device = await postForm<DeviceAuthorizationResponse>(
@@ -216,7 +236,7 @@ export async function requestOAuthToken(
         signal?.addEventListener('abort', resolve);
       });
       try {
-        return await fetchToken(tokenUrl, body, client, signal);
+        return await fetchToken(tokenUrl, body, client, { signal, refreshKey, refreshUrl });
       } catch (e) {
         const code = e instanceof Error ? e.cause : undefined;
         if (code === 'slow_down') interval += 5000;
@@ -235,7 +255,31 @@ export async function requestOAuthToken(
     body.set('grant_type', 'client_credentials');
   }
 
-  return fetchToken(tokenUrl, body, client, signal);
+  return fetchToken(tokenUrl, body, client, { signal, refreshKey, refreshUrl });
+}
+
+/**
+ * Refresh the token issued with the refresh token at `refreshKey` once it expires.
+ */
+export async function refreshExpiredToken(
+  refreshKey: string,
+  token: unknown,
+): Promise<string | undefined> {
+  try {
+    const data: RefreshTokenData | null = JSON.parse(localStorage.getItem(refreshKey)!);
+    if (!data || data.token !== token || Date.now() < data.refresh_at) return;
+
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: data.refresh_token,
+    });
+    return await fetchToken(data.url, body, data, { refreshKey });
+  } catch {
+    // expired, revoked or blocked storage, the request shows the error of the old token
+    try {
+      localStorage.removeItem(refreshKey);
+    } catch {}
+  }
 }
 
 /**
@@ -263,7 +307,10 @@ export function finishOAuthFlow(url: URL, data: unknown): Promise<string> | stri
       redirect_uri: flow.redirect_uri,
     });
     if (flow.code_verifier) body.set('code_verifier', flow.code_verifier);
-    return fetchToken(flow.token_url!, body, flow);
+    return fetchToken(flow.token_url!, body, flow, {
+      refreshKey: flow.refresh_key,
+      refreshUrl: flow.refresh_url,
+    });
   }
 
   const token = params.get('access_token');
@@ -305,14 +352,43 @@ async function fetchToken(
   url: string,
   body: URLSearchParams,
   client: OAuthClient,
-  signal?: AbortSignal,
+  {
+    signal,
+    refreshKey,
+    refreshUrl = url,
+  }: Pick<OAuthFlowInput, 'signal' | 'refreshKey'> & { refreshUrl?: string } = {},
 ): Promise<string> {
-  const { access_token, token_type = 'Bearer' } = await postForm<{
+  const res = await postForm<{
     access_token: string;
     token_type?: string;
+    expires_in?: number;
+    refresh_token?: string;
   }>(url, body, client, signal);
+  const token = `${res.token_type || 'Bearer'} ${res.access_token}`;
+  // servers may not rotate the refresh token on refresh
+  const refreshToken = res.refresh_token || body.get('refresh_token');
 
-  return `${token_type} ${access_token}`;
+  if (refreshKey && refreshToken && res.expires_in && res.expires_in > 0) {
+    const { client_id, client_secret, client_auth } = client;
+    const ttl = res.expires_in * 1000;
+    const data: RefreshTokenData = {
+      client_id,
+      client_secret,
+      client_auth,
+      url: refreshUrl,
+      refresh_token: refreshToken,
+      token,
+      // refresh a bit early, capped at half the lifetime for short-lived tokens
+      refresh_at: Date.now() + Math.max(ttl - 30_000, ttl / 2),
+    };
+    try {
+      localStorage.setItem(refreshKey, JSON.stringify(data));
+    } catch {
+      // blocked storage, it cannot refresh
+    }
+  }
+
+  return token;
 }
 
 function base64Url(bytes: Uint8Array): string {
@@ -606,8 +682,10 @@ export interface AuthField {
   scopes: string[];
   /** the field holding its value, in the auth values of page */
   fieldName: FieldKey;
-  /** `sessionStorage` key of its value, kept while the tab is open */
+  /** storage key of its value, kept while the tab is open, or across sessions with `dangerouslyPersistSecrets` */
   storageKey: string;
+  /** storage key of the OAuth refresh token, with `dangerouslyPersistSecrets` */
+  refreshKey?: string;
   defaultValue: unknown;
   provider: AuthProvider;
 }
@@ -743,19 +821,28 @@ function getRequirements(
 
 function createAuthFields(
   requirement: AuthRequirement[] | undefined,
-  storageKeyPrefix: string,
+  {
+    storageKeyPrefix,
+    dangerouslyPersistSecrets,
+  }: Pick<OpenAPIRuntime, 'storageKeyPrefix' | 'dangerouslyPersistSecrets'>,
   { providers, transform }: AuthFieldsOptions,
 ): AuthField[] {
   if (!requirement) return [];
-  const out = requirement.map((item): AuthField => ({
-    schemeId: item.id,
-    scheme: item.scheme,
-    scopes: item.scopes,
-    fieldName: ['auth', item.id],
-    storageKey: `${storageKeyPrefix}auth-${item.id}`,
-    defaultValue: getDefaultValue(item.scheme),
-    provider: findProvider(providers, item),
-  }));
+  const out = requirement.map((item): AuthField => {
+    const storageKey = `${storageKeyPrefix}auth-${item.id}`;
+    const isOAuth = item.scheme.type === 'oauth2' || item.scheme.type === 'openIdConnect';
+
+    return {
+      schemeId: item.id,
+      scheme: item.scheme,
+      scopes: item.scopes,
+      fieldName: ['auth', item.id],
+      storageKey,
+      refreshKey: dangerouslyPersistSecrets && isOAuth ? `${storageKey}-refresh` : undefined,
+      defaultValue: getDefaultValue(item.scheme),
+      provider: findProvider(providers, item),
+    };
+  });
 
   return transform ? transform(out) : out;
 }
@@ -770,11 +857,11 @@ function mask(value: unknown): unknown {
  * Encode the default values of the auth fields into request data like code usages, what playgrounds start with.
  */
 export function getDefaultAuth(
-  { doc, storageKeyPrefix }: OpenAPIRuntime,
+  runtime: OpenAPIRuntime,
   options: AuthFieldsOptions,
 ): (data: RawRequestData) => RawRequestData {
-  const { requirements, selected } = getRequirements(doc, options.operation);
-  const fields = createAuthFields(requirements[selected], storageKeyPrefix, options);
+  const { requirements, selected } = getRequirements(runtime.doc, options.operation);
+  const fields = createAuthFields(requirements[selected], runtime, options);
 
   return (data) => {
     const out = structuredClone(data);
@@ -791,15 +878,20 @@ export function useAuthFields(
   { operation, providers, transform }: AuthFieldsOptions = {},
 ): AuthFields {
   const page = usePlaygroundAuth().stf.dataEngine;
-  const { storageKeyPrefix, doc } = useOpenAPI();
+  const { doc, storageKeyPrefix, dangerouslyPersistSecrets } = useOpenAPI();
   const { requirements, selected: initial } = useMemo(
     () => getRequirements(doc, operation),
     [doc, operation],
   );
   const [selected, select] = useState(initial);
   const fields = useMemo(
-    () => createAuthFields(requirements[selected], storageKeyPrefix, { providers, transform }),
-    [requirements, selected, storageKeyPrefix, providers, transform],
+    () =>
+      createAuthFields(
+        requirements[selected],
+        { storageKeyPrefix, dangerouslyPersistSecrets },
+        { providers, transform },
+      ),
+    [requirements, selected, storageKeyPrefix, dangerouslyPersistSecrets, providers, transform],
   );
 
   useListener({
@@ -812,7 +904,11 @@ export function useAuthFields(
         const value = page.get(field.fieldName);
 
         try {
-          if (value != null) sessionStorage.setItem(field.storageKey, JSON.stringify(value));
+          if (value != null)
+            (dangerouslyPersistSecrets ? localStorage : sessionStorage).setItem(
+              field.storageKey,
+              JSON.stringify(value),
+            );
         } catch {
           // blocked storage, the value lasts until reloading
         }
@@ -845,7 +941,9 @@ export function useAuthFields(
       for (const field of fields) {
         page.init(field.fieldName, () => {
           try {
-            const stored = sessionStorage.getItem(field.storageKey);
+            const stored = (dangerouslyPersistSecrets ? localStorage : sessionStorage).getItem(
+              field.storageKey,
+            );
             const parsed: unknown = stored ? JSON.parse(stored) : undefined;
             if (typeof parsed === typeof field.defaultValue) return parsed;
           } catch {
@@ -856,6 +954,6 @@ export function useAuthFields(
       }
 
       return () => {};
-    }, [page, fields]),
+    }, [page, fields, dangerouslyPersistSecrets]),
   };
 }

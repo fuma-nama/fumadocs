@@ -51,6 +51,12 @@ export interface OpenAPIRuntimeOptions {
   /** URL of the `createOAuthHandler()` route, the redirect URI of OAuth flows instead of the page */
   oauthRedirectUrl?: string;
   /**
+   * Keep auth values and OAuth client credentials in `localStorage` instead of the tab session, with refresh tokens to refresh expired access tokens.
+   *
+   * Any script of your site can read them, and they stay until users clear them. Only enable it where docs are trusted, like testing internal APIs.
+   */
+  dangerouslyPersistSecrets?: boolean;
+  /**
    * Generate example code usage for all endpoints.
    */
   codeUsages?: CodeUsageGeneratorRegistry;
@@ -307,6 +313,7 @@ function OpenAPIProvider({
   proxyUrl,
   storageKeyPrefix = 'fumadocs-openapi-',
   oauthRedirectUrl,
+  dangerouslyPersistSecrets,
   highlighter,
   showResponseSchema,
   content,
@@ -326,6 +333,7 @@ function OpenAPIProvider({
       proxyUrl,
       storageKeyPrefix,
       oauthRedirectUrl,
+      dangerouslyPersistSecrets,
     }),
     [
       document,
@@ -336,6 +344,7 @@ function OpenAPIProvider({
       proxyUrl,
       storageKeyPrefix,
       oauthRedirectUrl,
+      dangerouslyPersistSecrets,
     ],
   );
   const render = useMemo<RenderContext>(

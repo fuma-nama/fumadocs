@@ -24,6 +24,7 @@ import {
   type AuthRequirement,
   type OAuthFlowInput,
   type OAuthFlowType,
+  refreshExpiredToken,
   requestOAuthToken,
   useAuthFields,
   usePlaygroundAuth,
@@ -238,6 +239,7 @@ export function usePlayground({
           redirectUrl: oauthRedirectUrl,
           proxyUrl,
           origin,
+          refreshKey: field.refreshKey,
         });
         if (token) engine.update(field.fieldName, token);
         return token;
@@ -252,6 +254,11 @@ export function usePlayground({
       const parameters = groups.flatMap((group) => group.items);
       let result: FetchResult;
       try {
+        for (const field of auth.fields) {
+          if (!field.refreshKey) continue;
+          const token = await refreshExpiredToken(field.refreshKey, engine.get(field.fieldName));
+          if (token) engine.update(field.fieldName, token);
+        }
         const data = encodeRequestData(getRequestData(), mediaAdapters, parameters);
         const fetcher = createBrowserFetcher(mediaAdapters, { proxyUrl, ...fetchOptions });
         result = await fetcher.fetch(resolveUrl(pathnameFromRequest(path, data)), data);

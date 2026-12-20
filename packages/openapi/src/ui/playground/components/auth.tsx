@@ -138,7 +138,7 @@ function OAuthForm({ field, flows, close }: AuthPanelProps & { flows: OAuthFlows
   const t = useTranslations({ note: 'OAuth dialog' });
   const engine = useDataEngine();
   const redirect = useAuthRedirect(field);
-  const { oauthRedirectUrl, proxyUrl, storageKeyPrefix } = useOpenAPI();
+  const { oauthRedirectUrl, proxyUrl, storageKeyPrefix, dangerouslyPersistSecrets } = useOpenAPI();
   const storageKey = `${storageKeyPrefix}oauth-${field.schemeId}`;
   const { resolveUrl } = useServer();
   const [type, setType] = useState(() => Object.keys(flows)[0] as OAuthFlowType);
@@ -149,7 +149,9 @@ function OAuthForm({ field, flows, close }: AuthPanelProps & { flows: OAuthFlows
   const stf = useStf({
     defaultValues: () => {
       try {
-        return JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+        const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Credentials;
+        if (dangerouslyPersistSecrets) return stored;
+        return stored.clientId ? { clientId: stored.clientId } : {};
       } catch {
         return {};
       }
@@ -188,8 +190,12 @@ function OAuthForm({ field, flows, close }: AuthPanelProps & { flows: OAuthFlows
   const query = useQuery(async () => {
     const credentials = stf.dataEngine.getData() as Credentials;
     try {
-      // the secrets are not stored
-      localStorage.setItem(storageKey, JSON.stringify({ clientId: credentials.clientId }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(
+          dangerouslyPersistSecrets ? credentials : { clientId: credentials.clientId },
+        ),
+      );
     } catch {
       // blocked storage, the client ID is not remembered
     }
@@ -207,6 +213,7 @@ function OAuthForm({ field, flows, close }: AuthPanelProps & { flows: OAuthFlows
         redirect,
         onUserCode: setUserCode,
         signal: controller.signal,
+        refreshKey: field.refreshKey,
       });
       if (!token) return;
 
