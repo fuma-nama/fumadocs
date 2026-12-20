@@ -1,133 +1,142 @@
 ---
 title: Factory
-description: Update your docs with an AI agent when the code changes.
+description: Update your docs automatically with an AI agent when code changes.
 ---
 
-Fumadocs Factory is an AI agent for your docs. After a code change, it finds the pages that are outdated, and opens a pull request to update them.
+Fumadocs Factory is an AI agent that keeps your documentation in sync with your codebase. After a code change, Factory identifies outdated pages and opens a pull request with the updates.
 
-This page sets it up in your GitHub Actions, with an API key of your own. Fumadocs can also run it for you:
+This guide sets up Factory in GitHub Actions using your own API key. To run it without managing an API key or workflow, use Factory Cloud:
 
 <Cards>
   <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
-    Run Factory for your GitHub repositories, without an API key or a workflow.
+    Hosted runs for your GitHub repositories, without an API key or workflow setup.
   </Card>
 </Cards>
 
 ## Setup
 
-It requires a repository on GitHub, and Fumadocs 16.18 or later. Yarn Plug'n'Play isn't supported.
+Factory requires a GitHub repository and Fumadocs 16.18 or later. Yarn Plug'n'Play isn't supported.
 
-### Add the Files [step]
+### Add Factory Files [step]
 
-Run this in the folder of your docs site:
+Run the CLI in your docs directory:
 
 ```package-install
 npx @fumadocs/cli feature factory
 ```
 
-It asks for a [model of AI Gateway](https://vercel.com/ai-gateway/models), and adds:
+The command prompts for an [AI Gateway model](https://vercel.com/ai-gateway/models) and creates three files:
 
-- `factory.config.ts`: the options of the agent, with your content source.
-- `factory.vite.ts`: the Vite config that loads `factory.config.ts`, also for sites that don't use Vite.
-- `.github/workflows/docs-factory.yml`: the events that start the agent.
+- `factory.config.ts`: agent options and content loader reference.
+- `factory.vite.ts`: Vite config used to load `factory.config.ts` (needed even for non-Vite apps).
+- `.github/workflows/docs-factory.yml`: GitHub Actions workflow that triggers runs.
 
-In a monorepo with several docs sites, run the command in the folder of each one. They share the workflow, which runs the agent for every folder with `factory.config.ts`. Each docs site needs `@fumadocs/factory` 0.0.2 or later.
+### Initialize the Config [step]
 
-### Let the Agent Finish the Setup [step]
-
-Create an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok), and run the agent once [on your machine](#local-usage), in the folder of each docs site:
+Create an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok) and run initialization locally in your docs directory:
 
 ```bash
 export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-The agent makes sure that it can load your content, and chooses the checks to run after its edits. If your docs have conventions that your files don't show, it adds them to `AGENTS.md`. Review its changes before you commit them.
+Initialization verifies that your content loader runs, configures post-edit checks, and records repo-specific docs conventions in `AGENTS.md` when needed. Review the edits before committing.
 
-### Configure the Repository [step]
+### Configure GitHub [step]
 
-Add the key, and allow workflows to open pull requests:
+Store the API key as a repository secret and allow GitHub Actions to open pull requests:
 
 ```bash
 gh secret set AI_GATEWAY_API_KEY
 gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true
 ```
 
-Then commit the new files to your default branch.
+Commit and push the generated files to your default branch.
 
 ## Usage
 
-| Event                        | Action                                                 |
-| ---------------------------- | ------------------------------------------------------ |
-| A push to the default branch | Updates the outdated pages.                            |
-| An issue labeled with `docs` | Writes the docs for the issue.                         |
-| A comment with `@fumadocs`   | Does what the comment asks for.                        |
-| Every Monday                 | Upgrades the Fumadocs packages and migrates your code. |
+The workflow starts a run on four events:
 
-Updates for pushes are added to the same pull request until you merge it. If no page has to change, the summary of the workflow run has the reason.
+| Event                      | Behavior                                               |
+| -------------------------- | ------------------------------------------------------ |
+| Push to the default branch | Updates outdated pages in a pull request.              |
+| Issue labeled `docs`       | Writes documentation for the issue.                    |
+| Comment with `@fumadocs`   | Applies the requested changes.                         |
+| Weekly schedule (Monday)   | Upgrades Fumadocs packages and migrates affected code. |
 
-In a monorepo with several docs sites, each one gets its own pull requests, with its folder in the title. Changes in the folders of other docs sites don't update its pages. All docs sites share one upgrade pull request, because they change the same lockfile. After you add a second docs site, merge or close the open pull request of a docs site in a subfolder, because runs no longer update it.
+Only collaborators with write access to the repository can trigger runs via labels or comments. Create the `docs` label with `gh label create docs`.
 
-Labels and comments only work for people with write access to the repository. Create the label with `gh label create docs`.
-
-You can also start a run manually:
+You can also trigger runs manually from the CLI:
 
 ```bash
-# the changes since a commit or tag
+# update docs for changes since a commit or tag
 gh workflow run docs-factory.yml -f since=v1.2.0
-# an issue
+
+# write docs for a specific issue
 gh workflow run docs-factory.yml -f issue=42
-# an upgrade of Fumadocs
+
+# upgrade Fumadocs packages
 gh workflow run docs-factory.yml -f upgrade=true
 ```
 
 ### Pull Requests
 
-To request changes, comment with `@fumadocs` on the pull request or on a line of its diff:
+Updates from successive pushes accumulate in one open pull request until you merge it. If no pages need changes, the workflow summary explains why.
+
+To request revisions, comment with `@fumadocs` on the pull request or on a diff line:
 
 ```md
-@fumadocs document the new `retries` option, with an example
+@fumadocs document the new `retries` option with an example
 ```
 
-You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise the agent starts over in a new pull request.
+You can push your own commits to the pull request branch. Resolve merge conflicts before the next run, or Factory opens a new pull request instead of updating the existing branch.
 
 <Callout>
 
-GitHub doesn't run your other workflows on these pull requests until you approve them. Add commands like your type check to [`checks`](/docs/cli/factory/config) instead.
+GitHub does not run other workflows on pull requests opened by `GITHUB_TOKEN` until approved. Add type checks and linters to [`checks`](/docs/cli/factory/config#checks) so Factory runs them before opening the pull request.
 
 </Callout>
 
-### Local Usage
+### Monorepos
 
-Update the docs of your current branch, including uncommitted changes:
+In a repository with multiple docs sites, run `npx @fumadocs/cli feature factory` and `--init` in each docs directory (each site requires `@fumadocs/factory` 0.0.2 or later).
+
+- All sites share one `.github/workflows/docs-factory.yml` workflow, which discovers every `factory.config.ts`.
+- Each docs site gets its own pull requests scoped to its directory, and changes inside sibling docs directories do not trigger runs for it.
+- Package upgrades share a single pull request across all sites so lockfile edits stay in sync.
+
+## Local Usage
+
+Run Factory locally to update docs for your current branch, including uncommitted changes:
 
 ```bash
 npx --no @fumadocs/factory run --since main
 ```
 
-The agent edits the files in your checkout, and doesn't commit them.
-
-The agent can also work on other tasks:
+Local runs edit files directly in your working tree without committing them. Other local modes:
 
 ```bash
-# a request in your own words
+# apply an ad-hoc instruction
 npx --no @fumadocs/factory run --request "document the retries option"
-# an issue or a pull request, with a GITHUB_TOKEN that can read it
+
+# work from a GitHub issue or pull request (requires GITHUB_TOKEN)
 npx --no @fumadocs/factory run --issue 42
-# an upgrade of the Fumadocs packages, with the migration of your code
+
+# upgrade Fumadocs packages and migrate code
 npx --no @fumadocs/factory run --upgrade
-# the setup again, after larger changes to your site
+
+# re-run setup after structural changes to your docs site
 npx --no @fumadocs/factory run --init
 ```
 
-<Callout type="warn">
-
-On your machine, the agent runs shell commands with your permissions. Use a container or a sandbox for issues from other people.
-
-</Callout>
-
-If the code is in other repositories, pass the folder of each one with `--code`. `--since` then refers to their commits:
+If the documented code lives in separate repositories, pass each checkout with `--code`. The `--since` ref then applies to those repositories:
 
 ```bash
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 ```
+
+<Callout type="warn">
+
+Local runs execute shell commands with your user permissions. Use a container or sandbox when running against untrusted issues.
+
+</Callout>

@@ -1,24 +1,26 @@
 ---
 title: Cloud
-description: Let Fumadocs run Factory for your GitHub repositories.
+description: Run Factory on your GitHub repositories without managing API keys or workflows.
 ---
 
-[Fumadocs Factory Cloud](https://factory.fumadocs.dev) runs Factory for your GitHub repositories, with no API key or workflow to set up. Each run happens in a sandbox of its own, and uses the credits of your plan.
+[Fumadocs Factory Cloud](https://factory.fumadocs.dev) hosts Factory for your GitHub repositories. Each run executes in an isolated sandbox using credits from your plan, with no API key or workflow file to maintain.
 
 ## Setup
 
-Factory Cloud supports repositories with one or more docs sites and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
+Factory Cloud supports repositories with one or more docs sites and a lockfile for npm, pnpm, Yarn, or Bun.
 
-- If your site imports other packages of a monorepo, build them in a `postinstall` script. Factory Cloud installs your packages and builds nothing else.
-- Only owners of the GitHub account can add docs sites and change their settings.
+- Only owners of the GitHub account can add docs sites and change settings.
+- If your docs import sibling packages in a monorepo, build those packages in a `postinstall` script, since Factory Cloud only runs package installation.
 
 ### Install the GitHub App [step]
 
-[Install Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new) on the GitHub account that owns your repository. In an organization, an owner has to approve the installation.
+[Install Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new) on the GitHub account that owns your repository. Organization installations require approval from an organization owner.
 
-### Add Your Docs Site [step]
+### Add a Docs Site [step]
 
-Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repository of your docs, and press **Set up**. Under **Root directory**, Factory fills in the folder of the docs site that it found, like `apps/docs` in a monorepo, or the root of the repository when it found none. Press **Edit** to pick another folder.
+Sign in to the [dashboard](https://factory.fumadocs.dev), pick your repository, and select **Set up**.
+
+Factory detects the docs folder under **Root directory** (such as `apps/docs`) and falls back to the repository root if none is detected. Select **Edit** to choose a different folder.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
@@ -27,17 +29,17 @@ Sign in to the [dashboard](https://factory.fumadocs.dev), choose the repository 
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-dark.webp)
 </div>
 
-A docs site without Factory gets a setup run, which checks that Factory can load its pages. A docs site that already has a `factory.config.ts` starts right away.
+If the site already has a `factory.config.ts`, it becomes active immediately. Otherwise, Factory starts a setup run to verify page loading and generate the configuration.
 
-<Callout title="Private packages and content from other websites">
+<Callout title="Private packages or external content">
 
-If your packages come from a private registry, the setup run can't install them until you add its token under [Environment variables](#environment-variables) in the **Settings** of the docs site. If your pages come from another website, like a CMS, the setup run can't load them until you add the website under [Websites](#websites) and its key as an environment variable. Then open the setup run, and choose **Run again**.
+If installation requires a private registry or your pages load from an external CMS, add the credentials in the site's **Settings** under [Environment variables](#environment-variables) and [Websites](#websites), then open the setup run and select **Run again**.
 
 </Callout>
 
-### Merge the Pull Request [step]
+### Merge the Setup Pull Request [step]
 
-The setup run opens a pull request that adds Factory to the folder of the docs site:
+The setup run opens a pull request adding Factory files to your docs directory:
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -49,9 +51,7 @@ The setup run opens a pull request that adds Factory to the folder of the docs s
   <File name="pnpm-lock.yaml" />
 </Files>
 
-`factory.config.ts` holds the [options of the agent](/docs/cli/factory/config). `AGENTS.md` only changes when your docs follow conventions that the files don't show.
-
-Factory starts updating the docs once you merge the pull request. Until then, the page of the docs site in the dashboard links to it:
+Merge this pull request to activate automated updates. Until it is merged, the site page links directly to it:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The notice to merge the setup pull request](/docs/factory/setup-pull-request-light.webp)
@@ -60,28 +60,17 @@ Factory starts updating the docs once you merge the pull request. Until then, th
   ![The notice to merge the setup pull request](/docs/factory/setup-pull-request-dark.webp)
 </div>
 
-<Callout>
+<Callout title="Migrating from GitHub Actions">
 
-A repository runs Factory in one place. If it runs Factory in GitHub Actions already, check every docs site in the repository, including the one you add. If any site needs GitHub Actions, like for a registry in a private network, keep the whole repository there. Otherwise, delete `.github/workflows/docs-factory.yml` and add all its docs sites to Factory Cloud. A docs site that has a `factory.config.ts` already needs no setup pull request.
+Avoid running Factory in both places on the same repository. Delete `.github/workflows/docs-factory.yml` before adding the repository's docs sites to Factory Cloud (or keep the repository on GitHub Actions if any site requires a private network). Existing `factory.config.ts` files work without a setup pull request.
 
 </Callout>
 
-## Usage
+## Running Factory
 
-Factory starts a run for these events:
+Factory Cloud responds to the same [GitHub triggers and `@fumadocs` pull request comments](/docs/cli/factory#usage) as GitHub Actions: default-branch pushes, `docs`-labeled issues, `@fumadocs` comments from collaborators with push access, and weekly package upgrades (disable with [`upgrade: false`](/docs/cli/factory/config)).
 
-| Event                        | Action                                                 |
-| ---------------------------- | ------------------------------------------------------ |
-| A push to the default branch | Updates the outdated pages.                            |
-| An issue labeled with `docs` | Writes the docs for the issue.                         |
-| A comment with `@fumadocs`   | Does what the comment asks for.                        |
-| Once a week                  | Upgrades the Fumadocs packages and migrates your code. |
-
-Labels and comments only start runs for people who can push to the repository. Create the label with `gh label create docs`.
-
-To turn off the weekly upgrade, set [`upgrade: false`](/docs/cli/factory/config) in `factory.config.ts`.
-
-The dashboard lists the runs of each docs site. Press **Run now** to start one for the latest changes:
+Use the dashboard to monitor runs or select **Run now** to check recent changes manually:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The runs of a docs site](/docs/factory/runs-light.webp)
@@ -90,7 +79,7 @@ The dashboard lists the runs of each docs site. Press **Run now** to start one f
   ![The runs of a docs site](/docs/factory/runs-dark.webp)
 </div>
 
-Open a run for its summary and a link to its pull request:
+Select any run to inspect its summary, check output, and pull request link:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[592px]">
   ![A finished run and its summary](/docs/factory/run-light.webp)
@@ -99,32 +88,17 @@ Open a run for its summary and a link to its pull request:
   ![A finished run and its summary](/docs/factory/run-dark.webp)
 </div>
 
-### Pull Requests
+### Multiple Docs Sites
 
-Factory adds the updates of later pushes to the same pull request until you merge it. To request changes, comment with `@fumadocs` on the pull request or on a line of its diff:
+To add more docs sites from the same monorepo, select **Add docs site** in the dashboard, pick the repository, and choose each site's **Root directory**.
 
-```md
-@fumadocs document the new `retries` option, with an example
-```
+Each docs site gets its own runs, settings, and scoped pull requests, while weekly upgrades share one pull request across the repository so lockfile changes stay aligned. Removing a docs site in its settings leaves the other sites in the repository untouched.
 
-You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise Factory starts over in a new pull request.
-
-### Several Docs Sites
-
-To add another docs site of a monorepo, choose **Add docs site** in the dashboard, then pick the same repository and the folder of the other docs site under **Root directory**. The folders that are in Factory already aren't offered.
-
-Each docs site has its own runs, pull requests and **Settings**:
-
-- A push starts a run for each docs site that it can affect. A change in the folder of one docs site doesn't start a run for the others.
-- A comment with `@fumadocs` on a pull request of Factory only starts a run for the docs site of that pull request. Issues and other comments start a run for each docs site.
-- The branches of a docs site start with its folder, like `docs-factory/apps/docs/changes.<id>`, and the titles of its pull requests start with `docs(apps/docs):`. A docs site at the root of the repository keeps `docs-factory/changes.<id>` and `docs:`, like any docs site while it's the only one in its repository.
-- All docs sites share one upgrade pull request, with the branch `docs-factory/upgrade.<id>` and a title that starts with `docs:`, because they change the same lockfile. A comment with `@fumadocs` on it starts a run for each docs site.
-
-Removing a docs site in its **Settings** leaves the other docs sites of the repository in Factory.
+## Site Settings
 
 ### Watched Repositories
 
-If your docs describe code in other repositories, like an SDK, add up to 10 of them under **Watched repositories** in the **Settings** of the docs site. Factory then updates the docs after each push to them too:
+When your docs cover code in separate repositories, add them under **Watched repositories** in site **Settings**. Pushes to those repositories then trigger docs updates automatically.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![The repositories that Factory watches for the docs](/docs/factory/watched-light.webp)
@@ -133,17 +107,17 @@ If your docs describe code in other repositories, like an SDK, add up to 10 of t
   ![The repositories that Factory watches for the docs](/docs/factory/watched-dark.webp)
 </div>
 
-The **Add a repository** field only lists the repositories that the GitHub App can access. To add another one, choose **Manage access on GitHub** at the foot of its list.
+The picker lists repositories the GitHub App can access. Use **Manage access on GitHub** at the bottom of the list to grant access to additional repositories.
 
 <Callout type="warn">
 
-A run can read the watched repositories, and anyone who can push to the docs repository can start one. If the docs are public, the pull requests about private code are public too.
+Anyone with push access to the docs repository can trigger a run that reads watched repositories. If the docs repository is public, pull requests generated from private watched code are public too.
 
 </Callout>
 
 ### Websites
 
-Add a website under **Websites** in the **Settings** of the docs site, and its runs can read the website, like the docs of a library that your code uses:
+Allow runs to read external documentation or APIs (such as a dependency's docs or a headless CMS) by adding their domains under **Websites** in site **Settings**:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
   ![The websites that Factory can read](/docs/factory/websites-light.webp)
@@ -154,39 +128,36 @@ Add a website under **Websites** in the **Settings** of the docs site, and its r
 
 ### Environment Variables
 
-Add up to 50 variables under **Environment variables** in the **Settings** of the docs site, and every command of its runs has them, from the installation of your packages to the checks and tools of the agent. The agent and the members of your GitHub account can read their values, including keys that your build reads itself, like a CMS key. To change or remove a variable, open it in the list.
+Add build-time or tool variables under **Environment variables** in site **Settings**. Every command in a run receives them, and account members and the agent can read plain variable values.
 
-To keep the token of a private registry out of runs, check **Token for a private registry** when you add it. For this `.npmrc`, add `NPM_TOKEN` with `npm.pkg.github.com` as its **Registry**:
+For private package registries, enable **Token for a private registry** and enter the registry host. For example, with this `.npmrc`, add `NPM_TOKEN` with host `npm.pkg.github.com` (using a classic personal access token with `read:packages` for GitHub Packages):
 
 ```ini title=".npmrc"
 @acme:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
 ```
 
-GitHub Packages needs a classic personal access token with the `read:packages` scope.
+Registry tokens stay outside the sandbox: the run only sees a placeholder value, and Factory injects the real token on `GET` and `HEAD` requests to that host (as a bearer token, or basic auth when entered as `user:password`). You don't need to add the registry domain under **Websites**.
 
-In a run, `NPM_TOKEN` only holds the placeholder `factory-secret`, so neither your packages nor the agent can read the token. Factory sends the token with each `GET` and `HEAD` request to the registry, as a bearer token, or with basic authentication if you enter `user:password`. You don't need to add the registry under Websites.
-
-A registry in a private network, or one whose tokens expire within hours, like AWS CodeArtifact, still needs [GitHub Actions](/docs/cli/factory).
+Registries inside a private network or requiring short-lived credentials (such as AWS CodeArtifact) require [GitHub Actions](/docs/cli/factory).
 
 <Callout type="warn">
 
-Anyone who can push to the repository can start a run, and a run can read whatever the token can read from the registry. A registry that sends request headers back in its responses would also show the token to the agent, so use a token that can only read.
+Use read-only registry tokens. Anyone who can push to the repository can start a run, and a registry that echoes request headers back in responses could expose the token.
 
 </Callout>
 
-### Configuration
+### Configuration Differences
 
-`factory.config.ts` takes the same [options](/docs/cli/factory/config) as in GitHub Actions, with a few differences:
+`factory.config.ts` supports the same [options](/docs/cli/factory/config) as self-hosted runs, with a few differences on Factory Cloud:
 
-- Factory Cloud chooses the model, so `model` and `agent` are ignored.
-- A push that only changes Markdown, tests, `package.json` or hidden files starts no run. The next run includes its changes.
-- `tools` can't keep state between calls.
-- A run ends after 60 minutes.
+- `model` and `agent` are ignored because Factory Cloud manages model selection.
+- A push that changes only Markdown, tests, `package.json`, or hidden files does not start a run. Its changes are included in the next run.
+- Custom `tools` cannot retain in-memory state between tool calls.
 
 ## Credits
 
-Credits are counted in USD. A run uses them for the model and the sandbox, also when no page has to change. All repositories of a GitHub account share its credits, and the **Plan** page shows what each repository used:
+Credits are measured in USD and cover both model usage and sandbox execution, including runs that end with no changes. All repositories under a GitHub account share the same balance, with a per-repository breakdown on the **Plan** page:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The credits used this month by repository](/docs/factory/plan-light.webp)
@@ -195,47 +166,39 @@ Credits are counted in USD. A run uses them for the model and the sandbox, also 
   ![The credits used this month by repository](/docs/factory/plan-dark.webp)
 </div>
 
-The credits of your [plan](https://factory.fumadocs.dev/#pricing) renew every month. When they run out, the current run stops and opens a pull request with its edits so far. Later runs wait until the credits renew or you get more, and then cover every push since the last run.
+[Plan credits](https://factory.fumadocs.dev/#pricing) renew monthly. If credits run out mid-run, Factory stops and opens a pull request with the edits completed so far. Subsequent runs wait until credits renew or are topped up, then cover all accumulated pushes.
 
-To use fewer credits, [ignore](/docs/cli/factory/config#files) the files that your docs don't cover, or set `limits.spend` to cap the credits that the model uses in each run.
+To reduce spend, exclude irrelevant paths with [`ignore`](/docs/cli/factory/config#files) or set `limits.spend` in `factory.config.ts`.
 
-## Security
+## Security & Privacy
 
-Each run uses its own [Vercel Sandbox](https://vercel.com/docs/sandbox), without a GitHub token, a key of the model or the tokens of your private registries. Another server opens the pull request, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Each run executes in an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox) with no GitHub token, model API key, or private registry tokens inside the container. A separate service opens pull requests containing only [allowed files](/docs/cli/factory/config#files).
 
-The agent can only reach package registries, `fumadocs.dev`, files of public GitHub repositories, and the websites in the **Settings** of the docs site. It can only send `GET` and `HEAD` requests, but they can still carry data in their URL.
+- **Network access:** Outbound requests are limited to `GET` and `HEAD` against package registries, `fumadocs.dev`, public GitHub files, and domains in **Websites**.
+- **Data handling:** Model providers do not store or train on your code. Code checkouts and agent transcripts are deleted after each run, registry tokens are stored encrypted, and run summaries are kept until the GitHub App is uninstalled. See the [privacy policy](https://factory.fumadocs.dev/privacy) for full details.
 
 <Callout type="warn">
 
-Preview deployments and your workflows run on the commits of the agent before you review them, so don't give them sensitive secrets.
+Preview deployments and CI workflows may execute on agent commits before review. Do not expose sensitive secrets to pull request previews.
 
 </Callout>
-
-### Data
-
-- The content that the agent reads goes to an AI model, whose providers don't store it or train on it.
-- Your code and the conversation of the agent are deleted after the run.
-- The tokens of private registries are stored encrypted, and only the firewall of a run receives them. The dashboard can't show them.
-- The title, summary and error of each run are kept until you uninstall the GitHub App. For a failed run, so is the comment that started it.
-
-The [privacy policy](https://factory.fumadocs.dev/privacy) has the full list.
 
 ## Troubleshooting
 
 <Accordions>
 <Accordion title="The dashboard doesn't show your organization">
 
-With SAML single sign-on, open `https://github.com/orgs/my-org/sso` first, then sign in to the dashboard again.
+If your organization uses SAML SSO, authorize at `https://github.com/orgs/<org>/sso` first, then sign in to the dashboard again.
 
 </Accordion>
-<Accordion title="Root directory doesn't offer the folder of your docs site">
+<Accordion title="Root directory doesn't list your docs folder">
 
-**Edit** offers the folders whose `package.json` lists a Fumadocs package and a framework, like `next`, in `dependencies`, outside of examples, templates, fixtures and tests. To add a docs site that Factory doesn't find, run `npx @fumadocs/cli feature factory --no-workflow` in its folder, and push the changes to the default branch. **Edit** offers its folder from then on, and the docs site starts without a setup run.
+**Edit** lists folders whose `package.json` includes a Fumadocs package and a framework (such as `next`) in `dependencies`, excluding `examples`, `templates`, `fixtures`, and `tests`. If your folder isn't detected, run `npx @fumadocs/cli feature factory --no-workflow` in that folder and push to the default branch. It will then appear in **Edit** and activate without a setup run.
 
 </Accordion>
 <Accordion title="The config can't be loaded">
 
-Run `npx --no @fumadocs/factory check` on your machine, and fix what it reports. If the check passes there, your site may need a website or an environment variable that isn't in the **Settings** of the docs site.
+Run `npx --no @fumadocs/factory check` locally and fix any errors it reports. If it passes locally, check whether your site needs a domain in **Websites** or an **Environment variable** in site **Settings**.
 
 </Accordion>
 </Accordions>
