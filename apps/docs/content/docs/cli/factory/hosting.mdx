@@ -1,31 +1,34 @@
 ---
 title: Hosting
-description: Customize the GitHub workflow, or run Factory on other platforms.
+description: Customize the GitHub Actions workflow, run Factory on other CI platforms, or integrate custom hosts.
 ---
 
 ## GitHub Workflow
 
-`.github/workflows/docs-factory.yml` lists the events that start a run, and calls the [workflow of Fumadocs](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml) with these inputs:
+`.github/workflows/docs-factory.yml` calls the reusable [Factory workflow](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml) and accepts these inputs:
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
-  # installs your packages
+  # command to install dependencies
   install: pnpm i --frozen-lockfile
-  # builds other packages that your site imports
+  # optional build step for sibling workspace packages
   build: pnpm build
-  # more websites that the agent can access
+  # extra domains the agent can request
   websites: example.com,nextjs.org
 ```
 
-By default, the agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories.
+By default, outbound network access is restricted to package registries, `fumadocs.dev`, and public GitHub files.
 
-The workflow runs the agent in every folder with `factory.config.ts`, outside of `examples`, `templates`, `fixtures` and `tests` folders. To run it for one docs site only, set `directory: apps/docs`. Docs sites with different install commands need a workflow each.
+The workflow runs in every directory containing `factory.config.ts` (excluding `examples`, `templates`, `fixtures`, and `tests`). Set `directory: apps/docs` to target a single site, or create separate workflows if sites need different `install` commands.
 
-To customize the jobs, like to pass a token for your CMS, copy `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository. Change `uses` in your workflow and in `factory.yml` to the paths of the copies, and add the token to the `secrets` of both. The agent only gets the variables that you also pass to `awf` in `factory-site.yml`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
+To customize the jobs (for example, to pass a CMS token to the agent):
+
+1. Copy both `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository and update their `uses` paths to the local copies.
+2. Declare the secret in both workflow files and forward it to `awf` in `factory-site.yml` with `--env CMS_TOKEN="$CMS_TOKEN"`.
 
 ### External Events
 
-Start a run from another system with a `docs-factory` event:
+Trigger a run from an external system using a `docs-factory` repository dispatch event:
 
 ```bash
 gh api repos/my-org/my-repo/dispatches \
@@ -35,24 +38,24 @@ gh api repos/my-org/my-repo/dispatches \
   -f 'client_payload[body]=The client retries failed requests up to 3 times.'
 ```
 
-Events with the same `id` continue on the same pull request.
+Dispatches with the same `id` update the same open pull request.
 
 ### Code in Other Repositories
 
-If your code is in other repositories, list them in `code` so the agent can read them:
+List separate code repositories in `code` so Factory clones them alongside your docs:
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
   install: pnpm i --frozen-lockfile
-  # separated by commas
+  # comma-separated list of owner/repo
   code: my-org/sdk
 secrets:
   AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-  # for private repositories, with read access to their contents
+  # read-only token for private code repositories
   CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
 ```
 
-To start a run for each push to the code, add a workflow to its repository:
+To trigger docs runs on pushes to a code repository, add a dispatch workflow to it:
 
 ```yaml title="my-org/sdk/.github/workflows/docs.yml"
 name: Docs
@@ -72,36 +75,47 @@ jobs:
             -f "client_payload[after]=$GITHUB_SHA"
         env:
           BEFORE: ${{ github.event.before }}
-          # with write access to the contents of `my-org/docs`
+          # write access to contents of my-org/docs
           GH_TOKEN: ${{ secrets.DOCS_TOKEN }}
 ```
 
-For older changes, send the event from your machine, with a tag as `before` and `main` as `after`.
-
 <Callout type="warn">
 
-If your docs are public and the code is private, anyone can see the pull requests of the agent and the commands in its logs. For a day, anyone can also download the artifacts of a run, which contain the edits of the agent and the output of its checks, even when the run opens no pull request.
+If your docs repository is public and a code repository is private, pull requests, workflow logs, and uploaded artifacts (retained for 1 day) are publicly visible.
 
 </Callout>
 
 ## Other CI
 
-Create the config without the workflow:
+Generate the config without the GitHub workflow:
 
 ```package-install
 npx @fumadocs/cli feature factory --no-workflow
 ```
 
-A run has three commands for each docs site, like in [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml):
+Split each site run into three isolated stages, mirroring [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml). Store `task.json` and `result.json` outside the checkout so they are not treated as modified files.
 
-- `prepare --since <ref> --out task.json` runs in a checkout with its history and a `GITHUB_TOKEN` that can read. It writes no file when there is nothing to do. Send `task.json` to the machine that publishes before the agent starts, because `publish` only takes the files that this copy allows.
-- `run task.json --out result.json` runs in the checkout, inside a container with no secrets. A proxy outside the container adds the key of your model to its requests. Set `model` in `factory.config.ts` or pass `--model`. Send `result.json` to the machine that publishes.
-- `publish task.json result.json` runs on another machine, with a `GITHUB_TOKEN` that can write and `GITHUB_REPOSITORY` set to `owner/repo`. It needs no checkout or install: unpack `npm pack @fumadocs/factory@<version>` and run `node package/dist/publish.js task.json result.json`, with the version that `npx --no @fumadocs/factory --version` prints in the checkout.
-- Keep both files outside the checkout, because the next run counts files in the checkout as changes.
+```bash
+# 1. Prepare (checkout with git history and read-only GITHUB_TOKEN)
+npx --no @fumadocs/factory prepare --since origin/main --out /tmp/task.json
+
+# 2. Run (isolated container with no tokens; proxy injects model API key)
+npx --no @fumadocs/factory run /tmp/task.json --out /tmp/result.json
+
+# 3. Publish (separate machine with write GITHUB_TOKEN and GITHUB_REPOSITORY;
+#    use the version printed by `npx --no @fumadocs/factory --version` in the checkout)
+npm pack "@fumadocs/factory@$VERSION"
+tar -xzf fumadocs-factory-*.tgz
+node package/dist/publish.js /tmp/task.json /tmp/result.json
+```
+
+- `prepare` omits `task.json` when there is nothing to update. Pass this trusted copy directly to the publish stage so `publish` enforces the allowed file list.
+- `run` executes inside a sandboxed container without repository or model credentials. Set `model` in `factory.config.ts` or pass `--model`.
+- `publish` needs no checkout or `node_modules` install.
 
 ## Platforms
 
-To support another Git host, a ticket system or a chat, pass a `Platform` to `cli()`:
+Implement the `Platform` interface and pass it to `cli()` to integrate another Git host, issue tracker, or chat tool:
 
 ```ts title="factory.ts"
 import { cli } from '@fumadocs/factory';
@@ -121,20 +135,20 @@ const slack: Platform = {
 cli(github(), slack);
 ```
 
-Then use `node factory.ts` in place of `npx --no @fumadocs/factory` in your CI. The GitHub workflow publishes with `github()` only, because its publish job installs no packages.
+Run `node factory.ts` in place of `npx --no @fumadocs/factory` in your CI pipeline. The built-in GitHub workflow publishes with `github()` only, because its publish job runs without installing repository dependencies.
 
-A platform can implement:
+A `Platform` can implement four hooks:
 
-- `task()`: read the task from an event or an issue.
-- `pull()`: find the open pull request of an earlier run.
-- `publish()`: open a pull request with the edits.
-- `notify()`: report the result.
+- `task()`: reads a task from an event or issue.
+- `pull()`: locates an open pull request from a previous run.
+- `publish()`: commits edits and opens or updates a pull request.
+- `notify()`: reports the published result.
 
 ## Security
 
-The agent reads issues and websites, which can contain malicious instructions. The GitHub workflow limits what the agent can access:
+Issues and external websites can contain prompt injections, so the GitHub workflow separates privileges across jobs:
 
-- It runs in a container without a token for your repository or the key of your model.
-- Another job opens the pull request, with only the [files it can edit](/docs/cli/factory/config#files).
+- The agent runs inside a firewall container with no repository write token and no model API key.
+- A separate `publish` job opens the pull request and enforces the [`include` and `ignore`](/docs/cli/factory/config#files) rules from `prepare`.
 
-It can still send your code to the websites it can access, including package registries. Preview deployments also build its commits before your review, so don't give them sensitive secrets.
+The agent can still send repository contents in outbound requests to allowlisted domains (including package registries), and preview deployments may build its commits before review. Keep sensitive secrets out of preview environments.
