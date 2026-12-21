@@ -201,14 +201,7 @@ export interface OpenAPIRenderOptions {
   /**
    * Info UI for JSON schemas.
    */
-  schemaUI?: {
-    /**
-     * Show examples under the generated content of JSON schemas.
-     *
-     * @defaultValue false
-     */
-    showExample?: boolean;
-  };
+  schemaUI?: Pick<SchemaUIOptions, 'showExample' | 'transform'>;
 
   /**
    * Customize API playground.

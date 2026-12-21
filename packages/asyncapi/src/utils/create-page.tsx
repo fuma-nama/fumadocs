@@ -92,12 +92,11 @@ export interface AsyncAPIRenderOptions {
     /** connect to servers by protocol, on top of the built-in `ws` and `wss` */
     transports?: Record<string, PlaygroundTransport>;
   };
-  schemaUI?: {
+  schemaUI?: Pick<SchemaUIOptions, 'showExample' | 'transform'> & {
     /**
      * wrap the Schema UI, `ctx.SchemaUI` renders the default one.
      */
     render?: (options: SchemaUIOptions, ctx: RenderContext) => ReactNode;
-    showExample?: boolean;
   };
   /** generators of code samples for all operations, defaults to JavaScript and Python */
   codeUsages?: CodeUsageGeneratorRegistry;

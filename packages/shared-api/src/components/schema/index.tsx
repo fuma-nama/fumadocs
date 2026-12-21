@@ -22,6 +22,7 @@ export function Schema({ client, ...options }: SchemaUIOptions) {
       options.showExample,
       options.renderMarkdown,
       options.renderCodeblock,
+      options.transform,
       translations,
     ],
   );

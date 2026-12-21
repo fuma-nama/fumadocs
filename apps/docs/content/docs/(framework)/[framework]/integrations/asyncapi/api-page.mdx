@@ -201,6 +201,8 @@ operations:
 
 Customize how JSON schemas are rendered, or disable schema examples.
 
+`transform` changes the data of each schema before it renders, see [OpenAPI](/docs/integrations/openapi/api-page#schema-ui) for an example.
+
 ```tsx title="components/api-page.tsx"
 'use client';
 import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
@@ -208,6 +210,7 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage({
   schemaUI: {
     showExample: true,
+    transform: (data, { schema }) => data,
     render(options, ctx) {
       // fully custom schema renderer
       return ctx.SchemaUI(options);

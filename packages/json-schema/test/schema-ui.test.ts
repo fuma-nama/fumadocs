@@ -262,6 +262,7 @@ test('test', async () => {
     ",
           "infoTags": [
             {
+              "id": "enum",
               "label": "Value in",
               "list": [
                 ""NOT_FOUND"",
@@ -489,4 +490,57 @@ test('`const` schemas print their value', () => {
   expect(stringify({ oneOf: [{ title: 'Ascending', const: 'asc' }] }, { alias: true })).toBe(
     'Ascending',
   );
+});
+
+test('enum values keep their descriptions by value or index', () => {
+  const generate = (schema: object) =>
+    generateSchemaUI({
+      root: { type: 'string', enum: ['moon', 'comet', 'constructor'], ...schema },
+      renderMarkdown: (md) => `md:${md}`,
+      renderCodeblock: () => null,
+    }).refs.__root.infoTags;
+
+  expect(generate({ 'x-enumDescriptions': { moon: 'A satellite' } })).toEqual([
+    {
+      id: 'enum',
+      label: 'Value in',
+      list: [{ value: '"moon"', description: 'md:A satellite' }, '"comet"', '"constructor"'],
+    },
+  ]);
+  expect(generate({ 'x-enum-descriptions': ['A satellite', 'An icy body'] })).toEqual([
+    {
+      id: 'enum',
+      label: 'Value in',
+      list: [
+        { value: '"moon"', description: 'md:A satellite' },
+        { value: '"comet"', description: 'md:An icy body' },
+        '"constructor"',
+      ],
+    },
+  ]);
+});
+
+test('`transform` changes the data of every schema', () => {
+  const { $root, refs } = readAll(
+    generateSchemaUI({
+      root: {
+        type: 'object',
+        properties: { age: { type: 'integer', minimum: 0, maximum: 18 } },
+      },
+      renderMarkdown: (md) => md,
+      renderCodeblock: () => null,
+      transform(data, { schema }) {
+        if (typeof schema === 'boolean') return data;
+        return {
+          ...data,
+          infoTags: data.infoTags?.map((tag) =>
+            tag.id === 'range' ? { ...tag, value: `[${schema.minimum}, ${schema.maximum}]` } : tag,
+          ),
+        };
+      },
+    }),
+  );
+  const root = refs[$root];
+  const age = root.type === 'object' ? refs[root.props[0].$type] : undefined;
+  expect(age?.infoTags).toEqual([{ id: 'range', label: 'Range', value: '[0, 18]' }]);
 });

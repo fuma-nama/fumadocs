@@ -5,8 +5,15 @@ import { useTranslations } from '@fuma-translate/react';
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
 import { Menu } from '@base-ui/react/menu';
-import { CheckIcon, ChevronRightIcon, FilterIcon, FilterXIcon, LinkIcon } from 'lucide-react';
-import type { SchemaData, SchemaUIGeneratedData } from '@fumadocs/json-schema/react';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FilterIcon,
+  FilterXIcon,
+  LinkIcon,
+} from 'lucide-react';
+import type { InfoTag, SchemaData, SchemaUIGeneratedData } from '@fumadocs/json-schema/react';
 import {
   SchemaUIProvider,
   type SchemaUnion,
@@ -630,20 +637,7 @@ function SchemaDescription({
 
             if ('open' in tag) return <OpenTag key={i} {...tag} />;
 
-            if ('list' in tag)
-              return (
-                <div
-                  key={i}
-                  className="not-prose flex w-full flex-wrap items-center gap-1.5 text-xs"
-                >
-                  {tag.label}
-                  {tag.list.map((item, j) => (
-                    <code key={j} className={tagClassName}>
-                      {item}
-                    </code>
-                  ))}
-                </div>
-              );
+            if ('list' in tag) return <ListTag key={i} {...tag} />;
 
             if (tag.block)
               return (
@@ -669,6 +663,70 @@ function SchemaDescription({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/** a longer list shows its first items, hiding at least 5 */
+const listLimit = 12;
+const listPreview = 8;
+
+/** values as chips, or beside their descriptions when any has one */
+function ListTag({ label, list }: Extract<InfoTag, { list: unknown }>) {
+  const t = useTranslations({ note: 'schema UI' });
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = list.length > listLimit;
+  const items = collapsible && !expanded ? list.slice(0, listPreview) : list;
+  const toggle = collapsible && (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}
+      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-ring"
+    >
+      {expanded
+        ? t('Show less')
+        : t('Show {count} more', { variables: { count: String(list.length - listPreview) } })}
+      <ChevronDownIcon
+        aria-hidden
+        className={cn(
+          'size-3 transition-transform duration-200 motion-reduce:transition-none',
+          expanded && 'rotate-180',
+        )}
+      />
+    </button>
+  );
+
+  if (list.every((item) => typeof item === 'string'))
+    return (
+      <div className="not-prose flex w-full flex-wrap items-center gap-1.5 text-xs">
+        {label}
+        {items.map((item, i) => (
+          <code key={i} className={tagClassName}>
+            {typeof item === 'string' ? item : item.value}
+          </code>
+        ))}
+        {toggle}
+      </div>
+    );
+
+  return (
+    <div className="flex w-full flex-col items-start gap-1.5 text-xs">
+      <span className="not-prose">{label}</span>
+      <div className="grid w-full grid-cols-[fit-content(40%)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2">
+        {items.map((item, i) => {
+          const { value, description } = typeof item === 'string' ? { value: item } : item;
+          return (
+            <Fragment key={i}>
+              <code className={cn(tagClassName, 'not-prose justify-self-start wrap-anywhere')}>
+                {value}
+              </code>
+              <div className="prose-xs prose-no-margin min-w-0">{description}</div>
+            </Fragment>
+          );
+        })}
+      </div>
+      {toggle && <div className="not-prose">{toggle}</div>}
     </div>
   );
 }

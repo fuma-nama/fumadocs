@@ -3,7 +3,7 @@ import { fromTranslations } from '@fuma-translate/react';
 import { dereference, type JsonSchema, mergeAllOf, stringify } from './index';
 
 /** a labelled value, a labelled list of values, a custom node, or a schema to open */
-export type InfoTag =
+export type InfoTag = (
   | {
       label: ReactNode;
       value: ReactNode;
@@ -12,14 +12,21 @@ export type InfoTag =
       /** the value is prose, like a Markdown description */
       prose?: boolean;
     }
-  | { label: ReactNode; list: string[] }
+  | { label: ReactNode; list: (string | { value: string; description: ReactNode })[] }
   | { node: ReactNode }
   | {
       label: ReactNode;
       value?: ReactNode;
       /** opens the schema `$ref` like the type of a property named `name` */
       open: { name: string; $ref: string };
-    };
+    }
+) & {
+  /**
+   * identifies the tag, the tags of `generateSchemaUI()` have `pattern`, `format`, `multipleOf`,
+   * `range`, `length`, `properties`, `items`, `enum`, `default` or `examples`
+   */
+  id?: string;
+};
 
 export interface FieldBase {
   description?: ReactNode;
@@ -97,7 +104,22 @@ export interface GenerateSchemaUIOptions {
    */
   showExample?: boolean;
   translations?: Partial<Record<string, string>>;
+
+  /**
+   * Change the data of a schema before it renders, like its info tags.
+   *
+   * @param ctx.schema - the schema, dereferenced with its `allOf` merged
+   */
+  transform?: (
+    data: SchemaData,
+    ctx: Pick<GenerateSchemaUIOptions, 'renderMarkdown' | 'renderCodeblock'> & {
+      schema: JsonSchema;
+    },
+  ) => SchemaData;
 }
+
+/** descriptions of enum values by value or index, read by Redoc and Scalar */
+type EnumDescriptions = Record<string, string> | string[];
 
 export function generateSchemaUI({
   root,
@@ -107,6 +129,7 @@ export function generateSchemaUI({
   writeOnly = false,
   showExample = false,
   translations = {},
+  transform,
 }: GenerateSchemaUIOptions): SchemaUIGeneratedData {
   const t = fromTranslations(translations, { note: 'schema UI' });
   const schemas = new Map<string, JsonSchema>();
@@ -119,27 +142,37 @@ export function generateSchemaUI({
       get(generated, id) {
         if (typeof id === 'string' && !(id in generated)) {
           const raw = schemas.get(id);
-          if (raw !== undefined) generated[id] = generate(id, raw);
+          if (raw !== undefined) {
+            const data = generate(id, raw);
+            generated[id] = transform
+              ? transform(data, { schema: merge(raw), renderMarkdown, renderCodeblock })
+              : data;
+          }
         }
         return Reflect.get(generated, id);
       },
     },
   );
 
-  function generateInfoTags(schema: Exclude<JsonSchema, boolean>) {
+  function generateInfoTags(
+    schema: Exclude<JsonSchema, boolean> & {
+      'x-enumDescriptions'?: EnumDescriptions;
+      'x-enum-descriptions'?: EnumDescriptions;
+    },
+  ) {
     const inlines: InfoTag[] = [];
     const blocks: InfoTag[] = [];
 
     if (schema.pattern) {
-      inlines.push({ label: t('Match'), value: schema.pattern });
+      inlines.push({ id: 'pattern', label: t('Match'), value: schema.pattern });
     }
 
     if (schema.format) {
-      inlines.push({ label: t('Format'), value: schema.format });
+      inlines.push({ id: 'format', label: t('Format'), value: schema.format });
     }
 
     if (schema.multipleOf) {
-      inlines.push({ label: t('Multiple Of'), value: schema.multipleOf });
+      inlines.push({ id: 'multipleOf', label: t('Multiple Of'), value: schema.multipleOf });
     }
 
     let range = formatRange(
@@ -150,12 +183,12 @@ export function generateSchemaUI({
       schema.exclusiveMaximum,
     );
     if (range) {
-      inlines.push({ label: t('Range'), value: range });
+      inlines.push({ id: 'range', label: t('Range'), value: range });
     }
 
     range = formatRange('length', schema.minLength, undefined, schema.maxLength, undefined);
     if (range) {
-      inlines.push({ label: t('Length'), value: range });
+      inlines.push({ id: 'length', label: t('Length'), value: range });
     }
 
     range = formatRange(
@@ -166,18 +199,28 @@ export function generateSchemaUI({
       undefined,
     );
     if (range) {
-      inlines.push({ label: t('Properties'), value: range });
+      inlines.push({ id: 'properties', label: t('Properties'), value: range });
     }
 
     range = formatRange('items', schema.minItems, undefined, schema.maxItems, undefined);
     if (range) {
-      inlines.push({ label: t('Items'), value: range });
+      inlines.push({ id: 'items', label: t('Items'), value: range });
     }
 
     if (schema.enum && schema.enum.length > 0) {
+      const descriptions = schema['x-enumDescriptions'] ?? schema['x-enum-descriptions'];
       blocks.push({
+        id: 'enum',
         label: t('Value in'),
-        list: schema.enum.map((value) => JSON.stringify(value, null, 2)),
+        list: schema.enum.map((value, i) => {
+          const code = JSON.stringify(value, null, 2);
+          const description = Array.isArray(descriptions)
+            ? descriptions[i]
+            : descriptions?.[String(value)];
+          // a key like `constructor` reads the prototype
+          if (typeof description !== 'string') return code;
+          return { value: code, description: renderMarkdown(description) };
+        }),
       });
     }
 
@@ -185,12 +228,13 @@ export function generateSchemaUI({
       const defaultCode = JSON.stringify(schema.default, null, 2);
       if (defaultCode.includes('\n')) {
         blocks.push({
+          id: 'default',
           label: t('Default'),
           block: true,
           value: renderCodeblock({ lang: 'json', code: defaultCode }),
         });
       } else {
-        inlines.push({ label: t('Default'), value: defaultCode });
+        inlines.push({ id: 'default', label: t('Default'), value: defaultCode });
       }
     }
 
@@ -200,6 +244,7 @@ export function generateSchemaUI({
 
         if (code.includes('\n')) {
           blocks.push({
+            id: 'examples',
             label: t('Example'),
             block: true,
             value: renderCodeblock({ lang: 'json', code }),
@@ -208,7 +253,7 @@ export function generateSchemaUI({
           continue;
         }
 
-        inlines.push({ label: t('Example'), value: code });
+        inlines.push({ id: 'examples', label: t('Example'), value: code });
       }
     }
 
