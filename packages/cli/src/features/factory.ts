@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ResolvedCommand } from 'package-manager-detector';
@@ -6,6 +5,8 @@ import { resolveCommand } from 'package-manager-detector/commands';
 import { xSync } from 'tinyexec';
 import type { Feature } from '@/features';
 import type { PackageManager, Project } from '@/project';
+import { getAgent } from '@/project/package-manager';
+import { ignoreMissing } from '@/utils/fs';
 import { findSource, posix } from './utils';
 
 // a type, not an interface: only types are assignable to the `Record` of `AnyFeature`
@@ -17,6 +18,8 @@ type Options = {
 };
 
 const guide = 'https://fumadocs.dev/docs/cli/factory';
+const initCommand = (model?: string) =>
+  `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}`;
 
 const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
@@ -76,11 +79,6 @@ const managers: Partial<Record<PackageManager, string>> = {
 
 const line = ({ command, args }: ResolvedCommand) => [command, ...args].join(' ');
 
-function install(pm: PackageManager, dirs: string[]): string {
-  const berry = pm === 'yarn' && dirs.some((dir) => existsSync(path.join(dir, '.yarnrc.yml')));
-  return managers[pm] + line(resolveCommand(berry ? 'yarn@berry' : pm, 'frozen', [])!);
-}
-
 // the same for each docs site, the workflow finds them
 const workflow = (install: string, branch: string) => `name: Fumadocs Factory
 
@@ -93,6 +91,8 @@ on:
     types: [labeled]
   issue_comment:
     types: [created]
+  pull_request:
+    types: [labeled]
   pull_request_review:
     types: [submitted]
   pull_request_review_comment:
@@ -160,12 +160,12 @@ export const factory = {
       when: ({ workflow }) => workflow === true,
     },
   },
-  supports: ({ cwd, fumapress, packageManager }) => {
+  supports: ({ cwd, fumapress, packageManager, detectedPackageManager }) => {
     if (fumapress)
-      return 'Fumapress sets up its site in `press.config`. Add `@fumadocs/factory` as a dev dependency and create `factory.config.ts` instead.';
-    const root = git(cwd, 'rev-parse', '--show-toplevel');
-    if (!root) return 'Factory needs the project in a git repository.';
-    if (existsSync(path.join(root, '.pnp.cjs')))
+      return `For Fumapress, add \`@fumadocs/factory\` as a dev dependency of the site and run \`${initCommand()}\`. See ${guide}.`;
+    if (!git(cwd, 'rev-parse', '--show-toplevel'))
+      return 'Factory needs the project in a git repository.';
+    if (detectedPackageManager?.pnp)
       return "Factory needs `node_modules`, Yarn Plug'n'Play has none.";
     return (
       packageManager in managers ||
@@ -175,7 +175,7 @@ export const factory = {
   async apply(ctx, { workflow: withWorkflow, model }) {
     const { cwd, framework, source, baseDir, packageManager, packageJson, i18n } = ctx.project;
     if (withWorkflow && !model) throw new Error('the workflow needs a `model`');
-    const root = git(cwd, 'rev-parse', '--show-toplevel');
+    const agent = getAgent(ctx.project);
     // Git resolves links, `cwd` can have some
     const dir = git(cwd, 'rev-parse', '--show-prefix').replace(/\/$/, '');
     // GitHub holds back the CI of pull requests that a workflow opens
@@ -185,7 +185,8 @@ export const factory = {
     const sourceFile = posix(
       (await findSource(cwd, '', loaderExport())) ?? path.join(baseDir, 'lib/source.ts'),
     );
-    const content = await fs.readFile(path.join(cwd, sourceFile), 'utf-8').catch(() => '');
+    const content =
+      (await fs.readFile(path.join(cwd, sourceFile), 'utf-8').catch(ignoreMissing)) ?? '';
     // the names of the templates, before other loaders of the module like one of a blog
     const exported = loaderExport('source').exec(content) ?? loaderExport().exec(content);
     await ctx.write(
@@ -197,7 +198,7 @@ export const factory = {
           path.posix.join(dir, folder),
         ),
         model,
-        check && line(resolveCommand(packageManager, 'run', [check])!),
+        check && line(resolveCommand(agent, 'run', [check])!),
       ),
     );
     await ctx.write('factory.vite.ts', viteConfig(ctx.project, sourceFile));
@@ -208,15 +209,18 @@ export const factory = {
       ctx.note(
         `If your translations are generated, add them to \`ignore\` in \`factory.config.ts\`, like \`${path.posix.join(dir, source.dir)}/**/*.ja.mdx\`.`,
       );
-    ctx.note(
-      `Let the agent check and finish the setup: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`. See ${guide}.`,
-    );
+    ctx.note(`Let the agent check and finish the setup: \`${initCommand(model)}\`. See ${guide}.`);
     if (!withWorkflow) return;
     const branch = defaultBranch(cwd);
+    const install = managers[packageManager] + line(resolveCommand(agent, 'frozen', [])!);
     await ctx.write(
       path.join(git(cwd, 'rev-parse', '--show-cdup'), '.github/workflows/docs-factory.yml'),
-      workflow(install(packageManager, [root, cwd]), branch),
+      workflow(install, branch),
     );
+    if (dir)
+      ctx.note(
+        'If the site imports workspace packages that need a build, set `build:` next to `install:` in `docs-factory.yml`. The command runs from the site directory.',
+      );
     ctx.note(
       'Add an AI Gateway key to the secrets of the repository: `gh secret set AI_GATEWAY_API_KEY`.',
     );

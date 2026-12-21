@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { cac } from 'cac';
+import { x } from 'tinyexec';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
 import { registerFeatureCommands } from '@/commands/feature';
 import { getDefaultConfig } from '@/config';
@@ -17,6 +18,8 @@ import { llms } from '@/features/llms';
 import { mcp } from '@/features/mcp';
 import { typeTable } from '@/features/type-table';
 import { twoslash } from '@/features/twoslash';
+
+vi.mock(import('tinyexec'), async (load) => ({ ...(await load()), x: vi.fn() }));
 
 /** `dir`: the project inside the temporary directory */
 async function project(files: Record<string, string>, dir = '') {
@@ -268,6 +271,12 @@ test('detects Fumapress sites, and only UI is for them', async () => {
 
   const astro = await project({ 'press.config.tsx': '', 'astro.config.mjs': '' });
   expect(astro).toMatchObject({ framework: 'astro', fumapress: true });
+  for (const app of [site, astro]) {
+    await expect(run(factory, { workflow: false }, app)).rejects.toThrow(
+      /Fumapress.*`@fumadocs\/factory` as a dev dependency.*run --init --model provider\/model/,
+    );
+    expect(existsSync(path.join(app.cwd, 'factory.config.ts'))).toBe(false);
+  }
 });
 
 const mdx = `import defaultMdxComponents from 'fumadocs-ui/mdx';
@@ -527,6 +536,7 @@ export default defineConfig({
 for (const dir of ['', 'apps/docs']) {
   test(`factory: project at ${dir || 'the repository root'}`, async () => {
     const files: Record<string, string> = { [dir ? 'yarn.lock' : 'pnpm-lock.yaml']: '' };
+    if (dir) files['package.json'] = '{"packageManager":"yarn@4.6.0"}';
     for (const [file, content] of Object.entries(nextDocs)) files[path.join(dir, file)] = content;
     const app = await project(files, dir);
     const root = path.resolve(app.cwd, path.relative(dir, ''));
@@ -569,6 +579,69 @@ test.each([
     `\n      install: ${install}\n`,
   );
   expect(await read(app, 'factory.config.ts')).toContain(`checks: ['${script} types:check']`);
+});
+
+test('factory: a nested Yarn workspace uses its own version for installs and additions', async () => {
+  const app = await project(
+    {
+      'pnpm-lock.yaml': '',
+      'sites/yarn.lock': '',
+      'sites/.yarnrc.yml': 'nodeLinker: node-modules',
+      'sites/docs/package.json': pkg,
+    },
+    'sites/docs',
+  );
+  execFileSync('git', ['init', '-b', 'main'], { cwd: path.resolve(app.cwd, '../..') });
+  expect(app.packageManager).toBe('yarn');
+  await runFeature(
+    factory,
+    { workflow: true, model: 'example/model' },
+    {
+      project: app,
+      connector: registry([]),
+      io: { log: () => {}, confirmOverwrite: async () => true, installDependencies: true },
+    },
+  );
+  expect(x).toHaveBeenCalledWith(
+    'yarn',
+    ['add', '-D', '@fumadocs/factory', 'vite'],
+    expect.anything(),
+  );
+  expect(await read(app, '../../.github/workflows/docs-factory.yml')).toContain(
+    'install: yarn install --immutable',
+  );
+});
+
+test('factory: Plug’n’Play in an intermediate workspace', async () => {
+  const app = await project(
+    {
+      'pnpm-lock.yaml': '',
+      'sites/yarn.lock': '',
+      'sites/.pnp.cjs': '',
+      'sites/docs/package.json': pkg,
+    },
+    'sites/docs',
+  );
+  execFileSync('git', ['init', '-b', 'main'], { cwd: path.resolve(app.cwd, '../..') });
+  expect(factory.supports(app)).toContain("Plug'n'Play");
+});
+
+test('factory: an independent site inside a Plug’n’Play repository', async () => {
+  const app = await project(
+    {
+      'yarn.lock': '',
+      '.pnp.cjs': '',
+      '.yarnrc.yml': '',
+      'docs/package.json': pkg,
+      'docs/yarn.lock': '',
+    },
+    'docs',
+  );
+  execFileSync('git', ['init', '-b', 'main'], { cwd: path.dirname(app.cwd) });
+  await run(factory, { workflow: true, model: 'example/model' }, app);
+  expect(await read(app, '../.github/workflows/docs-factory.yml')).toContain(
+    'install: yarn install --frozen-lockfile',
+  );
 });
 
 test('factory: a package manager that it has no command for', async () => {

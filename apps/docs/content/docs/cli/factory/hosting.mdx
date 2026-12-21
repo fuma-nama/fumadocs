@@ -17,11 +17,15 @@ with:
   websites: example.com,nextjs.org
 ```
 
-By default, the agent can only access package registries, `fumadocs.dev`, and files of public GitHub repositories.
+`build` runs in the docs directory before Factory loads your config. Use it for workspace dependencies, for example `pnpm --filter @acme/sdk build`. Factory runs it again when it switches to a pull request. Use `checks` instead for commands that validate edits.
+
+By default, the agent can only access package registries, `fumadocs.dev`, `press.fumadocs.dev`, and files of public GitHub repositories.
 
 The workflow runs the agent in every folder with `factory.config.ts`, outside of `examples`, `templates`, `fixtures` and `tests` folders. To run it for one docs site only, set `directory: apps/docs`. Docs sites with different install commands need a workflow each.
 
-To customize the jobs, like to pass a token for your CMS, copy `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository. Change `uses` in your workflow and in `factory.yml` to the paths of the copies, and add the token to the `secrets` of both. The agent only gets the variables that you also pass to `awf` in `factory-site.yml`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
+To customize the jobs, copy `factory.yml`, `factory-run.yml` and `factory-site.yml` from [the workflows directory](https://github.com/fuma-nama/fumadocs/tree/main/.github/workflows) into your repository. Point each workflow's `uses` at the local copy. To pass a token for your CMS, forward it through `secrets` at each step. The agent only gets the variables you pass to `awf` in `factory-site.yml`, like `--env CMS_TOKEN="$CMS_TOKEN"`, and it can read their values.
+
+For a GitHub App, subscribe to `issues`, `issue_comment`, `pull_request`, `pull_request_review` and `pull_request_review_comment` alongside `push`. `pull_request_review` handles mentions in the review summary, `pull_request_review_comment` handles inline mentions and groups multiple inline mentions from one review, and `pull_request` handles the `docs` label on open pull requests.
 
 ### External Events
 

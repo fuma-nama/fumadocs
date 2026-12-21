@@ -5,7 +5,16 @@ import type { Nodes } from 'mdast';
 import { remark } from 'remark';
 import remarkGfm from 'remark-gfm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { acknowledge, github, type GitHubEvent, isRequest, taskFromEvent } from '@/github';
+import {
+  acknowledge,
+  eventSchema,
+  github,
+  type GitHubEvent,
+  isRequest,
+  replyToRequest,
+  requestEvent,
+  taskFromEvent,
+} from '@/github';
 import { publish } from '@/platform';
 import type { PreparedTask, Result } from '@/task';
 
@@ -120,7 +129,16 @@ test('setup pull requests do not invite `@fumadocs` comments before merge', asyn
   expect(repo.pulls[0].body).not.toContain('comment with `@fumadocs`');
 });
 
+test('a fork only receives suggestions, even if a runner returned edits', async () => {
+  const repo = createGitHub({ issues: { 12: {} }, branches: { main: base } });
+  await publish({ ...task, fork: 12 }, result, [platform]);
+  expect(repo.issues[12].comments?.[0].body).toContain('contributor');
+  expect(repo.pulls).toHaveLength(0);
+  expect([...repo.branches.keys()]).toEqual(['main']);
+});
+
 test('creates a merge commit when GitHub reports conflicts on `POST /merges`', async () => {
+  const conflicted = { ...ownTask, pull: { ...ownTask.pull!, conflicts: ['docs/a.mdx'] } };
   const mb = '0'.repeat(40);
   const state: FakeState = {
     ...withPull,
@@ -153,7 +171,8 @@ test('creates a merge commit when GitHub reports conflicts on `POST /merges`', a
   };
   const repo = createGitHub(state);
   repo.refuse('POST /merges', () => 'Merge conflict', 409);
-  expect(await publish(ownTask, result, [platform])).toEqual({
+  await expect(publish(ownTask, result, [platform])).rejects.toThrow('not seen during preparation');
+  expect(await publish(conflicted, result, [platform])).toEqual({
     url: 'https://github.com/acme/docs/pull/3',
   });
   const tip = repo.tip(pull.head.ref);
@@ -173,11 +192,11 @@ test('creates a merge commit when GitHub reports conflicts on `POST /merges`', a
   const retry = createGitHub(state);
   retry.refuse('POST /merges', () => 'Merge conflict', 409);
   retry.lose(refRoute);
-  expect(await publish(ownTask, result, [platform])).toEqual({
+  expect(await publish(conflicted, result, [platform])).toEqual({
     url: 'https://github.com/acme/docs/pull/3',
   });
   const count = retry.commits.size;
-  expect(await publish(ownTask, result, [platform])).toEqual({
+  expect(await publish(conflicted, result, [platform])).toEqual({
     url: 'https://github.com/acme/docs/pull/3',
   });
   expect(retry.commits.size).toBe(count);
@@ -190,7 +209,7 @@ test('creates a merge commit when GitHub reports conflicts on `POST /merges`', a
     raced.branches.set(pull.head.ref, human);
     return 'Update is not a fast forward';
   });
-  await expect(publish(ownTask, result, [platform])).rejects.toThrow(
+  await expect(publish(conflicted, result, [platform])).rejects.toThrow(
     `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
   );
   expect(raced.branches.get(pull.head.ref)).toBe(human);
@@ -198,8 +217,9 @@ test('creates a merge commit when GitHub reports conflicts on `POST /merges`', a
   const missing = createGitHub(state);
   missing.refuse('POST /merges', () => 'Merge conflict', 409);
   await expect(
-    publish(ownTask, { ...result, files: [{ path: 'docs/b.mdx', content: null }] }, [platform]),
-  ).rejects.toThrow('cannot merge automatically: `docs/a.mdx` changed on both branches');
+    publish(conflicted, { ...result, files: [{ path: 'docs/b.mdx', content: null }] }, [platform]),
+  ).rejects.toThrow('missing merge resolution for `docs/a.mdx`');
+  expect(missing.calls).toEqual([]);
 
   const symlink = createGitHub({
     ...state,
@@ -209,7 +229,7 @@ test('creates a merge commit when GitHub reports conflicts on `POST /merges`', a
     },
   });
   symlink.refuse('POST /merges', () => 'Merge conflict', 409);
-  await expect(publish(ownTask, result, [platform])).rejects.toThrow('is not a regular file');
+  await expect(publish(conflicted, result, [platform])).rejects.toThrow('is not a regular file');
 });
 
 test('edits its pull request when GitHub refuses to merge changed workflows, and rethrows other 403s', async () => {
@@ -230,6 +250,15 @@ test('handles fast-forward merges and does not overwrite a human merge commit', 
     url: 'https://github.com/acme/docs/pull/3',
   });
   expect(ff.tip(pull.head.ref).parents).toEqual([base]);
+  const count = ff.commits.size;
+  await publish(ownTask, result, [platform]);
+  expect(ff.commits.size).toBe(count);
+
+  const interrupted = createGitHub(withPull);
+  interrupted.commits.set(base, { message: 'main', parents: [head] });
+  interrupted.branches.set(pull.head.ref, base);
+  await publish(ownTask, result, [platform]);
+  expect(interrupted.tip(pull.head.ref).parents).toEqual([base]);
 
   const humanMerge = createGitHub(withPull);
   const sha = 'e'.repeat(40);
@@ -597,7 +626,7 @@ test('issues of `--issue`', async () => {
 });
 
 test('finds its pull request between hundreds of others', async () => {
-  const pulls: FakePull[] = [pull];
+  const pulls: FakePull[] = [{ ...pull, head: { ...pull.head, sha: base } }];
   for (let number = 4; number < 350; number++)
     pulls.push({ ...pull, number, head: { ...pull.head, ref: `feat/${number}` } });
   // the same name in a fork, and in one that is deleted
@@ -605,13 +634,60 @@ test('finds its pull request between hundreds of others', async () => {
     pulls.push({ ...pull, number: pulls.length + 3, head: { ...pull.head, repo } });
   const { calls } = createGitHub({ ...withPull, pulls });
   expect(await platform.pull('docs-factory/changes.')).toEqual(ownTask.pull);
-  expect(calls).toHaveLength(4);
+  expect(calls.filter((route) => route === 'GET /pulls')).toHaveLength(4);
   expect(await platform.pull('docs-factory/upgrade.')).toBeUndefined();
 });
 
 const comment = (body: string): GitHubEvent['comment'] => ({ id: 9, body });
 const lead = { login: 'lead' };
 const people = { lead: 'admin', writer: 'write', reader: 'read', stranger: 'none' };
+
+test('only a maintainer adding docs requests a run on a pull request', async () => {
+  const labeled = eventSchema.parse({
+    action: 'labeled',
+    sender: lead,
+    pull_request: { number: 3 },
+    label: { name: 'docs' },
+  });
+  const repo = createGitHub({
+    people,
+    ...withPull,
+    pulls: [{ ...pull, head: { ...pull.head, sha: base } }],
+    issues: { 3: {} },
+  });
+  for (const action of ['opened', 'synchronize', 'reopened', 'unlabeled'])
+    expect(await taskFromEvent('pull_request', { ...labeled, action }, options)).toBeUndefined();
+  for (const label of [undefined, { name: 'bug' }])
+    expect(await requestEvent('pull_request', { ...labeled, label }, options)).toBeUndefined();
+  expect(await requestEvent('pull_request_target', labeled, options)).toBeUndefined();
+  expect(repo.calls).toEqual([]);
+  expect(await isRequest({ ...labeled, sender: { login: 'reader' } }, options)).toBe(false);
+  expect(await taskFromEvent('pull_request', labeled, options)).toMatchObject({
+    base,
+    target: 'main',
+    range: { from: base, to: head },
+    pull: ownTask.pull,
+  });
+  await acknowledge(labeled, options);
+  expect(repo.reactions).toEqual(['issue:3:eyes']);
+
+  const fork = createGitHub({
+    people,
+    branches: { next: base, [pull.head.ref]: base },
+    issues: { 3: {} },
+    pulls: [
+      {
+        ...pull,
+        base: { ref: 'next' },
+        head: { ...pull.head, sha: head, repo: { full_name: 'someone/docs' } },
+      },
+    ],
+  });
+  const task = await taskFromEvent('pull_request', labeled, options);
+  expect(task).toMatchObject({ fork: 3, base, target: 'next', range: { from: base, to: head } });
+  expect(task?.pull).toBeUndefined();
+  expect(fork.calls.some((route) => route.startsWith('GET /commits/'))).toBe(false);
+});
 
 test('who can ask for a run', async () => {
   const { calls } = createGitHub({ people });
@@ -760,6 +836,127 @@ test('tasks of events', async () => {
   expect(await taskFromEvent('repository_dispatch', ticket, options)).toBeUndefined();
 });
 
+const reviewed = { sender: lead, pull_request: { number: 3 } };
+const line = {
+  id: 41,
+  user: lead,
+  body: '@fumadocs show an example',
+  pull_request_review_id: 12,
+  path: 'docs/a.mdx',
+  line: 8,
+  start_line: 6,
+  diff_hunk: '@@ -5 +6 @@',
+};
+
+test.each(['@fumadocs update both pages', 'Looks good', null])(
+  'one run per review: %s',
+  async (body) => {
+    const submitted = { ...reviewed, action: 'submitted', review: { id: 12, user: lead, body } };
+    const last = {
+      ...line,
+      id: 150,
+      body: '@fumadocs fix this typo',
+      path: 'docs/b.mdx',
+      start_line: null,
+      line: null,
+      original_line: 2,
+      diff_hunk: '@@ -1 +2 @@',
+    };
+    const review: FakeComment[] = [
+      line,
+      { ...line, id: 42, user: { login: 'reader' }, body: '@fumadocs do something else' },
+      { ...line, id: 43, pull_request_review_id: 13, body: '@fumadocs another review' },
+    ];
+    for (let id = 44; id < 150; id++) review.push({ ...line, id, body: '`@fumadocs`' });
+    review.push(last);
+    const repo = createGitHub({
+      ...withPull,
+      people,
+      issues: { 3: { comments: [{ id: line.id, user: lead, body: 'not the line' }] } },
+      pulls: [{ ...pull, review, reviews: [{ ...submitted.review, body: body ?? '' }] }],
+    });
+    const bodyMentions = Boolean(body?.includes('@fumadocs'));
+    const ownerName = bodyMentions ? 'pull_request_review' : 'pull_request_review_comment';
+    const ownerEvent = bodyMentions ? submitted : { ...reviewed, action: 'created', comment: line };
+    if (!bodyMentions) {
+      expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
+      expect(repo.calls).toEqual([]);
+    }
+    const queued = eventSchema.parse(await requestEvent(ownerName, ownerEvent, options));
+    expect(queued.review?.comments).toEqual([line, last]);
+    expect(queued.comment).toBeUndefined();
+    expect(repo.calls).toContain('GET /collaborators/lead/permission');
+    expect(repo.calls.filter((call) => call === 'GET /pulls/3/reviews/12/comments')).toHaveLength(
+      2,
+    );
+    repo.calls.length = 0;
+    const task = await taskFromEvent(ownerName, queued, options);
+    expect(repo.calls).not.toContain('GET /pulls/3/reviews/12/comments');
+    expect(task?.thread).toBe('https://github.com/acme/docs/pull/3');
+    expect(task?.request).toContain('not the line');
+    const requests = task!.request!.split('## The request of a maintainer')[1];
+    if (body) expect(requests).toContain(body);
+    expect(requests).toContain(
+      `${line.body}\n\nIt is on docs/a.mdx lines 6-8:\n\n${line.diff_hunk}`,
+    );
+    expect(requests).toContain(`${last.body}\n\nIt is on docs/b.mdx line 2:\n\n${last.diff_hunk}`);
+    expect(requests).not.toMatch(/something else|another review|`@fumadocs`/);
+    expect(task!.request!.match(/@fumadocs (?:show|fix|update)/g)).toHaveLength(
+      bodyMentions ? 3 : 2,
+    );
+    expect(await taskFromEvent(ownerName, ownerEvent, options)).toEqual(task);
+    for (const comment of bodyMentions ? [last, line] : [last]) {
+      const created = { ...reviewed, action: 'created', comment };
+      expect(await requestEvent('pull_request_review_comment', created, options)).toBeUndefined();
+    }
+    await acknowledge(queued, options);
+    expect(repo.reactions).toEqual(['review_comment:41:eyes', 'review_comment:150:eyes']);
+
+    const revoked = createGitHub({ people: { lead: 'read' } });
+    expect(await taskFromEvent(ownerName, queued, options)).toBeUndefined();
+    expect(revoked.calls).toEqual(['GET /collaborators/lead/permission']);
+  },
+);
+
+test('one inline comment with a review ID, standalone or with a summary', async () => {
+  const review = { id: 12, user: lead, body: 'Looks good' };
+  const comment = { ...line, in_reply_to_id: 15 };
+  const other = { ...line, id: 99, body: 'nit: spacing' };
+  const event = { ...reviewed, action: 'created', comment };
+  const submitted = { ...reviewed, action: 'submitted', review };
+  const repo = createGitHub({
+    people,
+    ...withPull,
+    issues: { 3: {} },
+    pulls: [{ ...pull, review: [other, comment], reviews: [review] }],
+  });
+  const name = 'pull_request_review_comment';
+  expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
+  expect(repo.calls).toEqual([]);
+  const queued = eventSchema.parse(await requestEvent(name, event, options));
+  repo.calls.length = 0;
+  expect(await taskFromEvent(name, queued, options)).toMatchObject({
+    thread: 'https://github.com/acme/docs/pull/3#discussion_r15',
+    request: expect.stringContaining(line.body),
+  });
+  expect(repo.calls).not.toContain('GET /pulls/3/reviews/12/comments');
+  review.body = '@fumadocs update this page';
+  repo.pulls[0].reviews![0] = review;
+  expect(await requestEvent(name, event, options)).toBeUndefined();
+  expect(await requestEvent('pull_request_review', submitted, options)).toMatchObject({
+    review: { body: review.body, comments: [comment] },
+  });
+
+  // Even when the comments list lags and returns empty, a mentioning review body still claims ownership.
+  repo.pulls[0].review = [];
+  expect(await requestEvent(name, event, options)).toBeUndefined();
+  review.body = '';
+  repo.pulls[0].reviews![0] = review;
+  expect(await requestEvent(name, event, options)).toMatchObject({
+    comment: { id: comment.id, pull_request_review_id: undefined },
+  });
+});
+
 test('the agent gets the end of a long thread, with what reviewers commented on', async () => {
   const comments = [];
   for (let id = 1; id <= 230; id++)
@@ -810,6 +1007,21 @@ test('the agent gets the end of a long thread, with what reviewers commented on'
   );
 });
 
+test('setup and error replies are safe and fall back only for deleted threads', async () => {
+  const repo = createGitHub({ issues: { 3: {} }, pulls: [{ ...pull, review: [line] }] });
+  const event = { ...reviewed, comment: { ...line, id: 60, in_reply_to_id: line.id } };
+  const body = '@someone closes #1';
+  await replyToRequest(event, body, options);
+  expect(repo.pulls[0].review?.at(-1)?.body).toBe('@\u200bsomeone closes #\u200b1');
+  expect(repo.calls).toEqual(['POST /pulls/3/comments/41/replies']);
+  repo.pulls[0].review = [];
+  await replyToRequest(event, body, options);
+  expect(repo.issues[3].comments?.[0].body).toBe('@\u200bsomeone closes #\u200b1');
+  repo.refuse('POST /pulls/3/comments/41/replies', () => 'Forbidden', 403);
+  await expect(replyToRequest(event, body, options)).rejects.toThrow('Forbidden');
+  expect(repo.issues[3].comments).toHaveLength(1);
+});
+
 test('replies in-thread to inline review comments and falls back when deleted', async () => {
   const repo = createGitHub({
     people,
@@ -854,9 +1066,14 @@ test('replies in-thread to inline review comments and falls back when deleted', 
   expect(repo.pulls[0].review!.at(-1)?.body).toContain('Updated the docs:');
   expect(repo.issues[3].comments).toBeUndefined();
 
-  const fork = createGitHub({ branches: { main: base } });
-  await publish({ ...task, thread: replyTask.thread }, result, [platform]);
-  expect(fork.pulls[0].body).toMatch(/^Refs #3\n/);
+  const fork = createGitHub({
+    branches: { main: base },
+    issues: { 3: {} },
+    pulls: [{ ...pull, review: [{ id: 200, user: lead, body: 'here' }] }],
+  });
+  await publish({ ...task, fork: 3, thread: replyTask.thread }, result, [platform]);
+  expect(fork.pulls[0].review?.at(-1)?.body).toContain('contributor');
+  expect(fork.pulls).toHaveLength(1);
 
   const deleted = createGitHub({ issues: { 3: {} }, pulls: [{ ...pull, review: [] }] });
   expect(await publish(prepared, { ...result, files: [] }, [platform])).toEqual({
@@ -867,9 +1084,9 @@ test('replies in-thread to inline review comments and falls back when deleted', 
 
 test('commenting on an upgrade pull request sets `kind: "upgrade"` and targets its base branch', async () => {
   const upBranch = 'docs-factory/upgrade.1';
-  createGitHub({
+  const repo = createGitHub({
     people,
-    branches: { next: base, [upBranch]: head },
+    branches: { main: 'b'.repeat(40), next: base, [upBranch]: head },
     issues: { 5: {} },
     pulls: [
       {
@@ -880,18 +1097,30 @@ test('commenting on an upgrade pull request sets `kind: "upgrade"` and targets i
       },
     ],
   });
-  expect(
-    await taskFromEvent(
-      'issue_comment',
-      {
-        action: 'created',
-        sender: lead,
-        issue: { number: 5 },
-        comment: { id: 1, body: '@fumadocs pin versions' },
-      },
-      options,
-    ),
-  ).toMatchObject({ id: 'pr-5', kind: 'upgrade', target: 'next' });
+  const asked = await taskFromEvent(
+    'issue_comment',
+    {
+      action: 'created',
+      sender: lead,
+      issue: { number: 5 },
+      comment: { id: 1, body: '@fumadocs pin versions' },
+    },
+    options,
+  );
+  expect(asked).toMatchObject({ id: 'pr-5', kind: 'upgrade', target: 'next', base });
+  await publish(
+    {
+      ...task,
+      base: asked!.base!,
+      target: asked!.target,
+      pull: asked!.pull,
+      thread: asked!.thread,
+    },
+    result,
+    [platform],
+  );
+  const merge = repo.tip(upBranch).parents[0];
+  expect(repo.commits.get(merge)?.parents).toEqual([head, base]);
 });
 
 test('ignores closed issues and pull requests for events, while `--issue` still reads them', async () => {
@@ -991,7 +1220,7 @@ test('acknowledges valid requests with an eyes reaction', async () => {
     'issue:12:eyes',
   ]);
 
-  // Actions event path acknowledges without failing if the reaction request fails
+  // Looking up the task in several jobs must not acknowledge it several times.
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-factory-event-'));
   const file = path.join(dir, 'event.json');
   try {
@@ -1006,8 +1235,8 @@ test('acknowledges valid requests with an eyes reaction', async () => {
     );
     vi.stubEnv('GITHUB_EVENT_NAME', 'issue_comment');
     vi.stubEnv('GITHUB_EVENT_PATH', file);
-    repo.refuse('POST /issues/comments/15/reactions', () => 'Forbidden', 403);
     expect(await platform.task()).toMatchObject({ id: 'issue-12' });
+    expect(repo.calls).not.toContain('POST /issues/comments/15/reactions');
   } finally {
     vi.unstubAllEnvs();
     await fs.rm(dir, { recursive: true, force: true });
@@ -1035,14 +1264,7 @@ test('GitHub Enterprise Server, with requests that end', async () => {
   expect(signals).toEqual([expect.any(AbortSignal)]);
 });
 
-interface FakeComment {
-  id: number;
-  user: { login: string } | null;
-  body: string;
-  path?: string;
-  line?: number;
-  original_line?: number;
-}
+type FakeComment = NonNullable<GitHubEvent['comment']>;
 
 interface FakePull {
   number: number;
@@ -1050,7 +1272,7 @@ interface FakePull {
   body: string | null;
   state: 'open' | 'closed';
   draft: boolean;
-  head: { ref: string; repo: { full_name: string } | null };
+  head: { ref: string; sha?: string; repo: { full_name: string } | null };
   base: { ref: string };
   /** on lines */
   review?: FakeComment[];
@@ -1103,7 +1325,7 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
   const pullOf = ({ review: _, reviews: __, ...pull }: FakePull) => ({
     ...pull,
     html_url: `${web}/acme/docs/pull/${pull.number}`,
-    head: { ...pull.head, sha: branches.get(pull.head.ref) },
+    head: { ...pull.head, sha: pull.head.sha ?? branches.get(pull.head.ref) },
     base: { ...pull.base, sha: branches.get(pull.base.ref), repo: { default_branch: 'main' } },
   });
   // ids are in the order of time
@@ -1247,6 +1469,13 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
         const pull = pulls.find(({ number }) => number === Number(name))!;
         if (sub === 'comments') return [200, dated(pull.review)];
         if (sub === 'reviews') {
+          if (more === 'comments') {
+            const lines = pull.review?.filter(
+              (line) => line.pull_request_review_id === Number(extra),
+            );
+            return [200, dated(lines)];
+          }
+          if (extra) return [200, pull.reviews?.find(({ id }) => id === Number(extra))];
           const reviews = [];
           for (const { created_at, ...review } of dated(pull.reviews))
             reviews.push({ ...review, submitted_at: created_at });

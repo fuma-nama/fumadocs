@@ -7,6 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
+import { prepare } from '@/prepare';
+import { start } from '@/run';
 import { config, createCode, createRepo, page } from './utils';
 
 const bin = path.resolve(import.meta.dirname, '../dist/bin.js');
@@ -35,6 +37,7 @@ async function setupPush() {
     let body: unknown = [];
     if (number) body = pulls[Number(number) - 1];
     else if (url.startsWith('/repos/acme/docs/pulls?')) body = pulls;
+    else if (url.startsWith('/repos/acme/docs/commits/')) body = { sha: after };
     res.setHeader('content-type', 'application/json').end(JSON.stringify(body));
   }).listen();
   onTestFinished(() => void server.close());
@@ -117,6 +120,62 @@ test('`prepare` writes the task of a push', async () => {
   const args = ['run', '--since', after, '--out', '../bin/result.json'];
   expect(await factory(args)).toMatchObject({ code: 0, stdout: nothing });
   await expect(read('bin/result.json')).rejects.toThrow('ENOENT');
+});
+
+test('mixed pushes name existing documentation work but not ignored pages or other sites', async () => {
+  const { git, write, commit } = await createRepo({
+    'site/factory.config.ts': config(
+      `include: ['site/content', 'blog/content'], ignore: ['site/content/generated.mdx']`,
+    ),
+    'blog/factory.config.ts': '',
+    'site/content/old.mdx': page('Old'),
+    'site/content/gone.mdx': page('Removed'),
+  });
+  const from = (await git('rev-parse', 'HEAD')).trim();
+  await git('mv', 'site/content/old.mdx', 'site/content/new.mdx');
+  await write({
+    'site/content/gone.mdx': null,
+    'site/content/changed.mdx': page('Updated'),
+    'site/content/generated.mdx': page('Generated'),
+    'blog/content/unrelated.mdx': page('Other site'),
+  });
+  const task = { id: 'changes', title: 'Update the docs', range: { from } };
+  await commit('docs');
+  expect(await prepare(task)).toBeUndefined();
+  await write({ 'src/a.ts': 'export const a = 1;\n' });
+  await commit('code');
+  const change = (await prepare(task))!.change!;
+  expect(change).toContain('site/content/old.mdx → site/content/new.mdx');
+  expect(change).toContain('site/content/gone.mdx');
+  expect(change).toContain('site/content/changed.mdx');
+  expect(change).not.toMatch(/generated.mdx|unrelated.mdx/);
+  expect(change).toContain('+export const a = 1;');
+});
+
+test('a fork is read only as a verified diff, never checked out', async () => {
+  const origin = await createRepo({});
+  const from = (await origin.git('rev-parse', 'HEAD')).trim();
+  await origin.write({ 'src/pr.ts': 'export const proposal = true;\n' });
+  const to = await origin.commit('proposal');
+  await origin.git('update-ref', 'refs/pull/42/head', to);
+  const { git } = await createRepo({});
+  await git('remote', 'add', 'origin', origin.git.root);
+  const current = await git('rev-parse', 'HEAD');
+  const task = { id: 'pr-42', title: 'Proposed', fork: 42, range: { from, to } };
+  const prepared = await prepare(task);
+  expect(prepared?.files).toEqual([]);
+  expect(prepared?.change).toContain('proposal = true');
+  expect(prepared?.pull).toBeUndefined();
+  const { state, tools } = await start(prepared!, () => {});
+  expect(state.prompt).toContain('proposal = true');
+  expect(state.tools).toEqual({});
+  expect(tools).toEqual({});
+  expect(await git('rev-parse', 'HEAD')).toBe(current);
+  await origin.git('update-ref', 'refs/pull/42/head', from);
+  await expect(prepare(task)).rejects.toThrow('Could not verify the head of #42');
+  await expect(prepare({ ...task, fork: 43, range: { from, to: 'a'.repeat(40) } })).rejects.toThrow(
+    'Could not verify the head of #43',
+  );
 });
 
 test('`prepare` continues only the pull requests of its docs site', async () => {

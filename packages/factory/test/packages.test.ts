@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { install, upgrade } from '@/packages';
+import { build, install, upgrade } from '@/packages';
 import { createRepo, page } from './utils';
 
 const { signal } = new AbortController();
@@ -153,4 +153,11 @@ test('installs the packages of the lockfile, like the project does', async () =>
 test('no package manager', async () => {
   await createRepo({});
   await expect(install(signal)).rejects.toThrow('found no package manager');
+});
+
+test('reports the build command and its output on failure', async () => {
+  await createRepo({});
+  await expect(build('echo missing; exit 2', signal)).rejects.toThrow(
+    '`echo missing; exit 2` failed: exit code 2\nmissing',
+  );
 });

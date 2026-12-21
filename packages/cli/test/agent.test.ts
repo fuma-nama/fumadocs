@@ -35,6 +35,10 @@ test('agent: setup guide without a site, nothing written', async () => {
   expect(await fs.readdir(dir)).toEqual([]);
 });
 
+test('agent: an unreadable config is not a missing site', async () => {
+  await expect(run({ ...app, 'cli.json/file': '' })).rejects.toMatchObject({ code: 'EISDIR' });
+});
+
 test('agent: guide with project facts', async () => {
   const { dir, output } = await run({
     ...app,

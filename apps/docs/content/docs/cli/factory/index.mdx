@@ -31,7 +31,9 @@ It asks for a [model of AI Gateway](https://vercel.com/ai-gateway/models), and a
 - `factory.vite.ts`: the Vite config that loads `factory.config.ts`, also for sites that don't use Vite.
 - `.github/workflows/docs-factory.yml`: the events that start the agent.
 
-In a monorepo with several docs sites, run the command in the folder of each one. They share the workflow, which runs the agent for every folder with `factory.config.ts`. Each docs site needs `@fumadocs/factory` 0.0.2 or later.
+In a monorepo with several docs sites, run the command in the folder of each one. They share the workflow, which runs the agent for every folder with `factory.config.ts`. If your site imports workspace packages that need a build, set [the workflow's `build` command](/docs/cli/factory/hosting#github-workflow).
+
+For Fumapress, use [Factory Cloud](/docs/cli/factory/cloud) or [configure the loader manually](/docs/cli/factory/config#fumapress) instead of running the CLI feature.
 
 ### Let the Agent Finish the Setup [step]
 
@@ -57,14 +59,14 @@ Then commit the new files to your default branch.
 
 ## Usage
 
-| Event                        | Action                                                 |
-| ---------------------------- | ------------------------------------------------------ |
-| A push to the default branch | Updates the outdated pages.                            |
-| An issue labeled with `docs` | Writes the docs for the issue.                         |
-| A comment with `@fumadocs`   | Does what the comment asks for.                        |
-| Every Monday                 | Upgrades the Fumadocs packages and migrates your code. |
+| Event                                        | Action                                                 |
+| -------------------------------------------- | ------------------------------------------------------ |
+| A push to the default branch                 | Updates the outdated pages.                            |
+| An issue or open pull request labeled `docs` | Documents the issue or the changes on the branch.      |
+| A comment with `@fumadocs`                   | Does what the comment asks for.                        |
+| Every Monday                                 | Upgrades the Fumadocs packages and migrates your code. |
 
-Updates for pushes are added to the same pull request until you merge it. If no page has to change, the summary of the workflow run has the reason.
+Updates for pushes are added to the same pull request until you merge it. When a push includes both code and docs, Factory points the agent to the pages you already changed. Docs-only pushes don't start a run. If no page has to change, the summary of the workflow run has the reason.
 
 In a monorepo with several docs sites, each one gets its own pull requests, with its folder in the title. Changes in the folders of other docs sites don't update its pages. All docs sites share one upgrade pull request, because they change the same lockfile. After you add a second docs site, merge or close the open pull request of a docs site in a subfolder, because runs no longer update it.
 
@@ -89,7 +91,20 @@ To request changes, comment with `@fumadocs` on the pull request, on a line of i
 @fumadocs document the new `retries` option, with an example
 ```
 
-You can also push your own commits to the branch. When upstream changes conflict with docs files on the pull request, the next run resolves them on the same pull request. Resolve conflicts in code files yourself, or the next push run starts over in a new pull request.
+Factory groups mentions in one submitted review into one request per docs site. A standalone line comment gets a reply in its thread. On a pull request from a fork, ask in the **Conversation** tab. GitHub withholds secrets from review events on forks. Factory reads the diff and replies with suggestions instead of pushing to the fork or opening another pull request.
+
+You can push commits to the same branch. If its head moves while Factory works, the workflow tries once more with the latest commits. On Factory's own pull requests it can resolve conflicts in editable files. Resolve conflicts outside those files, or involving links or submodules, yourself. Otherwise the next push that needs docs can start a new pull request.
+
+For an existing workflow, update `@fumadocs/factory` in each site and add these triggers under `on` in `.github/workflows/docs-factory.yml`. Opening a pull request alone doesn't start a run.
+
+```yaml
+pull_request:
+  types: [labeled]
+pull_request_review:
+  types: [submitted]
+pull_request_review_comment:
+  types: [created]
+```
 
 <Callout>
 

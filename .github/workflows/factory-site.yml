@@ -1,9 +1,15 @@
-# The jobs of Fumadocs Factory in one docs site, `factory.yml` calls it for each
+# A stale result needs a fresh checkout, task, container and publisher.
 name: Factory site
 
 on:
   workflow_call:
     inputs:
+      branch:
+        type: string
+        default: ''
+      retry:
+        type: boolean
+        default: false
       directory:
         description: The folder of the docs site
         type: string
@@ -29,6 +35,10 @@ on:
         required: true
       CODE_TOKEN:
         description: A token that can read the private repositories of `code`
+        required: false
+    outputs:
+      stale:
+        value: ${{ jobs.publish.outputs.stale }}
 
 permissions: {}
 
@@ -55,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           # the one of a push or picked by hand, other events are on the default branch or a pull request
-          BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name || '' }}
+          BRANCH: ${{ inputs.branch }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -87,11 +97,16 @@ jobs:
           for repository in ${CODE//,/ }; do code+=(--code "$RUNNER_TEMP/factory/code/$repository"); done
           npx --no @fumadocs/factory prepare ${ISSUE:+--issue "$ISSUE"} "${code[@]}" --out "$RUNNER_TEMP/factory/task.json"
           if test -f "$RUNNER_TEMP/factory/task.json"; then
+            # a request is on an open pull request, which only a fork leaves without `pull`. `--issue` can pick a merged one.
+            if [ -z "$ISSUE" ] && jq -e '(.id | startswith("pr-")) and (.pull == null and .fork == null)' "$RUNNER_TEMP/factory/task.json" >/dev/null; then
+              echo "::error::Update @fumadocs/factory before asking for suggestions on a fork."
+              exit 1
+            fi
             # without the diff, anyone can download the artifacts of a public repository
             jq 'del(.change)' "$RUNNER_TEMP/factory/task.json" > "$RUNNER_TEMP/task.json"
             echo "version=$(npx --no @fumadocs/factory --version)" >> "$GITHUB_OUTPUT"
             # the docs sites of a run share its artifacts. Their names can't have slashes, and percent-encoding keeps those of two folders apart.
-            echo "artifact=$(jq -rn 'env.DIRECTORY | @uri')" >> "$GITHUB_OUTPUT"
+            echo "artifact=$(jq -rn 'env.DIRECTORY | @uri') ${{ inputs.retry }}" >> "$GITHUB_OUTPUT"
           fi
         # it loads the site, and `limits` only end the agent
         timeout-minutes: 10
@@ -128,6 +143,7 @@ jobs:
             --env NODE_USE_ENV_PROXY=1 \
             --env YARN_HTTPS_PROXY=http://172.30.0.10:3128 \
             --env CI=true \
+            --env FUMADOCS_FACTORY_BUILD="$BUILD" \
             --env NODE_OPTIONS=--max-old-space-size=8192 \
             --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
             --home "$RUNNER_TEMP/home" \
@@ -136,6 +152,7 @@ jobs:
           # a file, and not a link to another one of the runner
           test -f "$RUNNER_TEMP/factory/result.json" && test ! -L "$RUNNER_TEMP/factory/result.json"
         env:
+          BUILD: ${{ inputs.build }}
           WEBSITES: ${{ inputs.websites }}
           # from `containers.txt` of the release
           IMAGES: 0.29.31,squid=sha256:2556810408fdd0ed0d465d50e5f64128ed471815b3832d8e82976519575807bd,agent=sha256:903a3159f30e644f69b5b101424d8bad259ad3da8254b4a59a5b0aa1699f0b69,api-proxy=sha256:e80a649e96fdd3a4070b6cda1b5270c9b1e186649d127a4672be1480abcd4d1a
@@ -153,6 +170,8 @@ jobs:
     if: needs.run.outputs.version
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      stale: ${{ steps.publish.outputs.stale }}
     permissions:
       contents: write
       issues: write
@@ -169,10 +188,15 @@ jobs:
         with:
           name: result ${{ needs.run.outputs.artifact }}
       # a job that can write installs no packages, this file has all that it needs
-      - run: |
+      - id: publish
+        run: |
           npm pack "@fumadocs/factory@$VERSION"
           tar -xzf fumadocs-factory-*.tgz
-          node package/dist/publish.js task.json result.json >> "$GITHUB_STEP_SUMMARY"
+          node package/dist/publish.js task.json result.json >> "$GITHUB_STEP_SUMMARY" || {
+            status=$?
+            if [ "$status" != 75 ] || [ "${{ inputs.retry }}" = true ]; then exit "$status"; fi
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          }
         env:
           VERSION: ${{ needs.run.outputs.version }}
           GITHUB_TOKEN: ${{ github.token }}

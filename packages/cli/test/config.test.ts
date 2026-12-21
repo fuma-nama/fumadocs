@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { getDefaultConfig } from '@/config';
+import { getDefaultConfig, loadConfig } from '@/config';
 import { rewriteLayoutImports } from '@/commands/customise';
 
 test('config: align with shadcn aliases', async () => {
@@ -22,6 +22,7 @@ test('config: align with shadcn aliases', async () => {
 test('config: detect the framework and UI library', async () => {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
   await fs.writeFile(path.join(cwd, 'package.json'), '{}');
+  await fs.writeFile(path.join(cwd, 'press.config.bak'), '');
   await expect(getDefaultConfig(cwd)).rejects.toThrow('No supported framework');
 
   await fs.writeFile(
@@ -47,6 +48,14 @@ test('config: detect the framework and UI library', async () => {
     '{"dependencies":{"next":"*","fumadocs-ui":"npm:@fumadocs/base-ui@^16.20.6"}}',
   );
   expect(await getDefaultConfig(cwd)).toMatchObject({ uiLibrary: 'base-ui' });
+});
+
+test('config: only a missing cli.json uses the defaults', async () => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+  await fs.writeFile(path.join(cwd, 'package.json'), '{"dependencies":{"next":"*"}}');
+  expect(await loadConfig(undefined, cwd)).toEqual(await getDefaultConfig(cwd));
+  await fs.mkdir(path.join(cwd, 'cli.json'));
+  await expect(loadConfig(undefined, cwd)).rejects.toMatchObject({ code: 'EISDIR' });
 });
 
 test('customise: rewrite layout imports of route files', async () => {

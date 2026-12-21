@@ -1,13 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { resolveCommand } from 'package-manager-detector/commands';
-import { detect } from 'package-manager-detector/detect';
 import { x } from 'tinyexec';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
 import type { Project } from '@/project';
+import { getAgent } from '@/project/package-manager';
 import { createSourceFile, type SourceFile } from '@/codemod';
 import { FumadocsComponentInstaller } from '@/registry/installer';
-import { exists } from '@/utils/fs';
+import { exists, ignoreMissing } from '@/utils/fs';
 
 export interface SelectOption<T> {
   message: string;
@@ -145,7 +145,7 @@ export async function runFeature<O extends object>(
     },
     async write(file, content) {
       const target = path.join(cwd, file);
-      const current = await fs.readFile(target, 'utf-8').catch(() => null);
+      const current = await fs.readFile(target, 'utf-8').catch(ignoreMissing);
       if (current !== null) {
         if (current.trim() === content.trim()) return;
         if (!(await io.confirmOverwrite(file))) return;
@@ -167,7 +167,7 @@ export async function runFeature<O extends object>(
     },
     async append(file, lines) {
       const target = path.join(cwd, file);
-      const current = await fs.readFile(target, 'utf-8').catch(() => '');
+      const current = (await fs.readFile(target, 'utf-8').catch(ignoreMissing)) ?? '';
       const missing = lines.filter((line) => !current.includes(line));
       if (missing.length === 0) return;
       const separator = current.length === 0 || current.endsWith('\n') ? '' : '\n';
@@ -216,7 +216,7 @@ async function installDependencies(
   if (missing.length === 0 && missingDev.length === 0) return;
 
   if (io.installDependencies) {
-    const agent = (await detect({ cwd: project.cwd }))?.agent ?? project.packageManager;
+    const agent = getAgent(project);
     const run = async (flags: string[], entries: [string, string | null][]) => {
       if (entries.length === 0) return;
       const specs = entries.map(([name, version]) => (version ? `${name}@${version}` : name));

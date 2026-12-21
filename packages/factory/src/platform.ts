@@ -2,9 +2,9 @@ import { runInNewContext } from 'node:vm';
 import type { Awaitable } from './config';
 import {
   branchPrefix,
+  canEdit,
   isBranchOf,
   isSiteConfig,
-  matches,
   otherSites,
   prefixOf,
   type PreparedTask,
@@ -73,10 +73,11 @@ export async function publish(
     for (const { path } of result.files) {
       if (seen.has(path)) throw new Error(`duplicate file \`${path}\``);
       seen.add(path);
-      // hosts run the CI of a branch before anyone reviews it
-      if (!matches(path, task.files) || /(?:^|\/)\.git[^/]*(?:\/|$)/i.test(path))
-        throw new Error(`the task can't change \`${path}\``);
+      if (!canEdit(path, task.files)) throw new Error(`the task can't change \`${path}\``);
     }
+    for (const paths of [task.pull?.conflicts, task.pull?.merged])
+      for (const path of paths ?? [])
+        if (!seen.has(path)) throw new Error(`missing merge resolution for \`${path}\``);
   };
   // a glob like `{1..30000000}` takes hours
   runInNewContext('check()', { check }, { timeout: 2000 });

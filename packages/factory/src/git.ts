@@ -51,6 +51,16 @@ export async function commit(git: Git, ref: string): Promise<string> {
   return sha.trim();
 }
 
+export async function fetchPull(git: Git, number: number, head: string): Promise<void> {
+  // Fetch through the base repository only. A force push can move the PR ref between the API call and fetch.
+  const ref = `refs/pull/${number}/head`;
+  const fetched = await git('fetch', '--quiet', '--no-tags', 'origin', ref).then(
+    () => commit(git, 'FETCH_HEAD'),
+    () => commit(git, head),
+  );
+  if (fetched !== head) throw new Error(`The head of #${number} changed. Request a new run.`);
+}
+
 /** whether a command of Git did all of it, the exit code of other errors isn't 1 */
 export async function succeeds(command: Promise<unknown>): Promise<boolean> {
   try {
@@ -87,15 +97,15 @@ export async function overlapFiles(
   git: Git,
   ours: string,
   theirs: string,
-  mergedTree?: string,
+  mergedTree: string,
 ): Promise<{ ours: ChangedFile[]; overlap: ChangedFile[] } | undefined> {
   const base = (await git('merge-base', ours, theirs).catch(() => '')).trim();
   if (!base) return;
   const [inOurs, inTheirs, diffFromOurs, diffFromTheirs] = await Promise.all([
     changedFiles(git, base, ours),
     changedFiles(git, base, theirs),
-    mergedTree ? changedFiles(git, ours, mergedTree) : Promise.resolve([]),
-    mergedTree ? changedFiles(git, theirs, mergedTree) : Promise.resolve([]),
+    changedFiles(git, ours, mergedTree),
+    changedFiles(git, theirs, mergedTree),
   ]);
   const oursMap = new Map<string, ChangedFile>();
   for (const file of inOurs) oursMap.set(file.path, file);
@@ -114,10 +124,8 @@ export async function overlapFiles(
     if (other && (other.sha !== file.sha || other.mode !== file.mode))
       add({ ...file, link: file.link || other.link });
   }
-  if (mergedTree) {
-    for (const file of diffFromOurs) if (oursMap.has(file.path)) add(file);
-    for (const file of diffFromTheirs) if (!oursMap.has(file.path)) add(file);
-  }
+  for (const file of diffFromOurs) if (oursMap.has(file.path)) add(file);
+  for (const file of diffFromTheirs) if (!oursMap.has(file.path)) add(file);
   return { ours: inOurs, overlap };
 }
 

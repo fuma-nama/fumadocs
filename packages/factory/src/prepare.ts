@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { describeChange, maxPatches } from './change';
 import { configFor } from './config';
-import { commit, type Git, mergeConflicts, openGit, overlapFiles } from './git';
+import { commit, fetchPull, type Git, mergeConflicts, openGit, overlapFiles } from './git';
 import { manifests } from './packages';
 import {
+  canEdit,
   isSiteConfig,
-  matches,
   otherSites,
   prefixOf,
   type PreparedTask,
@@ -26,13 +26,29 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const site = siteOf(git);
   const { id, kind } = task;
   let { request } = task;
-  const base = task.base ?? (await commit(git, 'HEAD'));
+  const base = await commit(git, task.base ?? 'HEAD');
+  if (task.fork) {
+    if (!task.range?.to) throw new Error('a fork request needs the head commit');
+    await fetchPull(git, task.fork, task.range.to).catch((cause: unknown) => {
+      throw new Error(
+        `Could not verify the head of #${task.fork}. Ask again after the next push, or run Factory locally on the contributor's branch.`,
+        { cause },
+      );
+    });
+  }
   const config = await configFor(kind);
   let change = '';
   const read = async (git: Git, range: Range, ignore: string[], repository?: string) => {
     // all repositories share the room of a message
     const room = maxPatches - change.length;
-    change += await describeChange(git, range, ignore, room, repository);
+    change += await describeChange(
+      git,
+      range,
+      ignore,
+      room,
+      repository,
+      !repository && !request ? config.include : undefined,
+    );
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
@@ -40,39 +56,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   // the docs sites of a repository share the pull request of upgrades, because they all change the lockfile
   const scope = sites.length > 1 && kind !== 'upgrade' ? site : '';
   const ignore = [...config.ignore, ...otherSites(site, sites)];
-  const files = task.files ?? filesOf(site, kind, config.include, ignore);
-  let { pull } = task;
-  if (pull) {
-    await commit(git, pull.head);
-    if (pull.own) {
-      const merged = await mergeConflicts(git, pull.head, base);
-      if (merged) {
-        const { tree, conflicts } = merged;
-        const canEdit = (file: string) =>
-          matches(file, files) && !/(?:^|\/)\.git[^/]*(?:\/|$)/i.test(file);
-        const details =
-          conflicts.length > 0 && tree ? await overlapFiles(git, pull.head, base, tree) : undefined;
-        const resolvable =
-          details !== undefined &&
-          details.ours.length < 300 &&
-          details.ours.every(({ link }) => !link) &&
-          conflicts.every(canEdit) &&
-          details.overlap.every(({ path, link }) => !link && canEdit(path));
-        if (resolvable) pull = { ...pull, conflicts };
-        // a comment on a pull request with code conflicts keeps working on its branch, while a push starts over from the base
-        else if (id === `pr-${pull.number}`) {
-          pull = { ...pull, own: false };
-          const blocked: string[] = [];
-          for (const file of conflicts) if (!canEdit(file)) blocked.push(file);
-          const list = blocked.length > 0 ? ` (${blocked.join(', ')})` : '';
-          request = `${request ? `${request}\n\n` : ''}Note: this pull request conflicts with \`${base}\` in files this task cannot edit${list}, so the base branch was not merged.`;
-        } else pull = undefined;
-      }
-    }
-  }
-  // a request can be about the edits of the docs
-  const range =
-    task.range && (await read(git, task.range, request ? ignore : [...config.include, ...ignore]));
+  const range = task.range && (await read(git, task.range, ignore));
   const code: Task['code'] = [];
   for (const { repository, dir, range } of task.code ?? []) {
     if (!dir) throw new Error(`the commits are of \`${repository}\`, add it to \`code\``);
@@ -82,14 +66,37 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
       range: range && (await read(await openGit(dir), range, config.ignore, repository)),
     });
   }
-  if (
-    !change &&
-    !request &&
-    !kind &&
-    !pull?.conflicts?.length &&
-    (range || code.some(({ range }) => range))
-  )
-    return;
+  if (!change && !request && !kind && (range || code.some(({ range }) => range))) return;
+
+  const files = task.fork ? [] : (task.files ?? filesOf(site, kind, config.include, ignore));
+  let pull = task.fork ? undefined : task.pull;
+  if (pull) {
+    await commit(git, pull.head);
+    if (pull.own) {
+      const merged = await mergeConflicts(git, pull.head, base);
+      if (merged) {
+        const { tree, conflicts } = merged;
+        const details =
+          conflicts.length > 0 && tree ? await overlapFiles(git, pull.head, base, tree) : undefined;
+        const paths = new Set(conflicts);
+        if (details) for (const file of details.overlap) paths.add(file.path);
+        const link =
+          details?.ours.find((file) => file.link) ?? details?.overlap.find((file) => file.link);
+        const blocked = [...paths].filter((path) => !canEdit(path, files));
+        if (details && !link && !blocked.length) pull = { ...pull, conflicts, merged: [...paths] };
+        // a comment on a pull request with code conflicts keeps working on its branch, while a push starts over from the base
+        else if (id === `pr-${pull.number}`) {
+          pull = { ...pull, own: false };
+          const reason = link
+            ? `a link or submodule changed: ${link.path}`
+            : blocked.length
+              ? `the task cannot edit ${blocked.join(', ')}`
+              : 'Git could not identify a common merge tree';
+          request = `${request ? `${request}\n\n` : ''}The base was not merged because ${reason}. Explain what the maintainer should resolve manually.`;
+        } else pull = undefined;
+      }
+    }
+  }
   return preparedTaskSchema.parse({
     ...task,
     request,

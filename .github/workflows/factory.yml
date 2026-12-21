@@ -30,6 +30,7 @@ on:
         required: true
       CODE_TOKEN:
         description: A token that can read the private repositories of `code`
+        required: false
 
 # one run at a time for each issue and pull request, because its runs share a branch
 concurrency:
@@ -42,21 +43,50 @@ jobs:
   sites:
     # a comment on the diff of a fork gets no secrets
     if: >-
-      (github.event_name != 'issues' || github.event.label.name == 'docs') &&
+      (github.event_name != 'issues' && github.event_name != 'pull_request' || (github.event.action == 'labeled' && github.event.label.name == 'docs')) &&
       (!github.event.issue || github.event.issue.state != 'closed') &&
       (!github.event.pull_request || github.event.pull_request.state != 'closed') &&
+      (!github.event.issue && !github.event.pull_request || github.event.sender.type != 'Bot') &&
       (!github.event.comment || contains(github.event.comment.body, '@fumadocs')) &&
       (!github.event.review || contains(github.event.review.body, '@fumadocs')) &&
       (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      issues: write
+      pull-requests: write
     outputs:
       directories: ${{ steps.find.outputs.directories }}
+      branch: ${{ steps.find.outputs.branch }}
     steps:
+      # No checkout or site dependencies in the job that can acknowledge requests.
+      - id: request
+        if: github.event.issue || github.event.pull_request
+        run: |
+          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)
+          if [ "$permission" != admin ] && [ "$permission" != write ]; then exit 0; fi
+          if [ -n "$IS_REVIEW_COMMENT" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/comments/$COMMENT/reactions" -f content=eyes >/dev/null || true
+          elif [ -n "$COMMENT" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT/reactions" -f content=eyes >/dev/null || true
+          elif [ "$GITHUB_EVENT_NAME" = issues ] || [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/reactions" -f content=eyes >/dev/null || true
+          fi
+          echo "accepted=true" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SENDER: ${{ github.event.sender.login }}
+          ISSUE: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
+          COMMENT: ${{ github.event.comment.id || '' }}
+          IS_REVIEW_COMMENT: ${{ github.event.comment.path && 'true' || '' }}
       # like `isSiteConfig()` of `@fumadocs/factory`, at the commit that the run clones
       - id: find
+        if: steps.request.outcome == 'skipped' || steps.request.outputs.accepted
         run: |
+          if [ -n "$PR" ]; then
+            BRANCH=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .base.ref)
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           if [ -z "$DIRECTORY" ]; then
             gh auth setup-git
             git clone --quiet --depth 1 --filter=blob:none --no-checkout ${BRANCH:+--branch "$BRANCH"} "https://github.com/$GITHUB_REPOSITORY.git" repo
@@ -67,11 +97,13 @@ jobs:
           echo "directories=$(printf %s "$DIRECTORY" | jq -Rnc '[inputs] | if . == [] then ["."] else . end')" >> "$GITHUB_OUTPUT"
         env:
           DIRECTORY: ${{ inputs.directory }}
+          PR: ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name || '' }}
 
   site:
     needs: sites
+    if: needs.sites.outputs.directories
     strategy:
       fail-fast: false
       # the docs sites of a thread can commit to one pull request, those of an upgrade do
@@ -82,8 +114,9 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: fuma-nama/fumadocs/.github/workflows/factory-site.yml@main
+    uses: fuma-nama/fumadocs/.github/workflows/factory-run.yml@main
     with:
+      branch: ${{ needs.sites.outputs.branch }}
       directory: ${{ matrix.directory }}
       install: ${{ inputs.install }}
       build: ${{ inputs.build }}
@@ -92,3 +125,25 @@ jobs:
     secrets:
       AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
       CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
+
+  failed:
+    needs: site
+    if: failure() && needs.site.result == 'failure' && (github.event.issue || github.event.pull_request)
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - run: |
+          body="The [docs run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) failed. Check its logs and start a new run."
+          if [ -n "$REVIEW_COMMENT" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/comments/$REVIEW_COMMENT/replies" -f body="$body" >/dev/null ||
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$body" >/dev/null
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
+          ISSUE: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
+          REVIEW_COMMENT: ${{ github.event.comment.in_reply_to_id || (github.event.comment.path && github.event.comment.id) || '' }}

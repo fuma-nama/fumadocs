@@ -30,6 +30,8 @@ export const taskSchema = z.object({
   request: z.string().optional(),
   /** commits of this repository */
   range: rangeSchema.optional(),
+  /** A fork PR can receive suggestions, never a commit to the base repository. */
+  fork: z.number().int().positive().optional(),
   code: z.array(codeSchema).optional(),
   /** `upgrade` updates the Fumadocs packages and migrates the site, `init` makes the site load, and reviews the config */
   kind: z.enum(['upgrade', 'init']).optional(),
@@ -43,6 +45,8 @@ export const taskSchema = z.object({
       own: z.boolean(),
       /** files that conflict when merging `base` into `head`, resolved by the agent */
       conflicts: z.array(z.string()).optional(),
+      /** Git can also combine edits cleanly in other files of a conflicted merge. */
+      merged: z.array(z.string()).optional(),
     })
     .optional(),
   /** URL of the issue, pull request or ticket that asked for it, its platform answers there */
@@ -148,6 +152,10 @@ export function matches(file: string, files: string[]): boolean {
   }
   return matched;
 }
+
+// Hosts can run CI before anyone reviews an edit.
+export const canEdit = (file: string, files: string[]) =>
+  !/(?:^|\/)\.git[^/]*(?:\/|$)/i.test(file) && matches(file, files);
 
 /** the outcome of a run, from a machine that nothing trusts */
 export const resultSchema = z.object({

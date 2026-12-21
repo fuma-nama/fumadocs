@@ -51,6 +51,24 @@ export default defineConfig({
 
 On Astro, it loads your Astro config with `getViteConfig()`, so you don't need to repeat its plugins.
 
+### Fumapress
+
+Install `@fumadocs/factory` as a dev dependency in the docs directory. Use `getLoader` with your existing `press.config`. On Astro import `getLoader` from `@fumapress/astro/config` instead.
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { getLoader } from 'fumapress';
+import press from './press.config';
+
+export default defineConfig({
+  source: () => getLoader(press),
+  model: 'provider/model',
+  include: ['content'],
+});
+```
+
+In `factory.vite.ts`, export your site's Vite config or Astro's `getViteConfig({})`. Run [initialization](/docs/cli/factory#setup) to check the config. [Factory Cloud](/docs/cli/factory/cloud) can set this up for you.
+
 ### Commands
 
 To test your config, load all pages. The agent does the same after its edits:

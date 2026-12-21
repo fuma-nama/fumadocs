@@ -9,7 +9,7 @@ description: Let Fumadocs run Factory for your GitHub repositories.
 
 Factory Cloud supports repositories with one or more docs sites and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
 
-- If your site imports other packages of a monorepo, build them in a `postinstall` script. Factory Cloud installs your packages and builds nothing else.
+- If your site imports workspace packages that need a build, set **Build command** in the site's **Settings**, for example `pnpm run build:deps`. It runs in the docs directory after installation and before loading the config, including when Factory reuses installed packages. If setup already failed, choose **Run again** after saving the command.
 - Only owners of the GitHub account can add docs sites and change their settings.
 
 ### Install the GitHub App [step]
@@ -70,12 +70,12 @@ A repository runs Factory in one place. If it runs Factory in GitHub Actions alr
 
 Factory starts a run for these events:
 
-| Event                        | Action                                                 |
-| ---------------------------- | ------------------------------------------------------ |
-| A push to the default branch | Updates the outdated pages.                            |
-| An issue labeled with `docs` | Writes the docs for the issue.                         |
-| A comment with `@fumadocs`   | Does what the comment asks for.                        |
-| Once a week                  | Upgrades the Fumadocs packages and migrates your code. |
+| Event                                        | Action                                                 |
+| -------------------------------------------- | ------------------------------------------------------ |
+| A push to the default branch                 | Updates the outdated pages.                            |
+| An issue or open pull request labeled `docs` | Documents the issue or the changes on the branch.      |
+| A comment with `@fumadocs`                   | Does what the comment asks for.                        |
+| Once a week                                  | Upgrades the Fumadocs packages and migrates your code. |
 
 Labels and comments only start runs for people who can push to the repository. Create the label with `gh label create docs`.
 
@@ -107,7 +107,11 @@ Factory adds the updates of later pushes to the same pull request until you merg
 @fumadocs document the new `retries` option, with an example
 ```
 
-You can also push your own commits to the branch. When upstream changes conflict with docs files on the pull request, the next run resolves them on the same pull request. Resolve conflicts in code files yourself, or the next push run starts over in a new pull request.
+Factory groups mentions in the same review into one run per affected docs site. On a pull request from a fork, it reads the diff and replies with suggestions instead of pushing changes.
+
+You can push your own commits to the branch. If it changes during the run, Factory retries once with the latest commits. On its own pull requests, Factory can resolve conflicts in editable files. Resolve conflicts outside those files or involving links or submodules yourself. Otherwise a later push can start a new pull request.
+
+Keep `@fumadocs/factory` up to date in each docs site. Cloud uses the version in your lockfile.
 
 ### Several Docs Sites
 

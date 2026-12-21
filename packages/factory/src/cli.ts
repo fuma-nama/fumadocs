@@ -170,8 +170,9 @@ async function main(platforms: Platform[]): Promise<void> {
           await write();
           return console.log('the event asks for nothing');
         }
-        for (const platform of platforms)
-          task.pull ??= await platform.pull?.(prefixOf(task.id, site));
+        if (!task.fork)
+          for (const platform of platforms)
+            task.pull ??= await platform.pull?.(prefixOf(task.id, site));
       }
       const prepared = await prepare(task);
       if (!prepared) console.log(noChange);
@@ -184,7 +185,7 @@ async function main(platforms: Platform[]): Promise<void> {
         const asked = await readTask(values, platforms);
         if (!asked) throw new Error('say what to do with `--since`, `--issue` or `--request`');
         // nothing is published, so the edits belong to this checkout
-        task = await prepare({ ...asked, pull: undefined });
+        task = await prepare({ ...asked, pull: undefined, base: undefined });
       }
       if (!task) {
         await write();

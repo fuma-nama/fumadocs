@@ -10,6 +10,8 @@ on:
     types: [labeled]
   issue_comment:
     types: [created]
+  pull_request:
+    types: [labeled]
   pull_request_review:
     types: [submitted]
   pull_request_review_comment:

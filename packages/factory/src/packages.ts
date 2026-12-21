@@ -43,7 +43,14 @@ export async function install(signal: AbortSignal): Promise<void> {
   // `detect()` reports Yarn 1 when `.yarnrc.yml` is present without `packageManager`
   const agent = base === 'yarn' && existsSync(path.join(cwd, '.yarnrc.yml')) ? 'yarn@berry' : base;
   const { command, args } = resolveCommand(agent, 'frozen', [])!;
-  const line = [command, ...args].join(' ');
+  await run([command, ...args].join(' '), cwd, signal);
+}
+
+export function build(command: string, signal: AbortSignal): Promise<void> {
+  return run(command, '.', signal);
+}
+
+async function run(line: string, cwd: string, signal: AbortSignal) {
   const { failure, output } = await bash(line, { cwd, signal });
   if (failure) throw new Error(`\`${line}\` failed: ${failure}\n${output}`);
 }

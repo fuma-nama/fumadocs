@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { detectFramework } from 'fuma-cli/detect';
+import { NoFrameworkError } from '@/commands/shared';
+import { ignoreMissing } from '@/utils/fs';
 
 const frameworks = ['next', 'astro', 'waku', 'react-router', 'tanstack-start'] as const;
 export type Framework = (typeof frameworks)[number];
@@ -10,34 +12,36 @@ function isSupportedFramework(v: string): v is Framework {
   return frameworks.includes(v as Framework);
 }
 
+const pressConfig = (file: string) => /^press\.config\.[cm]?[jt]sx?$/.test(file);
+
 /** a site of Fumapress: it sets up docs and their features with plugins, only the UI of Fumadocs is for it */
 export async function isFumapress(cwd = process.cwd()): Promise<boolean> {
-  const files = await fs.readdir(cwd).catch(() => []);
-  return files.some((file) => file.startsWith('press.config.'));
+  const files = (await fs.readdir(cwd).catch(ignoreMissing)) ?? [];
+  return files.some(pressConfig);
 }
 
 /** `fuma-cli` doesn't detect Astro, or Waku brought by Fumapress */
 async function detect(cwd: string): Promise<Framework | undefined> {
-  const files = await fs.readdir(cwd).catch(() => []);
+  const files = (await fs.readdir(cwd).catch(ignoreMissing)) ?? [];
   if (files.some((file) => file.startsWith('astro.config.'))) return 'astro';
-  if (files.some((file) => file.startsWith('press.config.'))) return 'waku';
+  if (files.some(pressConfig)) return 'waku';
   const framework = await detectFramework(cwd);
   if (isSupportedFramework(framework)) return framework;
 }
 
 /** `fumadocs-ui` is on Radix UI before v17, or when aliased to `@fumadocs/radix-ui` */
 async function detectUILibrary(cwd: string): Promise<LoadedConfig['uiLibrary']> {
-  const packageJson: { dependencies?: Record<string, string> } = await fs
-    .readFile(path.join(cwd, 'package.json'), 'utf-8')
-    .then(JSON.parse)
-    .catch(() => ({}));
+  const content = await fs.readFile(path.join(cwd, 'package.json'), 'utf-8').catch(ignoreMissing);
+  const packageJson: { dependencies?: Record<string, string> } = JSON.parse(content ?? '{}');
   const version = packageJson.dependencies?.['fumadocs-ui'] ?? '';
   return /@fumadocs\/radix-ui|^[\^~]?1[0-6]\b/.test(version) ? 'radix-ui' : 'base-ui';
 }
 
 /** directories from shadcn's `components.json`, so components are installed at the same place */
 async function readShadcnAliases(cwd: string): Promise<Record<string, string>> {
-  const content = await fs.readFile(path.join(cwd, 'components.json'), 'utf-8').catch(() => null);
+  const content = await fs
+    .readFile(path.join(cwd, 'components.json'), 'utf-8')
+    .catch(ignoreMissing);
   if (!content) return {};
   const out: Record<string, string> = {};
   let aliases: Record<string, unknown> = {};
@@ -96,7 +100,7 @@ export async function createConfigSchema(cwd = process.cwd()) {
         throw new Error(`unknown framework "${input.framework}"`);
       const framework = input.framework ?? detected;
       if (!framework)
-        throw new Error(
+        throw new NoFrameworkError(
           `No supported framework (${frameworks.join(', ')}) found in ${cwd}. Run the command in your app, in a monorepo the docs app, or set \`framework\` in \`cli.json\`.`,
         );
 
@@ -136,9 +140,9 @@ export async function loadConfig(file = './cli.json', cwd?: string): Promise<Loa
   const target = cwd ? path.resolve(cwd, file) : file;
   const [schema, content] = await Promise.all([
     createConfigSchema(cwd),
-    fs.readFile(target, 'utf-8').catch(() => '{}'),
+    fs.readFile(target, 'utf-8').catch(ignoreMissing),
   ]);
-  return schema.parse(JSON.parse(content));
+  return schema.parse(JSON.parse(content ?? '{}'));
 }
 
 export async function createOrLoadConfig(file = './cli.json'): Promise<LoadedConfig> {
@@ -151,14 +155,7 @@ export async function createOrLoadConfig(file = './cli.json'): Promise<LoadedCon
  * @returns the created config, `undefined` if not created
  */
 export async function initConfig(file = './cli.json'): Promise<LoadedConfig | undefined> {
-  if (
-    await fs
-      .stat(file)
-      .then(() => true)
-      .catch(() => false)
-  ) {
-    return;
-  }
+  if (await fs.stat(file).catch(ignoreMissing)) return;
 
   const defaultConfig = await getDefaultConfig();
   await fs.writeFile(file, JSON.stringify(defaultConfig, null, 2));

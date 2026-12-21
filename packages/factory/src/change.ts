@@ -30,6 +30,7 @@ export async function describeChange(
   ignore: string[],
   room = maxPatches,
   repository?: string,
+  include?: string[],
 ): Promise<string> {
   const head = await commit(git, range.to ?? 'HEAD');
   const from = await commit(git, range.from);
@@ -49,6 +50,7 @@ export async function describeChange(
     );
   const names = (await diff('-z', '--numstat')).split('\0');
   const files: { file: string; paths: string[]; lines: number; test: number }[] = [];
+  let docs = '';
   for (let i = 0; i + 1 < names.length; i++) {
     const [added, removed] = names[i].split('\t', 2);
     const name = names[i].slice(added.length + removed.length + 2);
@@ -56,6 +58,14 @@ export async function describeChange(
     const paths = name ? [name] : [names[++i], names[++i]];
     const file = paths[paths.length - 1];
     if (matches(file, generated) || matches(file, ignore)) continue;
+    if (include && matches(file, include)) {
+      if (docs.length < maxCut) {
+        const old = paths[0];
+        const renamed = old !== file && matches(old, include) && !matches(old, ignore);
+        docs += `- ${renamed ? `${old} → ` : ''}${file}\n`;
+      }
+      continue;
+    }
     // binary files have `-`
     const lines = Number(added) + Number(removed) || 0;
     files.push({ file, paths, lines, test: Number(matches(file, tests)) });
@@ -80,6 +90,8 @@ export async function describeChange(
   const command = repository ? `git -C ${git.root}` : 'git';
   const commits = await listCommits(git, `${base}..${head}`, command);
   let out = '';
+  if (docs)
+    out += `## Docs already changed\n\nCheck these edits before writing. Preserve what is already correct. Read the changes with \`git diff ${base} ${to} -- <file>\`:\n\n${docs}\n`;
   if (commits) out += `## Commits${repository ? ` of ${repository}` : ''}\n\n${commits}\n`;
   if (shown) out += `## Diff${repository ? ` of ${repository}` : ''}\n\n${shown}\n`;
   if (cut)

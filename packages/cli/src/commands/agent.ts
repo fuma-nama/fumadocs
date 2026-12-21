@@ -14,6 +14,7 @@ import plan from '@/guides/plan.md?raw';
 import write from '@/guides/write.md?raw';
 import design from '@/guides/design.md?raw';
 import configure from '@/guides/features.md?raw';
+import { NoFrameworkError } from './shared';
 
 const guides: Record<string, string> = { plan, write, design, features: configure };
 const cli = 'npx @fumadocs/cli@latest';
@@ -26,7 +27,9 @@ export async function agent(guide?: string, configFile = './cli.json') {
 
   const project = await loadConfig(configFile)
     .then((config) => loadProject(config))
-    .catch(() => undefined);
+    .catch((error) => {
+      if (!(error instanceof NoFrameworkError)) throw error;
+    });
 
   if (project?.fumapress)
     throw new Error('Fumapress sets up its site in `press.config`. These guides are for Fumadocs.');
