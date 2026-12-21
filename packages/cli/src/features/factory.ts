@@ -18,8 +18,6 @@ type Options = {
 };
 
 const guide = 'https://fumadocs.dev/docs/cli/factory';
-const initCommand = (model?: string) =>
-  `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}`;
 
 const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
@@ -31,27 +29,37 @@ const loaderExport = (name = '\\w+') =>
   );
 
 /** @param sourceFile - the module of the loader, relative to the site */
+const sourceOf = (sourceFile: string, ref: string) => ({
+  imports: `import { ${ref} } from ${quote(`./${sourceFile.replace(/\.tsx?$/, '')}`)};`,
+  source: ref === 'source' ? ref : `source: ${ref}`,
+});
+
+const pressSourceOf = (framework: Project['framework']) => ({
+  imports: `import { getLoader } from '${framework === 'astro' ? '@fumapress/astro/config' : 'fumapress'}';
+import press from './press.config';`,
+  source: 'source: () => getLoader(press)',
+});
+
 const config = (
-  sourceFile: string,
-  ref: string,
+  { imports, source }: ReturnType<typeof sourceOf>,
   include: string[],
   model?: string,
   check?: string,
 ) => `import { defineConfig } from '@fumadocs/factory';
-import { ${ref} } from ${quote(`./${sourceFile.replace(/\.tsx?$/, '')}`)};
+${imports}
 
 export default defineConfig({
   // the pages of your docs
-  ${ref === 'source' ? ref : `source: ${ref}`},
+  ${source},
 ${model ? `  model: ${quote(model)},\n` : ''}  // what the agent can edit, relative to the root of the repository
   include: [${include.map(quote).join(', ')}],
 ${check ? `  // commands that have to pass\n  checks: [${quote(check)}],\n` : ''}});
 `;
 
 /** for the content of the site, without the plugins of its framework */
-const viteConfig = ({ framework, source }: Project, sourceFile: string) =>
-  framework === 'astro'
-    ? `import { sync } from 'astro';
+function viteConfig({ framework, fumapress, source }: Project, sourceFile: string): string {
+  if (framework === 'astro')
+    return `import { sync } from 'astro';
 import { getViteConfig } from 'astro/config';
 
 // the content that \`astro dev\` reads
@@ -59,14 +67,17 @@ const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
 await sync(astro);
 
 export default getViteConfig({}, astro);
-`
-    : `${source.collections ? "import { fumadocsMdx } from 'fumadocs-mdx/vite';\n" : ''}import { defineConfig } from 'vite';
+`;
+  // its plugin knows this server, and has the content of the site
+  if (fumapress) return "export { default } from './vite.config';\n";
+  return `${source.collections ? "import { fumadocsMdx } from 'fumadocs-mdx/vite';\n" : ''}import { defineConfig } from 'vite';
 
 // loads \`factory.config.ts\`, add the plugins that \`${sourceFile}\` needs
 export default defineConfig({
 ${source.collections ? '  plugins: [fumadocsMdx()],\n' : ''}  resolve: { tsconfigPaths: true },
 });
 `;
+}
 
 /** what adds a package manager that isn't in Node.js or Corepack */
 const managers: Partial<Record<PackageManager, string>> = {
@@ -91,8 +102,6 @@ on:
     types: [labeled]
   issue_comment:
     types: [created]
-  pull_request:
-    types: [labeled]
   pull_request_review:
     types: [submitted]
   pull_request_review_comment:
@@ -160,9 +169,7 @@ export const factory = {
       when: ({ workflow }) => workflow === true,
     },
   },
-  supports: ({ cwd, fumapress, packageManager, detectedPackageManager }) => {
-    if (fumapress)
-      return `For Fumapress, add \`@fumadocs/factory\` as a dev dependency of the site and run \`${initCommand()}\`. See ${guide}.`;
+  supports: ({ cwd, packageManager, detectedPackageManager }) => {
     if (!git(cwd, 'rev-parse', '--show-toplevel'))
       return 'Factory needs the project in a git repository.';
     if (detectedPackageManager?.pnp)
@@ -173,7 +180,8 @@ export const factory = {
     );
   },
   async apply(ctx, { workflow: withWorkflow, model }) {
-    const { cwd, framework, source, baseDir, packageManager, packageJson, i18n } = ctx.project;
+    const { cwd, framework, fumapress, source, baseDir, packageManager, packageJson, i18n } =
+      ctx.project;
     if (withWorkflow && !model) throw new Error('the workflow needs a `model`');
     const agent = getAgent(ctx.project);
     // Git resolves links, `cwd` can have some
@@ -192,10 +200,11 @@ export const factory = {
     await ctx.write(
       'factory.config.ts',
       config(
-        sourceFile,
-        exported?.[1] ?? exported?.[2] ?? 'source',
-        [source.dir, path.posix.join(baseDir, 'components'), 'public'].map((folder) =>
-          path.posix.join(dir, folder),
+        fumapress
+          ? pressSourceOf(framework)
+          : sourceOf(sourceFile, exported?.[1] ?? exported?.[2] ?? 'source'),
+        [fumapress ? 'content' : source.dir, path.posix.join(baseDir, 'components'), 'public'].map(
+          (folder) => path.posix.join(dir, folder),
         ),
         model,
         check && line(resolveCommand(agent, 'run', [check])!),
@@ -203,13 +212,19 @@ export const factory = {
     );
     await ctx.write('factory.vite.ts', viteConfig(ctx.project, sourceFile));
     ctx.addDependencies({ '@fumadocs/factory': null }, true);
-    // Astro has its own
-    if (framework !== 'astro') ctx.addDependencies({ vite: null }, true);
+    // Astro and Fumapress have their own
+    if (framework !== 'astro' && !fumapress) ctx.addDependencies({ vite: null }, true);
+    if (fumapress)
+      ctx.note(
+        'Update Fumapress if your version has no `getLoader()`, `factory.config.ts` needs it.',
+      );
     if (i18n)
       ctx.note(
         `If your translations are generated, add them to \`ignore\` in \`factory.config.ts\`, like \`${path.posix.join(dir, source.dir)}/**/*.ja.mdx\`.`,
       );
-    ctx.note(`Let the agent check and finish the setup: \`${initCommand(model)}\`. See ${guide}.`);
+    ctx.note(
+      `Let the agent check and finish the setup: \`AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init${model ? '' : ' --model provider/model'}\`. See ${guide}.`,
+    );
     if (!withWorkflow) return;
     const branch = defaultBranch(cwd);
     const install = managers[packageManager] + line(resolveCommand(agent, 'frozen', [])!);

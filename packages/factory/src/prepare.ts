@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describeChange, maxPatches } from './change';
 import { configFor } from './config';
-import { commit, fetchPull, type Git, mergeConflicts, openGit, overlapFiles } from './git';
+import { changedFiles, commit, fetchPull, type Git, mergeTree, openGit } from './git';
 import { manifests } from './packages';
 import {
   canEdit,
@@ -73,28 +73,25 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   if (pull) {
     await commit(git, pull.head);
     if (pull.own) {
-      const merged = await mergeConflicts(git, pull.head, base);
-      if (merged) {
-        const { tree, conflicts } = merged;
-        const details =
-          conflicts.length > 0 && tree ? await overlapFiles(git, pull.head, base, tree) : undefined;
-        const paths = new Set(conflicts);
-        if (details) for (const file of details.overlap) paths.add(file.path);
-        const link =
-          details?.ours.find((file) => file.link) ?? details?.overlap.find((file) => file.link);
-        const blocked = [...paths].filter((path) => !canEdit(path, files));
-        if (details && !link && !blocked.length) pull = { ...pull, conflicts, merged: [...paths] };
-        // a comment on a pull request with code conflicts keeps working on its branch, while a push starts over from the base
-        else if (id === `pr-${pull.number}`) {
-          pull = { ...pull, own: false };
-          const reason = link
-            ? `a link or submodule changed: ${link.path}`
-            : blocked.length
-              ? `the task cannot edit ${blocked.join(', ')}`
-              : 'Git could not identify a common merge tree';
-          request = `${request ? `${request}\n\n` : ''}The base was not merged because ${reason}. Explain what the maintainer should resolve manually.`;
-        } else pull = undefined;
+      const { tree, conflicts } = await mergeTree(git, pull.head, base);
+      // a merge with resolved conflicts commits all that the pull request changes
+      const blocked = new Set<string>();
+      if (tree && conflicts.length > 0) {
+        for (const file of conflicts) if (!canEdit(file, files)) blocked.add(file);
+        for (const file of await changedFiles(git, base, tree))
+          if (file.link || !canEdit(file.path, files)) blocked.add(file.path);
       }
+      if (tree && blocked.size === 0) {
+        if (conflicts.length > 0) pull = { ...pull, conflicts };
+      }
+      // a comment keeps working on its branch, while a push starts over from the base
+      else if (id === `pr-${pull.number}`) {
+        pull = { ...pull, own: false };
+        const reason = tree
+          ? `these files aren't yours to change: ${[...blocked].join(', ')}`
+          : 'their histories have nothing in common';
+        request = `${request ? `${request}\n\n` : ''}This pull request conflicts with its base, and you can't merge them because ${reason}. Say in your summary that a person has to resolve the conflicts.`;
+      } else pull = undefined;
     }
   }
   return preparedTaskSchema.parse({

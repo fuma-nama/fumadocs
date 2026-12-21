@@ -166,10 +166,8 @@ test('a fork is read only as a verified diff, never checked out', async () => {
   expect(prepared?.files).toEqual([]);
   expect(prepared?.change).toContain('proposal = true');
   expect(prepared?.pull).toBeUndefined();
-  const { state, tools } = await start(prepared!, () => {});
+  const { state } = await start(prepared!, () => {});
   expect(state.prompt).toContain('proposal = true');
-  expect(state.tools).toEqual({});
-  expect(tools).toEqual({});
   expect(await git('rev-parse', 'HEAD')).toBe(current);
   await origin.git('update-ref', 'refs/pull/42/head', from);
   await expect(prepare(task)).rejects.toThrow('Could not verify the head of #42');

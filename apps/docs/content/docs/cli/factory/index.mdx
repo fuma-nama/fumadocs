@@ -15,7 +15,7 @@ This page sets it up in your GitHub Actions, with an API key of your own. Fumado
 
 ## Setup
 
-It requires a repository on GitHub, and Fumadocs 16.18 or later. Yarn Plug'n'Play isn't supported.
+It requires a repository on GitHub, and Fumadocs 16.18 or later. On Fumapress, update to the latest version first. Yarn Plug'n'Play isn't supported.
 
 ### Add the Files [step]
 
@@ -32,8 +32,6 @@ It asks for a [model of AI Gateway](https://vercel.com/ai-gateway/models), and a
 - `.github/workflows/docs-factory.yml`: the events that start the agent.
 
 In a monorepo with several docs sites, run the command in the folder of each one. They share the workflow, which runs the agent for every folder with `factory.config.ts`. If your site imports workspace packages that need a build, set [the workflow's `build` command](/docs/cli/factory/hosting#github-workflow).
-
-For Fumapress, use [Factory Cloud](/docs/cli/factory/cloud) or [configure the loader manually](/docs/cli/factory/config#fumapress) instead of running the CLI feature.
 
 ### Let the Agent Finish the Setup [step]
 
@@ -59,12 +57,12 @@ Then commit the new files to your default branch.
 
 ## Usage
 
-| Event                                        | Action                                                 |
-| -------------------------------------------- | ------------------------------------------------------ |
-| A push to the default branch                 | Updates the outdated pages.                            |
-| An issue or open pull request labeled `docs` | Documents the issue or the changes on the branch.      |
-| A comment with `@fumadocs`                   | Does what the comment asks for.                        |
-| Every Monday                                 | Upgrades the Fumadocs packages and migrates your code. |
+| Event                        | Action                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| A push to the default branch | Updates the outdated pages.                            |
+| An issue labeled with `docs` | Writes the docs for the issue.                         |
+| A comment with `@fumadocs`   | Does what the comment asks for.                        |
+| Every Monday                 | Upgrades the Fumadocs packages and migrates your code. |
 
 Updates for pushes are added to the same pull request until you merge it. When a push includes both code and docs, Factory points the agent to the pages you already changed. Docs-only pushes don't start a run. If no page has to change, the summary of the workflow run has the reason.
 
@@ -85,25 +83,31 @@ gh workflow run docs-factory.yml -f upgrade=true
 
 ### Pull Requests
 
-To request changes, comment with `@fumadocs` on the pull request, on a line of its diff, or in a pull request review:
+Comment with `@fumadocs` on any pull request, on a line of its diff, or in a pull request review:
 
 ```md
+@fumadocs update the docs for this change
+@fumadocs review the docs, without editing them
 @fumadocs document the new `retries` option, with an example
 ```
 
-Factory groups mentions in one submitted review into one request per docs site. A standalone line comment gets a reply in its thread. On a pull request from a fork, ask in the **Conversation** tab. GitHub withholds secrets from review events on forks. Factory reads the diff and replies with suggestions instead of pushing to the fork or opening another pull request.
+Factory commits its edits to the branch of the pull request, and replies to your comment. With nothing but `@fumadocs`, it updates the docs for the changes of the pull request.
 
-You can push commits to the same branch. If its head moves while Factory works, the workflow tries once more with the latest commits. On Factory's own pull requests it can resolve conflicts in editable files. Resolve conflicts outside those files, or involving links or submodules, yourself. Otherwise the next push that needs docs can start a new pull request.
+A review starts one run for all of its comments with `@fumadocs`. If the summary of the review has `@fumadocs`, the run covers every comment of the review.
 
-For an existing workflow, update `@fumadocs/factory` in each site and add these triggers under `on` in `.github/workflows/docs-factory.yml`. Opening a pull request alone doesn't start a run.
+Comments also work on closed issues and merged pull requests. Factory then opens a new pull request.
+
+You can push your own commits to the branch, also during a run. The run only fails if you changed a file that it edited too, and you can then ask again.
+
+Factory resolves merge conflicts of its own pull requests in the [files it can edit](/docs/cli/factory/config#files). If other files conflict, resolve them yourself, otherwise the next push continues in a new pull request.
+
+On a pull request from a fork, Factory replies with suggestions, and doesn't push to the fork. Comment in the **Conversation** tab there, because comments on the diff of a fork don't start a run.
+
+If you set up the workflow before it supported reviews, update `@fumadocs/factory` in each docs site, and add this event under `on` in `.github/workflows/docs-factory.yml`:
 
 ```yaml
-pull_request:
-  types: [labeled]
 pull_request_review:
   types: [submitted]
-pull_request_review_comment:
-  types: [created]
 ```
 
 <Callout>

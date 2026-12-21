@@ -54,6 +54,9 @@ test('config: only a missing cli.json uses the defaults', async () => {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
   await fs.writeFile(path.join(cwd, 'package.json'), '{"dependencies":{"next":"*"}}');
   expect(await loadConfig(undefined, cwd)).toEqual(await getDefaultConfig(cwd));
+  await fs.writeFile(path.join(cwd, 'cli.json'), '');
+  await expect(loadConfig(undefined, cwd)).rejects.toThrow('cli.json');
+  await fs.rm(path.join(cwd, 'cli.json'));
   await fs.mkdir(path.join(cwd, 'cli.json'));
   await expect(loadConfig(undefined, cwd)).rejects.toMatchObject({ code: 'EISDIR' });
 });

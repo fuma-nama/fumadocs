@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { detectFramework } from 'fuma-cli/detect';
 import { NoFrameworkError } from '@/commands/shared';
-import { ignoreMissing } from '@/utils/fs';
+import { ignoreMissing, readJson } from '@/utils/fs';
 
 const frameworks = ['next', 'astro', 'waku', 'react-router', 'tanstack-start'] as const;
 export type Framework = (typeof frameworks)[number];
@@ -31,9 +31,10 @@ async function detect(cwd: string): Promise<Framework | undefined> {
 
 /** `fumadocs-ui` is on Radix UI before v17, or when aliased to `@fumadocs/radix-ui` */
 async function detectUILibrary(cwd: string): Promise<LoadedConfig['uiLibrary']> {
-  const content = await fs.readFile(path.join(cwd, 'package.json'), 'utf-8').catch(ignoreMissing);
-  const packageJson: { dependencies?: Record<string, string> } = JSON.parse(content ?? '{}');
-  const version = packageJson.dependencies?.['fumadocs-ui'] ?? '';
+  const { dependencies } = await readJson<{ dependencies: Record<string, string> }>(
+    path.join(cwd, 'package.json'),
+  );
+  const version = dependencies?.['fumadocs-ui'] ?? '';
   return /@fumadocs\/radix-ui|^[\^~]?1[0-6]\b/.test(version) ? 'radix-ui' : 'base-ui';
 }
 
@@ -137,12 +138,11 @@ function defaultBaseDir(cwd: string, framework: Framework): string {
 
 /** load `cli.json` if it exists, or return the defaults without writing it */
 export async function loadConfig(file = './cli.json', cwd?: string): Promise<LoadedConfig> {
-  const target = cwd ? path.resolve(cwd, file) : file;
-  const [schema, content] = await Promise.all([
+  const [schema, input] = await Promise.all([
     createConfigSchema(cwd),
-    fs.readFile(target, 'utf-8').catch(ignoreMissing),
+    readJson<ConfigInput>(cwd ? path.resolve(cwd, file) : file),
   ]);
-  return schema.parse(JSON.parse(content ?? '{}'));
+  return schema.parse(input);
 }
 
 export async function createOrLoadConfig(file = './cli.json'): Promise<LoadedConfig> {

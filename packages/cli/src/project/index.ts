@@ -3,7 +3,7 @@ import path from 'node:path';
 import { detectFramework } from 'fuma-cli/detect';
 import type { AgentName } from 'package-manager-detector';
 import { isFumapress, type LoadedConfig } from '@/config';
-import { ignoreMissing } from '@/utils/fs';
+import { ignoreMissing, readJson } from '@/utils/fs';
 import { find, parseSourceFile } from '@/codemod/shared';
 import { detectPackageManager, type DetectedPackageManager } from './package-manager';
 
@@ -122,7 +122,10 @@ export async function loadProject(
 ): Promise<Project> {
   const info = frameworks[framework];
   const read = (file: string) => fs.readFile(path.join(cwd, file), 'utf-8').catch(ignoreMissing);
-  const [pkg, pm] = await Promise.all([read('package.json'), detectPackageManager(cwd)]);
+  const [packageJson, pm] = await Promise.all([
+    readJson<Project['packageJson']>(path.join(cwd, 'package.json')),
+    detectPackageManager(cwd),
+  ]);
   let configFile: string | undefined;
   let configContent: string | undefined;
   for (const file of info.configFiles) {
@@ -158,7 +161,7 @@ export async function loadProject(
     baseDir: config.baseDir,
     config,
     configFile,
-    packageJson: JSON.parse(pkg ?? '{}'),
+    packageJson,
     source: await detectSource(cwd, config.baseDir, read, configFile, configContent),
   };
 }

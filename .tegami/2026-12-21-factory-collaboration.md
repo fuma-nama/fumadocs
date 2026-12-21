@@ -4,9 +4,17 @@ packages:
   '@fumadocs/cli': patch
 ---
 
-### Collaborate on docs pull requests
+### Work on pull requests with Factory
 
-- Ask Factory to document an open pull request with the `docs` label, or group requests in a review.
-- Get suggestions on forks and replies in review threads.
-- Keep your edits when resolving docs conflicts and retry once when the branch changes during a run.
-- Build workspace dependencies before loading the site and account for docs already edited alongside code.
+- Comment `@fumadocs` on any pull request to update or review its docs.
+- Ask for changes in a review, with one run for all of its comments.
+- Get suggestions on pull requests from forks.
+- Ask about closed issues and merged pull requests.
+- Let Factory resolve the merge conflicts of its pull requests.
+- Push to a pull request while Factory works on it.
+
+### Set up Factory on more sites
+
+- Set up Fumapress sites with `fumadocs feature factory`.
+- Build the workspace packages that your site imports before a run.
+- Detect the package manager from the closest lockfile, including Yarn 2 and later.

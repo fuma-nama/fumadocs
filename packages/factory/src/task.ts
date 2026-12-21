@@ -45,8 +45,6 @@ export const taskSchema = z.object({
       own: z.boolean(),
       /** files that conflict when merging `base` into `head`, resolved by the agent */
       conflicts: z.array(z.string()).optional(),
-      /** Git can also combine edits cleanly in other files of a conflicted merge. */
-      merged: z.array(z.string()).optional(),
     })
     .optional(),
   /** URL of the issue, pull request or ticket that asked for it, its platform answers there */
@@ -161,8 +159,14 @@ export const canEdit = (file: string, files: string[]) =>
 export const resultSchema = z.object({
   title: z.string(),
   summary: z.string(),
-  /** contents are in base64, `null` for a removed file */
-  files: z.array(z.object({ path: z.string(), content: z.string().nullable() })),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      /** in base64, `null` for a removed file */
+      content: z.string().nullable(),
+      executable: z.boolean().optional(),
+    }),
+  ),
   /** paths that the agent edited too, but the task can't change */
   leftOut: z.array(z.string()).optional(),
   /** the checks that ran, with the output of those that fail */

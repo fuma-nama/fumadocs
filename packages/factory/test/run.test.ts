@@ -668,6 +668,28 @@ test('starts over from the base when the pull request conflicts', async () => {
   expect(task.pull).toBeUndefined();
 });
 
+test('a fork gets suggestions about its files, from an agent that reads the base', async () => {
+  const { repo, task, head } = await setup();
+  await repo.git('checkout', '-q', '-b', 'fork');
+  await repo.write({ 'src/client.ts': 'export function openClient(retries = 3) {}\n' });
+  const to = await repo.commit('feat: retries');
+  await repo.git('update-ref', 'refs/pull/3/head', to);
+  await repo.git('remote', 'add', 'origin', repo.git.root);
+  await repo.git('checkout', '-q', 'main');
+  const prepared = await prepare({ ...task, id: 'pr-3', fork: 3, range: { from: head, to } });
+  expect(prepared).toMatchObject({ files: [], base: head });
+  const { model, prompts } = script([
+    bash(`git show ${to}:src/client.ts && cat site/content/client.mdx`),
+    'In client.mdx, add: `retries` is 3 by default.',
+  ]);
+  const { files, summary } = await run(prepared, { model });
+  expect(prompts[0]).toContain(`\`git show ${to}:<path>\``);
+  expect(prompts[1]).toContain('retries = 3');
+  expect(prompts[1]).toContain('createClient()');
+  expect(files).toEqual([]);
+  expect(summary).toContain('`retries` is 3');
+});
+
 test('keeps a direct comment on its pull request when code conflicts', async () => {
   const { repo, head } = await setup();
   await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', `${head}~1`);
@@ -735,13 +757,12 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
     range: { from: head, to: latest },
     pull,
   });
-  expect(prepared.pull).toEqual({
-    ...pull,
-    conflicts: ['site/content/client.mdx'],
-    merged: ['site/content/client.mdx', 'site/content/server.mdx'],
-  });
+  expect(prepared.pull).toEqual({ ...pull, conflicts: ['site/content/client.mdx'] });
 
   const { model, prompts } = script([
+    bash('git merge --abort'),
+    'Gave up\n\nThe merge is gone.',
+    bash(`git merge -q ${latest} || true`),
     'Forgot markers\n\nStill conflicted.',
     {
       tool: 'write',
@@ -756,17 +777,20 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
   const result = await run(prepared, { model });
   expect(prompts[0]).toContain('## Merge conflicts');
   expect(prompts[0]).toContain('- site/content/client.mdx');
-  expect(prompts[1]).toContain('Resolve the merge conflict markers');
-  expect(prompts[3]).toContain('exit code 1');
+  // without the merge, the edits of the base would look like the ones of the agent
+  expect(prompts[2]).toContain(`git merge ${latest}`);
+  expect(prompts[4]).toContain('Resolve the conflicts in these files');
   expect(await repo.read('site/content/server.mdx')).toBe('rewritten\n');
+  // all that the pull request changes, without what the check wrote
   expect(result.files.map(({ path, content }) => [path, decode(content)])).toEqual([
-    [
-      'site/content/client.mdx',
-      page('Client', 'Resolved: call `openClient(retries)` (defaults to 3).'),
-    ],
+    ['site/content/index.mdx', page('Home', 'From a human commit on the PR.')],
     [
       'site/content/server.mdx',
       page('Server', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
+    ],
+    [
+      'site/content/client.mdx',
+      page('Client', 'Resolved: call `openClient(retries)` (defaults to 3).'),
     ],
   ]);
   expect(await repo.read('site/content/index.mdx')).toContain('From a human commit on the PR.');
@@ -831,17 +855,14 @@ test('catches delete/modify conflicts without markers and preserves auto-merged 
   const result = await run(prepared, { model });
   expect(prompts[1]).toContain('site/content/gone.mdx');
   expect(prompts[1]).toContain('site/content/keep.mdx');
-  expect(result.files.map(({ path, content }) => [path, content && decode(content)])).toEqual(
-    expect.arrayContaining([
-      ['site/content/gone.mdx', null],
-      ['site/content/keep.mdx', page('Keep', 'Edited on PR.')],
-      ['site/content/old.mdx', null],
-      [
-        'site/content/new.mdx',
-        page('Old', 'PR Line 1.\n\nLine 2.\n\nAgent Line 3.\n\nLine 4.\n\nMain Line 5.'),
-      ],
-    ]),
-  );
+  // the base has no `gone.mdx` and `old.mdx` already
+  expect(result.files.map(({ path, content }) => [path, content && decode(content)])).toEqual([
+    ['site/content/keep.mdx', page('Keep', 'Edited on PR.')],
+    [
+      'site/content/new.mdx',
+      page('Old', 'PR Line 1.\n\nLine 2.\n\nAgent Line 3.\n\nLine 4.\n\nMain Line 5.'),
+    ],
+  ]);
 });
 
 test('a scheduled upgrade resolves manifests before installing, building and checking', async () => {
@@ -876,53 +897,56 @@ test('a scheduled upgrade resolves manifests before installing, building and che
     'Resolve the conflict\n\nKept the new name.',
   ]);
   const result = await run(task, { model });
-  expect(prompts[0]).toContain('Everything is up to date.');
-  expect(prompts[1]).toContain('Resolve the merge conflict markers');
+  expect(prompts[0]).toContain('Everything is up to date, only resolve the conflicts.');
+  expect(prompts[1]).toContain('Resolve the conflicts in these files');
   expect(result.files.map(({ path }) => path)).toEqual(['site/fixed', 'site/package.json']);
   expect(await repo.read('log')).toBe('ci\nbuild\ncheck\ncheck\n');
 });
 
-test('docs-only conflicts install and build before the agent starts', async () => {
+test('conflicts anywhere wait for the agent before an installation reads them', async () => {
   const { repo, head } = await setup();
   await repo.write({
     'package-lock.json': '{}',
-    'node_modules/.bin/npm': '#!/bin/sh\necho "$*" >> log\n',
+    'site/source.config.ts': 'export const a = 1;\n',
+    // like the `postinstall` of Fumadocs MDX
+    'node_modules/.bin/npm':
+      '#!/bin/sh\n! grep -q "<<<" site/source.config.ts && echo "$*" >> log\n',
   });
   await fs.chmod('../node_modules/.bin/npm', 0o755);
-  const base0 = await repo.commit('add lockfile');
-
-  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
+  const branch = 'docs-factory/upgrade.1';
+  await repo.git('checkout', '-q', '-b', branch, await repo.commit('add lockfile'));
   await repo.write({
     'site/package.json': '{ "type": "module", "private": true }\n',
-    'site/content/client.mdx': page('Client PR', 'PR version.'),
+    'site/source.config.ts': 'export const a = 2;\n',
   });
-  const pull = {
-    number: 3,
-    branch: 'docs-factory/changes.1',
-    head: await repo.commit('pr docs'),
-    own: true,
-  };
-
+  const pull = { number: 3, branch, head: await repo.commit('upgrade'), own: true };
   await repo.git('checkout', '-q', 'main');
-  await repo.write({
-    'src/client.ts': 'export const ok = true;\n',
-    'site/content/client.mdx': page('Client Main', 'Main version.'),
-  });
-  const latest = await repo.commit('main docs');
+  await repo.write({ 'site/source.config.ts': 'export const a = 3;\n' });
+  const latest = await repo.commit('change the config');
   workspaceBuild('echo build >> ../log');
 
+  // a comment, for a site that turned the weekly upgrades off
+  await repo.write({ 'site/factory.config.ts': config('upgrade: false') });
   const prepared = await prepare({
-    id: 'changes',
-    title: 'Update the docs',
+    id: 'pr-3',
+    title: 'Upgrade Fumadocs',
+    kind: 'upgrade',
+    request: '@fumadocs resolve the conflicts',
     range: { from: head, to: latest },
     pull,
   });
-  const { state } = await start(prepared, () => {});
-  expect(state.pending).toBeUndefined();
+  await repo.git('checkout', '-q', '.');
+  const { model } = script([
+    bash('echo "export const a = 4;" > site/source.config.ts'),
+    'Resolve the conflict\n\nKept both.',
+  ]);
+  const { files, checks } = await run(prepared, { model });
+  expect(checks).toEqual([{ name: check }]);
   expect(await repo.read('log')).toBe('ci\nbuild\n');
+  expect(files.map(({ path }) => path)).toEqual(['site/package.json', 'site/source.config.ts']);
 });
 
-test('a manifest conflict feeds deferred install failures back to the agent, and fails if still broken', async () => {
+test('a manifest conflict feeds deferred install failures back to the agent, and reports one that stays', async () => {
   const { repo } = await setup();
   const branch = 'docs-factory/upgrade.1';
   await repo.git('checkout', '-q', '-b', branch);
@@ -956,7 +980,6 @@ test('a manifest conflict feeds deferred install failures back to the agent, and
   expect(prompts[2]).toContain('lockfile out of sync');
   expect(result.files.map(({ path }) => path)).toEqual(['package-lock.json', 'site/package.json']);
 
-  // Still failing on the final round must throw instead of publishing unchecked manifests.
   await repo.git('checkout', '-qf', 'main');
   const { model: broken } = script([
     resolvePkg,
@@ -964,7 +987,9 @@ test('a manifest conflict feeds deferred install failures back to the agent, and
     'Round 1\n\nStill broken.',
     'Round 2\n\nStill broken.',
   ]);
-  await expect(run(task, { model: broken })).rejects.toThrow('lockfile out of sync');
+  expect((await run(task, { model: broken })).checks).toEqual([
+    { name: 'install', output: expect.stringContaining('lockfile out of sync') },
+  ]);
 });
 
 test('a scheduled upgrade with `upgrade: false` does not run on a conflicted upgrade pull request', async () => {

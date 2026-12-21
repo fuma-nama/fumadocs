@@ -14,35 +14,32 @@ export const lockfiles = Object.keys(LOCKS).map((file) => `**/${file}`);
 /** the files that an installation of packages changes */
 export const manifests = ['**/package.json', '**/.yarnrc.yml', ...lockfiles];
 
-const lockNames = (Object.keys(LOCKS) as (keyof typeof LOCKS)[]).filter(
-  (file) => !file.endsWith('-workspace.yaml'),
-);
-
-/** the folder and lockfile, from `cwd` up to the repository root */
-async function lockDir(): Promise<{ cwd: string; lock: keyof typeof LOCKS } | undefined> {
-  const root = await openGit()
-    .then((git) => git.root)
-    .catch(() => path.parse(process.cwd()).root);
-  for (let dir = await fs.realpath('.'); ; dir = path.dirname(dir)) {
-    for (const lock of lockNames) if (existsSync(path.join(dir, lock))) return { cwd: dir, lock };
-    if (dir === root || path.dirname(dir) === dir) return;
-  }
-}
-
-/** installs the packages of the lockfile */
+/** installs the packages of the lockfile, from the site up to the root of the repository */
 export async function install(signal: AbortSignal): Promise<void> {
-  const found = await lockDir();
-  if (!found) throw new Error('found no package manager, commit the lockfile of the site');
-  const { cwd, lock } = found;
-  const explicit = await detect({
-    cwd,
-    stopDir: cwd,
-    strategies: ['packageManager-field', 'devEngines-field'],
+  const { root } = await openGit();
+  let cwd = '.';
+  const pm = await detect({
+    stopDir: root,
+    strategies: [
+      async ({ directory }) => {
+        for (const [file, name] of Object.entries(LOCKS)) {
+          // npm ignores the one of pnpm
+          if (file.endsWith('-workspace.yaml') || !existsSync(path.join(directory, file))) continue;
+          cwd = directory;
+          const strategies = ['packageManager-field', 'devEngines-field'] as const;
+          return (
+            (await detect({ cwd, stopDir: cwd, strategies })) ?? {
+              name,
+              agent: name,
+            }
+          );
+        }
+      },
+    ],
   });
-  const base = explicit?.agent ?? LOCKS[lock];
-  // `detect()` reports Yarn 1 when `.yarnrc.yml` is present without `packageManager`
-  const agent = base === 'yarn' && existsSync(path.join(cwd, '.yarnrc.yml')) ? 'yarn@berry' : base;
-  const { command, args } = resolveCommand(agent, 'frozen', [])!;
+  if (!pm) throw new Error('found no package manager, commit the lockfile of the site');
+  // Yarn 2+ takes the option of Yarn 1 too, and its lockfile doesn't always tell which one it is
+  const { command, args } = resolveCommand(pm.name, 'frozen', [])!;
   await run([command, ...args].join(' '), cwd, signal);
 }
 

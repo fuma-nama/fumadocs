@@ -10,7 +10,6 @@ import {
   eventSchema,
   github,
   type GitHubEvent,
-  isRequest,
   replyToRequest,
   requestEvent,
   taskFromEvent,
@@ -137,99 +136,54 @@ test('a fork only receives suggestions, even if a runner returned edits', async 
   expect([...repo.branches.keys()]).toEqual(['main']);
 });
 
-test('creates a merge commit when GitHub reports conflicts on `POST /merges`', async () => {
+test('resolved conflicts become a merge commit on top of the base', async () => {
   const conflicted = { ...ownTask, pull: { ...ownTask.pull!, conflicts: ['docs/a.mdx'] } };
-  const mb = '0'.repeat(40);
-  const state: FakeState = {
-    ...withPull,
-    trees: {
-      [mb]: {
-        'docs/a.mdx': 'mb-a',
-        'docs/b.mdx': 'mb-b',
-        'docs/keep.mdx': 'base-keep',
-        'docs/old.mdx': 'mb-old',
-        'scripts/run.sh': { sha: 'mb-sh', mode: '100755', type: 'blob' },
-      },
-      [base]: {
-        'docs/a.mdx': 'main-a',
-        'docs/b.mdx': 'main-b',
-        'docs/keep.mdx': 'base-keep',
-        'docs/old.mdx': 'mb-old',
-        'scripts/run.sh': { sha: 'mb-sh', mode: '100755', type: 'blob' },
-      },
-      [head]: {
-        'docs/a.mdx': 'pr-a',
-        'docs/b.mdx': 'mb-b',
-        'docs/keep.mdx': 'blob-pr-keep',
-        'docs/renamed.mdx': 'mb-old',
-        'scripts/run.sh': { sha: 'pr-sh', mode: '100755', type: 'blob' },
-      },
-    },
-    compares: {
-      [`${base}...${head}`]: { merge_base_commit: { sha: mb }, files: [] },
-    },
+  const edits: Result = {
+    ...result,
+    files: [
+      { path: 'docs/a.mdx', content: 'QQ==', executable: true },
+      { path: 'docs/image.png', content: '/w==' },
+      { path: 'docs/b.mdx', content: null },
+    ],
   };
-  const repo = createGitHub(state);
-  repo.refuse('POST /merges', () => 'Merge conflict', 409);
-  await expect(publish(ownTask, result, [platform])).rejects.toThrow('not seen during preparation');
-  expect(await publish(conflicted, result, [platform])).toEqual({
-    url: 'https://github.com/acme/docs/pull/3',
+  const url = 'https://github.com/acme/docs/pull/3';
+  const repo = createGitHub(withPull);
+  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
+  const { parents, files } = repo.tip(pull.head.ref);
+  expect(parents).toEqual([head, base]);
+  const blob = { mode: '100644', type: 'blob' };
+  expect(files).toEqual({
+    base_tree: `tree-${base}`,
+    tree: [
+      { ...blob, path: 'docs/b.mdx', sha: null },
+      { ...blob, path: 'docs/a.mdx', mode: '100755', content: 'A' },
+      { ...blob, path: 'docs/image.png', sha: expect.stringMatching(/^blob-/) },
+    ],
   });
-  const tip = repo.tip(pull.head.ref);
-  expect(tip.parents).toEqual([head, base]);
-  expect(tip.files).toEqual(
-    expect.arrayContaining([
-      { path: 'docs/keep.mdx', mode: '100644', type: 'blob', sha: 'blob-pr-keep' },
-      { path: 'docs/renamed.mdx', mode: '100644', type: 'blob', sha: 'mb-old' },
-      { path: 'docs/old.mdx', mode: '100644', type: 'blob', sha: null },
-      { path: 'scripts/run.sh', mode: '100755', type: 'blob', sha: 'pr-sh' },
-      { path: 'docs/a.mdx', mode: '100644', type: 'blob', sha: expect.any(String) },
-      { path: 'docs/b.mdx', mode: '100644', type: 'blob', sha: null },
-    ]),
-  );
+  expect(repo.calls).not.toContain('POST /merges');
 
   const refRoute = `PATCH /git/refs/${encodeURIComponent(`heads/${pull.head.ref}`)}`;
-  const retry = createGitHub(state);
-  retry.refuse('POST /merges', () => 'Merge conflict', 409);
+  const retry = createGitHub(withPull);
   retry.lose(refRoute);
-  expect(await publish(conflicted, result, [platform])).toEqual({
-    url: 'https://github.com/acme/docs/pull/3',
-  });
+  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
   const count = retry.commits.size;
-  expect(await publish(conflicted, result, [platform])).toEqual({
-    url: 'https://github.com/acme/docs/pull/3',
-  });
+  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
   expect(retry.commits.size).toBe(count);
 
-  const raced = createGitHub(state);
-  raced.refuse('POST /merges', () => 'Merge conflict', 409);
   const human = 'e'.repeat(40);
-  raced.commits.set(human, { message: 'human edit', parents: [head] });
-  raced.refuse(refRoute, () => {
-    raced.branches.set(pull.head.ref, human);
-    return 'Update is not a fast forward';
-  });
-  await expect(publish(conflicted, result, [platform])).rejects.toThrow(
-    `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
-  );
-  expect(raced.branches.get(pull.head.ref)).toBe(human);
-
-  const missing = createGitHub(state);
-  missing.refuse('POST /merges', () => 'Merge conflict', 409);
-  await expect(
-    publish(conflicted, { ...result, files: [{ path: 'docs/b.mdx', content: null }] }, [platform]),
-  ).rejects.toThrow('missing merge resolution for `docs/a.mdx`');
-  expect(missing.calls).toEqual([]);
-
-  const symlink = createGitHub({
-    ...state,
-    trees: {
-      ...state.trees,
-      [head]: { ...state.trees![head], 'docs/link': { sha: 'l', mode: '120000', type: 'blob' } },
-    },
-  });
-  symlink.refuse('POST /merges', () => 'Merge conflict', 409);
-  await expect(publish(conflicted, result, [platform])).rejects.toThrow('is not a regular file');
+  for (const during of ['the run', 'the commit']) {
+    const raced = createGitHub(withPull);
+    raced.commits.set(human, { message: 'human edit', parents: [head] });
+    if (during === 'the run') raced.branches.set(pull.head.ref, human);
+    raced.refuse(refRoute, () => {
+      raced.branches.set(pull.head.ref, human);
+      return 'Update is not a fast forward';
+    });
+    await expect(publish(conflicted, edits, [platform])).rejects.toThrow(
+      `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
+    );
+    expect(raced.branches.get(pull.head.ref)).toBe(human);
+  }
 });
 
 test('edits its pull request when GitHub refuses to merge changed workflows, and rethrows other 403s', async () => {
@@ -241,32 +195,6 @@ test('edits its pull request when GitHub refuses to merge changed workflows, and
   const limited = createGitHub(withPull);
   limited.refuse('POST /merges', () => 'secondary rate limit', 403);
   await expect(publish(ownTask, result, [platform])).rejects.toThrow('secondary rate limit');
-});
-
-test('handles fast-forward merges and does not overwrite a human merge commit', async () => {
-  const ff = createGitHub(withPull);
-  ff.commits.set(base, { message: 'main', parents: [head] });
-  expect(await publish(ownTask, result, [platform])).toEqual({
-    url: 'https://github.com/acme/docs/pull/3',
-  });
-  expect(ff.tip(pull.head.ref).parents).toEqual([base]);
-  const count = ff.commits.size;
-  await publish(ownTask, result, [platform]);
-  expect(ff.commits.size).toBe(count);
-
-  const interrupted = createGitHub(withPull);
-  interrupted.commits.set(base, { message: 'main', parents: [head] });
-  interrupted.branches.set(pull.head.ref, base);
-  await publish(ownTask, result, [platform]);
-  expect(interrupted.tip(pull.head.ref).parents).toEqual([base]);
-
-  const humanMerge = createGitHub(withPull);
-  const sha = 'e'.repeat(40);
-  humanMerge.commits.set(sha, { message: "Merge branch 'main' into pr", parents: [head, base] });
-  humanMerge.branches.set(pull.head.ref, sha);
-  await expect(publish(ownTask, result, [platform])).rejects.toThrow(
-    `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
-  );
 });
 
 const commentTask: PreparedTask = { ...ownTask, thread: task.thread };
@@ -345,34 +273,45 @@ test('no branch stays without a pull request, unless GitHub could have opened on
   expect(unclear.branches.has(task.branch)).toBe(true);
 });
 
-test('a push during the run makes the commit fail, unless it is of an earlier try', async () => {
-  const mine = createGitHub(withPull);
-  await publish(ownTask, result, [platform]);
-  const { message } = mine.tip(pull.head.ref);
-  const other = 'c'.repeat(40);
-  for (const [earlier, made] of [
-    [{ message, parents: [head] }, true],
-    // of another run with the same summary
-    [{ message, parents: [other] }, false],
-    // of someone
-    [{ message: 'docs: fix a typo', parents: [head] }, false],
-  ] satisfies [FakeCommit, boolean][]) {
-    const repo = createGitHub(withPull);
-    const sha = 'e'.repeat(40);
-    repo.commits.set(other, { message: 'earlier', parents: [] });
-    repo.commits.set(sha, earlier);
-    repo.branches.set(pull.head.ref, sha);
-    const published = publish(ownTask, result, [platform]);
-    if (made)
-      await expect(published).resolves.toEqual({ url: 'https://github.com/acme/docs/pull/3' });
-    else
-      await expect(published).rejects.toThrow(
+test('what people push during the run stays, and only fails it in the same files', async () => {
+  const sha = 'e'.repeat(40);
+  for (const [compared, published] of [
+    [{ status: 'ahead', files: [{ filename: 'src/index.ts' }] }, true],
+    [{ status: 'ahead', files: [{ filename: 'docs/a.mdx' }] }, false],
+    [{ status: 'ahead', files: [{ filename: 'c.mdx', previous_filename: 'docs/b.mdx' }] }, false],
+    // GitHub lists no more
+    [{ status: 'ahead', files: Array(300).fill({ filename: 'src/index.ts' }) }, false],
+    // a force push
+    [{ status: 'diverged', files: [] }, false],
+  ] as const)
+    for (const own of [true, false]) {
+      const repo = createGitHub({ ...withPull, compares: { [`${head}...${sha}`]: compared } });
+      repo.commits.set(sha, { message: 'fix a typo', parents: [head] });
+      repo.branches.set(pull.head.ref, sha);
+      const task = { ...ownTask, pull: { ...ownTask.pull!, own } };
+      const publishing = publish(task, result, [platform]);
+      if (published) {
+        await publishing;
+        const [parent] = repo.tip(pull.head.ref).parents;
+        expect(own ? repo.commits.get(parent)!.parents : [parent, base]).toEqual([sha, base]);
+        continue;
+      }
+      await expect(publishing).rejects.toThrow(
         `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
       );
-    // and the base isn't merged into it
-    expect(repo.branches.get(pull.head.ref)).toBe(sha);
-    expect(repo.calls).not.toContain('POST /merges');
-  }
+      // and the base isn't merged into it
+      expect(repo.branches.get(pull.head.ref)).toBe(sha);
+      expect(repo.calls).not.toContain('POST /merges');
+    }
+});
+
+test('a push right before the merge fails the run', async () => {
+  const repo = createGitHub(withPull);
+  const sha = 'e'.repeat(40);
+  repo.commits.set(sha, { message: 'fix a typo', parents: [head] });
+  repo.refuse('POST /merges', () => void repo.branches.set(pull.head.ref, sha));
+  await expect(publish(ownTask, result, [platform])).rejects.toThrow('someone pushed');
+  expect(repo.tip(pull.head.ref).parents).toEqual([sha, base]);
 });
 
 test('leaves a pull request against another branch alone', async () => {
@@ -642,36 +581,27 @@ const comment = (body: string): GitHubEvent['comment'] => ({ id: 9, body });
 const lead = { login: 'lead' };
 const people = { lead: 'admin', writer: 'write', reader: 'read', stranger: 'none' };
 
-test('only a maintainer adding docs requests a run on a pull request', async () => {
-  const labeled = eventSchema.parse({
-    action: 'labeled',
+test('a mention runs on the branch of a pull request, or suggests edits to a fork', async () => {
+  const asked = {
+    action: 'created',
     sender: lead,
-    pull_request: { number: 3 },
-    label: { name: 'docs' },
-  });
-  const repo = createGitHub({
+    issue: { number: 3 },
+    comment: comment('@fumadocs'),
+  };
+  createGitHub({
     people,
     ...withPull,
     pulls: [{ ...pull, head: { ...pull.head, sha: base } }],
     issues: { 3: {} },
   });
-  for (const action of ['opened', 'synchronize', 'reopened', 'unlabeled'])
-    expect(await taskFromEvent('pull_request', { ...labeled, action }, options)).toBeUndefined();
-  for (const label of [undefined, { name: 'bug' }])
-    expect(await requestEvent('pull_request', { ...labeled, label }, options)).toBeUndefined();
-  expect(await requestEvent('pull_request_target', labeled, options)).toBeUndefined();
-  expect(repo.calls).toEqual([]);
-  expect(await isRequest({ ...labeled, sender: { login: 'reader' } }, options)).toBe(false);
-  expect(await taskFromEvent('pull_request', labeled, options)).toMatchObject({
+  expect(await taskFromEvent('issue_comment', asked, options)).toMatchObject({
     base,
     target: 'main',
     range: { from: base, to: head },
     pull: ownTask.pull,
   });
-  await acknowledge(labeled, options);
-  expect(repo.reactions).toEqual(['issue:3:eyes']);
 
-  const fork = createGitHub({
+  createGitHub({
     people,
     branches: { next: base, [pull.head.ref]: base },
     issues: { 3: {} },
@@ -683,16 +613,23 @@ test('only a maintainer adding docs requests a run on a pull request', async () 
       },
     ],
   });
-  const task = await taskFromEvent('pull_request', labeled, options);
+  const task = await taskFromEvent('issue_comment', asked, options);
   expect(task).toMatchObject({ fork: 3, base, target: 'next', range: { from: base, to: head } });
   expect(task?.pull).toBeUndefined();
-  expect(fork.calls.some((route) => route.startsWith('GET /commits/'))).toBe(false);
 });
 
+const isRequest = async (name: string, event: GitHubEvent) =>
+  (await requestEvent(name, event, options)) !== undefined;
+
 test('who can ask for a run', async () => {
-  const { calls } = createGitHub({ people });
+  const { calls } = createGitHub({ ...withPull, people });
   const asks = (body: string, login = 'lead') =>
-    isRequest({ action: 'created', sender: { login }, comment: comment(body) }, options);
+    isRequest('issue_comment', {
+      action: 'created',
+      sender: { login },
+      issue: { number: 1 },
+      comment: comment(body),
+    });
   expect(await asks('@fumadocs document this')).toBe(true);
   expect(await asks('Hey @Fumadocs, please', 'writer')).toBe(true);
   expect(await asks('@fumadocs please', 'reader')).toBe(false);
@@ -714,13 +651,18 @@ test('who can ask for a run', async () => {
   expect(calls).toEqual([]);
 
   const labels = (login: string) =>
-    isRequest({ action: 'labeled', sender: { login }, issue: { number: 1 } }, options);
+    isRequest('issues', { action: 'labeled', sender: { login }, issue: { number: 1 } });
   expect(await labels('writer')).toBe(true);
   // the template of a stranger's issue
   expect(await labels('stranger')).toBe(false);
 
   const review = (body: string | null, action = 'submitted', login = 'lead') =>
-    isRequest({ action, sender: { login }, review: { id: 11, body } }, options);
+    isRequest('pull_request_review', {
+      action,
+      sender: { login },
+      pull_request: { number: 3 },
+      review: { id: 11, body },
+    });
   expect(await review('@fumadocs fix these comments')).toBe(true);
   expect(await review('@fumadocs fix these', 'edited')).toBe(false);
   expect(await review(null)).toBe(false);
@@ -731,11 +673,10 @@ test('who can ask for a run', async () => {
 test('bots ask for nothing, but their pushes count', async () => {
   createGitHub({ people: { bot: 'write' } });
   const sender = { login: 'bot', type: 'Bot' };
-  for (const event of [
-    { action: 'labeled', issue: { number: 1 } },
-    { action: 'created', comment: comment('@fumadocs do it') },
-  ])
-    expect(await isRequest({ ...event, sender }, options)).toBe(false);
+  const issue = { number: 1 };
+  expect(await isRequest('issues', { action: 'labeled', issue, sender })).toBe(false);
+  const asked = { action: 'created', issue, comment: comment('@fumadocs do it') };
+  expect(await isRequest('issue_comment', { ...asked, sender })).toBe(false);
   const push = { before: 'b'.repeat(40), after: 'c'.repeat(40), sender };
   expect(await taskFromEvent('push', push, options)).toMatchObject({ id: 'changes' });
 });
@@ -875,22 +816,23 @@ test.each(['@fumadocs update both pages', 'Looks good', null])(
       issues: { 3: { comments: [{ id: line.id, user: lead, body: 'not the line' }] } },
       pulls: [{ ...pull, review, reviews: [{ ...submitted.review, body: body ?? '' }] }],
     });
-    const bodyMentions = Boolean(body?.includes('@fumadocs'));
-    const ownerName = bodyMentions ? 'pull_request_review' : 'pull_request_review_comment';
-    const ownerEvent = bodyMentions ? submitted : { ...reviewed, action: 'created', comment: line };
-    if (!bodyMentions) {
-      expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
-      expect(repo.calls).toEqual([]);
-    }
-    const queued = eventSchema.parse(await requestEvent(ownerName, ownerEvent, options));
-    expect(queued.review?.comments).toEqual([line, last]);
+    const asksAll = Boolean(body?.includes('@fumadocs'));
+    const name = 'pull_request_review_comment';
+    const first = { ...reviewed, action: 'created', comment: line };
+    // its first comment that asks starts the run, also for a workflow without the event of reviews
+    expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
+    expect(repo.calls.length > 0).toBe(asksAll);
+    repo.calls.length = 0;
+    const queued = eventSchema.parse(await requestEvent(name, first, options));
+    expect(queued.review?.comments).toHaveLength(asksAll ? 108 : 2);
+    expect(queued.review?.comments).toEqual(expect.arrayContaining([line, last]));
     expect(queued.comment).toBeUndefined();
     expect(repo.calls).toContain('GET /collaborators/lead/permission');
     expect(repo.calls.filter((call) => call === 'GET /pulls/3/reviews/12/comments')).toHaveLength(
       2,
     );
     repo.calls.length = 0;
-    const task = await taskFromEvent(ownerName, queued, options);
+    const task = await taskFromEvent(name, queued, options);
     expect(repo.calls).not.toContain('GET /pulls/3/reviews/12/comments');
     expect(task?.thread).toBe('https://github.com/acme/docs/pull/3');
     expect(task?.request).toContain('not the line');
@@ -900,20 +842,20 @@ test.each(['@fumadocs update both pages', 'Looks good', null])(
       `${line.body}\n\nIt is on docs/a.mdx lines 6-8:\n\n${line.diff_hunk}`,
     );
     expect(requests).toContain(`${last.body}\n\nIt is on docs/b.mdx line 2:\n\n${last.diff_hunk}`);
-    expect(requests).not.toMatch(/something else|another review|`@fumadocs`/);
-    expect(task!.request!.match(/@fumadocs (?:show|fix|update)/g)).toHaveLength(
-      bodyMentions ? 3 : 2,
+    expect(requests).not.toMatch(/something else|another review/);
+    // a summary that asks is about all comments
+    expect(requests.includes('`@fumadocs`')).toBe(asksAll);
+    expect(await taskFromEvent(name, first, options)).toEqual(task);
+    const other = { ...reviewed, action: 'created', comment: last };
+    expect(await requestEvent(name, other, options)).toBeUndefined();
+    await acknowledge(
+      { ...queued, review: { ...queued.review!, comments: [line, last] } },
+      options,
     );
-    expect(await taskFromEvent(ownerName, ownerEvent, options)).toEqual(task);
-    for (const comment of bodyMentions ? [last, line] : [last]) {
-      const created = { ...reviewed, action: 'created', comment };
-      expect(await requestEvent('pull_request_review_comment', created, options)).toBeUndefined();
-    }
-    await acknowledge(queued, options);
     expect(repo.reactions).toEqual(['review_comment:41:eyes', 'review_comment:150:eyes']);
 
     const revoked = createGitHub({ people: { lead: 'read' } });
-    expect(await taskFromEvent(ownerName, queued, options)).toBeUndefined();
+    expect(await taskFromEvent(name, queued, options)).toBeUndefined();
     expect(revoked.calls).toEqual(['GET /collaborators/lead/permission']);
   },
 );
@@ -942,9 +884,14 @@ test('one inline comment with a review ID, standalone or with a summary', async 
   expect(repo.calls).not.toContain('GET /pulls/3/reviews/12/comments');
   review.body = '@fumadocs update this page';
   repo.pulls[0].reviews![0] = review;
-  expect(await requestEvent(name, event, options)).toBeUndefined();
+  expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
+  expect(await requestEvent(name, event, options)).toMatchObject({
+    review: { body: review.body, comments: [other, comment] },
+  });
+  // only the summary asks
+  repo.pulls[0].review = [other];
   expect(await requestEvent('pull_request_review', submitted, options)).toMatchObject({
-    review: { body: review.body, comments: [comment] },
+    review: { body: review.body, comments: [other] },
   });
 
   // Even when the comments list lags and returns empty, a mentioning review body still claims ownership.
@@ -1123,80 +1070,47 @@ test('commenting on an upgrade pull request sets `kind: "upgrade"` and targets i
   expect(repo.commits.get(merge)?.parents).toEqual([head, base]);
 });
 
-test('ignores closed issues and pull requests for events, while `--issue` still reads them', async () => {
-  const { calls } = createGitHub({
+test('comments also ask about what is closed or merged, labels do not', async () => {
+  const state: FakeState = {
     people,
     branches: { main: base, [pull.head.ref]: head },
-    issues: {
-      12: { title: 'Closed issue', state: 'closed' },
-      3: { state: 'closed' },
-    },
-    pulls: [{ ...pull, state: 'closed' }],
-  });
-  expect(
-    await isRequest(
-      { action: 'labeled', sender: lead, issue: { number: 12, state: 'closed' } },
-      options,
-    ),
-  ).toBe(false);
-  expect(
-    await isRequest(
-      {
-        action: 'created',
-        sender: lead,
-        issue: { number: 12, state: 'closed' },
-        comment: comment('@fumadocs done'),
-      },
-      options,
-    ),
-  ).toBe(false);
-  expect(
-    await isRequest(
-      {
-        action: 'submitted',
-        sender: lead,
-        pull_request: { number: 3, state: 'closed' },
-        review: { id: 1, body: '@fumadocs thanks' },
-      },
-      options,
-    ),
-  ).toBe(false);
+    issues: { 12: { state: 'closed' }, 3: { state: 'closed' } },
+    pulls: [{ ...pull, state: 'closed', merged: true }],
+  };
+  const { calls } = createGitHub(state);
+  const closed = { number: 12, state: 'closed' };
+  const label = { name: 'docs' };
+  const labeled = { action: 'labeled', sender: lead, label };
+  expect(await isRequest('issues', { ...labeled, issue: closed })).toBe(false);
   expect(calls).toEqual([]);
-
   // closed between the webhook and when the task starts
-  expect(
-    await taskFromEvent(
-      'issues',
-      { action: 'labeled', sender: lead, issue: { number: 12, state: 'open' } },
-      options,
-    ),
-  ).toBeUndefined();
-  expect(
-    await taskFromEvent(
-      'issue_comment',
-      {
-        action: 'created',
-        sender: lead,
-        issue: { number: 3, state: 'open' },
-        comment: comment('@fumadocs fix it'),
-      },
-      options,
-    ),
-  ).toBeUndefined();
-  expect(
-    await taskFromEvent(
-      'pull_request_review',
-      {
-        action: 'submitted',
-        sender: lead,
-        pull_request: { number: 3, state: 'open' },
-        review: { id: 2, body: '@fumadocs fix it' },
-      },
-      options,
-    ),
-  ).toBeUndefined();
+  const issue = { number: 12, state: 'open' };
+  expect(await taskFromEvent('issues', { ...labeled, issue }, options)).toBeUndefined();
+  // labels are for issues
+  const pull_request = { number: 3 };
+  expect(await isRequest('pull_request', { ...labeled, pull_request })).toBe(false);
 
-  expect(await platform.task('12')).toMatchObject({ id: 'issue-12', title: 'Closed issue' });
+  const asked = { action: 'created', sender: lead, comment: comment('@fumadocs document it') };
+  const about = (number: number) =>
+    taskFromEvent('issue_comment', { ...asked, issue: { number, state: 'closed' } }, options);
+  expect(await about(12)).toMatchObject({ id: 'issue-12' });
+  const merged = await about(3);
+  // a new pull request, on top of what was merged
+  expect(merged).toMatchObject({ id: 'pr-3', base, target: 'main', range: { to: head } });
+  expect(merged!.pull ?? merged!.fork).toBeUndefined();
+
+  createGitHub({ ...state, pulls: [{ ...pull, state: 'closed' }] });
+  expect(await about(3)).toBeUndefined();
+  expect(await platform.task('12')).toMatchObject({ id: 'issue-12' });
+});
+
+test('a pull request starts from the current base, or the last one of a deleted branch', async () => {
+  const old = 'b'.repeat(40);
+  const pulls = [{ ...pull, base: { ref: 'main', sha: old } }];
+  createGitHub({ ...withPull, issues: { 3: {} }, pulls });
+  expect(await platform.task('3')).toMatchObject({ base, range: { from: old, to: head } });
+  createGitHub({ branches: { [pull.head.ref]: head }, issues: { 3: {} }, pulls });
+  expect(await platform.task('3')).toMatchObject({ base: old });
 });
 
 test('acknowledges valid requests with an eyes reaction', async () => {
@@ -1273,7 +1187,8 @@ interface FakePull {
   state: 'open' | 'closed';
   draft: boolean;
   head: { ref: string; sha?: string; repo: { full_name: string } | null };
-  base: { ref: string };
+  base: { ref: string; sha?: string };
+  merged?: boolean;
   /** on lines */
   review?: FakeComment[];
   reviews?: FakeComment[];
@@ -1292,10 +1207,14 @@ interface FakeState {
   issues?: Record<number, { title?: string; state?: 'open' | 'closed'; comments?: FakeComment[] }>;
   /** what `acme/docs` allows them */
   people?: Record<string, string>;
-  /** files at a commit sha, for `GET /git/trees/{sha}?recursive=true` */
-  trees?: Record<string, Record<string, string | { sha: string; mode: string; type: string }>>;
   /** compare responses by `base...head` */
-  compares?: Record<string, { merge_base_commit: { sha: string }; files: object[] }>;
+  compares?: Record<
+    string,
+    {
+      status: string;
+      files: readonly { filename: string; previous_filename?: string }[];
+    }
+  >;
 }
 
 /** `acme/docs` on a GitHub in memory, it answers `fetch()` until the globals are restored */
@@ -1320,13 +1239,17 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
   };
   const commitOf = (sha: string) => {
     const { message, parents } = commits.get(sha)!;
-    return { sha, commit: { message }, parents: parents.map((sha) => ({ sha })) };
+    return {
+      sha,
+      commit: { message, tree: { sha: `tree-${sha}` } },
+      parents: parents.map((sha) => ({ sha })),
+    };
   };
   const pullOf = ({ review: _, reviews: __, ...pull }: FakePull) => ({
     ...pull,
     html_url: `${web}/acme/docs/pull/${pull.number}`,
     head: { ...pull.head, sha: pull.head.sha ?? branches.get(pull.head.ref) },
-    base: { ...pull.base, sha: branches.get(pull.base.ref), repo: { default_branch: 'main' } },
+    base: { sha: branches.get(pull.base.ref), ...pull.base, repo: { default_branch: 'main' } },
   });
   // ids are in the order of time
   const dated = (comments: FakeComment[] = []) =>
@@ -1347,36 +1270,18 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
         return [200, { html_url: `${web}/acme/docs`, default_branch: 'main' }];
       case 'GET /collaborators':
         return [200, { permission: state.people?.[name] ?? 'none' }];
-      case 'GET /commits':
-        return [200, commitOf(branches.get(name.slice('heads/'.length)) ?? name)];
-      case 'GET /compare': {
-        const key = decodeURIComponent(path.slice('/compare/'.length));
-        return [200, state.compares?.[key] ?? { merge_base_commit: { sha: base }, files: [] }];
+      case 'GET /commits': {
+        const sha = name.startsWith('heads/') ? branches.get(name.slice('heads/'.length)) : name;
+        if (!sha) return [422, { message: `No commit found for SHA: ${name}` }];
+        return [200, commitOf(sha)];
       }
-      case 'GET /git': {
-        if (name === 'commits') return [200, { sha: sub, tree: { sha: `tree-${sub}` } }];
-        if (name === 'trees') {
-          const entries = state.trees?.[sub] ?? {};
-          return [
-            200,
-            {
-              sha: `tree-${sub}`,
-              truncated: false,
-              tree: Object.entries(entries).map(([filePath, value]) =>
-                typeof value === 'string'
-                  ? { path: filePath, mode: '100644', type: 'blob', sha: value }
-                  : { path: filePath, ...value },
-              ),
-            },
-          ];
-        }
-        break;
-      }
+      case 'GET /compare':
+        return [200, state.compares?.[name]];
       case 'POST /git': {
         if (name === 'blobs') return [201, { sha: `blob-${calls.length}` }];
         if (name === 'trees') {
           const sha = `tree-${calls.length}`;
-          pendingTrees.set(sha, body.tree);
+          pendingTrees.set(sha, body);
           return [201, { sha }];
         }
         if (name === 'commits') {
@@ -1409,10 +1314,6 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
         const contains = (sha: string, target: string): boolean =>
           sha === target || (commits.get(sha)?.parents ?? []).some((p) => contains(p, target));
         if (contains(tip, body.head)) return [204];
-        if (contains(body.head, tip)) {
-          branches.set(body.base, body.head);
-          return [201, commitOf(body.head)];
-        }
         return [
           201,
           commitOf(

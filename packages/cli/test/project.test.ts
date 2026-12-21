@@ -271,11 +271,30 @@ test('detects Fumapress sites, and only UI is for them', async () => {
 
   const astro = await project({ 'press.config.tsx': '', 'astro.config.mjs': '' });
   expect(astro).toMatchObject({ framework: 'astro', fumapress: true });
-  for (const app of [site, astro]) {
-    await expect(run(factory, { workflow: false }, app)).rejects.toThrow(
-      /Fumapress.*`@fumadocs\/factory` as a dev dependency.*run --init --model provider\/model/,
+});
+
+test('factory: Fumapress sites load the content of `press.config`', async () => {
+  for (const file of ['vite.config.ts', 'astro.config.mjs']) {
+    const app = await project({ 'press.config.tsx': '', [file]: '', 'package.json': '{}' });
+    execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
+    await run(factory, { workflow: false }, app);
+    const astro = app.framework === 'astro';
+    expect(await read(app, 'factory.config.ts'))
+      .toBe(`import { defineConfig } from '@fumadocs/factory';
+import { getLoader } from '${astro ? '@fumapress/astro/config' : 'fumapress'}';
+import press from './press.config';
+
+export default defineConfig({
+  // the pages of your docs
+  source: () => getLoader(press),
+  // what the agent can edit, relative to the root of the repository
+  include: ['content', 'components', 'public'],
+});
+`);
+    // without `sync()`, Astro loads no content and says nothing
+    expect(await read(app, 'factory.vite.ts')).toContain(
+      astro ? 'await sync(astro)' : "export { default } from './vite.config'",
     );
-    expect(existsSync(path.join(app.cwd, 'factory.config.ts'))).toBe(false);
   }
 });
 
@@ -623,6 +642,20 @@ test('factory: Plug’n’Play in an intermediate workspace', async () => {
     'sites/docs',
   );
   execFileSync('git', ['init', '-b', 'main'], { cwd: path.resolve(app.cwd, '../..') });
+  expect(factory.supports(app)).toContain("Plug'n'Play");
+});
+
+test('factory: a workspace package that names its package manager is still Plug’n’Play', async () => {
+  const app = await project(
+    {
+      'yarn.lock': '',
+      '.pnp.cjs': '',
+      '.yarnrc.yml': '',
+      'docs/package.json': '{"packageManager":"yarn@4.6.0","dependencies":{"next":"*"}}',
+    },
+    'docs',
+  );
+  execFileSync('git', ['init', '-b', 'main'], { cwd: path.dirname(app.cwd) });
   expect(factory.supports(app)).toContain("Plug'n'Play");
 });
 

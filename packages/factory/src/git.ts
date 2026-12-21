@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { NonZeroExitError, x } from 'tinyexec';
 
 export interface Git {
@@ -72,61 +74,43 @@ export async function succeeds(command: Promise<unknown>): Promise<boolean> {
   }
 }
 
-/** the merge tree and conflicting files when merging `theirs` into `ours`, or `undefined` when they merge cleanly */
-export async function mergeConflicts(
+/** the tree of a merge, with markers in the files that conflict. It has no `tree` when the histories are unrelated. */
+export async function mergeTree(
   git: Git,
   ours: string,
   theirs: string,
-): Promise<{ tree: string; conflicts: string[] } | undefined> {
+): Promise<{ tree?: string; conflicts: string[] }> {
+  const read = (out: string) => {
+    const [tree, ...files] = out.split('\0');
+    // messages come after an empty one
+    return { tree, conflicts: files.slice(0, files.indexOf('')) };
+  };
   try {
-    await git('merge-tree', '--write-tree', '--name-only', '-z', ours, theirs);
-    return undefined;
+    return read(await git('merge-tree', '--write-tree', '--name-only', '-z', ours, theirs));
   } catch (error) {
-    const cause = (error as Error).cause as NonZeroExitError | undefined;
-    if (cause?.exitCode === 128 && /unrelated histories/i.test(cause.output?.stderr ?? ''))
-      return { tree: '', conflicts: [] };
-    if (cause?.exitCode !== 1) throw error;
-    const parts = (cause.output?.stdout ?? '').split('\0');
-    const end = parts.indexOf('', 1);
-    return { tree: parts[0] ?? '', conflicts: end > 1 ? parts.slice(1, end) : [] };
+    const { exitCode, output } = ((error as Error).cause ?? {}) as Partial<NonZeroExitError>;
+    if (exitCode === 1) return read(output?.stdout ?? '');
+    if (/unrelated histories/i.test(output?.stderr ?? '')) return { conflicts: [] };
+    throw error;
   }
 }
 
-/** files changed on `ours` since the merge base with `theirs`, and every path whose merged state differs from a non-rename 3-way merge */
-export async function overlapFiles(
-  git: Git,
-  ours: string,
-  theirs: string,
-  mergedTree: string,
-): Promise<{ ours: ChangedFile[]; overlap: ChangedFile[] } | undefined> {
-  const base = (await git('merge-base', ours, theirs).catch(() => '')).trim();
-  if (!base) return;
-  const [inOurs, inTheirs, diffFromOurs, diffFromTheirs] = await Promise.all([
-    changedFiles(git, base, ours),
-    changedFiles(git, base, theirs),
-    changedFiles(git, ours, mergedTree),
-    changedFiles(git, theirs, mergedTree),
-  ]);
-  const oursMap = new Map<string, ChangedFile>();
-  for (const file of inOurs) oursMap.set(file.path, file);
-  const theirsMap = new Map<string, ChangedFile>();
-  for (const file of inTheirs) theirsMap.set(file.path, file);
+/** the files with conflicts of the current merge that aren't staged yet */
+export async function unmergedFiles(git: Git): Promise<string[]> {
+  const files = new Set<string>();
+  for (const entry of (await git('ls-files', '-u', '-z')).split('\0'))
+    if (entry) files.add(entry.slice(entry.indexOf('\t') + 1));
+  return [...files];
+}
 
-  const overlap: ChangedFile[] = [];
-  const seen = new Set<string>();
-  const add = (file: ChangedFile) => {
-    if (seen.has(file.path)) return;
-    seen.add(file.path);
-    overlap.push(file);
-  };
-  for (const file of inOurs) {
-    const other = theirsMap.get(file.path);
-    if (other && (other.sha !== file.sha || other.mode !== file.mode))
-      add({ ...file, link: file.link || other.link });
-  }
-  for (const file of diffFromOurs) if (oursMap.has(file.path)) add(file);
-  for (const file of diffFromTheirs) if (!oursMap.has(file.path)) add(file);
-  return { ours: inOurs, overlap };
+/** a file of a tree in base64 */
+export async function readBlob(git: Git, tree: string, file: string): Promise<string> {
+  const { stdout } = await promisify(execFile)('git', ['cat-file', 'blob', `${tree}:${file}`], {
+    cwd: git.root,
+    encoding: 'base64',
+    maxBuffer: Infinity,
+  });
+  return stdout;
 }
 
 /** the working tree as a git tree, the index of the user stays untouched */
@@ -162,8 +146,7 @@ export interface ChangedFile {
   removed: boolean;
   /** whether it is or was a symlink or a submodule */
   link: boolean;
-  mode: string;
-  sha: string;
+  executable: boolean;
 }
 
 /** the files that differ between two trees */
@@ -172,13 +155,12 @@ export async function changedFiles(git: Git, from: string, to: string): Promise<
   const files: ChangedFile[] = [];
   const parts = out.split('\0');
   for (let i = 0; i + 1 < parts.length; i += 2) {
-    const [before, after, , sha = ''] = parts[i].slice(1).split(' ');
+    const [before, after] = parts[i].slice(1).split(' ');
     files.push({
       path: parts[i + 1],
       removed: after === '000000',
       link: /^1[26]/.test(before) || /^1[26]/.test(after),
-      mode: after,
-      sha,
+      executable: after === '100755',
     });
   }
   return files;

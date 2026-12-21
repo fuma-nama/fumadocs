@@ -75,9 +75,6 @@ export async function publish(
       seen.add(path);
       if (!canEdit(path, task.files)) throw new Error(`the task can't change \`${path}\``);
     }
-    for (const paths of [task.pull?.conflicts, task.pull?.merged])
-      for (const path of paths ?? [])
-        if (!seen.has(path)) throw new Error(`missing merge resolution for \`${path}\``);
   };
   // a glob like `{1..30000000}` takes hours
   runInNewContext('check()', { check }, { timeout: 2000 });

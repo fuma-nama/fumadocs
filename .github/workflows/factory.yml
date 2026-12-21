@@ -41,11 +41,11 @@ permissions: {}
 
 jobs:
   sites:
-    # a comment on the diff of a fork gets no secrets
+    # What is closed can still be asked about in a comment, like the docs of a merged pull request, but not one that was never merged. A comment on the diff of a fork gets no secrets.
     if: >-
-      (github.event_name != 'issues' && github.event_name != 'pull_request' || (github.event.action == 'labeled' && github.event.label.name == 'docs')) &&
-      (!github.event.issue || github.event.issue.state != 'closed') &&
-      (!github.event.pull_request || github.event.pull_request.state != 'closed') &&
+      (github.event_name != 'issues' || (github.event.label.name == 'docs' && github.event.issue.state == 'open')) &&
+      (!github.event.issue.pull_request || github.event.issue.state == 'open' || github.event.issue.pull_request.merged_at) &&
+      (!github.event.pull_request || github.event.pull_request.state == 'open' || github.event.pull_request.merged_at) &&
       (!github.event.issue && !github.event.pull_request || github.event.sender.type != 'Bot') &&
       (!github.event.comment || contains(github.event.comment.body, '@fumadocs')) &&
       (!github.event.review || contains(github.event.review.body, '@fumadocs')) &&
@@ -58,24 +58,28 @@ jobs:
     outputs:
       directories: ${{ steps.find.outputs.directories }}
       branch: ${{ steps.find.outputs.branch }}
+      accepted: ${{ steps.request.outputs.accepted }}
     steps:
       # No checkout or site dependencies in the job that can acknowledge requests.
       - id: request
         if: github.event.issue || github.event.pull_request
         run: |
+          # like `mentions()`, for packages: `@fumadocs/cli` asks for nothing
+          if [ -n "$BODY" ] && ! grep -qiP '(?<![\w/@])@fumadocs(?![\w/-])' <<< "$BODY"; then exit 0; fi
           permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)
           if [ "$permission" != admin ] && [ "$permission" != write ]; then exit 0; fi
           if [ -n "$IS_REVIEW_COMMENT" ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/comments/$COMMENT/reactions" -f content=eyes >/dev/null || true
           elif [ -n "$COMMENT" ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT/reactions" -f content=eyes >/dev/null || true
-          elif [ "$GITHUB_EVENT_NAME" = issues ] || [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          elif [ "$GITHUB_EVENT_NAME" = issues ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/reactions" -f content=eyes >/dev/null || true
           fi
           echo "accepted=true" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           SENDER: ${{ github.event.sender.login }}
+          BODY: ${{ github.event.comment.body || github.event.review.body || '' }}
           ISSUE: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
           COMMENT: ${{ github.event.comment.id || '' }}
           IS_REVIEW_COMMENT: ${{ github.event.comment.path && 'true' || '' }}
@@ -114,7 +118,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: fuma-nama/fumadocs/.github/workflows/factory-run.yml@main
+    uses: fuma-nama/fumadocs/.github/workflows/factory-site.yml@main
     with:
       branch: ${{ needs.sites.outputs.branch }}
       directory: ${{ matrix.directory }}
@@ -127,8 +131,8 @@ jobs:
       CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
 
   failed:
-    needs: site
-    if: failure() && needs.site.result == 'failure' && (github.event.issue || github.event.pull_request)
+    needs: [sites, site]
+    if: failure() && needs.sites.outputs.accepted
     runs-on: ubuntu-latest
     permissions:
       issues: write

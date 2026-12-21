@@ -53,7 +53,7 @@ On Astro, it loads your Astro config with `getViteConfig()`, so you don't need t
 
 ### Fumapress
 
-Install `@fumadocs/factory` as a dev dependency in the docs directory. Use `getLoader` with your existing `press.config`. On Astro import `getLoader` from `@fumapress/astro/config` instead.
+`getLoader()` creates the loader of your `press.config`. On Astro, import it from `@fumapress/astro/config`:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -66,8 +66,6 @@ export default defineConfig({
   include: ['content'],
 });
 ```
-
-In `factory.vite.ts`, export your site's Vite config or Astro's `getViteConfig({})`. Run [initialization](/docs/cli/factory#setup) to check the config. [Factory Cloud](/docs/cli/factory/cloud) can set this up for you.
 
 ### Commands
 

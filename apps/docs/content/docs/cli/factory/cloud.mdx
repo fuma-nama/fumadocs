@@ -9,7 +9,7 @@ description: Let Fumadocs run Factory for your GitHub repositories.
 
 Factory Cloud supports repositories with one or more docs sites and a lockfile of npm, pnpm, Yarn or Bun. Before you start:
 
-- If your site imports workspace packages that need a build, set **Build command** in the site's **Settings**, for example `pnpm run build:deps`. It runs in the docs directory after installation and before loading the config, including when Factory reuses installed packages. If setup already failed, choose **Run again** after saving the command.
+- If your site imports workspace packages that need a build, set **Build command** in the site's **Settings**, for example `pnpm run build:deps`. Factory runs it in the folder of the docs site, after it installs your packages. If the setup run failed already, open it and choose **Run again**.
 - Only owners of the GitHub account can add docs sites and change their settings.
 
 ### Install the GitHub App [step]
@@ -70,12 +70,12 @@ A repository runs Factory in one place. If it runs Factory in GitHub Actions alr
 
 Factory starts a run for these events:
 
-| Event                                        | Action                                                 |
-| -------------------------------------------- | ------------------------------------------------------ |
-| A push to the default branch                 | Updates the outdated pages.                            |
-| An issue or open pull request labeled `docs` | Documents the issue or the changes on the branch.      |
-| A comment with `@fumadocs`                   | Does what the comment asks for.                        |
-| Once a week                                  | Upgrades the Fumadocs packages and migrates your code. |
+| Event                        | Action                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| A push to the default branch | Updates the outdated pages.                            |
+| An issue labeled with `docs` | Writes the docs for the issue.                         |
+| A comment with `@fumadocs`   | Does what the comment asks for.                        |
+| Once a week                  | Upgrades the Fumadocs packages and migrates your code. |
 
 Labels and comments only start runs for people who can push to the repository. Create the label with `gh label create docs`.
 
@@ -101,17 +101,27 @@ Open a run for its summary and a link to its pull request:
 
 ### Pull Requests
 
-Factory adds the updates of later pushes to the same pull request until you merge it. To request changes, comment with `@fumadocs` on the pull request, on a line of its diff, or in a pull request review:
+Factory adds the updates of later pushes to the same pull request until you merge it.
+
+Comment with `@fumadocs` on any pull request, on a line of its diff, or in a pull request review:
 
 ```md
+@fumadocs update the docs for this change
+@fumadocs review the docs, without editing them
 @fumadocs document the new `retries` option, with an example
 ```
 
-Factory groups mentions in the same review into one run per affected docs site. On a pull request from a fork, it reads the diff and replies with suggestions instead of pushing changes.
+Factory commits its edits to the branch of the pull request, and replies to your comment. With nothing but `@fumadocs`, it updates the docs for the changes of the pull request.
 
-You can push your own commits to the branch. If it changes during the run, Factory retries once with the latest commits. On its own pull requests, Factory can resolve conflicts in editable files. Resolve conflicts outside those files or involving links or submodules yourself. Otherwise a later push can start a new pull request.
+A review starts one run for all of its comments with `@fumadocs`. If the summary of the review has `@fumadocs`, the run covers every comment of the review.
 
-Keep `@fumadocs/factory` up to date in each docs site. Cloud uses the version in your lockfile.
+Comments also work on closed issues and merged pull requests. Factory then opens a new pull request. On a pull request from a fork, it replies with suggestions, and doesn't push to the fork.
+
+You can push your own commits to the branch, also during a run. The run only fails if you changed a file that it edited too, and you can then ask again.
+
+Factory resolves merge conflicts of its own pull requests in the [files it can edit](/docs/cli/factory/config#files). If other files conflict, resolve them yourself, otherwise the next push continues in a new pull request.
+
+Runs use the version of `@fumadocs/factory` in your lockfile, so update it to get new features.
 
 ### Several Docs Sites
 

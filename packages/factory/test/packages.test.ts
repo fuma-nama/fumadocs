@@ -125,7 +125,7 @@ test('installs the packages of the lockfile, like the project does', async () =>
   });
   await fs.chmod(path.join(git.root, 'node_modules/.bin/yarn'), 0o755);
   await install(signal);
-  expect(await read('log')).toBe(`${git.root}|yarn install --immutable\n`);
+  expect(await read('log')).toBe(`${git.root}|yarn install --frozen-lockfile\n`);
 
   // Yarn Berry with `.yarnrc.yml` only, without `packageManager`
   const berry = await createRepo({
@@ -136,7 +136,7 @@ test('installs the packages of the lockfile, like the project does', async () =>
   });
   await fs.chmod(path.join(berry.git.root, 'node_modules/.bin/yarn'), 0o755);
   await install(signal);
-  expect(await berry.read('log')).toBe('yarn install --immutable\n');
+  expect(await berry.read('log')).toBe('yarn install --frozen-lockfile\n');
 
   // npm workspace subfolder with a stray pnpm-workspace.yaml: must still use `npm ci` at `package-lock.json`
   const npm = await createRepo({
