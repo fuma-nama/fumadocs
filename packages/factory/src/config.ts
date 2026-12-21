@@ -7,7 +7,9 @@ import { isSiteConfig, type PreparedTask, type Task } from './task';
 export type Awaitable<T> = T | Promise<T>;
 
 /** the output of `loader()`, or a function that returns it, like `getSource()` */
-export type Source = LoaderOutput | (() => Awaitable<LoaderOutput>);
+export type Source =
+  | Pick<LoaderOutput, 'getPages'>
+  | (() => Awaitable<Pick<LoaderOutput, 'getPages'>>);
 
 export type AgentSettings = ToolLoopAgentSettings<
   never,

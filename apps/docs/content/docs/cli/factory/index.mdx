@@ -83,13 +83,13 @@ gh workflow run docs-factory.yml -f upgrade=true
 
 ### Pull Requests
 
-To request changes, comment with `@fumadocs` on the pull request or on a line of its diff:
+To request changes, comment with `@fumadocs` on the pull request, on a line of its diff, or in a pull request review:
 
 ```md
 @fumadocs document the new `retries` option, with an example
 ```
 
-You can also push your own commits to the branch. Resolve merge conflicts before the next run, otherwise the agent starts over in a new pull request.
+You can also push your own commits to the branch. When upstream changes conflict with docs files on the pull request, the next run resolves them on the same pull request. Resolve conflicts in code files yourself, or the next push run starts over in a new pull request.
 
 <Callout>
 

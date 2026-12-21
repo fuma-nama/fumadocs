@@ -121,11 +121,33 @@ test('installs the packages of the lockfile, like the project does', async () =>
     'yarn.lock': '',
     // left over
     'pnpm-lock.yaml': '',
-    'node_modules/.bin/yarn': '#!/bin/sh\necho "yarn $*" > ../log\n',
+    'node_modules/.bin/yarn': '#!/bin/sh\necho "$PWD|yarn $*" > log\n',
   });
   await fs.chmod(path.join(git.root, 'node_modules/.bin/yarn'), 0o755);
   await install(signal);
-  expect(await read('log')).toBe('yarn install --immutable\n');
+  expect(await read('log')).toBe(`${git.root}|yarn install --immutable\n`);
+
+  // Yarn Berry with `.yarnrc.yml` only, without `packageManager`
+  const berry = await createRepo({
+    'package.json': '{}',
+    'yarn.lock': '',
+    '.yarnrc.yml': 'nodeLinker: node-modules\n',
+    'node_modules/.bin/yarn': '#!/bin/sh\necho "yarn $*" > log\n',
+  });
+  await fs.chmod(path.join(berry.git.root, 'node_modules/.bin/yarn'), 0o755);
+  await install(signal);
+  expect(await berry.read('log')).toBe('yarn install --immutable\n');
+
+  // npm workspace subfolder with a stray pnpm-workspace.yaml: must still use `npm ci` at `package-lock.json`
+  const npm = await createRepo({
+    'package.json': '{ "workspaces": ["site"] }',
+    'package-lock.json': '{}',
+    'pnpm-workspace.yaml': 'packages: [site]\n',
+    'node_modules/.bin/npm': '#!/bin/sh\necho "$PWD|npm $*" > log\n',
+  });
+  await fs.chmod(path.join(npm.git.root, 'node_modules/.bin/npm'), 0o755);
+  await install(signal);
+  expect(await npm.read('log')).toBe(`${npm.git.root}|npm ci\n`);
 });
 
 test('no package manager', async () => {

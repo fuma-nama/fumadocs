@@ -7,6 +7,7 @@ import { RequestError } from '@octokit/request-error';
 import { z } from 'zod';
 import { openGit, repositoryOf } from './git';
 import { defuse, defuseText, mentions } from './markdown';
+export { mentions } from './markdown';
 import { formatResult, type Platform, type Published } from './platform';
 import {
   branchPrefix,
@@ -58,16 +59,19 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
         // another platform can know the issue of another repository, or of another GitHub
         const number = digits
           ? Number(digits)
-          : numberOf(
+          : threadOf(
               issue,
               (await octokit.request('GET /repos/{owner}/{repo}', repo)).data.html_url,
-            );
+            )?.number;
         return number ? issueTask(connection, number) : undefined;
       }
       const { GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: file } = env;
       if (!name || !file) return;
       const event = eventSchema.parse(JSON.parse(await fs.readFile(file, 'utf8')));
-      return taskFromEvent(name, event, await readOptions());
+      const resolved = await readOptions();
+      const found = await taskFromEvent(name, event, resolved);
+      if (found) await acknowledge(event, resolved).catch(() => undefined);
+      return found;
     },
     async pull(prefix) {
       const { octokit, repo, repository } = connect(await readOptions());
@@ -115,12 +119,17 @@ function connect({ token, repository, url }: GitHubOptions) {
   return { octokit, repository, repo: { owner, repo } };
 }
 
-/** the number of an issue or a pull request of the repository at `home`, by its URL */
-function numberOf(thread: string, home: string): number | undefined {
+/** the issue or pull request number (and optional diff thread root comment) of a GitHub URL at `home` */
+function threadOf(
+  thread: string,
+  home: string,
+): { number: number; reviewComment?: number } | undefined {
   // GitHub ignores the case of names
   if (!thread.toLowerCase().startsWith(`${home.toLowerCase()}/`)) return;
-  const [, number] = /^(?:issues|pull)\/(\d+)$/.exec(thread.slice(home.length + 1)) ?? [];
-  return number ? Number(number) : undefined;
+  const [, kind, number, comment] =
+    /^(issues|pull)\/(\d+)(?:#discussion_r(\d+))?$/.exec(thread.slice(home.length + 1)) ?? [];
+  if (!number || (kind === 'issues' && comment)) return;
+  return { number: Number(number), reviewComment: comment ? Number(comment) : undefined };
 }
 
 /** whether a branch is in the repository itself. The types don't know that the repository of a deleted fork is `null`. */
@@ -132,11 +141,12 @@ export const eventSchema = z.object({
   action: z.string().optional(),
   before: z.string().optional(),
   after: z.string().optional(),
-  issue: z.object({ number: z.number() }).optional(),
-  pull_request: z.object({ number: z.number() }).optional(),
+  issue: z.object({ number: z.number(), state: z.string().optional() }).optional(),
+  pull_request: z.object({ number: z.number(), state: z.string().optional() }).optional(),
   comment: z
     .object({
       id: z.number(),
+      in_reply_to_id: z.number().optional(),
       body: z.string(),
       /** of review comments */
       path: z.string().optional(),
@@ -144,6 +154,7 @@ export const eventSchema = z.object({
       diff_hunk: z.string().optional(),
     })
     .optional(),
+  review: z.object({ id: z.number(), body: z.string().nullish() }).optional(),
   sender: z.object({ login: z.string(), type: z.string().optional() }).optional(),
   inputs: z
     .object({
@@ -167,17 +178,20 @@ export const eventSchema = z.object({
 
 export type GitHubEvent = z.infer<typeof eventSchema>;
 
-/** whether someone who can push asks for the factory, with a comment or a label */
+/** whether someone who can push asks for the factory, with a comment, a review or a label */
 export async function isRequest(
-  { action, issue, comment, sender }: GitHubEvent,
+  { action, issue, pull_request: pull, comment, review, sender }: GitHubEvent,
   options: GitHubOptions,
 ): Promise<boolean> {
   // like an app that labels the issues of strangers
-  if (!sender || sender.type === 'Bot') return false;
+  if (!sender || sender.type === 'Bot' || issue?.state === 'closed' || pull?.state === 'closed')
+    return false;
   const asks = comment
     ? action === 'created' && mentions(comment.body)
-    : // the one of an issue template is added by who opened the issue
-      action === 'labeled' && issue;
+    : review
+      ? action === 'submitted' && typeof review.body === 'string' && mentions(review.body)
+      : // the one of an issue template is added by who opened the issue
+        action === 'labeled' && issue;
   if (!asks) return false;
   const { octokit, repo } = connect(options);
   const { data } = await octokit.request(
@@ -187,17 +201,46 @@ export async function isRequest(
   return data.permission === 'admin' || data.permission === 'write';
 }
 
+/** adds an eyes reaction to the comment or labeled issue that started a run */
+export async function acknowledge(
+  { issue, comment, review }: GitHubEvent,
+  options: GitHubOptions,
+): Promise<void> {
+  if (review && !comment) return;
+  const { octokit, repo } = connect(options);
+  if (comment?.path)
+    await octokit.request('POST /repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions', {
+      ...repo,
+      comment_id: comment.id,
+      content: 'eyes',
+    });
+  else if (comment)
+    await octokit.request('POST /repos/{owner}/{repo}/issues/comments/{comment_id}/reactions', {
+      ...repo,
+      comment_id: comment.id,
+      content: 'eyes',
+    });
+  else if (issue)
+    await octokit.request('POST /repos/{owner}/{repo}/issues/{issue_number}/reactions', {
+      ...repo,
+      issue_number: issue.number,
+      content: 'eyes',
+    });
+}
+
 async function issueTask(
   connection: Connection,
   number: number,
   comment?: GitHubEvent['comment'],
-): Promise<Task> {
+  openOnly = false,
+): Promise<Task | undefined> {
   const { octokit, repo } = connection;
   const { data: issue } = await octokit.request('GET /repos/{owner}/{repo}/issues/{issue_number}', {
     ...repo,
     issue_number: number,
   });
-  if (issue.pull_request) return pullTask(connection, number, comment);
+  if (issue.pull_request) return pullTask(connection, number, comment, openOnly);
+  if (openOnly && issue.state === 'closed') return;
   return {
     id: `issue-${number}`,
     title: issue.title,
@@ -210,24 +253,40 @@ async function pullTask(
   connection: Connection,
   number: number,
   comment: GitHubEvent['comment'],
-): Promise<Task> {
+  openOnly = false,
+  isReview = false,
+): Promise<Task | undefined> {
   const { octokit, repo, repository } = connection;
   const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
     ...repo,
     pull_number: number,
   });
+  if (openOnly && pull.state === 'closed') return;
   const { head, base } = pull;
+  const openOwn = pull.state === 'open' && isOwn(head, repository);
+  // `GET /pulls` can lag behind recent branch commits; read the branch tip directly when available
+  const headSha = openOwn
+    ? ((
+        await commitOf(connection, `heads/${head.ref}`).catch((error: unknown) => {
+          if (error instanceof RequestError && error.status === 404) return undefined;
+          throw error;
+        })
+      )?.sha ?? head.sha)
+    : head.sha;
+  const reviewComment = comment?.path ? (comment.in_reply_to_id ?? comment.id) : undefined;
+  const requestKind = isReview ? 'review' : comment?.path ? 'line' : 'comment';
   return {
     id: `pr-${number}`,
     title: pull.title,
-    request: await describeThread(connection, pull, true, comment),
-    range: { from: base.sha, to: head.sha },
+    request: await describeThread(connection, pull, true, comment, requestKind),
+    range: { from: base.sha, to: headSha },
+    kind: openOwn && head.ref.startsWith(`${branchPrefix}upgrade.`) ? 'upgrade' : undefined,
+    target: base.ref,
     // the branches of forks can't be pushed to
-    pull:
-      pull.state === 'open' && isOwn(head, repository)
-        ? { number, branch: head.ref, head: head.sha, own: head.ref.startsWith(branchPrefix) }
-        : undefined,
-    thread: pull.html_url,
+    pull: openOwn
+      ? { number, branch: head.ref, head: headSha, own: head.ref.startsWith(branchPrefix) }
+      : undefined,
+    thread: reviewComment ? `${pull.html_url}#discussion_r${reviewComment}` : pull.html_url,
   };
 }
 
@@ -246,19 +305,21 @@ export async function taskFromEvent(
   event: GitHubEvent,
   options: GitHubOptions,
 ): Promise<Task | undefined> {
-  const { comment, issue, pull_request: pull } = event;
+  const { comment, review, issue, pull_request: pull } = event;
   switch (name) {
     case 'push':
       if (!event.before || !event.after) return;
       return changesTask({ from: event.before, to: event.after });
     case 'issues':
     case 'issue_comment':
+    case 'pull_request_review':
     case 'pull_request_review_comment': {
       if (!(await isRequest(event, options))) return;
       const connection = connect(options);
-      if (comment && pull) return pullTask(connection, pull.number, comment);
+      const request = comment ?? (review?.body ? { id: review.id, body: review.body } : undefined);
+      if (request && pull) return pullTask(connection, pull.number, request, true, Boolean(review));
       if (!issue) return;
-      return issueTask(connection, issue.number, comment);
+      return issueTask(connection, issue.number, request, true);
     }
     case 'workflow_dispatch':
       if (String(event.inputs?.upgrade) === 'true') return upgradeTask();
@@ -293,19 +354,22 @@ async function describeThread(
   { number, title, body }: { number: number; title: string; body?: string | null },
   isPull: boolean,
   request?: GitHubEvent['comment'],
+  requestKind: 'comment' | 'line' | 'review' = 'comment',
 ): Promise<string> {
   const list = { ...repo, per_page: 100 };
-  const thread = await octokit.paginate(
-    'GET /repos/{owner}/{repo}/issues/{issue_number}/comments',
-    { ...list, issue_number: number },
-  );
   const pull = { ...list, pull_number: number };
-  const lines = isPull
-    ? await octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/comments', pull)
-    : [];
-  const reviews = isPull
-    ? await octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews', pull)
-    : [];
+  const [thread, lines, reviews] = await Promise.all([
+    octokit.paginate('GET /repos/{owner}/{repo}/issues/{issue_number}/comments', {
+      ...list,
+      issue_number: number,
+    }),
+    isPull
+      ? octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/comments', pull)
+      : Promise.resolve([]),
+    isPull
+      ? octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews', pull)
+      : Promise.resolve([]),
+  ]);
   const comments = [...thread, ...lines, ...reviews];
   const date = (comment: (typeof comments)[number]) =>
     ('created_at' in comment ? comment.created_at : comment.submitted_at) ?? '';
@@ -313,8 +377,14 @@ async function describeThread(
   let shown = '';
   let older = 0;
   for (const comment of comments) {
+    const sameTable =
+      requestKind === 'review'
+        ? 'submitted_at' in comment
+        : requestKind === 'line'
+          ? 'path' in comment
+          : !('path' in comment) && !('submitted_at' in comment);
     // most reviews are only comments on lines
-    if (comment.id === request?.id || !comment.body) continue;
+    if ((sameTable && comment.id === request?.id) || !comment.body) continue;
     if (shown.length >= maxComments) {
       older++;
       continue;
@@ -353,12 +423,29 @@ async function publish(
   const { data } = await octokit.request('GET /repos/{owner}/{repo}', repo);
   const { html_url, default_branch } = data;
   // another platform answers in its own threads
-  const issue = task.thread ? numberOf(task.thread, html_url) : undefined;
+  const target = task.thread ? threadOf(task.thread, html_url) : undefined;
+  const issue = target?.number;
   const reply = async (body: string) => {
-    if (!issue) return;
+    if (!target) return;
+    const text = defuse(body);
+    if (target.reviewComment) {
+      const answered = await octokit
+        .request('POST /repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies', {
+          ...repo,
+          pull_number: target.number,
+          comment_id: target.reviewComment,
+          body: text,
+        })
+        .catch((error: unknown) => {
+          // the review comment was deleted during the run
+          if (error instanceof RequestError && error.status === 404) return undefined;
+          throw error;
+        });
+      if (answered) return { url: answered.data.html_url };
+    }
     const { data } = await octokit.request(
       'POST /repos/{owner}/{repo}/issues/{issue_number}/comments',
-      { ...repo, issue_number: issue, body: defuse(body) },
+      { ...repo, issue_number: target.number, body: text },
     );
     return { url: data.html_url };
   };
@@ -387,12 +474,15 @@ async function publish(
   // the reason is of the task, which the agent can't change
   const message = { headline: title, body: `${defuseText(result.summary)}\n\n${reason}` };
   if (!task.pull) {
-    const body = `${reason}\n\n${defuse(formatResult(result))}\n\nYou can push to this branch, or comment with \`@fumadocs\` and what to change.`;
+    const next =
+      task.kind === 'init'
+        ? 'You can push to this branch, or merge it to start maintaining your docs.'
+        : 'You can push to this branch, or comment with `@fumadocs` and what to change.';
+    const body = `${reason}\n\n${defuse(formatResult(result))}\n\n${next}`;
     return { url: await openPull(connection, task, { title, body, base }, message, files) };
   }
 
-  const head = await mergeBase(connection, task.pull, task.base, base);
-  await createCommit(connection, task.pull.branch, head, message, files);
+  await commitPull(connection, task.pull, task.base, base, message, files);
   if (issue) await reply(`Updated the docs${where}: ${result.title}\n\n${formatResult(result)}`);
 
   const pull_number = task.pull.number;
@@ -472,13 +562,15 @@ async function commitOf({ octokit, repo }: Connection, ref: string) {
   return data;
 }
 
-/** @returns the commit to add the edits to */
-async function mergeBase(
+/** merges the base into an own pull request and commits the edits, creating a merge commit when GitHub reports conflicts */
+async function commitPull(
   connection: Connection,
-  { number, branch, head, own }: NonNullable<Task['pull']>,
+  { number, branch, head, own, conflicts }: NonNullable<Task['pull']>,
   sha: string,
   base: string,
-): Promise<string> {
+  message: CommitMessage,
+  files: Result['files'],
+): Promise<void> {
   const { octokit, repo, repository } = connection;
   const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
     ...repo,
@@ -492,26 +584,184 @@ async function mergeBase(
     !isOwn(pull.head, repository)
   )
     throw new Error(`#${number} was closed or changed during the run, start a new one`);
-  if (!own) return head;
+  if (!own) return createCommit(connection, branch, head, message, files);
   if (pull.base.ref !== base)
     throw new Error(
       `#${number} targets \`${pull.base.ref}\` instead of \`${base}\`, close it or change its base, and run it again`,
     );
 
-  let { sha: tip, parents } = await commitOf(connection, `heads/${branch}`);
+  const fullMessage = `${message.headline}\n\n${message.body}`;
+  const mergeMessage = `Merge ${sha} into ${branch}`;
+  const current = await commitOf(connection, `heads/${branch}`);
+  // an earlier try can have created the merge commit and lost the answer
+  if (
+    current.parents[0]?.sha === head &&
+    current.parents[1]?.sha === sha &&
+    current.commit.message === fullMessage
+  )
+    return;
+  let { sha: tip, parents, commit: mergeCommit } = current;
+  let mergedNow = false;
+
   // a branch that moved since, by an earlier try or by someone, stays as it is, and the commit of the edits tells which. GitHub has no merge that checks the commit of the branch.
   if (tip === head) {
     // like the run did. Nothing happens when the branch has the base already, and without the permission to change workflows, GitHub refuses a base that changed them.
+    let conflicted = false;
     await octokit
-      .request('POST /repos/{owner}/{repo}/merges', { ...repo, base: branch, head: sha })
+      .request('POST /repos/{owner}/{repo}/merges', {
+        ...repo,
+        base: branch,
+        head: sha,
+        commit_message: mergeMessage,
+      })
+      .then(() => {
+        mergedNow = true;
+      })
       .catch((error: Error) => {
-        if (!(error instanceof RequestError && error.status === 403)) throw error;
+        if (error instanceof RequestError && error.status === 409) conflicted = true;
+        else if (!(
+          error instanceof RequestError &&
+          error.status === 403 &&
+          /workflow/i.test(error.message) &&
+          !conflicts?.length
+        ))
+          throw error;
       });
-    ({ sha: tip, parents } = await commitOf(connection, `heads/${branch}`));
+    if (conflicted) return createMergeCommit(connection, branch, head, sha, fullMessage, files);
+    ({ sha: tip, parents, commit: mergeCommit } = await commitOf(connection, `heads/${branch}`));
     // an earlier try can have committed the edits on top of its merge
   } else if (parents.length === 1)
-    ({ sha: tip, parents } = await commitOf(connection, parents[0].sha));
-  return parents[0]?.sha === head && parents[1]?.sha === sha ? tip : head;
+    ({ sha: tip, parents, commit: mergeCommit } = await commitOf(connection, parents[0].sha));
+
+  const expected =
+    (mergedNow && tip === sha) ||
+    (parents[0]?.sha === head && parents[1]?.sha === sha && mergeCommit.message === mergeMessage)
+      ? tip
+      : head;
+  await createCommit(connection, branch, expected, message, files);
+}
+
+/** creates a 2-parent merge commit `[head, sha]` with the PR's non-conflicting files on top of `sha` plus the validated edits */
+async function createMergeCommit(
+  connection: Connection,
+  branch: string,
+  head: string,
+  sha: string,
+  message: string,
+  files: Result['files'],
+): Promise<void> {
+  const { octokit, repo } = connection;
+  type Entry = { mode: string; type: string; sha: string };
+  const readTree = async (commitSha: string) => {
+    const { data } = await octokit.request('GET /repos/{owner}/{repo}/git/trees/{tree_sha}', {
+      ...repo,
+      tree_sha: commitSha,
+      recursive: 'true',
+    });
+    if (data.truncated) throw new Error('the repository has too many files to merge automatically');
+    const blobs = new Map<string, Entry>();
+    for (const item of data.tree)
+      if (item.path && item.sha && item.mode && item.type && item.type !== 'tree')
+        blobs.set(item.path, { mode: item.mode, type: item.type, sha: item.sha });
+    return { treeSha: data.sha, blobs };
+  };
+  const { data: compared } = await octokit.request('GET /repos/{owner}/{repo}/compare/{basehead}', {
+    ...repo,
+    basehead: `${sha}...${head}`,
+    per_page: 1,
+  });
+  const [mb, pr, base] = await Promise.all([
+    readTree(compared.merge_base_commit.sha),
+    readTree(head),
+    readTree(sha),
+  ]);
+  const same = (a?: Entry, b?: Entry) =>
+    a?.sha === b?.sha && a?.mode === b?.mode && a?.type === b?.type;
+
+  const edited = new Set<string>();
+  for (const { path } of files) edited.add(path);
+
+  type TreeEntry = {
+    path: string;
+    mode: '100644' | '100755';
+    type: 'blob';
+    sha: string | null;
+  };
+  const removals: TreeEntry[] = [];
+  const updates: TreeEntry[] = [];
+  const paths = new Set([...mb.blobs.keys(), ...pr.blobs.keys()]);
+  for (const path of paths) {
+    const inMb = mb.blobs.get(path);
+    const inPr = pr.blobs.get(path);
+    if (same(inPr, inMb)) continue;
+    if (inPr && (inPr.type !== 'blob' || (inPr.mode !== '100644' && inPr.mode !== '100755')))
+      throw new Error(`cannot merge automatically: \`${path}\` is not a regular file`);
+    if (edited.has(path)) continue;
+    const inBase = base.blobs.get(path);
+    if (same(inBase, inMb)) {
+      if (inPr)
+        updates.push({
+          path,
+          mode: inPr.mode as '100644' | '100755',
+          type: 'blob',
+          sha: inPr.sha,
+        });
+      else removals.push({ path, mode: '100644', type: 'blob', sha: null });
+    } else if (!same(inBase, inPr))
+      throw new Error(`cannot merge automatically: \`${path}\` changed on both branches`);
+  }
+
+  for (const { path, content } of files) {
+    if (content === null) {
+      // GitHub refuses sha: null for a path absent from base_tree
+      if (base.blobs.has(path)) removals.push({ path, mode: '100644', type: 'blob', sha: null });
+    } else {
+      const { data: blob } = await octokit.request('POST /repos/{owner}/{repo}/git/blobs', {
+        ...repo,
+        content,
+        encoding: 'base64',
+      });
+      const prevMode = pr.blobs.get(path)?.mode ?? base.blobs.get(path)?.mode;
+      updates.push({
+        path,
+        mode: prevMode === '100755' ? '100755' : '100644',
+        type: 'blob',
+        sha: blob.sha,
+      });
+    }
+  }
+
+  // removals come first so file/directory replacements on base_tree do not collide
+  const tree = [...removals, ...updates];
+  const treeSha =
+    tree.length > 0
+      ? (
+          await octokit.request('POST /repos/{owner}/{repo}/git/trees', {
+            ...repo,
+            base_tree: base.treeSha,
+            tree,
+          })
+        ).data.sha
+      : base.treeSha;
+  const { data: created } = await octokit.request('POST /repos/{owner}/{repo}/git/commits', {
+    ...repo,
+    message,
+    tree: treeSha,
+    parents: [head, sha],
+  });
+  await octokit
+    .request('PATCH /repos/{owner}/{repo}/git/refs/{ref}', {
+      ...repo,
+      ref: `heads/${branch}`,
+      sha: created.sha,
+      force: false,
+    })
+    .catch(async (cause: unknown) => {
+      const { sha: tip, parents, commit } = await commitOf(connection, `heads/${branch}`);
+      if (tip === head) throw cause;
+      if (parents[0]?.sha === head && parents[1]?.sha === sha && commit.message === message) return;
+      throw new Error(`someone pushed to \`${branch}\` during the run, start a new one`, { cause });
+    });
 }
 
 interface CommitMessage {

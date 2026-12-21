@@ -5,7 +5,8 @@
       "registry.yarnpkg.com",
       "repo.yarnpkg.com",
       "raw.githubusercontent.com",
-      "fumadocs.dev"
+      "fumadocs.dev",
+      "press.fumadocs.dev"
     ]
   },
   "apiProxy": {

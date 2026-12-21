@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import { findPackageJSON } from 'node:module';
 import path from 'node:path';
@@ -6,19 +7,44 @@ import { resolveCommand } from 'package-manager-detector/commands';
 import { LOCKS } from 'package-manager-detector/constants';
 import { detect } from 'package-manager-detector/detect';
 import { gt, lt, lte } from 'semver';
+import { openGit } from './git';
 import { bash } from './tools';
 
 export const lockfiles = Object.keys(LOCKS).map((file) => `**/${file}`);
 /** the files that an installation of packages changes */
-export const manifests = ['**/package.json', ...lockfiles];
+export const manifests = ['**/package.json', '**/.yarnrc.yml', ...lockfiles];
+
+const lockNames = (Object.keys(LOCKS) as (keyof typeof LOCKS)[]).filter(
+  (file) => !file.endsWith('-workspace.yaml'),
+);
+
+/** the folder and lockfile, from `cwd` up to the repository root */
+async function lockDir(): Promise<{ cwd: string; lock: keyof typeof LOCKS } | undefined> {
+  const root = await openGit()
+    .then((git) => git.root)
+    .catch(() => path.parse(process.cwd()).root);
+  for (let dir = await fs.realpath('.'); ; dir = path.dirname(dir)) {
+    for (const lock of lockNames) if (existsSync(path.join(dir, lock))) return { cwd: dir, lock };
+    if (dir === root || path.dirname(dir) === dir) return;
+  }
+}
 
 /** installs the packages of the lockfile */
 export async function install(signal: AbortSignal): Promise<void> {
-  const manager = await detect();
-  if (!manager) throw new Error('found no package manager, commit the lockfile of the site');
-  const { command, args } = resolveCommand(manager.agent, 'frozen', [])!;
+  const found = await lockDir();
+  if (!found) throw new Error('found no package manager, commit the lockfile of the site');
+  const { cwd, lock } = found;
+  const explicit = await detect({
+    cwd,
+    stopDir: cwd,
+    strategies: ['packageManager-field', 'devEngines-field'],
+  });
+  const base = explicit?.agent ?? LOCKS[lock];
+  // `detect()` reports Yarn 1 when `.yarnrc.yml` is present without `packageManager`
+  const agent = base === 'yarn' && existsSync(path.join(cwd, '.yarnrc.yml')) ? 'yarn@berry' : base;
+  const { command, args } = resolveCommand(agent, 'frozen', [])!;
   const line = [command, ...args].join(' ');
-  const { failure, output } = await bash(line, { cwd: '.', signal });
+  const { failure, output } = await bash(line, { cwd, signal });
   if (failure) throw new Error(`\`${line}\` failed: ${failure}\n${output}`);
 }
 
@@ -39,16 +65,19 @@ interface PackageUpdate extends InstalledPackage {
  * @returns what to do, `undefined` when nothing is newer
  */
 export async function upgrade(signal: AbortSignal): Promise<string | undefined> {
+  const checked = await Promise.all(
+    (await installed()).map(async (update) => {
+      const url = `https://registry.npmjs.org/${update.package}/latest`;
+      const res = await fetch(url, { signal });
+      // a package of the project can have such a name too
+      if (res.status === 404) return;
+      if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
+      const { version: to } = (await res.json()) as { version: string };
+      return lt(update.from, to) ? { ...update, to } : undefined;
+    }),
+  );
   const updates: PackageUpdate[] = [];
-  for (const update of await installed()) {
-    const url = `https://registry.npmjs.org/${update.package}/latest`;
-    const res = await fetch(url, { signal });
-    // a package of the project can have such a name too
-    if (res.status === 404) continue;
-    if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
-    const { version: to } = (await res.json()) as { version: string };
-    if (lt(update.from, to)) updates.push({ ...update, to });
-  }
+  for (const update of checked) if (update) updates.push(update);
   if (updates.length === 0) return;
 
   let request = 'Upgrade the Fumadocs packages of the docs site:\n\n';
@@ -71,13 +100,21 @@ async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Prom
   // the newest ones of each package, they come first
   const limit = 120_000 / updates.length;
   let cut = false;
-  for (const { package: name, from, to } of updates) {
+  const texts = await Promise.all(
+    updates.map(async ({ package: name }) => {
+      const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${name.replace(/^@?fumadocs[-/]/, '')}/CHANGELOG.md`;
+      const res = await fetch(url, { signal });
+      if (res.status === 404) return;
+      if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
+      return res.text();
+    }),
+  );
+  for (let i = 0; i < updates.length; i++) {
+    const text = texts[i];
+    if (!text) continue;
+    const { from, to } = updates[i];
     let size = 0;
-    const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${name.replace(/^@?fumadocs[-/]/, '')}/CHANGELOG.md`;
-    const res = await fetch(url, { signal });
-    if (res.status === 404) continue;
-    if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
-    for (const release of (await res.text()).split(/^## (?=\S+@\d)/m)) {
+    for (const release of text.split(/^## (?=\S+@\d)/m)) {
       const version = /^\S+@(\S+)/.exec(release)?.[1];
       if (!version || lte(version, from) || gt(version, to)) continue;
       for (const note of release.split(/^(?=### )/m).slice(1)) {

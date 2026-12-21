@@ -20,7 +20,7 @@ export async function isFumapress(cwd = process.cwd()): Promise<boolean> {
 async function detect(cwd: string): Promise<Framework | undefined> {
   const files = await fs.readdir(cwd).catch(() => []);
   if (files.some((file) => file.startsWith('astro.config.'))) return 'astro';
-  if (await isFumapress(cwd)) return 'waku';
+  if (files.some((file) => file.startsWith('press.config.'))) return 'waku';
   const framework = await detectFramework(cwd);
   if (isSupportedFramework(framework)) return framework;
 }
@@ -131,14 +131,18 @@ function defaultBaseDir(cwd: string, framework: Framework): string {
   return existsSync(path.resolve(cwd, 'src')) ? 'src' : '';
 }
 
+/** load `cli.json` if it exists, or return the defaults without writing it */
+export async function loadConfig(file = './cli.json', cwd?: string): Promise<LoadedConfig> {
+  const target = cwd ? path.resolve(cwd, file) : file;
+  const [schema, content] = await Promise.all([
+    createConfigSchema(cwd),
+    fs.readFile(target, 'utf-8').catch(() => '{}'),
+  ]);
+  return schema.parse(JSON.parse(content));
+}
+
 export async function createOrLoadConfig(file = './cli.json'): Promise<LoadedConfig> {
-  const inited = await initConfig(file);
-  if (inited) return inited;
-
-  const content = await fs.readFile(file, 'utf-8');
-  const configSchema = await createConfigSchema();
-
-  return configSchema.parse(JSON.parse(content));
+  return (await initConfig(file)) ?? loadConfig(file);
 }
 
 /**

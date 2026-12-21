@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { resolveCommand } from 'package-manager-detector/commands';
+import { detect } from 'package-manager-detector/detect';
 import { x } from 'tinyexec';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
 import type { Project } from '@/project';
@@ -214,16 +216,15 @@ async function installDependencies(
   if (missing.length === 0 && missingDev.length === 0) return;
 
   if (io.installDependencies) {
-    const pm = project.packageManager;
+    const agent = (await detect({ cwd: project.cwd }))?.agent ?? project.packageManager;
     const run = async (flags: string[], entries: [string, string | null][]) => {
       if (entries.length === 0) return;
-      const args = [
-        'add',
-        ...flags,
-        ...entries.map(([name, version]) => (version ? `${name}@${version}` : name)),
-      ];
-      io.log(`${pm} ${args.join(' ')}`);
-      await x(pm, args, {
+      const specs = entries.map(([name, version]) => (version ? `${name}@${version}` : name));
+      const resolved = resolveCommand(agent, 'add', [...flags, ...specs], {
+        ignoreWorkspaceRootCheck: true,
+      })!;
+      io.log(`${resolved.command} ${resolved.args.join(' ')}`);
+      await x(resolved.command, resolved.args, {
         nodeOptions: { cwd: project.cwd, stdio: 'inherit' },
         throwOnError: true,
       });

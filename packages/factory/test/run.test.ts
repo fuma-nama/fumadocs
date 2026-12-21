@@ -643,6 +643,183 @@ test('starts over from the base when the pull request conflicts', async () => {
   expect(task.pull).toBeUndefined();
 });
 
+test('keeps a direct comment on its pull request when code conflicts', async () => {
+  const { repo, head } = await setup();
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', `${head}~1`);
+  await repo.write({ 'src/client.ts': 'export const other = 1;\n' });
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('fix: code on pr'),
+    own: true,
+  };
+  await repo.git('checkout', '-q', 'main');
+  const prepared = await prepare({
+    id: 'pr-3',
+    title: 'Fix docs',
+    request: '@fumadocs polish client.mdx',
+    pull,
+    thread: 'https://github.com/acme/docs/pull/3',
+  });
+  expect(prepared.pull).toEqual({ ...pull, own: false });
+  expect(prepared.request).toContain('src/client.ts');
+});
+
+test('resolves merge conflicts in docs files on its pull request', async () => {
+  const { repo, head } = await setup();
+  await repo.write({
+    'site/content/server.mdx': page(
+      'Server',
+      'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.',
+    ),
+  });
+  const base0 = await repo.commit('docs: baseline server');
+
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
+  await repo.write({
+    'site/content/client.mdx': page('Client PR', 'From PR: call `openClient()`.'),
+    'site/content/index.mdx': page('Home', 'From a human commit on the PR.'),
+    'site/content/server.mdx': page(
+      'Server',
+      'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.',
+    ),
+  });
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('docs: pr edits'),
+    own: true,
+  };
+
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'src/client.ts': 'export function openClient(retries = 3) {}\n',
+    'site/content/client.mdx': page('Client Main', 'From main: call `openClient()`.'),
+    'site/content/server.mdx': page(
+      'Server',
+      'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.',
+    ),
+  });
+  const latest = await repo.commit('feat: add retries and edit docs');
+
+  const prepared = await prepare({
+    id: 'changes',
+    title: 'Update the docs',
+    range: { from: head, to: latest },
+    pull,
+  });
+  expect(prepared.pull).toEqual({ ...pull, conflicts: ['site/content/client.mdx'] });
+
+  const { model, prompts } = script([
+    'Forgot markers\n\nStill conflicted.',
+    {
+      tool: 'write',
+      input: {
+        file_path: 'site/content/client.mdx',
+        content: page('Client', 'Resolved: call `openClient(retries)` (defaults to 3).'),
+      },
+    },
+    'Resolve conflicts and document retries\n\nMerged both sides and documented `retries`.',
+  ]);
+  const result = await run(prepared, { model });
+  expect(prompts[0]).toContain('## Merge conflicts');
+  expect(prompts[0]).toContain('- site/content/client.mdx');
+  expect(prompts[1]).toContain('Resolve the merge conflict markers');
+  expect(result.files.map(({ path, content }) => [path, decode(content)])).toEqual([
+    [
+      'site/content/client.mdx',
+      page('Client', 'Resolved: call `openClient(retries)` (defaults to 3).'),
+    ],
+    [
+      'site/content/server.mdx',
+      page('Server', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
+    ],
+  ]);
+  expect(await repo.read('site/content/index.mdx')).toContain('From a human commit on the PR.');
+
+  await repo.git('checkout', '-qf', 'main');
+  const { model: stopped } = script([{ stream: [finish('stop', 10, '0')] }]);
+  await expect(run(prepared, { model: stopped })).rejects.toThrow(
+    'merge conflicts were not resolved in: site/content/client.mdx',
+  );
+});
+
+test('catches delete/modify conflicts without markers and preserves auto-merged renames', async () => {
+  const { repo, head } = await setup();
+  await repo.write({
+    'site/content/old.mdx': page('Old', 'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.'),
+    'site/content/gone.mdx': page('Gone', 'Original.'),
+  });
+  const base0 = await repo.commit('docs: baseline');
+
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
+  await repo.write({
+    'site/content/old.mdx': page('Old', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.'),
+    'site/content/gone.mdx': page('Gone', 'Edited on PR.'),
+  });
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('docs: pr edits'),
+    own: true,
+  };
+
+  await repo.git('checkout', '-q', 'main');
+  await repo.git('mv', 'site/content/old.mdx', 'site/content/new.mdx');
+  await repo.write({
+    'site/content/new.mdx': page('Old', 'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
+  });
+  await repo.git('rm', '-q', 'site/content/gone.mdx');
+  const latest = await repo.commit('docs: rename old and remove gone');
+
+  const prepared = await prepare({
+    id: 'changes',
+    title: 'Update the docs',
+    range: { from: head, to: latest },
+    pull,
+  });
+  expect(prepared.pull?.conflicts).toEqual(['site/content/gone.mdx']);
+
+  const { model, prompts } = script([
+    'Ignored conflict\n\nDid not touch gone.mdx.',
+    bash('rm site/content/gone.mdx'),
+    'Drop removed page\n\nRemoved `gone.mdx` to match main.',
+  ]);
+  const result = await run(prepared, { model });
+  expect(prompts[1]).toContain('site/content/gone.mdx');
+  expect(result.files.map(({ path, content }) => [path, content && decode(content)])).toEqual(
+    expect.arrayContaining([
+      ['site/content/gone.mdx', null],
+      ['site/content/old.mdx', null],
+      [
+        'site/content/new.mdx',
+        page('Old', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
+      ],
+    ]),
+  );
+});
+
+test('a comment on an upgrade pull request keeps its request and can edit manifests', async () => {
+  const { repo } = await setup();
+  const prepared = await prepare({
+    id: 'pr-4',
+    title: 'Upgrade Fumadocs',
+    kind: 'upgrade',
+    request: '@fumadocs keep react at 19',
+  });
+  const { model, prompts } = script([
+    {
+      tool: 'write',
+      input: { file_path: 'site/package.json', content: '{ "type": "module", "private": true }\n' },
+    },
+    'Keep react 19\n\nUpdated `site/package.json`.',
+  ]);
+  const result = await run(prepared, { model });
+  expect(prompts[0]).toContain('@fumadocs keep react at 19');
+  expect(result.files.map(({ path }) => path)).toEqual(['site/package.json']);
+  expect(await repo.read('site/package.json')).toContain('"private": true');
+});
+
 test('merges the base into a pull request that is checked out already', async () => {
   const { repo, task, head } = await setup();
   const branch = 'docs-factory/changes.1';

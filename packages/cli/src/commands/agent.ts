@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { x } from 'tinyexec';
-import { createConfigSchema } from '@/config';
+import { loadConfig } from '@/config';
 import { loadProject, type Project } from '@/project';
 import { assertSupported } from '@/features';
 import { findCssEntry } from '@/features/utils';
@@ -24,22 +24,16 @@ export async function agent(guide?: string, configFile = './cli.json') {
   if (guide !== undefined && !(guide in guides))
     throw new Error(`unknown guide: ${guide}, available: ${Object.keys(guides).join(', ')}`);
 
-  // without writing a `cli.json`, the command only reads
-  const project = await Promise.all([
-    createConfigSchema(),
-    fs.readFile(configFile, 'utf-8').catch(() => '{}'),
-  ])
-    .then(([schema, content]) => loadProject(schema.parse(JSON.parse(content))))
+  const project = await loadConfig(configFile)
+    .then((config) => loadProject(config))
     .catch(() => undefined);
 
+  if (project?.fumapress)
+    throw new Error('Fumapress sets up its site in `press.config`. These guides are for Fumadocs.');
   if (!project || !(await docs.detect!(project))) {
     console.log(setup.trim());
     return;
   }
-  if (project.fumapress)
-    throw new Error(
-      'Fumapress sets up the site in its `press.config`, the guides are for Fumadocs.',
-    );
 
   const out = [
     (guide ? guides[guide] : overview)

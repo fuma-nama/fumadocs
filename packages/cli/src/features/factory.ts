@@ -93,6 +93,8 @@ on:
     types: [labeled]
   issue_comment:
     types: [created]
+  pull_request_review:
+    types: [submitted]
   pull_request_review_comment:
     types: [created]
   # upgrades Fumadocs
@@ -158,7 +160,9 @@ export const factory = {
       when: ({ workflow }) => workflow === true,
     },
   },
-  supports: ({ cwd, packageManager }) => {
+  supports: ({ cwd, fumapress, packageManager }) => {
+    if (fumapress)
+      return 'Fumapress sets up its site in `press.config`. Add `@fumadocs/factory` as a dev dependency and create `factory.config.ts` instead.';
     const root = git(cwd, 'rev-parse', '--show-toplevel');
     if (!root) return 'Factory needs the project in a git repository.';
     if (existsSync(path.join(root, '.pnp.cjs')))

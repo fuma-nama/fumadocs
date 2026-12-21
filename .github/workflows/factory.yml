@@ -43,7 +43,10 @@ jobs:
     # a comment on the diff of a fork gets no secrets
     if: >-
       (github.event_name != 'issues' || github.event.label.name == 'docs') &&
+      (!github.event.issue || github.event.issue.state != 'closed') &&
+      (!github.event.pull_request || github.event.pull_request.state != 'closed') &&
       (!github.event.comment || contains(github.event.comment.body, '@fumadocs')) &&
+      (!github.event.review || contains(github.event.review.body, '@fumadocs')) &&
       (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:

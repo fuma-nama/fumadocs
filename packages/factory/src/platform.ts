@@ -69,10 +69,14 @@ export async function publish(
   if (!task.branch.startsWith(branchPrefix))
     throw new Error(`the branch \`${task.branch}\` doesn't start with \`${branchPrefix}\``);
   const check = () => {
-    for (const { path } of result.files)
+    const seen = new Set<string>();
+    for (const { path } of result.files) {
+      if (seen.has(path)) throw new Error(`duplicate file \`${path}\``);
+      seen.add(path);
       // hosts run the CI of a branch before anyone reviews it
-      if (!matches(path, task.files) || /^\/|(?:^|\/)(?:\.{1,2}|\.git[^/]*)(?:\/|$)/i.test(path))
+      if (!matches(path, task.files) || /(?:^|\/)\.git[^/]*(?:\/|$)/i.test(path))
         throw new Error(`the task can't change \`${path}\``);
+    }
   };
   // a glob like `{1..30000000}` takes hours
   runInNewContext('check()', { check }, { timeout: 2000 });

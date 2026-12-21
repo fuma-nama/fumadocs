@@ -41,6 +41,8 @@ export const taskSchema = z.object({
       head: sha,
       /** whether the factory opened it, then the run merges the base first */
       own: z.boolean(),
+      /** files that conflict when merging `base` into `head`, resolved by the agent */
+      conflicts: z.array(z.string()).optional(),
     })
     .optional(),
   /** URL of the issue, pull request or ticket that asked for it, its platform answers there */
@@ -126,6 +128,7 @@ export function otherSites(site: string, sites: string[]): string[] {
 
 /** whether a file is one of `files` or in one of its folders, like in `.gitignore`. Empty entries, like of an unset variable, match nothing. */
 export function matches(file: string, files: string[]): boolean {
+  if (!file || /^\/|\/$|\/\/|[\0\r\n]|(?:^|\/)\.{1,2}(?:\/|$)/.test(file)) return false;
   let matched = false;
   for (const entry of files) {
     // `!(a|b)` is a glob

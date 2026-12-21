@@ -21,7 +21,17 @@ import {
   type Round,
 } from './agent';
 import { type AgentSettings, configFor, type LoadedConfig } from './config';
-import { type ChangedFile, changedFiles, commit, type Git, openGit, snapshot } from './git';
+import {
+  type ChangedFile,
+  changedFiles,
+  commit,
+  type Git,
+  mergeConflicts,
+  openGit,
+  overlapFiles,
+  snapshot,
+  succeeds,
+} from './git';
 import { install, lockfiles, manifests, upgrade } from './packages';
 import { formatResult } from './platform';
 import { hostFiles, siteOf } from './prepare';
@@ -56,7 +66,7 @@ const initRequest = (
 ) => `Set up this docs site for the agents that maintain it from now on.
 
 1. Make \`${check}\` pass. It loads \`factory.config.ts\` with Vite, and \`factory.vite.ts\` next to it is the Vite config for that.
-   - \`source\` is the output of Fumadocs \`loader()\`, a function that returns it, or an array of them when the site has more content, like a blog.
+   - \`source\` is the output of Fumadocs \`loader()\`, a function that returns it, or an array of them when the site has more content, like a blog. On Fumapress, pass \`() => getLoader(press)\` with \`getLoader\` from \`fumapress\` or \`@fumapress/astro/config\`, and use \`./vite.config\` or Astro's \`getViteConfig()\` in \`factory.vite.ts\`.
    - If it fails, read how the site itself is built, and give \`factory.vite.ts\` what its content needs: the plugin of the content source, the own plugins and aliases of the project. Don't add the plugins of the framework.
    - Change only these two files for it, not the site. If a package of the framework has to be replaced, use an alias. Next.js has \`server-only\` at \`next/dist/compiled/server-only/empty.js\`.
 2. Review the options of \`factory.config.ts\`. \`include\` has the pages, and what they use: components, images, examples. \`ignore\` has generated pages and translations. \`checks\` has the commands that the project checks its docs with, like types, links, formatting, or a build that takes a few minutes at most. Run each one, and add only those that pass now.
@@ -74,6 +84,8 @@ export interface RunState extends Round {
   tree: string;
   /** the files that a setup or the agent changed. What only a check writes is no edit, like generated types. */
   touched: string[];
+  /** files merged from both branches during a conflicted merge, always included in the result */
+  merged?: string[];
   checks: string[];
   /** the names of the tools from the config */
   ownTools: string[];
@@ -212,6 +224,10 @@ export async function start(
   const { title, kind } = task;
   const end = Date.now() + task.limits.minutes * 60_000;
   using time = until(end);
+  // read config before a conflicted merge can put conflict markers in docs files like `meta.json` or frontmatter
+  const loaded = task.pull?.conflicts?.length
+    ? await within(time.signal, configFor(kind))
+    : undefined;
   if (await checkout(git, task)) {
     log('install packages');
     await install(time.signal);
@@ -222,7 +238,7 @@ export async function start(
         (await git('rev-parse', 'HEAD^{tree}')).trim()
       : await snapshot(git);
 
-  const config = await within(time.signal, configFor(kind));
+  const config = loaded ?? (await within(time.signal, configFor(kind)));
   const checks = [check, ...config.checks];
   const tokens = { input: 0, cached: 0, output: 0 };
   const result: Result = { title, summary: '', files: [], checks: [], incomplete: false, tokens };
@@ -242,7 +258,7 @@ export async function start(
   };
 
   let { request } = task;
-  if (kind === 'upgrade') {
+  if (kind === 'upgrade' && !request) {
     if (config.upgrade === false)
       result.summary = 'The config turned upgrades off, with `upgrade: false`.';
     else {
@@ -265,6 +281,14 @@ export async function start(
   // a setup starts at the last commit, but the uncommitted work of the user isn't an edit
   state.prepared = state.tree = await snapshot(git);
   for (const { path } of await changedFiles(git, before, state.tree)) state.touched.push(path);
+  if (task.pull?.conflicts?.length) {
+    const merged = new Set(task.pull.conflicts);
+    const conflictTree = (await mergeConflicts(git, task.pull.head, task.base))?.tree;
+    for (const { path, link } of (await overlapFiles(git, task.pull.head, task.base, conflictTree))
+      ?.overlap ?? [])
+      if (!link && matches(path, task.files)) merged.add(path);
+    state.merged = [...merged];
+  }
   return { state, config, tools };
 }
 
@@ -276,32 +300,75 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   const result: Result = { ...state.result };
   const touched = new Set(state.touched);
   // platforms can't commit links
-  const isAllowed = ({ path, link }: ChangedFile) => !link && matches(path, task.files);
+  const isAllowed = ({ path, link }: ChangedFile) =>
+    !link && matches(path, task.files) && !/(?:^|\/)\.git[^/]*(?:\/|$)/i.test(path);
+
+  const edited = await snapshot(git);
+  for (const { path } of await changedFiles(git, state.tree, edited)) touched.add(path);
+  const fromPrepared = await changedFiles(git, prepared, edited);
+  const agentChanged = new Set<string>();
+  const leftOut: string[] = [];
+  for (const file of fromPrepared) {
+    agentChanged.add(file.path);
+    // a command can write thousands, like a build
+    if (leftOut.length < 100 && touched.has(file.path) && !isAllowed(file)) leftOut.push(file.path);
+  }
+  result.leftOut = leftOut;
+
+  const unmergedPaths = async () => {
+    const out = await git('ls-files', '-u', '-z').catch(() => '');
+    const set = new Set<string>();
+    for (const entry of out.split('\0')) {
+      const tab = entry.indexOf('\t');
+      if (tab !== -1) set.add(entry.slice(tab + 1));
+    }
+    return set;
+  };
+  const unresolvedConflicts = async () => {
+    const unmerged = task.pull?.conflicts?.length ? await unmergedPaths() : new Set<string>();
+    const check = new Set([...(task.pull?.conflicts ?? []), ...unmerged]);
+    const files: string[] = [];
+    for (const file of check) {
+      const full = path.join(git.root, file);
+      const stat = await fs.lstat(full).catch(() => undefined);
+      if (!stat) continue;
+      if (stat.isFile()) {
+        const text = await fs.readFile(full, 'utf8').catch(() => '');
+        if (/^(?:<{7}|>{7}|\|{7})(?: |$)|^={7}$/m.test(text)) {
+          files.push(file);
+          continue;
+        }
+      }
+      // non-marker conflicts (delete/modify, binary, file/dir) stay unmerged in the index until edited, removed, or staged
+      if (unmerged.has(file) && !agentChanged.has(file)) files.push(file);
+    }
+    return files;
+  };
 
   const done = async (tree: string): Promise<RunState> => {
-    for (const file of await changedFiles(git, before, tree)) {
-      const { path, removed } = file;
-      if (touched.has(path) && isAllowed(file))
-        result.files.push({
-          path,
-          content: removed ? null : await fs.readFile(`${git.root}/${path}`, 'base64'),
-        });
+    const unresolved = await unresolvedConflicts();
+    if (unresolved.length > 0)
+      throw new Error(`merge conflicts were not resolved in: ${unresolved.join(', ')}`);
+    const paths = new Map<string, boolean>();
+    for (const file of await changedFiles(git, before, tree))
+      if (touched.has(file.path) && isAllowed(file)) paths.set(file.path, file.removed);
+    for (const file of state.merged ?? []) {
+      if (paths.has(file) || !matches(file, task.files)) continue;
+      const stat = await fs.lstat(`${git.root}/${file}`).catch(() => undefined);
+      if (stat && !stat.isFile() && !stat.isDirectory()) continue;
+      paths.set(file, !stat?.isFile());
     }
+    for (const [file, removed] of paths)
+      result.files.push({
+        path: file,
+        content: removed ? null : await fs.readFile(`${git.root}/${file}`, 'base64'),
+      });
     // a later run has to do it, only who waits for an answer gets one
     if (result.incomplete && result.files.length === 0 && !task.thread)
       throw new Error(formatResult(result));
     return { ...state, prompt: undefined, result };
   };
 
-  const edited = await snapshot(git);
-  for (const { path } of await changedFiles(git, state.tree, edited)) touched.add(path);
-  const leftOut: string[] = [];
-  for (const file of await changedFiles(git, prepared, edited)) {
-    // a command can write thousands, like a build
-    if (leftOut.length === 100) break;
-    if (touched.has(file.path) && !isAllowed(file)) leftOut.push(file.path);
-  }
-  result.leftOut = leftOut;
   if (!('text' in answer)) {
     if ('failed' in answer && edited === prepared) throw new Error(answer.failed);
     // the edits until here are paid for, a person can finish them
@@ -313,22 +380,29 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   }
   result.incomplete = answer.incomplete;
   // without more edits, the checks fail like before, and the summary stays true
-  if (round > 0 && edited === state.tree) return done(edited);
+  if (round > 0 && edited === state.tree && !task.pull?.conflicts?.length) return done(edited);
   if (answer.text)
     Object.assign(
       result,
       // a reply shows no title
-      edited === before ? { summary: answer.text } : splitSummary(answer.text, result),
+      edited === before && !state.merged?.length
+        ? { summary: answer.text }
+        : splitSummary(answer.text, result),
     );
   else result.summary ||= 'The model ended without an answer.';
 
   const feedback: string[] = [];
   if (leftOut.length > 0)
     feedback.push(`Revert these files, the task can't change them:\n\n- ${leftOut.join('\n- ')}`);
+  const unresolved = await unresolvedConflicts();
+  if (unresolved.length > 0)
+    feedback.push(
+      `Resolve the merge conflict markers in these files (for delete/modify or binary conflicts without markers, edit, remove, or stage your choice with \`git add\` / \`git rm\`):\n\n- ${unresolved.join('\n- ')}`,
+    );
 
   result.checks = [];
   const changed = await changedFiles(git, before, edited);
-  for (const name of changed.some(isAllowed) ? state.checks : []) {
+  for (const name of changed.some(isAllowed) || state.merged?.length ? state.checks : []) {
     log(`check: ${name}`);
     const { failure, output } = await bash(name, { cwd: '.', signal: time.signal });
     const problem = failure && `${output}\n${failure}`;
@@ -375,13 +449,32 @@ async function checkout(git: Git, { base, pull }: PreparedTask): Promise<boolean
   // the hooks of the project are for people
   const noHooks = ['-c', 'core.hooksPath=/dev/null'];
   await git(...noHooks, 'checkout', '--quiet', '--detach', target);
+  let conflicted = false;
   if (pull?.own) {
     const identity = ['-c', 'user.name=fumadocs-factory', '-c', 'user.email=factory@localhost'];
-    await git(...noHooks, ...identity, 'merge', '--quiet', '--no-edit', '--no-verify', base);
+    conflicted = !(await succeeds(
+      git(
+        ...noHooks,
+        ...identity,
+        'merge',
+        '--quiet',
+        '--no-edit',
+        '--no-verify',
+        '--no-gpg-sign',
+        '--ff',
+        '--no-autostash',
+        base,
+      ),
+    ));
+    if (conflicted && !pull.conflicts?.length) throw new Error(`merge conflict with ${base}`);
+    // a conflicted manifest has markers that frozen install cannot parse, so the agent resolves and installs it
+    if (conflicted && pull.conflicts!.some((file) => matches(file, manifests))) return false;
   }
   const globs: string[] = [];
   for (const glob of manifests) globs.push(`:(top,glob)${glob}`);
-  return (await git('diff', '--name-only', head, 'HEAD', '--', ...globs)) !== '';
+  return (
+    (await git('diff', '--name-only', head, ...(conflicted ? [] : ['HEAD']), '--', ...globs)) !== ''
+  );
 }
 
 /** the guides for agents from the root of the repository to the site and the docs */
@@ -410,11 +503,17 @@ async function readGuides(git: Git, include: string[]): Promise<string> {
 }
 
 function describeTask(
-  { title, change, code, files }: PreparedTask,
+  { title, change, code, files, pull }: PreparedTask,
   { request, checks, site }: { request?: string; checks: string[]; site: string },
 ): string {
   let out = `# ${title}\n\n`;
   if (request) out += `${request}\n\n`;
+  if (pull?.conflicts?.length) {
+    out +=
+      '## Merge conflicts\n\nThis pull request conflicts with the base branch in these files. Resolve every conflict marker (check `git status` for deleted/modified conflicts) and keep the changes from both sides that still apply:\n\n';
+    for (const file of pull.conflicts) out += `- ${file}\n`;
+    out += '\n';
+  }
   if (change) out += `${change}\n\n`;
   if (code?.length) {
     out +=
