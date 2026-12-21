@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'സേവനം ലഭ്യമല്ല',
   'Show Path(schema UI)(aria-label)': 'പാത കാണിക്കുക',
   'Show Property(playground)': 'പ്രോപ്പർട്ടി കാണിക്കുക',
+  'Show less(schema UI)': 'കുറച്ച് കാണിക്കുക',
+  'Show {count} more(schema UI)': '{count} എണ്ണം കൂടി കാണിക്കുക',
   'Successful(playground status info)': 'വിജയിച്ചു',
   'Switch Field(playground)': 'ഫീൽഡ് മാറ്റുക',
   'Too Many Requests(playground status info)': 'അമിതമായ അഭ്യർത്ഥനകൾ',

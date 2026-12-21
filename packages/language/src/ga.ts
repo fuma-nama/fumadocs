@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Seirbhís Níl ar Fáil',
   'Show Path(schema UI)(aria-label)': 'Taispeáin Conair',
   'Show Property(playground)': 'Taispeáin Airí',
+  'Show less(schema UI)': 'Taispeáin níos lú',
+  'Show {count} more(schema UI)': 'Taispeáin {count} eile',
   'Successful(playground status info)': 'Rathúil',
   'Switch Field(playground)': 'Athraigh Réimse',
   'Too Many Requests(playground status info)': 'An Iomarca Iarratas',

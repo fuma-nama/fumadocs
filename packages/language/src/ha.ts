@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Babu Sabis',
   'Show Path(schema UI)(aria-label)': 'A Nuna Hanya',
   'Show Property(playground)': 'A Nuna Sifa',
+  'Show less(schema UI)': 'Nuna kaɗan',
+  'Show {count} more(schema UI)': 'Nuna ƙarin {count}',
   'Successful(playground status info)': 'An Yi Nasara',
   'Switch Field(playground)': 'A Sauya Fili',
   'Too Many Requests(playground status info)': 'Buƙatu Sun Yi Yawa',

@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Služba není dostupná',
   'Show Path(schema UI)(aria-label)': 'Zobrazit cestu',
   'Show Property(playground)': 'Zobrazit vlastnost',
+  'Show less(schema UI)': 'Zobrazit méně',
+  'Show {count} more(schema UI)': 'Zobrazit dalších {count}',
   'Successful(playground status info)': 'Úspěšné',
   'Switch Field(playground)': 'Přepnout pole',
   'Too Many Requests(playground status info)': 'Příliš mnoho požadavků',

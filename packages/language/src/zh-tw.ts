@@ -149,6 +149,8 @@ const translations = {
   'Service Unavailable(playground status info)': '服務無法使用',
   'Show Path(schema UI)(aria-label)': '顯示路徑',
   'Show Property(playground)': '顯示屬性',
+  'Show less(schema UI)': '顯示較少',
+  'Show {count} more(schema UI)': '再顯示 {count} 項',
   'Successful(playground status info)': '成功',
   'Switch Field(playground)': '切換欄位',
   'Too Many Requests(playground status info)': '請求過多',

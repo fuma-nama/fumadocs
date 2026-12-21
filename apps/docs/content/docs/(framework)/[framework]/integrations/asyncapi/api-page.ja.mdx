@@ -5,7 +5,7 @@ description: AsyncAPI ドキュメントのコンテンツをレンダリング�
 
 ## 概要 [#overview]
 
-Fumadocs AsyncAPI では、ページコンテンツのレンダリングに `<AsyncAPIPage />` コンポーネントを使用します。このコンポーネントはクライアントコンポーネントにする必要があります。
+Fumadocs AsyncAPI は、ページコンテンツのレンダリングに `<AsyncAPIPage />` コンポーネントを使用します。このコンポーネントはクライアントコンポーネントにする必要があります。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -18,7 +18,7 @@ export const AsyncAPIPage = createAsyncAPIPage({
 
 ### カスタムレイアウト [#custom-layout]
 
-オペレーションの各セクションのレイアウトをカスタマイズできます。
+オペレーションの各セクションの配置をカスタマイズできます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -41,27 +41,27 @@ export const AsyncAPIPage = createAsyncAPIPage({
 });
 ```
 
-| スロット          | レンダリング内容                                    |
-| ------------- | ------------------------------------------- |
-| `header`      | タイトル (複数のオペレーションを含むページの場合)                  |
-| `connection`  | メッセージの方向、サーバーとチャンネルのアドレス、プレイグラウンド           |
-| `description` | オペレーションとそのチャンネルの説明、および外部ドキュメント              |
-| `usage`       | 選択中のサーバー向けのコードサンプル (幅の広いページではオペレーションの横に表示)  |
-| `authSchemes` | サーバーとオペレーションのセキュリティスキーム                     |
-| `parameters`  | アドレスのパラメーター、および WebSocket 接続のクエリとヘッダー       |
-| `messages`    | メッセージ (ペイロード、ヘッダー、例、相関 ID を含む)              |
-| `reply`       | リクエストに対する応答                                 |
-| `bindings`    | 選択中のサーバーのプロトコルの詳細                           |
+| スロット          | レンダリング内容                                  |
+| ------------- | ----------------------------------------- |
+| `header`      | タイトル(複数のオペレーションを含むページの場合)                 |
+| `connection`  | メッセージの方向、サーバーとチャンネルのアドレス、およびプレイグラウンド      |
+| `description` | オペレーションとそのチャンネルの説明、および外部ドキュメント            |
+| `usage`       | 選択中のサーバー向けのコードサンプル(幅の広いページではオペレーションの横に表示) |
+| `authSchemes` | サーバーとオペレーションのセキュリティスキーム                   |
+| `parameters`  | アドレスのパラメーター、および WebSocket 接続のクエリとヘッダー     |
+| `messages`    | メッセージ(ペイロード、ヘッダー、例、相関 ID を含む)             |
+| `reply`       | リクエストに対する応答                               |
+| `bindings`    | 選択中のサーバーのプロトコルの詳細                         |
 
 ### メッセージの方向 [#direction-of-messages]
 
-AsyncAPI では、アプリケーションを `send` と `receive` のアクションで記述します。ページでは、アプリケーションとやり取りする読者の視点に合わせてこれらを反転させ、`send` を **Receive**、`receive` を **Send** として表示します。サイドバーでは、スマートフォンに入る矢印、またはスマートフォンから出る矢印で表されます。
+AsyncAPI は、`send` と `receive` のアクションでアプリケーションを記述します。ページでは、アプリケーションとやり取りする読者の視点に合わせてこれらを反転して表示します。つまり、`send` は **Receive**、`receive` は **Send** として表示されます。サイドバーでは、電話アイコンに入る矢印、または電話アイコンから出る矢印として表示されます。
 
 ### プレイグラウンド [#playground]
 
-オペレーションはプレイグラウンドで試すことができます。読者はアドレスのパラメーター、クエリ、認証情報を指定して接続し、サンプルのメッセージをテキスト、16進数、Base64 のいずれかの形式で送信して、受信したメッセージを確認できます。
+オペレーションはプレイグラウンドで試すことができます。読者はアドレスのパラメーター、クエリ、認証情報を指定して接続し、サンプルのメッセージをテキスト、16進数、Base64のいずれかの形式で送信して、受信したメッセージを確認できます。
 
-各プロトコルのサーバーへの接続はトランスポートが担います。WebSocket(`ws` および `wss`)は組み込みでサポートされています。
+各プロトコルのサーバーへの接続はトランスポートが担います。WebSocket (`ws` と `wss`) は組み込みでサポートされています。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -70,38 +70,38 @@ import { sseTransport } from '@fumadocs/asyncapi/playground';
 
 export const AsyncAPIPage = createAsyncAPIPage({
   playground: {
-    // サーバーのプロトコル別に指定
+    // サーバーのプロトコルごとに指定します
     transports: { http: sseTransport, https: sseTransport },
-    // プレイグラウンドを無効にするには `false` に設定します
+    // `false` にするとプレイグラウンドを無効化します
     enabled: true,
   },
 });
 ```
 
 <Callout title="ブラウザーの制限">
-  ブラウザーは WebSocket 接続で他サイトのヘッダーや Cookie を送信できないため、認証情報はクエリで渡す方法にのみ対応しています。
+  ブラウザーは WebSocket 接続で他のサイトのヘッダーや Cookie を送信できないため、認証情報はクエリに含める方法のみサポートされています。
   HTTPS で配信されるページからは `wss` サーバーにしか接続できません。
 </Callout>
 
 #### Server-Sent Events [#server-sent-events]
 
-`sseTransport` は `http` および `https` サーバーのイベントを `fetch` で受信します。このトランスポートでは、読者はメッセージを送信できません。
+`sseTransport` は `http` および `https` サーバーのイベントを `fetch` で受信します。このトランスポートでは、読者がメッセージを送信することはできません。
 
 * API キーはヘッダーまたはクエリで送信されます。
-* HTTP の Bearer 認証および Basic 認証の認証情報は、`Authorization` ヘッダーで送信されます。
+* HTTP Bearer 認証および Basic 認証の認証情報は `Authorization` ヘッダーで送信されます。
 
-Webhook も `http` サーバー上で提供されるため、このトランスポートはオプトインになっています。
+Webhook も `http` サーバー上で動作するため、このトランスポートはオプトインで有効化する必要があります。
 
 #### カスタムトランスポート [#custom-transports]
 
-トランスポートはサーバーに接続し、発生したイベントを `events` を通じて通知します。たとえば、[MQTT.js](https://github.com/mqttjs/MQTT.js) を使って WebSocket 経由で MQTT を利用する場合は次のようになります。
+トランスポートはサーバーに接続し、発生したイベントを `events` を通じて通知します。たとえば、[MQTT.js](https://github.com/mqttjs/MQTT.js) を使って MQTT over WebSocket を実装する場合は次のようになります。
 
 ```ts title="lib/mqtt-transport.ts"
 import mqtt from 'mqtt';
 import type { PlaygroundTransport } from '@fumadocs/asyncapi/playground';
 
 export const mqttTransport: PlaygroundTransport = {
-  // このトランスポートが対応するセキュリティスキーム。プレイグラウンドの入力項目になります
+  // このトランスポートが適用するセキュリティスキーム。プレイグラウンドの入力項目になります
   auth: (scheme) => scheme.type === 'userPassword',
   connect({ url, address, auth }, events) {
     const credentials = auth[0]?.value;
@@ -139,11 +139,11 @@ export const AsyncAPIPage = createAsyncAPIPage({
 });
 ```
 
-詳しくは [`PlaygroundTransport`](/docs/integrations/asyncapi/headless#transports) を参照してください。
+詳細は [`PlaygroundTransport`](/docs/integrations/asyncapi/headless#transports) を参照してください。
 
 ### コードサンプル [#code-samples]
 
-各オペレーションには、選択したサーバー上でメッセージを受信・送信する方法が JavaScript と Python で表示されます。
+各オペレーションには、選択したサーバー上でメッセージを受信または送信する方法が JavaScript と Python で表示されます。
 
 | プロトコル                          | JavaScript                | Python            |
 | ------------------------------ | ------------------------- | ----------------- |
@@ -163,7 +163,7 @@ import {
   registerDefaultCodeUsages,
 } from '@fumadocs/asyncapi/ui';
 
-// ゼロから作る場合は、デフォルトの登録を省略します
+// ゼロから始める場合は、デフォルトを登録しないでください
 const codeUsages = registerDefaultCodeUsages(createCodeUsageGeneratorRegistry());
 
 codeUsages.add('websocat', {
@@ -171,7 +171,7 @@ codeUsages.add('websocat', {
   lang: 'bash',
   // `url` は WebSocket チャンネルに接続するための URL です
   generate({ protocol }, { url }) {
-    // その他のプロトコルでは非表示になります
+    // 他のプロトコルでは非表示になります
     if (protocol !== 'ws' && protocol !== 'wss') return '';
     return `websocat "${url}"`;
   },
@@ -182,7 +182,7 @@ export const AsyncAPIPage = createAsyncAPIPage({ codeUsages });
 
 <auto-type-table path="props.ts" name="CodeUsageData" />
 
-各オペレーションには `x-codeSamples` で独自のサンプルを定義できます。定義したサンプルは同じ `lang` の自動生成サンプルを置き換え、`source: false` を指定すると該当するサンプルが削除されます。
+各オペレーションでは、`x-codeSamples` に独自のサンプルを定義できます。定義したサンプルは同じ `lang` の自動生成サンプルを置き換え、`source: false` を指定すると該当するサンプルが削除されます。
 
 ```yaml
 operations:
@@ -199,7 +199,9 @@ operations:
 
 ### スキーマ UI [#schema-ui]
 
-JSON スキーマのレンダリング方法をカスタマイズしたり、スキーマの例の表示を無効にしたりできます。
+JSON スキーマのレンダリング方法をカスタマイズしたり、スキーマの例を無効にしたりできます。
+
+`transform` を使うと、各スキーマのデータをレンダリング前に変更できます。具体例は [OpenAPI](/docs/integrations/openapi/api-page#schema-ui) を参照してください。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -208,6 +210,7 @@ import { createAsyncAPIPage } from '@fumadocs/asyncapi/ui';
 export const AsyncAPIPage = createAsyncAPIPage({
   schemaUI: {
     showExample: true,
+    transform: (data, { schema }) => data,
     render(options, ctx) {
       // 完全にカスタマイズしたスキーマレンダラー
       return ctx.SchemaUI(options);
@@ -218,9 +221,9 @@ export const AsyncAPIPage = createAsyncAPIPage({
 
 ### TypeScript の型定義 [#typescript-definitions]
 
-ペイロードとヘッダーには、TypeScript の型定義をコピーするボタンがあります。型定義は [`@fumari/json-schema-ts`](https://npmjs.com/package/@fumari/json-schema-ts) で生成されます。
+ペイロードとヘッダーには、[`@fumari/json-schema-ts`](https://npmjs.com/package/@fumari/json-schema-ts) で生成した TypeScript の型定義をコピーするボタンが付いています。
 
-ページ上のスキーマと同様に、読者が送信するメッセージでは `readOnly` プロパティが、受信するメッセージでは `writeOnly` プロパティが省かれます。
+ページ上のスキーマと同様に、読者が送信するメッセージでは `readOnly` プロパティが、受信するメッセージでは `writeOnly` プロパティが除外されます。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -234,7 +237,7 @@ export const AsyncAPIPage = createAsyncAPIPage({
 
 ### 国際化 [#internationalization]
 
-UI レベルで[国際化](/docs/internationalization)を設定済みであることを前提とします。
+UI レベルで[国際化](/docs/internationalization)を設定済みである場合は、以下のようにします。
 
 ```tsx title="layout.shared.tsx"
 import { defineI18n } from 'fumadocs-core/i18n';
@@ -264,7 +267,7 @@ export const translations = i18n
 
 ### シンタックスハイライト [#syntax-highlighting]
 
-AsyncAPI ページでは、Highlights を使ってコードブロックをハイライトします。カスタマイズするには、[ハイライター](/docs/headless/utils/shiki)を渡してください。
+AsyncAPI ページでは、Highlights によってコードブロックがハイライトされます。カスタマイズするには、[ハイライター](/docs/headless/utils/shiki)を渡してください。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -276,7 +279,7 @@ export const AsyncAPIPage = createAsyncAPIPage({ highlighter });
 
 ### カスタムコンポーネント [#custom-components]
 
-デフォルトの見出しコンポーネントとコードブロックコンポーネントをオーバーライドします。
+デフォルトの見出しとコードブロックのコンポーネントをオーバーライドします。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -295,19 +298,19 @@ export const AsyncAPIPage = createAsyncAPIPage({
 });
 ```
 
-## UI のカスタマイズ [#customise-ui]
+## UIのカスタマイズ [#customise-ui]
 
-用意されたオプションでは対応できないカスタマイズを行いたい場合は、[Fumadocs CLI](/docs/cli) を使って UI をコードベースにインストールできます。
+既存のオプションでは対応できないカスタマイズが必要な場合は、[Fumadocs CLI](/docs/cli) を使って UI をコードベースにインストールできます。
 
-### フル UI [#full-ui]
+### 完全な UI [#full-ui]
 
-API ページの UI 全体で、[ヘッドレスレイヤー](/docs/integrations/asyncapi/headless)をベースに構築されています。
+[ヘッドレスレイヤー](/docs/integrations/asyncapi/headless)上に構築された、API ページの UI 全体です。
 
 ```npm
 npx @fumadocs/cli add asyncapi/page
 ```
 
-このコマンドは `<AsyncAPIPage />` 自体をインストールするため、`components/api-page.tsx` は不要になります。`<AsyncAPIPage />` のインポートを次のように更新してください。
+`<AsyncAPIPage />` 自体がインストールされるため、`components/api-page.tsx` は不要になります。`<AsyncAPIPage />` のインポートを次のように更新してください。
 
 ```tsx
 import { AsyncAPIPage } from '@/components/api-page'; // [!code --]
@@ -316,7 +319,7 @@ import { AsyncAPIPage } from '@/components/asyncapi/page'; // [!code ++]
 
 ### オペレーション [#operation]
 
-単一のオペレーションのUIで、そのチャンネル、メッセージ、バインディングを含みます。
+単一のオペレーションの UI です。チャンネル、メッセージ、バインディングを含みます。
 
 ```npm
 npx @fumadocs/cli add asyncapi/operation
@@ -324,7 +327,7 @@ npx @fumadocs/cli add asyncapi/operation
 
 ### プレイグラウンド [#playground-1]
 
-[`usePlayground()`](/docs/integrations/asyncapi/headless#playground) を基に構築されたプレイグラウンドです。
+[`usePlayground()`](/docs/integrations/asyncapi/headless#playground) を基盤に構築されたプレイグラウンドです。
 
 ```npm
 npx @fumadocs/cli add asyncapi/playground

@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Zerbitzua ez dago erabilgarri',
   'Show Path(schema UI)(aria-label)': 'Erakutsi bidea',
   'Show Property(playground)': 'Erakutsi propietatea',
+  'Show less(schema UI)': 'Erakutsi gutxiago',
+  'Show {count} more(schema UI)': 'Erakutsi beste {count}',
   'Successful(playground status info)': 'Arrakastatsua',
   'Switch Field(playground)': 'Aldatu eremua',
   'Too Many Requests(playground status info)': 'Eskaera gehiegi',

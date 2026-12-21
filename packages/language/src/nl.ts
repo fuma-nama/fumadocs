@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Dienst niet beschikbaar',
   'Show Path(schema UI)(aria-label)': 'Pad tonen',
   'Show Property(playground)': 'Eigenschap tonen',
+  'Show less(schema UI)': 'Minder weergeven',
+  'Show {count} more(schema UI)': 'Nog {count} weergeven',
   'Successful(playground status info)': 'Geslaagd',
   'Switch Field(playground)': 'Veld wisselen',
   'Too Many Requests(playground status info)': 'Te veel verzoeken',

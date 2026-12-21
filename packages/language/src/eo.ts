@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Servo nedisponebla',
   'Show Path(schema UI)(aria-label)': 'Montri vojon',
   'Show Property(playground)': 'Montri econ',
+  'Show less(schema UI)': 'Montri malpli',
+  'Show {count} more(schema UI)': 'Montri {count} pliajn',
   'Successful(playground status info)': 'Sukcesa',
   'Switch Field(playground)': 'Ŝanĝi kampon',
   'Too Many Requests(playground status info)': 'Tro multaj petoj',

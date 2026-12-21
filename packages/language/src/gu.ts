@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'સેવા અનુપલબ્ધ છે',
   'Show Path(schema UI)(aria-label)': 'પાથ બતાવો',
   'Show Property(playground)': 'પ્રોપર્ટી બતાવો',
+  'Show less(schema UI)': 'ઓછું બતાવો',
+  'Show {count} more(schema UI)': 'વધુ {count} બતાવો',
   'Successful(playground status info)': 'સફળ',
   'Switch Field(playground)': 'ફીલ્ડ બદલો',
   'Too Many Requests(playground status info)': 'ઘણી બધી વિનંતીઓ',

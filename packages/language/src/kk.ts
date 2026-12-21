@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Қызмет қолжетімсіз',
   'Show Path(schema UI)(aria-label)': 'Жолды көрсету',
   'Show Property(playground)': 'Қасиетті көрсету',
+  'Show less(schema UI)': 'Азырақ көрсету',
+  'Show {count} more(schema UI)': 'Тағы {count} көрсету',
   'Successful(playground status info)': 'Сәтті',
   'Switch Field(playground)': 'Өрісті ауыстыру',
   'Too Many Requests(playground status info)': 'Сұраулар тым көп',

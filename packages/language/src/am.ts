@@ -150,6 +150,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'አገልግሎቱ አይገኝም',
   'Show Path(schema UI)(aria-label)': 'ዱካውን ያሳዩ',
   'Show Property(playground)': 'ባህሪውን ያሳዩ',
+  'Show less(schema UI)': 'ያነሰ አሳይ',
+  'Show {count} more(schema UI)': 'ተጨማሪ {count} አሳይ',
   'Successful(playground status info)': 'ተሳክቷል',
   'Switch Field(playground)': 'መስኩን ይቀይሩ',
   'Too Many Requests(playground status info)': 'ከመጠን በላይ ጥያቄዎች',

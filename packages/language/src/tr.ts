@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Hizmet Kullanılamıyor',
   'Show Path(schema UI)(aria-label)': 'Yolu Gösterin',
   'Show Property(playground)': 'Özelliği Gösterin',
+  'Show less(schema UI)': 'Daha az göster',
+  'Show {count} more(schema UI)': '{count} tane daha göster',
   'Successful(playground status info)': 'Başarılı',
   'Switch Field(playground)': 'Alanı Değiştirin',
   'Too Many Requests(playground status info)': 'Çok Fazla İstek',
