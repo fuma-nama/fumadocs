@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Perkhidmatan Tidak Tersedia',
   'Show Path(schema UI)(aria-label)': 'Tunjukkan Laluan',
   'Show Property(playground)': 'Tunjukkan Sifat',
+  'Show less(schema UI)': 'Tunjukkan kurang',
+  'Show {count} more(schema UI)': 'Tunjukkan {count} lagi',
   'Successful(playground status info)': 'Berjaya',
   'Switch Field(playground)': 'Tukar Medan',
   'Too Many Requests(playground status info)': 'Terlalu Banyak Permintaan',

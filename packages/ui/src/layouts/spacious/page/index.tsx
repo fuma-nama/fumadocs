@@ -92,17 +92,18 @@ export function DocsPage({
       <slots.toc.provider single={single} toc={tocEnabled || tocPopoverEnabled ? toc : []}>
         <div className="sticky top-[calc(var(--fd-banner-height,0px)+var(--fd-header-height))] z-30 [grid-area:toc-popover] self-start md:hidden">
           {tocPopoverEnabled && <slots.toc.popover {...tocPopoverProps} />}
-          <div className="absolute inset-x-2 top-full h-[calc(var(--fd-layout-height)-var(--fd-header-height)-100%)] rounded-t-2xl border-x border-t outline-8 outline-fd-card [clip-path:inset(0_-8px_-8px)] bg-origin-border bg-linear-to-b from-fd-background to-transparent to-[16px] pointer-events-none" />
+          {/* the rounded top of the panel, its sides are borders of `<main />`: an edge sized by `dvh` lags behind collapsing toolbars */}
+          <div className="absolute inset-x-2 top-full h-8 rounded-t-2xl [clip-path:inset(0_-8px_50%)] bg-linear-to-b from-fd-background to-transparent to-50% shadow-[inset_0_0_0_1px_var(--color-fd-border),inset_0_0_0_1px_var(--color-fd-background),0_0_0_8px_var(--color-fd-card)] pointer-events-none" />
         </div>
         <main
           id="nd-page-panel"
-          className="@container flex flex-col min-w-0 [grid-area:main] mx-2 bg-fd-background md:ms-0 md:my-2 md:border"
+          className="@container flex flex-col min-w-0 [grid-area:main] mx-2 border-x bg-fd-background md:ms-0 md:my-2 md:border-y"
         >
           <header
             className={cn(
               'sticky top-[calc(var(--fd-banner-height,0px)+--spacing(2)+1px)] z-10 flex items-center gap-1.5 h-(--fd-header-height) ps-6 pe-4 bg-linear-to-b from-fd-background to-transparent pointer-events-none *:pointer-events-auto max-md:hidden',
-              // the panel's frame stays in view while the window scrolls: its border is drawn on the background over the page, its outer shadow covers the page outside of it
-              'before:absolute before:-inset-x-px before:-top-px before:h-[calc(var(--fd-layout-height)---spacing(4))] before:rounded-2xl before:shadow-[inset_0_0_0_1px_var(--color-fd-border),inset_0_0_0_1px_var(--color-fd-background),var(--shadow-sm),0_0_0_--spacing(4)_var(--color-fd-card)]',
+              // the panel's frame stays in view while the window scrolls: its border is drawn on the background over the page, its outer shadows cover the page outside of it, down to the large viewport while `dvh` lags behind collapsing toolbars
+              'before:absolute before:-inset-x-px before:-top-px before:h-[calc(var(--fd-layout-height)---spacing(4))] before:rounded-2xl before:shadow-[inset_0_0_0_1px_var(--color-fd-border),inset_0_0_0_1px_var(--color-fd-background),var(--shadow-sm),0_0_0_--spacing(4)_var(--color-fd-card),0_calc(100lvh-100svh)_0_--spacing(4)_var(--color-fd-card)]',
               // shorter fade for an empty header start
               hasFolders || tocPopoverEnabled ? 'from-50%' : 'to-40%',
             )}

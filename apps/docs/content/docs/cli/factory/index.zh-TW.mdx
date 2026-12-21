@@ -3,123 +3,136 @@ title: Factory
 description: 程式碼變更時，透過 AI 代理自動更新您的文件。
 ---
 
-Fumadocs Factory 是專為您的文件打造的 AI 代理。程式碼變更後，它會找出已過時的頁面，並開啟 pull request 加以更新。
+Fumadocs Factory 是一個 AI 代理，能讓您的文件與程式碼庫保持同步。程式碼變更後，Factory 會找出過時的頁面，並建立包含更新內容的 pull request。
 
-本頁說明如何使用您自己的 API 金鑰，在 GitHub Actions 中設定 Factory。您也可以交由 Fumadocs 代為執行：
+本指南將說明如何使用您自己的 API 金鑰，在 GitHub Actions 中設定 Factory。若不想自行管理 API 金鑰或工作流程，請改用 Factory Cloud：
 
 <Cards>
   <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
-    為您的 GitHub 儲存庫執行 Factory，不需要 API 金鑰，也不需要設定工作流程。
+    為您的 GitHub 儲存庫提供託管執行服務，無需設定 API 金鑰或工作流程。
   </Card>
 </Cards>
 
 ## 設定 [#setup]
 
-此功能需要一個 GitHub 儲存庫，以及 Fumadocs 16.18 或更新版本。目前不支援 Yarn Plug&#39;n&#39;Play。
+使用 Factory 需要 GitHub 儲存庫，以及 Fumadocs 16.18 或更新版本。不支援 Yarn Plug&#39;n&#39;Play。
 
-### 新增檔案 [step] [#add-the-files]
+### 新增 Factory 檔案 [step] [#add-factory-files]
 
-請在您的文件網站資料夾中執行以下指令：
+請在您的文件目錄中執行 CLI：
 
 ```package-install
 npx @fumadocs/cli feature factory
 ```
 
-它會要求您選擇一個 [AI Gateway 模型](https://vercel.com/ai-gateway/models)，並新增以下檔案：
+此指令會提示您選擇一個 [AI Gateway 模型](https://vercel.com/ai-gateway/models)，並建立三個檔案：
 
-* `factory.config.ts`：AI 代理的選項，包含您的內容來源。
-* `factory.vite.ts`：用來載入 `factory.config.ts` 的 Vite 設定，即使網站未使用 Vite 也需要此檔案。
-* `.github/workflows/docs-factory.yml`：觸發 AI 代理的事件。
+* `factory.config.ts`：AI 代理選項，以及內容載入器的參照。
+* `factory.vite.ts`：用來載入 `factory.config.ts` 的 Vite 設定 (即使不是 Vite 應用程式也需要此檔案) 。
+* `.github/workflows/docs-factory.yml`：用來觸發執行的 GitHub Actions 工作流程。
 
-### 讓 AI 代理完成設定 [step] [#let-the-agent-finish-the-setup]
+### 初始化設定 [step] [#initialize-the-config]
 
-請建立一組 [AI Gateway 金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok)，然後[在您的電腦上](#local-usage)執行一次 AI 代理：
+請建立一組 [AI Gateway 金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok)，然後在本機的文件目錄中執行初始化：
 
 ```bash
 export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-AI 代理會確認自己能載入您的內容，並決定在編輯完成後要執行哪些檢查。如果您的文件有某些慣例無法從檔案中看出，AI 代理會將這些慣例加入 `AGENTS.md`。提交之前，請先檢查它所做的變更。
+初始化會確認您的內容載入器能正常執行、設定編輯後的檢查，並視需要將此儲存庫專屬的文件慣例記錄在 `AGENTS.md` 中。請先檢閱這些變更再提交。
 
-### 設定儲存庫 [step] [#configure-the-repository]
+### 設定 GitHub [step] [#configure-github]
 
-新增金鑰，並允許工作流程 (workflow) 開啟 pull request：
+請將 API 金鑰儲存為儲存庫的 secret，並允許 GitHub Actions 建立 pull request：
 
 ```bash
 gh secret set AI_GATEWAY_API_KEY
 gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true
 ```
 
-接著，將新檔案 commit 到您的預設分支。
+請將產生的檔案 commit 並 push 到您的預設分支。
 
 ## 使用方式 [#usage]
 
-| 事件                  | 動作                      |
-| ------------------- | ----------------------- |
-| 推送至預設分支             | 更新過時的頁面。                |
-| 加上 `docs` 標籤的 issue | 為該 issue 撰寫文件。          |
-| 包含 `@fumadocs` 的留言  | 依照留言的要求執行。              |
-| 每週一                 | 升級 Fumadocs 套件並遷移您的程式碼。 |
+此工作流程會在以下四種事件發生時開始執行：
 
-推送所產生的更新都會加入同一個 pull request，直到您將其合併為止。若沒有任何頁面需要變更，可在該次 workflow 執行的摘要中查看原因。
+| 事件                 | 行為                        |
+| ------------------ | ------------------------- |
+| 推送至預設分支            | 透過 pull request 更新過時的頁面。  |
+| Issue 加上 `docs` 標籤 | 為該 issue 撰寫文件。            |
+| 留言中提及 `@fumadocs`  | 套用要求的變更。                  |
+| 每週排程 (星期一)         | 升級 Fumadocs 套件並遷移受影響的程式碼。 |
 
-只有具備儲存庫寫入權限的使用者，才能透過標籤與留言觸發執行。請使用 `gh label create docs` 建立標籤。
+只有具備儲存庫寫入權限的協作者，才能透過標籤或留言觸發執行。請使用 `gh label create docs` 建立 `docs` 標籤。
 
-您也可以手動觸發執行：
+您也可以透過 CLI 手動觸發執行：
 
 ```bash
-# 處理某個 commit 或 tag 之後的變更
+# 依據某個 commit 或 tag 之後的變更更新文件
 gh workflow run docs-factory.yml -f since=v1.2.0
-# 處理某個 issue
+
+# 為特定 issue 撰寫文件
 gh workflow run docs-factory.yml -f issue=42
-# 升級 Fumadocs
+
+# 升級 Fumadocs 套件
 gh workflow run docs-factory.yml -f upgrade=true
 ```
 
 ### Pull Request [#pull-requests]
 
-若要要求修改，請在 pull request 或其 diff 中的某一行留言 `@fumadocs`：
+多次推送所產生的更新會累積在同一個開啟中的 pull request 裡，直到您將其合併為止。若沒有任何頁面需要變更，工作流程摘要會說明原因。
+
+若要要求修改，請在 pull request 或 diff 的某一行留言並標記 `@fumadocs`：
 
 ```md
-@fumadocs 為新的 `retries` 選項撰寫文件，並附上範例
+@fumadocs 為新的 `retries` 選項撰寫說明文件並附上範例
 ```
 
-您也可以將自己的 commit 推送到該分支。請在下一次執行前解決合併衝突，否則 AI 代理會另開新的 pull request 重新開始。
+您可以將自己的 commit 推送到 pull request 分支。請在下一次執行前解決合併衝突，否則 Factory 會另外開啟新的 pull request，而不是更新現有的分支。
 
 <Callout>
-  在您核准之前，GitHub 不會對這些 pull request 執行您的其他 workflow。請改將型別檢查等命令加入 [`checks`](/docs/cli/factory/config)。
+  由 `GITHUB_TOKEN` 開啟的 pull request 在獲得核准之前，GitHub 不會對其執行其他 workflow。請將型別檢查與 linter 加入 [`checks`](/docs/cli/factory/config#checks)，讓 Factory 在開啟 pull request 之前先執行這些檢查。
 </Callout>
 
-### 本機使用 [#local-usage]
+### Monorepo [#monorepos]
 
-更新您目前分支的文件，包含尚未提交的變更：
+若儲存庫中包含多個文件網站，請在每個文件目錄中分別執行 `npx @fumadocs/cli feature factory` 與 `--init` (每個網站都需要 `@fumadocs/factory` 0.0.2 或更新版本) 。
+
+* 所有網站共用同一個 `.github/workflows/docs-factory.yml` 工作流程，它會自動找出每個 `factory.config.ts`。
+* 每個文件網站都有各自的 pull request，範圍僅限於該網站的目錄；同層其他文件目錄中的變更不會觸發該網站的執行。
+* 套件升級則由所有網站共用同一個 pull request，讓 lockfile 的修改保持同步。
+
+## 在本機使用 [#local-usage]
+
+在本機執行 Factory，即可針對目前的分支更新文件，包含尚未提交的變更：
 
 ```bash
 npx --no @fumadocs/factory run --since main
 ```
 
-AI 代理會直接編輯您本機簽出 (checkout) 的檔案，但不會提交 (commit) 這些變更。
-
-AI 代理也能處理其他任務：
+在本機執行時，會直接修改您工作目錄中的檔案，但不會進行提交。其他本機模式：
 
 ```bash
-# 用您自己的話描述需求
+# 套用一次性的臨時指令
 npx --no @fumadocs/factory run --request "document the retries option"
-# 處理 issue 或 pull request，需搭配有權讀取它的 GITHUB_TOKEN
+
+# 以 GitHub issue 或 pull request 為依據執行（需要 GITHUB_TOKEN）
 npx --no @fumadocs/factory run --issue 42
-# 升級 Fumadocs 套件，並一併遷移您的程式碼
+
+# 升級 Fumadocs 套件並遷移程式碼
 npx --no @fumadocs/factory run --upgrade
-# 網站有較大幅度的變更後，重新執行設定
+
+# 文件網站結構變更後，重新執行初始設定
 npx --no @fumadocs/factory run --init
 ```
 
-<Callout type="warn">
-  在您的電腦上，AI 代理會以您的權限執行 shell 指令。處理他人提出的 issue 時，請在容器或沙箱中執行。
-</Callout>
-
-如果程式碼位於其他儲存庫，請透過 `--code` 傳入各儲存庫的資料夾。此時 `--since` 會改以這些儲存庫的 commit 為準：
+如果文件所描述的程式碼位於其他儲存庫，請使用 `--code` 逐一傳入各儲存庫的 checkout。此時 `--since` ref 會套用至這些儲存庫：
 
 ```bash
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 ```
+
+<Callout type="warn">
+  在本機執行時，會以您的使用者權限執行 shell 指令。處理來源不可信的 issue 時，請在容器或沙箱中執行。
+</Callout>

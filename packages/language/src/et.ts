@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Teenus pole saadaval',
   'Show Path(schema UI)(aria-label)': 'Kuvage tee',
   'Show Property(playground)': 'Kuvage omadus',
+  'Show less(schema UI)': 'Näita vähem',
+  'Show {count} more(schema UI)': 'Näita veel {count}',
   'Successful(playground status info)': 'Õnnestus',
   'Switch Field(playground)': 'Vahetage välja',
   'Too Many Requests(playground status info)': 'Liiga palju päringuid',

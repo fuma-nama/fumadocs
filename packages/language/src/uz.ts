@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Xizmat mavjud emas',
   'Show Path(schema UI)(aria-label)': 'Yo‘lni ko‘rsating',
   'Show Property(playground)': 'Xususiyatni ko‘rsating',
+  'Show less(schema UI)': 'Kamroq ko‘rsatish',
+  'Show {count} more(schema UI)': 'Yana {count} ta ko‘rsatish',
   'Successful(playground status info)': 'Muvaffaqiyatli',
   'Switch Field(playground)': 'Maydonni almashtiring',
   'Too Many Requests(playground status info)': 'Juda ko‘p so‘rov',

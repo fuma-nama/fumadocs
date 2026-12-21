@@ -28,6 +28,7 @@ export function SchemaUI({ client, ...props }: Props) {
     <Comp
       {...renderers}
       showExample={schemaUI?.showExample}
+      transform={schemaUI?.transform}
       {...props}
       client={{ ...client, rootId: useAnchorId([client.name]) }}
     />

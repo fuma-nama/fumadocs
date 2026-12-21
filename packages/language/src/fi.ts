@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Palvelu ei ole käytettävissä',
   'Show Path(schema UI)(aria-label)': 'Näyttäkää polku',
   'Show Property(playground)': 'Näyttäkää ominaisuus',
+  'Show less(schema UI)': 'Näytä vähemmän',
+  'Show {count} more(schema UI)': 'Näytä vielä {count}',
   'Successful(playground status info)': 'Onnistui',
   'Switch Field(playground)': 'Vaihtakaa kenttää',
   'Too Many Requests(playground status info)': 'Liian monta pyyntöä',

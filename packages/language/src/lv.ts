@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Pakalpojums nav pieejams',
   'Show Path(schema UI)(aria-label)': 'Rādīt ceļu',
   'Show Property(playground)': 'Rādīt rekvizītu',
+  'Show less(schema UI)': 'Rādīt mazāk',
+  'Show {count} more(schema UI)': 'Rādīt vēl {count}',
   'Successful(playground status info)': 'Veiksmīgs',
   'Switch Field(playground)': 'Pārslēgt lauku',
   'Too Many Requests(playground status info)': 'Pārāk daudz pieprasījumu',

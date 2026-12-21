@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'サービス利用不可',
   'Show Path(schema UI)(aria-label)': 'パスを表示',
   'Show Property(playground)': 'プロパティを表示',
+  'Show less(schema UI)': '表示を減らす',
+  'Show {count} more(schema UI)': 'さらに{count}件表示',
   'Successful(playground status info)': '成功',
   'Switch Field(playground)': 'フィールドを切り替え',
   'Too Many Requests(playground status info)': 'リクエストが多すぎます',

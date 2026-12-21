@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'சேவை கிடைக்கவில்லை',
   'Show Path(schema UI)(aria-label)': 'பாதையைக் காட்டுங்கள்',
   'Show Property(playground)': 'பண்புக்கூறைக் காட்டுங்கள்',
+  'Show less(schema UI)': 'குறைவாகக் காட்டு',
+  'Show {count} more(schema UI)': 'மேலும் {count} காட்டு',
   'Successful(playground status info)': 'வெற்றியடைந்தது',
   'Switch Field(playground)': 'புலத்தை மாற்றுங்கள்',
   'Too Many Requests(playground status info)': 'அளவுக்கு அதிகமான கோரிக்கைகள்',

@@ -150,6 +150,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'ⵜⴰⵏⴰⴼⵓⵜ ⵓⵔ ⵜⵓⵊⵉⴷ',
   'Show Path(schema UI)(aria-label)': 'ⵙⴽⵏⴰⵜ ⴰⴱⵔⵉⴷ',
   'Show Property(playground)': 'ⵙⴽⵏⴰⵜ ⵜⴰⵢⵍⴰ',
+  'Show less(schema UI)': 'ⵙⵙⴽⵏ ⴷⵔⵓⵙ',
+  'Show {count} more(schema UI)': 'ⵙⵙⴽⵏ {count} ⵏⵏⵉⴹⵏ',
   'Successful(playground status info)': 'ⵉⵎⵓⵔⵙ',
   'Switch Field(playground)': 'ⵙⵏⴼⵍⴰⵜ ⵉⴳⵔ',
   'Too Many Requests(playground status info)': 'ⴳⴳⵓⵜⵏ ⵉⵙⵓⵜⴰⵔ ⴰⵟⵟⴰⵙ',

@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Tjenesten er utilgjengelig',
   'Show Path(schema UI)(aria-label)': 'Vis sti',
   'Show Property(playground)': 'Vis egenskap',
+  'Show less(schema UI)': 'Vis mindre',
+  'Show {count} more(schema UI)': 'Vis {count} til',
   'Successful(playground status info)': 'Vellykket',
   'Switch Field(playground)': 'Bytt felt',
   'Too Many Requests(playground status info)': 'For mange forespørsler',

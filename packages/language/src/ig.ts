@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Ọrụ adịghị',
   'Show Path(schema UI)(aria-label)': 'Gosi ụzọ',
   'Show Property(playground)': 'Gosi njirimara',
+  'Show less(schema UI)': 'Gosi obere',
+  'Show {count} more(schema UI)': 'Gosi {count} ọzọ',
   'Successful(playground status info)': 'Gara nke ọma',
   'Switch Field(playground)': 'Gbanwee oghere',
   'Too Many Requests(playground status info)': 'Arịrịọ karịrị akarị',

@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'A szolgáltatás nem érhető el',
   'Show Path(schema UI)(aria-label)': 'Útvonal megjelenítése',
   'Show Property(playground)': 'Tulajdonság megjelenítése',
+  'Show less(schema UI)': 'Kevesebb megjelenítése',
+  'Show {count} more(schema UI)': 'További {count} megjelenítése',
   'Successful(playground status info)': 'Sikeres',
   'Switch Field(playground)': 'Mezőváltás',
   'Too Many Requests(playground status info)': 'Túl sok kérés',

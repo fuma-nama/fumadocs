@@ -26,6 +26,7 @@ export function SchemaUI({ client, ...props }: Props) {
   const options: SlotProps = {
     ...renderers,
     showExample: ctx.schemaUI?.showExample,
+    transform: ctx.schemaUI?.transform,
     ...props,
     client: { ...client, rootId: useAnchorId([client.name]) },
   };

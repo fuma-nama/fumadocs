@@ -1,9 +1,9 @@
 ---
 title: Configuration
-description: The options of factory.config.ts.
+description: Reference for factory.config.ts and factory.vite.ts.
 ---
 
-Each docs site has a `factory.config.ts` in its folder:
+Place a `factory.config.ts` file in each docs directory:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -12,7 +12,7 @@ import { source } from './lib/source';
 export default defineConfig({
   source,
   model: 'provider/model',
-  // what the agent can edit
+  // files the agent is allowed to edit
   include: ['content/docs', 'components', 'public'],
   checks: ['npm run types:check'],
 });
@@ -22,7 +22,7 @@ export default defineConfig({
 
 ## Content Source
 
-`source` is the output of your [`loader()`](/docs/headless/source-api). The agent loads all of its pages to check them. Pass a function for a loader that is created on demand, or an array for multiple loaders:
+Set `source` to the output of [`loader()`](/docs/headless/source-api). Factory loads all pages from it to verify edits. Pass a function for lazy loaders, or an array for multiple loaders:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -34,9 +34,9 @@ export default defineConfig({
 });
 ```
 
-### Vite
+### Vite Config
 
-`factory.config.ts` is loaded with the Vite config `factory.vite.ts`. Add the plugins and aliases that your `lib/source.ts` needs, without the plugins of your framework:
+Factory loads `factory.config.ts` using `factory.vite.ts`. Include the Vite plugins and path aliases required by your `lib/source.ts`, without framework plugins:
 
 ```ts title="factory.vite.ts"
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -49,7 +49,7 @@ export default defineConfig({
 });
 ```
 
-On Astro, it loads your Astro config with `getViteConfig()`, so you don't need to repeat its plugins.
+On Astro, `factory.vite.ts` loads your Astro config via `getViteConfig()`, so you don't need to duplicate its plugins.
 
 ### Fumapress
 
@@ -67,15 +67,15 @@ export default defineConfig({
 });
 ```
 
-### Commands
+### Verification Commands
 
-To test your config, load all pages. The agent does the same after its edits:
+Verify that Factory can load all pages in your site (the same check runs automatically after agent edits):
 
 ```bash
 npx --no @fumadocs/factory check
 ```
 
-Scripts can import any module of your site, like your content source. Coding agents can use them to read pages without a file, like those of an OpenAPI schema:
+Run an ad-hoc script against your site's modules, such as inspecting generated OpenAPI pages from `source`:
 
 ```bash
 npx --no @fumadocs/factory eval <<'END'
@@ -86,21 +86,23 @@ END
 
 ## Files
 
-`include` lists the files that the agent can edit, and `ignore` the files that it leaves alone, like tests and generated pages. Both are relative to the root of the repository. A push that only changes these files starts no run.
+`include` sets the files and folders the agent can edit, while `ignore` excludes paths such as tests or generated files. Both are relative to the repository root, and a push that changes only these paths does not start a run. In monorepos, sibling docs directories are ignored automatically.
 
-In a monorepo, the folders of other docs sites are ignored too.
+<Callout type="warn">
 
-Preview deployments build the changes before your review, so don't add files like `package.json` to `include`. The agent can never edit `.github`.
+Preview deployments build agent pull requests before review, so keep executable config files like `package.json` out of `include`. `.github` is always protected.
+
+</Callout>
 
 ## Checks
 
-The agent runs `checks` in the folder of `factory.config.ts` after its edits, and fixes what they report. To find broken links, add a script that [validates links](/docs/markdown/validate-links).
+Commands in `checks` run in the directory of `factory.config.ts` after the agent edits files, and the agent iterates to fix failures. Add a [link validation](/docs/markdown/validate-links) script here to catch broken internal links.
 
 ## Models
 
-In GitHub Actions, models are only available through AI Gateway. It also supports [your own provider keys](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok).
+GitHub Actions runs route through Vercel AI Gateway, which also supports [bringing your own provider keys](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok).
 
-Elsewhere, you can pass any model of the [AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers):
+For local runs and custom CI, pass any [AI SDK model](https://ai-sdk.dev/providers/ai-sdk-providers):
 
 ```ts title="factory.config.ts"
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
@@ -122,7 +124,7 @@ export default defineConfig({
 
 ## Tools
 
-Add [tools of the AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) for information from outside of your site:
+Give the agent extra [AI SDK tools](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) to fetch external context:
 
 ```package-install
 npm i ai zod -D
@@ -139,7 +141,7 @@ export default defineConfig({
   include: ['content/docs'],
   tools: () => ({
     readTicket: tool({
-      description: 'Read a ticket that a commit message mentions.',
+      description: 'Read a ticket mentioned in a commit message.',
       inputSchema: z.object({ id: z.number() }),
       async execute({ id }) {
         const res = await fetch(`https://tickets.example.com/${id}.json`);
@@ -150,11 +152,11 @@ export default defineConfig({
 });
 ```
 
-In GitHub Actions, [allow the websites](/docs/cli/factory/hosting#github-workflow) that your tools request.
+In GitHub Actions, [allowlist any domains](/docs/cli/factory/hosting#github-workflow) your tools call.
 
 ## Plugins
 
-Share `include`, `ignore`, `checks` and `tools` between repositories:
+Reuse `include`, `ignore`, `checks`, and `tools` across repositories with plugins:
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
