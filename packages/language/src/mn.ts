@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Үйлчилгээ боломжгүй',
   'Show Path(schema UI)(aria-label)': 'Замыг харуулах',
   'Show Property(playground)': 'Шинж чанарыг харуулах',
+  'Show less(schema UI)': 'Хураангуйлах',
+  'Show {count} more(schema UI)': 'Дахин {count}-г харуулах',
   'Successful(playground status info)': 'Амжилттай',
   'Switch Field(playground)': 'Талбарыг солих',
   'Too Many Requests(playground status info)': 'Хэт олон хүсэлт',

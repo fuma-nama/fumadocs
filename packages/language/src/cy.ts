@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Gwasanaeth Ddim ar Gael',
   'Show Path(schema UI)(aria-label)': 'Dangoswch y Llwybr',
   'Show Property(playground)': 'Dangoswch y Briodwedd',
+  'Show less(schema UI)': 'Dangos llai',
+  'Show {count} more(schema UI)': 'Dangos {count} yn rhagor',
   'Successful(playground status info)': 'Llwyddiannus',
   'Switch Field(playground)': 'Newidiwch y Maes',
   'Too Many Requests(playground status info)': 'Gormod o Geisiadau',

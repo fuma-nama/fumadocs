@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'سرویس در دسترس نیست',
   'Show Path(schema UI)(aria-label)': 'نمایش مسیر',
   'Show Property(playground)': 'نمایش ویژگی',
+  'Show less(schema UI)': 'نمایش کمتر',
+  'Show {count} more(schema UI)': 'نمایش {count} مورد دیگر',
   'Successful(playground status info)': 'موفق',
   'Switch Field(playground)': 'تعویض فیلد',
   'Too Many Requests(playground status info)': 'درخواست‌های بیش از حد',

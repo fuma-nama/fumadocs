@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'سروس دستیاب نہیں',
   'Show Path(schema UI)(aria-label)': 'پاتھ دکھائیں',
   'Show Property(playground)': 'خاصیت دکھائیں',
+  'Show less(schema UI)': 'کم دکھائیں',
+  'Show {count} more(schema UI)': 'مزید {count} دکھائیں',
   'Successful(playground status info)': 'کامیاب',
   'Switch Field(playground)': 'فیلڈ بدلیں',
   'Too Many Requests(playground status info)': 'بہت زیادہ درخواستیں',

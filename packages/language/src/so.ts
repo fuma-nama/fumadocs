@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Adeegga lama heli karo',
   'Show Path(schema UI)(aria-label)': 'Muuji waddada',
   'Show Property(playground)': 'Muuji sifada',
+  'Show less(schema UI)': 'Muuji wax yar',
+  'Show {count} more(schema UI)': 'Muuji {count} dheeraad ah',
   'Successful(playground status info)': 'Waa lagu guulaystay',
   'Switch Field(playground)': 'Beddel goobta',
   'Too Many Requests(playground status info)': 'Codsiyo aad u badan',

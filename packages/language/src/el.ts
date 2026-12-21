@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Μη διαθέσιμη υπηρεσία',
   'Show Path(schema UI)(aria-label)': 'Εμφάνιση διαδρομής',
   'Show Property(playground)': 'Εμφάνιση ιδιότητας',
+  'Show less(schema UI)': 'Εμφάνιση λιγότερων',
+  'Show {count} more(schema UI)': 'Εμφάνιση {count} επιπλέον',
   'Successful(playground status info)': 'Επιτυχία',
   'Switch Field(playground)': 'Αλλαγή πεδίου',
   'Too Many Requests(playground status info)': 'Πάρα πολλά αιτήματα',

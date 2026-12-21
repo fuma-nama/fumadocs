@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Tenesta er utilgjengeleg',
   'Show Path(schema UI)(aria-label)': 'Vis sti',
   'Show Property(playground)': 'Vis eigenskap',
+  'Show less(schema UI)': 'Vis mindre',
+  'Show {count} more(schema UI)': 'Vis {count} fleire',
   'Successful(playground status info)': 'Vellukka',
   'Switch Field(playground)': 'Byt felt',
   'Too Many Requests(playground status info)': 'For mange førespurnader',

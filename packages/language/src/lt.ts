@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Paslauga nepasiekiama',
   'Show Path(schema UI)(aria-label)': 'Rodyti kelią',
   'Show Property(playground)': 'Rodyti savybę',
+  'Show less(schema UI)': 'Rodyti mažiau',
+  'Show {count} more(schema UI)': 'Rodyti dar {count}',
   'Successful(playground status info)': 'Sėkminga',
   'Switch Field(playground)': 'Perjungti lauką',
   'Too Many Requests(playground status info)': 'Per daug užklausų',

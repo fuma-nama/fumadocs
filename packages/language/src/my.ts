@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'ဝန်ဆောင်မှု မရရှိနိုင်ပါ',
   'Show Path(schema UI)(aria-label)': 'လမ်းကြောင်းကို ပြပါ',
   'Show Property(playground)': 'ဂုဏ်သတ္တိကို ပြပါ',
+  'Show less(schema UI)': 'လျှော့ပြပါ',
+  'Show {count} more(schema UI)': 'နောက်ထပ် {count} ခု ပြပါ',
   'Successful(playground status info)': 'အောင်မြင်သည်',
   'Switch Field(playground)': 'အကွက်ကို ပြောင်းပါ',
   'Too Many Requests(playground status info)': 'တောင်းဆိုမှု များလွန်းနေသည်',

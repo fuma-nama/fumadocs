@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Dịch vụ không khả dụng',
   'Show Path(schema UI)(aria-label)': 'Hiển thị đường dẫn',
   'Show Property(playground)': 'Hiển thị thuộc tính',
+  'Show less(schema UI)': 'Hiển thị ít hơn',
+  'Show {count} more(schema UI)': 'Hiển thị thêm {count} mục',
   'Successful(playground status info)': 'Thành công',
   'Switch Field(playground)': 'Chuyển trường',
   'Too Many Requests(playground status info)': 'Quá nhiều yêu cầu',

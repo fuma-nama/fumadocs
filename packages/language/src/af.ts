@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Diens Onbeskikbaar',
   'Show Path(schema UI)(aria-label)': 'Wys Pad',
   'Show Property(playground)': 'Wys Eienskap',
+  'Show less(schema UI)': 'Wys minder',
+  'Show {count} more(schema UI)': 'Wys nog {count}',
   'Successful(playground status info)': 'Suksesvol',
   'Switch Field(playground)': 'Wissel Veld',
   'Too Many Requests(playground status info)': 'Te Veel Versoeke',

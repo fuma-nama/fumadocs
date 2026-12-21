@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Ծառայությունն անհասանելի է',
   'Show Path(schema UI)(aria-label)': 'Ցույց տալ ուղին',
   'Show Property(playground)': 'Ցույց տալ հատկությունը',
+  'Show less(schema UI)': 'Ցույց տալ ավելի քիչ',
+  'Show {count} more(schema UI)': 'Ցույց տալ ևս {count}',
   'Successful(playground status info)': 'Հաջողված է',
   'Switch Field(playground)': 'Փոխել դաշտը',
   'Too Many Requests(playground status info)': 'Չափազանց շատ հարցումներ',
