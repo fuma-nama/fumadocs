@@ -18,7 +18,7 @@ export const OpenAPIPage = createOpenAPIPage({
 
 ### コード例の生成 [#generate-code-usages]
 
-API エンドポイントごとにコード例を生成します。
+各 API エンドポイントのコード例を生成します。
 
 ```tsx title="components/api-page.tsx" twoslash
 'use client';
@@ -52,7 +52,7 @@ export const OpenAPIPage = createOpenAPIPage({
 });
 ```
 
-また、OpenAPI スキーマを通じてコードサンプルを指定することもできます。
+また、OpenAPI スキーマでコードサンプルを指定することもできます。
 
 ```yaml
 paths:
@@ -68,7 +68,7 @@ paths:
 
 ### スキーマ UI [#schema-ui]
 
-各スキーマのデータをレンダリング前に変更します。キーワードの情報タグには `id` があり、たとえば `minimum` と `maximum` の `id` は `range` です。
+ページ上とプレイグラウンドのフィールドポップオーバーで各スキーマがレンダリングされる前に、そのデータを変更できます。キーワードの情報タグには `id` があり、たとえば `minimum` と `maximum` の `id` は `range` です。
 
 ```tsx title="components/api-page.tsx" twoslash
 'use client';
@@ -92,11 +92,11 @@ export const OpenAPIPage = createOpenAPIPage({
 });
 ```
 
-列挙値には、`x-enumDescriptions` または `x-enum-descriptions` で定義された説明が表示されます。説明は、値をキーとして指定するか、`enum` と同じ順序で列挙します。
+Enum の値には、`x-enumDescriptions` または `x-enum-descriptions` で定義した説明が表示されます。説明は、値をキーとするオブジェクトで指定するか、`enum` と同じ順序で並べたリストとして指定します。
 
 ### 国際化 [#internationalization]
 
-UI レベルで[国際化](/docs/internationalization)を設定済みであることを前提とします：
+UI レベルで[国際化](/docs/internationalization)を設定済みであることを前提とします。
 
 ```tsx title="layout.shared.tsx"
 import { defineI18n } from 'fumadocs-core/i18n';
@@ -144,7 +144,7 @@ const mediaAdapters: Record<string, MediaAdapter> = {
     encode(data) {
       return JSON.stringify(data.body);
     },
-    // リクエストボディとして使用する `body` 変数を初期化するコードを返します
+    // リクエストボディとして使う `body` 変数を初期化するコードを返します
     generateExample(data, ctx) {
       if (ctx.lang === 'js') {
         return `const body = "hello world"`;
@@ -171,7 +171,7 @@ export const OpenAPIPage = createOpenAPIPage({
 
 ## 認可 [#authorization]
 
-Auth Provider は、プレイグラウンドのセキュリティスキームを扱います。具体的には、値の入力行と、その値の送信方法を担います。
+認証プロバイダーは、プレイグラウンドのセキュリティスキームを扱います。具体的には、値を入力する行と、値の送信方法を担います。
 
 ```tsx title="components/api-page.tsx"
 'use client';
@@ -183,7 +183,7 @@ export const OpenAPIPage = createOpenAPIPage({
   playground: {
     authProviders: [
       {
-        // スキーム ID または関数（省略時はすべてのスキームが対象）
+        // スキーム ID または関数。省略した場合はすべてのスキームが対象
         on: 'my-auth',
         render: ({ Value, Panel }) => (
           <>
@@ -213,19 +213,19 @@ function SignIn({ field, close }: AuthPanelProps) {
 }
 ```
 
-| オプション       | 内容                                                 |
-| ----------- | -------------------------------------------------- |
-| `on`        | 処理対象のセキュリティスキーム                                    |
-| `render`    | `Value`(値の入力欄)と `Panel`(パネル)で構成される行                |
-| `onRequest` | 値をリクエストデータに書き込む処理(リクエストおよびコード例に使用され、コード例ではマスクされます) |
+| オプション       | 内容                                            |
+| ----------- | --------------------------------------------- |
+| `on`        | 処理対象のセキュリティスキーム                               |
+| `render`    | 表示する行。`Value`(値の入力欄)と `Panel`(パネル)で構成します      |
+| `onRequest` | 値をリクエストデータに書き込む処理。リクエストとコード例(マスク済み)の両方に適用されます |
 
-プロバイダーはコンポーネントの外部で定義してください。プロバイダーが変わるたびに、認証フィールドが再作成されます。
+プロバイダーはコンポーネントの外で定義してください。プロバイダーが変わるたびに、認証フィールドが再作成されます。
 
 行とパネルはそれぞれ独自の状態を持ち、`Custom.useController(field.fieldName)` で値を読み書きします。値はタブを開いている間、スキームごとに保持されます。トークンは `Bearer <token>` のように、スキームを付けて送信されます。
 
 <Accordions>
   <Accordion title="ページ遷移を伴うサインイン">
-    ページを離れる際は、`useAuthRedirect()` から得られる関数を使用します。ページが再度読み込まれるとプレイグラウンドが再び開き、行は `onReturn` でデータを受け取ります。
+    ページを離れる際は、`useAuthRedirect()` が返す関数を使用してください。ページが再度読み込まれるとプレイグラウンドが再び開き、行は `onReturn` でデータを受け取ります。
 
     ```tsx
     import { Custom } from 'fumadocs-openapi/ui/playground/client';
@@ -271,11 +271,11 @@ function SignIn({ field, close }: AuthPanelProps) {
 
 ## UI のカスタマイズ [#customise-ui]
 
-既存のオプションでは対応できないカスタマイズが必要な場合は、[Fumadocs CLI](/docs/cli) を使って UI をコードベースにインストールできます。
+用意されているオプションでは対応できないカスタマイズが必要な場合は、[Fumadocs CLI](/docs/cli) を使って UI をコードベースにインストールできます。
 
-### 完全な UI [#full-ui]
+### フル UI [#full-ui]
 
-[ヘッドレスレイヤー](/docs/integrations/openapi/headless)をベースに構築された、API ページの UI 全体です。
+[ヘッドレスレイヤー](/docs/integrations/openapi/headless)の上に構築された、API ページの UI 全体です。
 
 ```npm
 npx @fumadocs/cli add openapi/page
@@ -290,7 +290,7 @@ import { OpenAPIPage } from '@/components/openapi/page'; // [!code ++]
 
 ### API プレイグラウンド [#api-playground]
 
-プレイグラウンドの UI です。状態は [`usePlayground()`](/docs/integrations/openapi/headless#playground) から取得します。
+プレイグラウンドの UI です。状態は [`usePlayground()`](/docs/integrations/openapi/headless#playground) から提供されます。
 
 ```npm
 npx @fumadocs/cli add openapi/playground
