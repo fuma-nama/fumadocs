@@ -101,6 +101,18 @@ An owner adds the apps under **Chat** in the account settings. You can then requ
 @Factory document the new `retries` option in acme/docs
 ```
 
+A request can also refer to another conversation:
+
+```md title="Slack"
+@Factory add what we discussed in #cli last month to the docs
+```
+
+Factory can look up conversations in:
+
+- **Slack**: public channels that both you and Factory are in.
+- **Linear**: public teams.
+- **Discord**: channels that everyone in the server can read.
+
 You need write access to the repository. On your first request, Factory asks you to connect your chat account.
 
 <Callout type="warn">

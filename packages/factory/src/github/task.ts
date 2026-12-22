@@ -148,7 +148,7 @@ async function describeThread(
 ): Promise<string> {
   const list = { ...repo, per_page: 100 };
   const pull = { ...list, pull_number: number };
-  const [thread, lines, reviews] = await Promise.all([
+  const [thread, lines, reviews, own] = await Promise.all([
     octokit.paginate('GET /repos/{owner}/{repo}/issues/{issue_number}/comments', {
       ...list,
       issue_number: number,
@@ -159,6 +159,11 @@ async function describeThread(
     isPull
       ? octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews', pull)
       : Promise.resolve([]),
+    // `GET /user` isn't for apps
+    octokit
+      .graphql<{ viewer: { databaseId: number } }>('query { viewer { databaseId } }')
+      .then(({ viewer }) => viewer.databaseId)
+      .catch(() => undefined),
   ]);
 
   const { comment, review } = event;
@@ -170,11 +175,20 @@ async function describeThread(
   const comments: { date: string; text: string }[] = [];
   const add = (
     date: string | undefined,
-    { user, body }: { user: { login: string } | null; body?: string | null },
+    {
+      user,
+      body,
+    }: {
+      user: { login: string; id: number | bigint; type: string } | null;
+      body?: string | null;
+    },
     where = '',
   ) => {
     if (!body) return;
-    const text = `\n\n### Comment of ${user?.login ?? 'a deleted user'}${where}\n\n${quote(body)}`;
+    // with the token of a person, their own comments look the same
+    const isAgent = user?.type === 'Bot' && user.id === own;
+    const author = isAgent ? 'Your comment' : `Comment of ${user?.login ?? 'a deleted user'}`;
+    const text = `\n\n### ${author}${where}\n\n${quote(body)}`;
     comments.push({ date: date ?? '', text });
   };
   // the request comes last. IDs can coincide across GitHub's three comment tables.
