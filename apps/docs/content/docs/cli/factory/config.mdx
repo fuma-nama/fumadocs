@@ -68,6 +68,38 @@ console.log(source.getPageByUrl('/docs')?.data);
 END
 ```
 
+### Other Frameworks
+
+Sites without Fumadocs don't need a `source`. To find broken pages, add the build command of your site to [`checks`](#checks).
+
+If the build is slow, pass a `source` that loads the pages itself. This one compiles all MDX files:
+
+```ts title="factory.config.ts"
+import { glob, readFile } from 'node:fs/promises';
+import { compile } from '@mdx-js/mdx';
+import { defineConfig, type Source } from '@fumadocs/factory';
+
+const source: Source = {
+  async getPages() {
+    const pages = [];
+    for await (const file of glob('docs/**/*.mdx')) {
+      pages.push({
+        url: file,
+        // throws if the page has a mistake
+        load: async () => compile(await readFile(file)),
+      });
+    }
+
+    return pages;
+  },
+};
+
+export default defineConfig({
+  source,
+  include: ['docs'],
+});
+```
+
 ## Files
 
 `include` sets the files and folders the agent can edit, while `ignore` excludes paths such as tests or generated files. Both are relative to the repository root, and a push that changes only these paths does not start a run. In monorepos, sibling docs directories are ignored automatically.
@@ -140,7 +172,7 @@ In GitHub Actions, [allowlist any domains](/docs/cli/factory/hosting#github-work
 
 ## Plugins
 
-Reuse `include`, `ignore`, `checks`, and `tools` across repositories with plugins:
+Reuse `include`, `ignore`, `checks`, and `tools` across repositories with plugins. A plugin can also set `instructions` for every run:
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
@@ -150,6 +182,7 @@ function acme(): FactoryPlugin {
   return {
     ignore: ['**/*.test.ts'],
     checks: ['npm run lint'],
+    instructions: 'Write "sign in", never "log in".',
   };
 }
 
@@ -159,3 +192,5 @@ export default defineConfig({
   plugins: [acme()],
 });
 ```
+
+To upgrade more packages in weekly upgrades, return a request for the agent from `updates()`, or `undefined` when they are up to date.

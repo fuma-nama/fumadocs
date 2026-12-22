@@ -13,11 +13,11 @@ import {
   snapshot,
   unmergedFiles,
 } from './git';
-import { upgrade } from './packages';
+import { integration } from './integrations';
 import { formatResult } from './platform';
 import { siteOf } from './prepare';
 import { check, describeInstructions, describeTask, initRequest } from './prompt';
-import { canEdit, type PreparedTask, type Result } from './task';
+import { canEdit, matches, type PreparedTask, type Result } from './task';
 import { bash, createTools, describeTools } from './tools';
 
 export type Log = (message: string) => void;
@@ -87,7 +87,7 @@ export async function start(
     instructions: await describeInstructions(git, config.include),
     tools: await describeTools(tools),
     ownTools: Object.keys(ownTools),
-    prompt: done ? undefined : describeTask({ ...task, request }, config.checks, site),
+    prompt: done ? undefined : describeTask({ ...task, request }, config, site),
     result: {
       title: task.title,
       summary: done ?? '',
@@ -109,12 +109,15 @@ async function requestOf(
   log: Log,
 ): Promise<{ request?: string; done?: string }> {
   const { kind, request } = task;
-  if (kind === 'init') return { request: initRequest(path.posix.join(site, 'AGENTS.md')) };
+  if (kind === 'init') {
+    const { setup } = await integration();
+    return { request: initRequest(path.posix.join(site, 'AGENTS.md'), setup) };
+  }
   if (kind !== 'upgrade' || request) return { request };
   if (config.upgrade === false)
     return { done: 'The config turned upgrades off, with `upgrade: false`.' };
   log('look for updates');
-  const updates = await upgrade(signal);
+  const updates = await config.updates(signal);
   if (updates) return { request: updates };
   return hasConflicts(task)
     ? { request: 'Everything is up to date, only resolve the conflicts.' }
@@ -159,7 +162,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
         `Resolve the conflicts in these files. For one without markers, or with markers that belong to it, choose with \`git add\` or \`git rm\`. If you ended the merge, start it again with \`git merge ${task.base}\`.\n\n- ${unresolved.join('\n- ')}`,
       );
     else if (isMerge || edits.values().some((file) => isAllowed(file, task))) {
-      ({ checks: result.checks, pending } = await runChecks(state, time.signal, log));
+      ({ checks: result.checks, pending } = await runChecks(git, state, time.signal, log));
       // the edits as they were before, one that the end of the time interrupted can leave half of a file
       if (time.signal.aborted) result.incomplete = true;
       else tree = await snapshot(git);
@@ -215,7 +218,8 @@ async function readEdits(git: Git, state: RunState, edited: string) {
 }
 
 async function runChecks(
-  { checks, pending }: RunState,
+  git: Git,
+  { task, checks, pending }: RunState,
   signal: AbortSignal,
   log: Log,
 ): Promise<Pick<Result, 'checks'> & Pick<RunState, 'pending'>> {
@@ -225,6 +229,22 @@ async function runChecks(
     return { checks: [{ name: 'install', output: (error as Error).message }], pending };
   }
   const results: Result['checks'] = [];
+  if (task.kind === 'init') {
+    // the config is what the agent wrote
+    let config: LoadedConfig;
+    try {
+      config = await within(signal, configFor('init'));
+    } catch (error) {
+      return { checks: [{ name: check, output: (error as Error).message }] };
+    }
+    checks = [check, ...config.checks];
+    const files = (await git('ls-files', '-z', '-co', '--exclude-standard')).split('\0');
+    if (config.include.length > 0 && !files.some((file) => matches(file, config.include)))
+      results.push({
+        name: 'include',
+        output: '`include` matches no file. Its paths are relative to the root of the repository.',
+      });
+  }
   for (const name of checks) {
     log(`check: ${name}`);
     const { failure, output } = await bash(name, { cwd: '.', signal });

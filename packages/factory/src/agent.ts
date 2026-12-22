@@ -64,14 +64,20 @@ export const toolOutputsSchema = z
   )
   .default({});
 
+const warned = new Set<string>();
+
 export const callSettings = {
   // the defaults of providers differ
   reasoning: 'medium',
   // models without it ignore it, the AI SDK would say so for each call
   onWarning({ warnings }) {
-    for (const warning of warnings)
-      if (!('feature' in warning && warning.feature === 'reasoning'))
-        console.warn('AI SDK:', warning);
+    for (const warning of warnings) {
+      const text = JSON.stringify(warning);
+      if (('feature' in warning && warning.feature === 'reasoning') || warned.has(text)) continue;
+      // each call has it again
+      warned.add(text);
+      console.warn('AI SDK:', warning);
+    }
   },
   // an overloaded model gets a minute to recover
   maxRetries: 5,
@@ -124,7 +130,7 @@ export function notesFor(
   const text = JSON.stringify(messages.at(-1), (_, value) =>
     value?.mediaType || value?.type === 'image' ? null : value,
   );
-  if (!text || tokens + text.length / 2 < 100_000) return;
+  if (!text || tokens + text.length / 2 < 160_000) return;
   // the model hasn't seen the last results
   const { system, custom, older, recent } = splitMessages({
     messages,

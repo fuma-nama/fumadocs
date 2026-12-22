@@ -7,7 +7,7 @@ description: Run Factory on your GitHub repositories without managing API keys o
 
 ## Setup
 
-Your repository needs Fumadocs 16.18 or later, and a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the GitHub account can add docs sites and change settings.
+Your docs can use Fumadocs 16.18 or later, or any other framework. If they have a `package.json`, your repository needs a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the GitHub account can add docs sites and change settings.
 
 ### Install the GitHub App [step]
 
@@ -15,7 +15,7 @@ Your repository needs Fumadocs 16.18 or later, and a lockfile of npm, pnpm, Yarn
 
 ### Add a Docs Site [step]
 
-Choose the repository of your docs, and select **Set up**. To change the detected root directory, select **Edit**.
+Choose the repository of your docs, and check the **Root directory** that Factory detected. Then select **Set up**.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
@@ -34,7 +34,7 @@ Your docs may need [environment variables](#environment-variables), access to [w
 
 ### Merge the Setup Pull Request [step]
 
-The setup run opens a pull request with these files:
+The setup run opens a pull request. For a Fumadocs site, it has these files:
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -264,11 +264,9 @@ Preview deployments and CI can run the code of the agent before you review it, s
 If it uses SAML SSO, authorize at `https://github.com/orgs/<org>/sso`, then sign in to the dashboard again.
 
 </Accordion>
-<Accordion title="Root directory doesn't list your docs folder">
+<Accordion title="Factory doesn't detect your docs folder">
 
-**Edit** lists folders with a Fumadocs package and a framework, like `next`, in the `dependencies` of `package.json`. It skips folders like `examples` and `tests`.
-
-To add another folder, run `npx @fumadocs/cli feature factory --no-workflow` in it and push to the default branch.
+Enter its path under **Root directory**, like `website`. Factory doesn't look in folders like `examples` and `tests`, or for every framework.
 
 </Accordion>
 <Accordion title="The config can't be loaded">
