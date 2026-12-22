@@ -7,10 +7,11 @@ import {
   mergeAllOf,
   sample,
 } from '@fumadocs/json-schema';
+import type { GenerateSchemaUIOptions } from '@fumadocs/json-schema/react';
 import { FieldKey, useDataEngine, useFieldValue, useNamespace } from '@fumari/stf';
 import { stringifyFieldKey } from '@fumari/stf/lib/utils';
 
-interface SchemaContextType extends SchemaScope {
+interface SchemaContextType extends SchemaScope, Pick<GenerateSchemaUIOptions, 'transform'> {
   docRoot: Exclude<JsonSchema, boolean>;
   /** renders the descriptions of fields */
   Markdown?: FC<{ md: string }>;
@@ -53,13 +54,14 @@ export function SchemaProvider({
   writeOnly,
   docRoot,
   Markdown,
+  transform,
   children,
 }: SchemaContextType & { children: ReactNode }) {
   return (
     <SchemaContext.Provider
       value={useMemo(
-        () => ({ readOnly, writeOnly, docRoot, Markdown }),
-        [docRoot, readOnly, writeOnly, Markdown],
+        () => ({ readOnly, writeOnly, docRoot, Markdown, transform }),
+        [docRoot, readOnly, writeOnly, Markdown, transform],
       )}
     >
       {children}

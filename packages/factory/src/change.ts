@@ -17,20 +17,25 @@ const generated = [
 
 const tests = ['**/{test,tests,__tests__,fixtures}/**', '**/*.{test,spec}.*'];
 
+interface ChangeOptions {
+  /** paths and globs of the docs, only the names of these are shown */
+  include?: string[];
+  /** characters for the patches */
+  room?: number;
+  /** the name of another repository than the one of the docs */
+  repository?: string;
+}
+
 /**
  * The commits of a range in Markdown, empty when they change no code.
  *
  * @param ignore - paths and globs to leave out
- * @param room - characters for the patches
- * @param repository - the name of another repository than the one of the docs
  */
 export async function describeChange(
   git: Git,
   range: Range,
   ignore: string[],
-  room = maxPatches,
-  repository?: string,
-  include?: string[],
+  { include, room = maxPatches, repository }: ChangeOptions = {},
 ): Promise<string> {
   const head = await commit(git, range.to ?? 'HEAD');
   const from = await commit(git, range.from);
@@ -88,12 +93,13 @@ export async function describeChange(
   }
 
   const command = repository ? `git -C ${git.root}` : 'git';
+  const source = repository ? ` of ${repository}` : '';
   const commits = await listCommits(git, `${base}..${head}`, command);
   let out = '';
   if (docs)
     out += `## Docs already changed\n\nCheck these edits before writing. Preserve what is already correct. Read the changes with \`git diff ${base} ${to} -- <file>\`:\n\n${docs}\n`;
-  if (commits) out += `## Commits${repository ? ` of ${repository}` : ''}\n\n${commits}\n`;
-  if (shown) out += `## Diff${repository ? ` of ${repository}` : ''}\n\n${shown}\n`;
+  if (commits) out += `## Commits${source}\n\n${commits}\n`;
+  if (shown) out += `## Diff${source}\n\n${shown}\n`;
   if (cut)
     out += `These files changed too, read them with \`${command} diff ${base} ${to} -- <file>\`:\n\n${cut}`;
   if (more) out += `- ${more} more, see \`${command} diff --name-only ${base} ${to}\`\n`;

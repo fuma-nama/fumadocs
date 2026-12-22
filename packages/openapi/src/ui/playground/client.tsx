@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import { useOnChange } from 'fumadocs-core/utils/use-on-change';
-import { useOpenAPI } from '@/utils/create-page';
+import { useOpenAPI, useRenderContext } from '@/utils/create-page';
 import { useExampleRequests, useOperation } from '@/operation';
 import { DefaultResultDisplay, type ResultDisplayProps } from './components/result-display';
 import { EndpointBar } from '@/ui/components/endpoint';
@@ -75,6 +75,7 @@ export default function PlaygroundClient({
   ...rest
 }: PlaygroundClientProps) {
   const { doc } = useOpenAPI();
+  const { schemaUI } = useRenderContext();
   const { path, method, operation } = useOperation();
   const providers = useMemo(
     () => [...(authProviders ?? []), ...builtinAuthProviders],
@@ -95,6 +96,7 @@ export default function PlaygroundClient({
         writeOnly
         readOnly={false}
         Markdown={Markdown}
+        transform={schemaUI?.transform}
       >
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <EndpointBar method={method} route={path} deprecated={operation.deprecated} {...rest}>

@@ -5,10 +5,11 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { notesFor } from '@/agent';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
-import { finish as finishRound, run, type RunState, start } from '@/run';
+import { finish as finishRound, type RunState, start } from '@/round';
+import { run } from '@/run';
 import { isBranchOf, isSiteConfig, matches, otherSites, prefixOf, type Task } from '@/task';
 import { callTools } from '@/tools';
-import { config, createCode, createRepo, page, source } from './utils';
+import { config, createCode, createRepo, page, type Repo, source } from './utils';
 
 /** a task that has something to do */
 const prepare = async (task: Task) => (await prepareTask(task))!;
@@ -139,6 +140,27 @@ const bash = (command: string): Answer => ({ tool: 'bash', input: { command } })
 function workspaceBuild(command: string) {
   vi.stubEnv('FUMADOCS_FACTORY_BUILD', command);
   onTestFinished(() => void vi.unstubAllEnvs());
+}
+
+/** the open pull request of an earlier run, `main` is checked out again */
+async function openPull(
+  repo: Repo,
+  id: string,
+  files: Record<string, string | null>,
+  start = 'HEAD',
+) {
+  const branch = `docs-factory/${id}.1`;
+  await repo.git('checkout', '-q', '-b', branch, start);
+  await repo.write(files);
+  const pull = { number: 3, branch, head: await repo.commit('docs: earlier run'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  return pull;
+}
+
+/** replaces npm with a script that runs in the root of the repository */
+async function writeNpm(repo: Repo, script: string) {
+  await repo.write({ 'node_modules/.bin/npm': `#!/bin/sh\n${script}\n` });
+  await fs.chmod('../node_modules/.bin/npm', 0o755);
 }
 
 const hosts = ['!**/.git*', '!**/.git*/**'];
@@ -616,15 +638,7 @@ END`),
 
 async function setupPull(change: Record<string, string>) {
   const { repo, task, head } = await setup();
-  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', `${head}~1`);
-  await repo.write(change);
-  const pull = {
-    number: 3,
-    branch: 'docs-factory/changes.1',
-    head: await repo.commit('docs: earlier run'),
-    own: true,
-  };
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(repo, 'changes', change, `${head}~1`);
   // the project wants a ticket in each message
   await fs.writeFile('../.git/hooks/commit-msg', '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const { model } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
@@ -649,9 +663,8 @@ test('rebuilds a different base after installation, but not the host checkout', 
   const { repo, task } = await setup();
   await repo.write({
     'package-lock.json': '{}',
-    'node_modules/.bin/npm': '#!/bin/sh\necho "$*" >> log\n',
   });
-  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  await writeNpm(repo, 'echo "$*" >> log');
   const base = await repo.commit('add lockfile');
   await repo.write({ 'site/package.json': '{ "type": "module", "private": true }\n' });
   await repo.commit('make site private');
@@ -692,15 +705,12 @@ test('a fork gets suggestions about its files, from an agent that reads the base
 
 test('keeps a direct comment on its pull request when code conflicts', async () => {
   const { repo, head } = await setup();
-  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', `${head}~1`);
-  await repo.write({ 'src/client.ts': 'export const other = 1;\n' });
-  const pull = {
-    number: 3,
-    branch: 'docs-factory/changes.1',
-    head: await repo.commit('fix: code on pr'),
-    own: true,
-  };
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(
+    repo,
+    'changes',
+    { 'src/client.ts': 'export const other = 1;\n' },
+    `${head}~1`,
+  );
   const prepared = await prepare({
     id: 'pr-3',
     title: 'Fix docs',
@@ -724,23 +734,19 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
   });
   const base0 = await repo.commit('docs: baseline server');
 
-  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
-  await repo.write({
-    'site/content/client.mdx': page('Client PR', 'From PR: call `openClient()`.'),
-    'site/content/index.mdx': page('Home', 'From a human commit on the PR.'),
-    'site/content/server.mdx': page(
-      'Server',
-      'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.',
-    ),
-  });
-  const pull = {
-    number: 3,
-    branch: 'docs-factory/changes.1',
-    head: await repo.commit('docs: pr edits'),
-    own: true,
-  };
-
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(
+    repo,
+    'changes',
+    {
+      'site/content/client.mdx': page('Client PR', 'From PR: call `openClient()`.'),
+      'site/content/index.mdx': page('Home', 'From a human commit on the PR.'),
+      'site/content/server.mdx': page(
+        'Server',
+        'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.',
+      ),
+    },
+    base0,
+  );
   await repo.write({
     'src/client.ts': 'export function openClient(retries = 3) {}\n',
     'site/content/client.mdx': page('Client Main', 'From main: call `openClient()`.'),
@@ -807,12 +813,10 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
 
 test('says when resolved conflicts leave nothing of the pull request', async () => {
   const { repo, head } = await setup();
-  const branch = 'docs-factory/changes.1';
   const file = 'site/content/client.mdx';
-  await repo.git('checkout', '-q', '-b', branch);
-  await repo.write({ [file]: page('Client', 'From the pull request.') });
-  const pull = { number: 3, branch, head: await repo.commit('docs: edit'), own: true };
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(repo, 'changes', {
+    [file]: page('Client', 'From the pull request.'),
+  });
   await repo.write({
     'src/client.ts': 'export function openClient(retries = 3) {}\n',
     [file]: page('Client', 'From main.'),
@@ -846,20 +850,16 @@ test('catches delete/modify conflicts without markers and preserves auto-merged 
   });
   const base0 = await repo.commit('docs: baseline');
 
-  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
-  await repo.write({
-    'site/content/old.mdx': page('Old', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.'),
-    'site/content/gone.mdx': page('Gone', 'Edited on PR.'),
-    'site/content/keep.mdx': page('Keep', 'Edited on PR.'),
-  });
-  const pull = {
-    number: 3,
-    branch: 'docs-factory/changes.1',
-    head: await repo.commit('docs: pr edits'),
-    own: true,
-  };
-
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(
+    repo,
+    'changes',
+    {
+      'site/content/old.mdx': page('Old', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.'),
+      'site/content/gone.mdx': page('Gone', 'Edited on PR.'),
+      'site/content/keep.mdx': page('Keep', 'Edited on PR.'),
+    },
+    base0,
+  );
   await repo.git('mv', 'site/content/old.mdx', 'site/content/new.mdx');
   await repo.write({
     'site/content/new.mdx': page('Old', 'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
@@ -900,18 +900,14 @@ test('catches delete/modify conflicts without markers and preserves auto-merged 
 
 test('a scheduled upgrade resolves manifests before installing, building and checking', async () => {
   const { repo } = await setup(`checks: ['echo check >> ../log; test -f fixed']`);
-  const branch = 'docs-factory/upgrade.1';
-  await repo.git('checkout', '-q', '-b', branch);
-  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
-  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(repo, 'upgrade', {
+    'site/package.json': '{ "type": "module", "name": "pull" }\n',
+  });
   await repo.write({
     'site/package.json': '{ "type": "module", "name": "base" }\n',
     'package-lock.json': '{}',
-    'node_modules/.bin/npm':
-      '#!/bin/sh\ngrep -q resolved site/package.json || exit 1\necho "$*" >> log\n',
   });
-  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  await writeNpm(repo, 'grep -q resolved site/package.json || exit 1\necho "$*" >> log');
   await repo.commit('rename the site');
   workspaceBuild('echo build >> ../log');
   const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });
@@ -941,19 +937,18 @@ test('conflicts anywhere wait for the agent before an installation reads them', 
   await repo.write({
     'package-lock.json': '{}',
     'site/source.config.ts': 'export const a = 1;\n',
-    // like the `postinstall` of Fumadocs MDX
-    'node_modules/.bin/npm':
-      '#!/bin/sh\n! grep -q "<<<" site/source.config.ts && echo "$*" >> log\n',
   });
-  await fs.chmod('../node_modules/.bin/npm', 0o755);
-  const branch = 'docs-factory/upgrade.1';
-  await repo.git('checkout', '-q', '-b', branch, await repo.commit('add lockfile'));
-  await repo.write({
-    'site/package.json': '{ "type": "module", "private": true }\n',
-    'site/source.config.ts': 'export const a = 2;\n',
-  });
-  const pull = { number: 3, branch, head: await repo.commit('upgrade'), own: true };
-  await repo.git('checkout', '-q', 'main');
+  // like the `postinstall` of Fumadocs MDX
+  await writeNpm(repo, '! grep -q "<<<" site/source.config.ts && echo "$*" >> log');
+  const pull = await openPull(
+    repo,
+    'upgrade',
+    {
+      'site/package.json': '{ "type": "module", "private": true }\n',
+      'site/source.config.ts': 'export const a = 2;\n',
+    },
+    await repo.commit('add lockfile'),
+  );
   await repo.write({ 'site/source.config.ts': 'export const a = 3;\n' });
   const latest = await repo.commit('change the config');
   workspaceBuild('echo build >> ../log');
@@ -981,18 +976,17 @@ test('conflicts anywhere wait for the agent before an installation reads them', 
 
 test('a manifest conflict feeds deferred install failures back to the agent, and reports one that stays', async () => {
   const { repo } = await setup();
-  const branch = 'docs-factory/upgrade.1';
-  await repo.git('checkout', '-q', '-b', branch);
-  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
-  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(repo, 'upgrade', {
+    'site/package.json': '{ "type": "module", "name": "pull" }\n',
+  });
   await repo.write({
     'site/package.json': '{ "type": "module", "name": "base" }\n',
     'package-lock.json': '{"old":true}\n',
-    'node_modules/.bin/npm':
-      '#!/bin/sh\ngrep -q synced package-lock.json || { echo "lockfile out of sync" >&2; exit 1; }\n',
   });
-  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  await writeNpm(
+    repo,
+    'grep -q synced package-lock.json || { echo "lockfile out of sync" >&2; exit 1; }',
+  );
   await repo.commit('rename the site');
   const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });
 
@@ -1025,13 +1019,49 @@ test('a manifest conflict feeds deferred install failures back to the agent, and
   ]);
 });
 
+test('keeps a resolved merge when the time of the run ends its installation', async () => {
+  const { repo } = await setup();
+  const pull = await openPull(repo, 'upgrade', {
+    'site/package.json': '{ "type": "module", "name": "pull" }\n',
+  });
+  await repo.write({
+    'site/package.json': '{ "type": "module", "name": "base" }\n',
+    'package-lock.json': '{}',
+  });
+  await writeNpm(repo, 'echo "{ half" > site/package.json; sleep 60');
+  await repo.commit('rename the site');
+  const task = await prepare({
+    id: 'pr-3',
+    title: 'Upgrade Fumadocs',
+    kind: 'upgrade',
+    request: '@fumadocs resolve the conflicts',
+    pull,
+  });
+  const resolved = '{ "type": "module", "name": "resolved" }\n';
+  const { model } = script([
+    {
+      tool: 'write',
+      input: {
+        file_path: 'site/package.json',
+        content: resolved,
+      },
+    },
+    'Resolve the conflict\n\nKept the new name.',
+  ]);
+  const limits = { ...task.limits, minutes: 0.1 };
+  expect(await run({ ...task, limits }, { model })).toMatchObject({
+    incomplete: true,
+    title: 'Resolve the conflict',
+    files: [{ path: 'site/package.json', content: Buffer.from(resolved).toString('base64') }],
+    checks: [{ name: 'install', output: expect.stringContaining('the time of the run was up') }],
+  });
+});
+
 test('a scheduled upgrade with `upgrade: false` does not run on a conflicted upgrade pull request', async () => {
   const { repo } = await setup('upgrade: false');
-  const branch = 'docs-factory/upgrade.1';
-  await repo.git('checkout', '-q', '-b', branch);
-  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
-  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
-  await repo.git('checkout', '-q', 'main');
+  const pull = await openPull(repo, 'upgrade', {
+    'site/package.json': '{ "type": "module", "name": "pull" }\n',
+  });
   await repo.write({ 'site/package.json': '{ "type": "module", "name": "base" }\n' });
   await repo.commit('rename the site');
   const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });

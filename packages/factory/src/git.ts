@@ -126,16 +126,16 @@ export async function snapshot(git: Git): Promise<string> {
         preserveTimestamps: true,
       })
       .catch(() => undefined);
-    // without what it can't add, like a repository without a commit
-    await succeeds(run(git.root, ['add', '--all', '--ignore-errors'], env));
-    try {
-      return (await run(git.root, ['write-tree'], env)).trim();
-    } catch {
-      // unmerged stages copied from `.git/index` (e.g. file/directory conflicts) block write-tree
-      await fs.rm(env.GIT_INDEX_FILE, { force: true });
+    const write = async () => {
+      // without what it can't add, like a repository without a commit
       await succeeds(run(git.root, ['add', '--all', '--ignore-errors'], env));
       return (await run(git.root, ['write-tree'], env)).trim();
-    }
+    };
+    return await write().catch(async () => {
+      // conflicts between a file and a folder stay in the index, and block the tree
+      await fs.rm(env.GIT_INDEX_FILE, { force: true });
+      return write();
+    });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

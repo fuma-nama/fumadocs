@@ -1,6 +1,7 @@
 import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import type { GenerateSchemaUIOptions } from '@fumadocs/json-schema/react';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
 import { SchemaProvider } from '@/components/playground/schema';
 import { FieldRows } from '@/components/playground/fields';
@@ -141,4 +142,40 @@ test('renders a union of const members and string as an input suggesting their t
   const input = html.match(/<input[^>]*id="_body\._project"[^>]*>/)?.[0];
   expect(input).toContain('role="combobox"');
   expect(input).toContain('value="prj_typed"');
+});
+
+test('applies `transform` to the popover of fields', () => {
+  const schema = {
+    type: 'object',
+    properties: { age: { type: 'integer', minimum: 0, maximum: 18 } },
+  };
+
+  function Harness({ transform }: Pick<GenerateSchemaUIOptions, 'transform'>) {
+    const stf = useStf({ defaultValues: { body: { age: 1 } } });
+
+    return h(
+      StfProvider,
+      { value: stf, children: null },
+      h(
+        SchemaProvider,
+        { docRoot: {} as never, writeOnly: true, readOnly: false, transform, children: null },
+        h(FieldRows, {
+          entry: { fieldName: ['body'], name: 'body', schema: schema as never },
+          onNavigate() {},
+        }),
+      ),
+    );
+  }
+
+  const trigger = 'aria-haspopup="dialog"';
+  expect(renderToString(h(Harness))).toContain(trigger);
+
+  const transform = vi.fn<NonNullable<GenerateSchemaUIOptions['transform']>>((data) => ({
+    ...data,
+    infoTags: [],
+  }));
+  expect(renderToString(h(Harness, { transform }))).not.toContain(trigger);
+  const [data, ctx] = transform.mock.calls[0];
+  expect(data.infoTags).toMatchObject([{ id: 'range', value: '0 <= value <= 18' }]);
+  expect(ctx.schema).toMatchObject({ minimum: 0, maximum: 18 });
 });

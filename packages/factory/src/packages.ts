@@ -17,30 +17,22 @@ export const manifests = ['**/package.json', '**/.yarnrc.yml', ...lockfiles];
 /** installs the packages of the lockfile, from the site up to the root of the repository */
 export async function install(signal: AbortSignal): Promise<void> {
   const { root } = await openGit();
-  let cwd = '.';
-  const pm = await detect({
-    stopDir: root,
-    strategies: [
-      async ({ directory }) => {
-        for (const [file, name] of Object.entries(LOCKS)) {
-          // npm ignores the one of pnpm
-          if (file.endsWith('-workspace.yaml') || !existsSync(path.join(directory, file))) continue;
-          cwd = directory;
-          const strategies = ['packageManager-field', 'devEngines-field'] as const;
-          return (
-            (await detect({ cwd, stopDir: cwd, strategies })) ?? {
-              name,
-              agent: name,
-            }
-          );
-        }
-      },
-    ],
-  });
-  if (!pm) throw new Error('found no package manager, commit the lockfile of the site');
-  // Yarn 2+ takes the option of Yarn 1 too, and its lockfile doesn't always tell which one it is
-  const { command, args } = resolveCommand(pm.name, 'frozen', [])!;
-  await run([command, ...args].join(' '), cwd, signal);
+  for (let dir = path.relative(root, '.') || '.'; ; dir = path.dirname(dir)) {
+    const cwd = path.join(root, dir);
+    for (const [file, name] of Object.entries(LOCKS)) {
+      // npm ignores the one of pnpm
+      if (file.endsWith('-workspace.yaml') || !existsSync(path.join(cwd, file))) continue;
+      const pm = await detect({
+        cwd,
+        stopDir: cwd,
+        strategies: ['packageManager-field', 'devEngines-field'],
+      });
+      // Yarn 2+ takes the option of Yarn 1 too, and its lockfile doesn't always tell which one it is
+      const { command, args } = resolveCommand(pm?.name ?? name, 'frozen', [])!;
+      return run([command, ...args].join(' '), cwd, signal);
+    }
+    if (dir === '.') throw new Error('found no package manager, commit the lockfile of the site');
+  }
 }
 
 export function build(command: string, signal: AbortSignal): Promise<void> {
@@ -71,11 +63,8 @@ interface PackageUpdate extends InstalledPackage {
 export async function upgrade(signal: AbortSignal): Promise<string | undefined> {
   const checked = await Promise.all(
     (await installed()).map(async (update) => {
-      const url = `https://registry.npmjs.org/${update.package}/latest`;
-      const res = await fetch(url, { signal });
-      // a package of the project can have such a name too
-      if (res.status === 404) return;
-      if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
+      const res = await get(`https://registry.npmjs.org/${update.package}/latest`, signal);
+      if (!res) return;
       const { version: to } = (await res.json()) as { version: string };
       return lt(update.from, to) ? { ...update, to } : undefined;
     }),
@@ -98,6 +87,13 @@ ${await releaseNotes(updates, signal)}`;
   return request;
 }
 
+/** `undefined` when nothing is there, a package of the project can have a name like those of Fumadocs */
+async function get(url: string, signal: AbortSignal): Promise<Response | undefined> {
+  const res = await fetch(url, { signal });
+  if (res.ok) return res;
+  if (res.status !== 404) throw new Error(`can't read ${url}: ${res.status}`);
+}
+
 async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Promise<string> {
   // packages that are released together share notes
   const notes = new Set<string>();
@@ -106,11 +102,9 @@ async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Prom
   let cut = false;
   const texts = await Promise.all(
     updates.map(async ({ package: name }) => {
-      const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${name.replace(/^@?fumadocs[-/]/, '')}/CHANGELOG.md`;
-      const res = await fetch(url, { signal });
-      if (res.status === 404) return;
-      if (!res.ok) throw new Error(`can't read ${url}: ${res.status}`);
-      return res.text();
+      const dir = name.replace(/^@?fumadocs[-/]/, '');
+      const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${dir}/CHANGELOG.md`;
+      return (await get(url, signal))?.text();
     }),
   );
   for (let i = 0; i < updates.length; i++) {

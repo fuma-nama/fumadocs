@@ -8,7 +8,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
 import { prepare } from '@/prepare';
-import { start } from '@/run';
+import { start } from '@/round';
 import { config, createCode, createRepo, page } from './utils';
 
 const bin = path.resolve(import.meta.dirname, '../dist/bin.js');
