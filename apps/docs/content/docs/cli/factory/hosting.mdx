@@ -162,6 +162,7 @@ node package/dist/publish.js /tmp/task.json /tmp/result.json
 
 - `prepare` omits `task.json` when there is nothing to update. Pass this trusted copy directly to the publish stage so `publish` enforces the allowed file list.
 - `run` executes inside a sandboxed container without repository or model credentials. Set `model` in `factory.config.ts` or pass `--model`.
+- If your site imports workspace packages that need a build, set `FUMADOCS_FACTORY_BUILD` to the build command for `run`. It builds them again after switching to the branch of a pull request.
 - `publish` needs no checkout or `node_modules` install.
 
 ## Platforms

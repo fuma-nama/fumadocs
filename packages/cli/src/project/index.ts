@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { detectFramework } from 'fuma-cli/detect';
 import type { AgentName } from 'package-manager-detector';
-import { isFumapress, type LoadedConfig } from '@/config';
+import type { LoadedConfig } from '@/config';
 import { ignoreMissing, readJson } from '@/utils/fs';
 import { find, parseSourceFile } from '@/codemod/shared';
 import { detectPackageManager, type DetectedPackageManager } from './package-manager';
@@ -92,8 +92,6 @@ export interface Project {
   info: FrameworkInfo;
   /** prerendered to static HTML, no server at runtime */
   static: boolean;
-  /** `press.config` exists */
-  fumapress: boolean;
   /** `lib/i18n.ts` exists */
   i18n: I18nInfo | null;
   source: SourceInfo;
@@ -151,7 +149,6 @@ export async function loadProject(
     framework,
     info,
     static: isStatic,
-    fumapress: await isFumapress(cwd),
     i18n:
       i18nConfig === null
         ? null

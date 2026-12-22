@@ -71,11 +71,6 @@
     "fumadocs-core": "^16.18.0 || ^17.0.1",
     "vite": "7.x.x || 8.x.x"
   },
-  "peerDependenciesMeta": {
-    "vite": {
-      "optional": true
-    }
-  },
   "engines": {
     "node": "^22.20.0 || >=24.11.0"
   },

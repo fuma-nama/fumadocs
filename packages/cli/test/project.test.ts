@@ -264,16 +264,6 @@ export const source = loader(toFumadocsSource([], []), { baseUrl: '/docs' });`,
   expect(await read(app, 'src/pages/export/epub.ts')).toContain('export const prerender = false;');
 });
 
-test('detects Fumapress sites, and only UI is for them', async () => {
-  const site = await project({ 'press.config.tsx': '', 'package.json': '{}' });
-  expect(site).toMatchObject({ framework: 'waku', fumapress: true });
-  await expect(run(ai, {}, site)).rejects.toThrow('Fumapress');
-  await expect(run(factory, { workflow: false }, site)).rejects.toThrow('Fumapress');
-
-  const astro = await project({ 'press.config.tsx': '', 'astro.config.mjs': '' });
-  expect(astro).toMatchObject({ framework: 'astro', fumapress: true });
-});
-
 const mdx = `import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
 

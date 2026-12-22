@@ -31,8 +31,6 @@ export async function agent(guide?: string, configFile = './cli.json') {
       if (!(error instanceof NoFrameworkError)) throw error;
     });
 
-  if (project?.fumapress)
-    throw new Error('Fumapress sets up its site in `press.config`. These guides are for Fumadocs.');
   if (!project || !(await docs.detect!(project))) {
     console.log(setup.trim());
     return;

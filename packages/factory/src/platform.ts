@@ -43,9 +43,11 @@ export interface Platform {
    *
    * Its `id` has up to 80 letters, digits, `-` and `_`.
    *
+   * `others` has the folders of the other docs sites of the repository, leave out a request that is only about them.
+   *
    * Answer only to people who can write to the repository: a run costs money, and the agent follows the request.
    */
-  task?: (issue?: string) => Awaitable<Task | undefined>;
+  task?: (issue?: string, others?: string[]) => Awaitable<Task | undefined>;
   /** The open pull request of an earlier run to continue on, with `own: true`. Its branch starts with `prefix`. The first answer counts. */
   pull?: (prefix: string) => Awaitable<Task['pull']>;
   /**

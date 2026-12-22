@@ -156,9 +156,7 @@ export const factory = {
       when: ({ workflow }) => workflow === true,
     },
   },
-  supports: ({ cwd, fumapress, packageManager, detectedPackageManager }) => {
-    if (fumapress)
-      return 'Fumapress has its own setup for it, see https://press.fumadocs.dev/docs/factory.';
+  supports: ({ cwd, packageManager, detectedPackageManager }) => {
     if (!git(cwd, 'rev-parse', '--show-toplevel'))
       return 'Factory needs the project in a git repository.';
     if (detectedPackageManager?.pnp)

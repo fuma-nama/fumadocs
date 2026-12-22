@@ -11,7 +11,7 @@ import {
   github,
   type GitHubEvent,
   replyToRequest,
-  requestEvent,
+  authorizeRequest,
   taskFromEvent,
 } from '@/github';
 import { publish } from '@/platform';
@@ -619,7 +619,7 @@ test('a mention runs on the branch of a pull request, or suggests edits to a for
 });
 
 const isRequest = async (name: string, event: GitHubEvent) =>
-  (await requestEvent(name, event, options)) !== undefined;
+  (await authorizeRequest(name, event, options)) !== undefined;
 
 test('who can ask for a run', async () => {
   const { calls } = createGitHub({ ...withPull, people });
@@ -820,10 +820,10 @@ test.each(['@fumadocs update both pages', 'Looks good', null])(
     const name = 'pull_request_review_comment';
     const first = { ...reviewed, action: 'created', comment: line };
     // its first comment that asks starts the run, also for a workflow without the event of reviews
-    expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
+    expect(await authorizeRequest('pull_request_review', submitted, options)).toBeUndefined();
     expect(repo.calls.length > 0).toBe(asksAll);
     repo.calls.length = 0;
-    const queued = eventSchema.parse(await requestEvent(name, first, options));
+    const queued = eventSchema.parse(await authorizeRequest(name, first, options));
     expect(queued.review?.comments).toHaveLength(asksAll ? 108 : 2);
     expect(queued.review?.comments).toEqual(expect.arrayContaining([line, last]));
     expect(queued.comment).toBeUndefined();
@@ -847,7 +847,7 @@ test.each(['@fumadocs update both pages', 'Looks good', null])(
     expect(requests.includes('`@fumadocs`')).toBe(asksAll);
     expect(await taskFromEvent(name, first, options)).toEqual(task);
     const other = { ...reviewed, action: 'created', comment: last };
-    expect(await requestEvent(name, other, options)).toBeUndefined();
+    expect(await authorizeRequest(name, other, options)).toBeUndefined();
     await acknowledge(
       { ...queued, review: { ...queued.review!, comments: [line, last] } },
       options,
@@ -873,9 +873,9 @@ test('one inline comment with a review ID, standalone or with a summary', async 
     pulls: [{ ...pull, review: [other, comment], reviews: [review] }],
   });
   const name = 'pull_request_review_comment';
-  expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
+  expect(await authorizeRequest('pull_request_review', submitted, options)).toBeUndefined();
   expect(repo.calls).toEqual([]);
-  const queued = eventSchema.parse(await requestEvent(name, event, options));
+  const queued = eventSchema.parse(await authorizeRequest(name, event, options));
   repo.calls.length = 0;
   expect(await taskFromEvent(name, queued, options)).toMatchObject({
     thread: 'https://github.com/acme/docs/pull/3#discussion_r15',
@@ -884,24 +884,47 @@ test('one inline comment with a review ID, standalone or with a summary', async 
   expect(repo.calls).not.toContain('GET /pulls/3/reviews/12/comments');
   review.body = '@fumadocs update this page';
   repo.pulls[0].reviews![0] = review;
-  expect(await requestEvent('pull_request_review', submitted, options)).toBeUndefined();
-  expect(await requestEvent(name, event, options)).toMatchObject({
+  expect(await authorizeRequest('pull_request_review', submitted, options)).toBeUndefined();
+  expect(await authorizeRequest(name, event, options)).toMatchObject({
     review: { body: review.body, comments: [other, comment] },
   });
   // only the summary asks
   repo.pulls[0].review = [other];
-  expect(await requestEvent('pull_request_review', submitted, options)).toMatchObject({
+  expect(await authorizeRequest('pull_request_review', submitted, options)).toMatchObject({
     review: { body: review.body, comments: [other] },
   });
 
   // Even when the comments list lags and returns empty, a mentioning review body still claims ownership.
   repo.pulls[0].review = [];
-  expect(await requestEvent(name, event, options)).toBeUndefined();
+  expect(await authorizeRequest(name, event, options)).toBeUndefined();
   review.body = '';
   repo.pulls[0].reviews![0] = review;
-  expect(await requestEvent(name, event, options)).toMatchObject({
+  expect(await authorizeRequest(name, event, options)).toMatchObject({
     comment: { id: comment.id, pull_request_review_id: undefined },
   });
+});
+
+test('a comment on a line only asks the docs site of its file', async () => {
+  const name = 'pull_request_review_comment';
+  const comment = { ...line, path: 'apps/blog/content/a.mdx' };
+  const event = { ...reviewed, action: 'created', comment };
+  const review = { id: 12, user: lead, body: '' };
+  const elsewhere = { ...line, id: 99, path: 'apps/docs/content/b.mdx' };
+  const repo = createGitHub({
+    people,
+    ...withPull,
+    issues: { 3: {} },
+    pulls: [{ ...pull, review: [comment], reviews: [review] }],
+  });
+  expect(await taskFromEvent(name, event, options, ['apps/docs'])).toBeDefined();
+  expect(await taskFromEvent(name, event, options, ['apps/blog'])).toBeUndefined();
+  // code is of every site
+  expect(await taskFromEvent(name, event, options, ['apps/bl'])).toBeDefined();
+  // the other comment of the review is about the other site
+  repo.pulls[0].review = [comment, elsewhere];
+  for (const others of [['apps/blog'], ['apps/docs']])
+    expect(await taskFromEvent(name, event, options, others)).toBeDefined();
+  expect(await taskFromEvent(name, event, options, ['apps/blog', 'apps/docs'])).toBeUndefined();
 });
 
 test('the agent gets the end of a long thread, with what reviewers commented on', async () => {

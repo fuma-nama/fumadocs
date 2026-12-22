@@ -120,6 +120,7 @@ In a repository with multiple docs sites, run `npx @fumadocs/cli feature factory
 
 - All sites share one `.github/workflows/docs-factory.yml` workflow, which discovers every `factory.config.ts`.
 - Each docs site gets its own pull requests scoped to its directory, and changes inside sibling docs directories do not trigger runs for it.
+- A comment on a diff line only starts a run for the docs site of that file. Other comments ask every site.
 - Package upgrades share a single pull request across all sites so lockfile edits stay in sync.
 - If a docs site imports workspace packages that need a build, set the [`build` command](/docs/cli/factory/hosting#github-workflow) of the workflow.
 

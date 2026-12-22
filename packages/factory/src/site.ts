@@ -1,27 +1,12 @@
 import fs from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import type { Page } from 'fumadocs-core/source';
 import type { Plugin } from 'vite';
 import type { FactoryConfig } from './config';
 
-async function loadVite(): Promise<typeof import('vite')> {
-  const root = createRequire(path.resolve('package.json'));
-  for (const from of [undefined, 'astro/package.json']) {
-    try {
-      const req = from ? createRequire(root.resolve(from)) : root;
-      return await import(pathToFileURL(req.resolve('vite')).href);
-    } catch {
-      // try the next package that may provide vite
-    }
-  }
-  return import('vite');
-}
-
 /** loads a module of the site with the Vite config `factory.vite.ts`, each call runs the current files */
 export async function importModule<T>(file: string, plugins: Plugin[] = []): Promise<T> {
-  const { createServer, createServerModuleRunner } = await loadVite();
+  const { createServer, createServerModuleRunner } = await import('vite');
   const files = await fs.readdir('.');
   // not `vite.config.ts`, the plugins of a framework expect its own server
   const configFile = files.find((name) => /^factory\.vite\.m?[jt]s$/.test(name));

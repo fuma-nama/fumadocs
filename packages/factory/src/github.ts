@@ -50,7 +50,7 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
   }
 
   return {
-    async task(issue) {
+    async task(issue, others) {
       if (issue) {
         // a number, `#12` or the URL
         const [, digits] = /^#?(\d+)$/.exec(issue) ?? [];
@@ -69,7 +69,7 @@ export function github(options?: GitHubOptions): Required<Omit<Platform, 'notify
       const { GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: file } = env;
       if (!name || !file) return;
       const event = eventSchema.parse(JSON.parse(await fs.readFile(file, 'utf8')));
-      return taskFromEvent(name, event, await readOptions());
+      return taskFromEvent(name, event, await readOptions(), others);
     },
     async pull(prefix) {
       const connection = connect(await readOptions());
@@ -204,8 +204,12 @@ export const eventSchema = z.object({
 
 export type GitHubEvent = z.infer<typeof eventSchema>;
 
-/** The request to queue, or `undefined` for an event that shouldn't start a run. */
-export async function requestEvent(
+/**
+ * Asks GitHub whether an event may start a run: someone who can write to the repository has to ask for it.
+ *
+ * @returns the event with all comments of its review, `undefined` when it starts none
+ */
+export async function authorizeRequest(
   name: string,
   event: GitHubEvent,
   options: GitHubOptions,
@@ -221,13 +225,6 @@ export async function requestEvent(
   } else if (event.pull_request) {
     if (!event.comment || name !== 'pull_request_review_comment') return;
   } else if (!event.issue || name !== (event.comment ? 'issue_comment' : 'issues')) return;
-  return authorizedRequest(event, options);
-}
-
-async function authorizedRequest(
-  event: GitHubEvent,
-  options: GitHubOptions,
-): Promise<GitHubEvent | undefined> {
   const { action, issue, pull_request: pull, comment, review, sender, label } = event;
   // like an app that labels the issues of strangers
   if (!sender || sender.type === 'Bot') return;
@@ -282,6 +279,21 @@ async function authorizedRequest(
     comment: undefined,
     review: { id: review_id, body, user: sender, comments },
   };
+}
+
+/**
+ * Whether a request is about a docs site: a comment on a line is about the site of its file, and other requests are about every site.
+ *
+ * @param others - the folders of the other docs sites of the repository
+ */
+export function isAbout({ comment, review }: GitHubEvent, others: string[]): boolean {
+  const here = (path?: string) => !path || !others.some((dir) => path.startsWith(`${dir}/`));
+  if (review) {
+    if (!review.comments || mentions(review.body ?? '')) return true;
+    return review.comments.some(({ path }) => here(path));
+  }
+  // its review can ask about other sites too, only `authorizeRequest()` can tell
+  return !!comment?.pull_request_review_id || here(comment?.path);
 }
 
 /** adds an eyes reaction to the comments or the labeled issue that started a run */
@@ -376,11 +388,16 @@ function changesTask(range: Range, repository?: string): Task | undefined {
 
 const upgradeTask = (): Task => ({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' });
 
-/** the task of a webhook or GitHub Actions event, `undefined` when it asks for nothing */
+/**
+ * the task of a webhook or GitHub Actions event, `undefined` when it asks for nothing
+ *
+ * @param others - the folders of the other docs sites of the repository
+ */
 export async function taskFromEvent(
   name: string,
   event: GitHubEvent,
   options: GitHubOptions,
+  others: string[] = [],
 ): Promise<Task | undefined> {
   switch (name) {
     case 'push':
@@ -409,8 +426,8 @@ export async function taskFromEvent(
       return { id: `request-${id}`, title, request: typeof body === 'string' ? body : undefined };
     }
   }
-  const request = await requestEvent(name, event, options);
-  if (!request) return;
+  const request = await authorizeRequest(name, event, options);
+  if (!request || !isAbout(request, others)) return;
   const connection = connect(options);
   if (request.pull_request) return pullTask(connection, request.pull_request.number, request);
   if (request.issue) return issueTask(connection, request.issue.number, request);
