@@ -15,6 +15,7 @@ async function setup(
   latest: string,
   from: string,
   changelog: (name: string) => string | undefined,
+  guide: (name: string) => string | undefined = () => undefined,
 ) {
   const dependencies = {
     'fumadocs-core': '17.0.0',
@@ -39,7 +40,10 @@ async function setup(
     const name = /^https:\/\/registry\.npmjs\.org\/(.+)\/latest$/.exec(url)?.[1];
     if (name === 'fumadocs-theme') return new Response('', { status: 404 });
     if (name) return Response.json({ version: latest });
-    const notes = changelog(/\/main\/packages\/(.+)\/CHANGELOG\.md$/.exec(url)![1]);
+    const upgradeGuide = /\/main\/packages\/cli\/src\/guides\/upgrade\/(.+)\.md$/.exec(url)?.[1];
+    const notes = upgradeGuide
+      ? guide(upgradeGuide)
+      : changelog(/\/main\/packages\/(.+)\/CHANGELOG\.md$/.exec(url)![1]);
     return new Response(notes, { status: notes === undefined ? 404 : 200 });
   });
 }
@@ -79,6 +83,19 @@ ${shared}
   expect(request).toContain('### Faster');
   expect(request.split('### Shared change')).toHaveLength(2);
   expect(request).not.toMatch(/Too new|Installed already/);
+});
+
+test('a major version brings its guides instead of the release notes', async () => {
+  const notes = (name: string) => `## fumadocs-${name}@18.0.0\n\n### Notes of ${name}\n`;
+  const guides: Record<string, string> = { index: 'Steps', v17: 'To 17', v18: 'To 18' };
+  await setup('18.0.0', '16.2.0', notes, (name) => guides[name]);
+  const request = (await upgrade(signal))!;
+  expect(request).toMatch(/Steps\nTo 17\nTo 18/);
+  expect(request).not.toContain('Notes of');
+
+  // the notes stay until every version has a guide
+  await setup('18.0.0', '16.2.0', notes, (name) => (name === 'v18' ? undefined : guides[name]));
+  expect(await upgrade(signal)).toMatch(/To 17[^]+### Notes of core/);
 });
 
 test('keeps the newest notes of each package when they are too long', async () => {

@@ -124,7 +124,7 @@ export function notesFor(
   const text = JSON.stringify(messages.at(-1), (_, value) =>
     value?.mediaType || value?.type === 'image' ? null : value,
   );
-  if (!text || tokens + text.length / 2 < 100_000) return;
+  if (!text || tokens + text.length / 2 < 200_000) return;
   // the model hasn't seen the last results
   const { system, custom, older, recent } = splitMessages({
     messages,

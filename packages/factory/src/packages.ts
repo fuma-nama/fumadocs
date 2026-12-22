@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { resolveCommand } from 'package-manager-detector/commands';
 import { LOCKS } from 'package-manager-detector/constants';
 import { detect } from 'package-manager-detector/detect';
-import { gt, lt, lte } from 'semver';
+import { gt, lt, lte, major } from 'semver';
 import { openGit } from './git';
 import { bash } from './tools';
 
@@ -77,14 +77,45 @@ export async function upgrade(signal: AbortSignal): Promise<string | undefined> 
   for (const { name, from, to } of updates) request += `- ${name}: ${from} to ${to}\n`;
   request += `
 1. Update them with the package manager of the project, and keep how it writes versions, like ranges, aliases and catalogs. The lockfile is part of the change. If the package manager refuses a version because it's too new, take the newest one that it accepts.
-2. Migrate the site with the release notes below. Find the code that uses what the releases removed, renamed or deprecated, and change only that. \`node_modules\` has the types of the new versions. Pages of the docs change only where their syntax or components changed.
+2. Migrate the site with the text below. Find the code that uses what the releases removed, renamed or deprecated, and change only that, so the site looks and works like before. \`node_modules\` has the types of the new versions. Pages of the docs change only where their syntax or components changed.
 
 In the summary, name what you migrated, what a person has to check, and the new features that fit this site, without adding them.
 
-## Release notes
-
-${await releaseNotes(updates, signal)}`;
+${await changesOf(updates, signal)}`;
   return request;
+}
+
+const packagesUrl = 'https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages';
+
+/** the guides for the major versions, and the release notes of what they don't cover */
+async function changesOf(updates: PackageUpdate[], signal: AbortSignal): Promise<string> {
+  const names: string[] = [];
+  for (const { package: name, from, to } of updates) {
+    if (name === 'fumadocs-core')
+      for (let version = major(from) + 1; version <= major(to); version++)
+        names.push(`v${version}`);
+    else if (name === 'fumadocs-mdx' && major(from) < major(to)) names.push('mdx');
+  }
+  const guides = new Map<string, string>();
+  if (names.length > 0)
+    for (const name of ['index', ...names]) {
+      const guide = await get(`${packagesUrl}/cli/src/guides/upgrade/${name}.md`, signal);
+      // a new major version can have none yet
+      if (guide) guides.set(name, await guide.text());
+    }
+
+  const rest: PackageUpdate[] = [];
+  for (const update of updates) {
+    const isMdx = update.package === 'fumadocs-mdx';
+    const needed = names.filter((name) => (name === 'mdx') === isMdx);
+    const isCovered =
+      /^(fumadocs-(core|ui|mdx)|@fumadocs\/(base|radix)-ui)$/.test(update.package) &&
+      needed.length > 0 &&
+      needed.every((name) => guides.has(name));
+    if (!isCovered) rest.push(update);
+  }
+  const notes = rest.length > 0 ? await releaseNotes(rest, signal) : '';
+  return [...guides.values(), notes && `# Release Notes\n\n${notes}`].join('\n');
 }
 
 /** `undefined` when nothing is there, a package of the project can have a name like those of Fumadocs */
@@ -103,7 +134,7 @@ async function releaseNotes(updates: PackageUpdate[], signal: AbortSignal): Prom
   const texts = await Promise.all(
     updates.map(async ({ package: name }) => {
       const dir = name.replace(/^@?fumadocs[-/]/, '');
-      const url = `https://raw.githubusercontent.com/fuma-nama/fumadocs/main/packages/${dir}/CHANGELOG.md`;
+      const url = `${packagesUrl}/${dir}/CHANGELOG.md`;
       return (await get(url, signal))?.text();
     }),
   );
