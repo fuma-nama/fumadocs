@@ -5,8 +5,8 @@ import * as fumadocs from './fumadocs';
 import * as fumapress from './fumapress';
 
 interface Integration {
-  /** a site with one of these uses it */
-  packages: string[];
+  /** a site with one of these in its `package.json` uses it */
+  packages: RegExp;
   /** how to make the config load */
   setup: string;
   /** what it adds to the config */
@@ -16,18 +16,13 @@ interface Integration {
 /** the first match counts, sites with Fumapress have the packages of Fumadocs too */
 const integrations: Integration[] = [
   {
-    packages: ['fumapress', '@fumapress/astro'],
+    packages: /^(fumapress$|@fumapress\/)/,
     setup: fumapress.setup,
     plugin: fumadocs.plugin,
   },
   {
-    packages: [
-      'fumadocs-core',
-      'fumadocs-ui',
-      '@fumadocs/base-ui',
-      '@fumadocs/radix-ui',
-      '@fumadocs/astro',
-    ],
+    // the tools work with other sites too
+    packages: /^(fumadocs-|@fumadocs\/(?!(factory|cli)$))/,
     setup: fumadocs.setup,
     plugin: fumadocs.plugin,
   },
@@ -55,7 +50,8 @@ export async function integration(): Promise<Omit<Integration, 'packages'>> {
   // docs can be without packages of npm
   const manifest = await fs.readFile('package.json', 'utf8').catch(() => '{}');
   const { dependencies, devDependencies } = JSON.parse(manifest);
-  const installed = { ...dependencies, ...devDependencies };
-  for (const item of integrations) if (item.packages.some((name) => name in installed)) return item;
+  const installed = Object.keys({ ...dependencies, ...devDependencies });
+  for (const item of integrations)
+    if (installed.some((name) => item.packages.test(name))) return item;
   return { setup };
 }

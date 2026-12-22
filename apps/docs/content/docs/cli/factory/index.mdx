@@ -166,11 +166,10 @@ export default {
 };
 ```
 
-For GitHub Actions, add the [workflow](/docs/cli/factory/hosting#manual-setup), and install Factory with your packages:
+For GitHub Actions, install Factory in your docs directory, then add the [workflow](/docs/cli/factory/hosting#manual-setup):
 
-```yaml title=".github/workflows/docs-factory.yml"
-with:
-  install: npm ci && npm install -g @fumadocs/factory
+```bash
+npm install -D @fumadocs/factory
 ```
 
 Weekly upgrades are only available for Fumadocs and Fumapress.

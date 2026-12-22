@@ -89,7 +89,7 @@ export async function loadConfig(): Promise<LoadedConfig> {
   const name = files.find(isSiteConfig);
   if (!name)
     throw new Error(
-      `no \`factory.config.ts\` in ${process.cwd()}, create it with \`npx @fumadocs/cli feature factory\` on Fumadocs, or else with \`npx @fumadocs/factory run --init\`. Or merge the branch that has it`,
+      `no \`factory.config.ts\` in ${process.cwd()}, create it with \`npx @fumadocs/cli feature factory\` on Fumadocs, or else with \`npx @fumadocs/factory run --init --model <id>\`. Or merge the branch that has it`,
     );
   const { default: config } = await importModule<{ default?: FactoryConfig }>(name).catch(
     (cause: Error) => {

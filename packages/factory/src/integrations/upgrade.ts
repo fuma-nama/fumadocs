@@ -36,7 +36,7 @@ export async function upgrade(signal: AbortSignal): Promise<string | undefined> 
   let request = 'Upgrade the Fumadocs packages of the docs site:\n\n';
   for (const { name, from, to } of updates) request += `- ${name}: ${from} to ${to}\n`;
   request += `
-1. Update them with the package manager of the project, and keep how it writes versions, like ranges, aliases and catalogs. The lockfile is part of the change. If the package manager refuses a version because it's too new, take the newest one that it accepts. The same goes for a version that another of the packages doesn't support yet.
+1. Update them with the package manager of the project, and keep how it writes versions, like ranges, aliases and catalogs. The lockfile is part of the change. If the package manager refuses a version because it's too new, take the newest one that it accepts. The same goes for a version that another of the packages doesn't support yet. Then leave out the text below for versions that you didn't install.
 2. Migrate the site with the text below. Find the code that uses what the releases removed, renamed or deprecated, and change only that, so the site looks and works like before. \`node_modules\` has the types of the new versions. Pages of the docs change only where their syntax or components changed.
 
 In the summary, name what you migrated, what a person has to check, and the new features that fit this site, without adding them.
@@ -48,17 +48,21 @@ ${await changesOf(updates, signal)}`;
 const packagesOf = (repository: string) =>
   `https://raw.githubusercontent.com/fuma-nama/${repository}/main/packages`;
 
+/** the names of the guides for the new major versions of a package */
+function guidesOf({ package: name, from, to }: PackageUpdate): string[] {
+  if (name === 'fumadocs-mdx') return major(from) < major(to) ? ['mdx'] : [];
+  const names: string[] = [];
+  if (/^(fumadocs-(core|ui)|@fumadocs\/(base|radix)-ui)$/.test(name))
+    for (let version = major(from) + 1; version <= major(to); version++) names.push(`v${version}`);
+  return names;
+}
+
 /** the guides for the major versions, and the release notes of what they don't cover */
 async function changesOf(updates: PackageUpdate[], signal: AbortSignal): Promise<string> {
-  const names: string[] = [];
-  for (const { package: name, from, to } of updates) {
-    if (name === 'fumadocs-core')
-      for (let version = major(from) + 1; version <= major(to); version++)
-        names.push(`v${version}`);
-    else if (name === 'fumadocs-mdx' && major(from) < major(to)) names.push('mdx');
-  }
+  const names = new Set<string>();
+  for (const update of updates) for (const name of guidesOf(update)) names.add(name);
   const guides = new Map<string, string>();
-  if (names.length > 0)
+  if (names.size > 0)
     for (const name of ['index', ...names]) {
       const guide = await get(
         `${packagesOf('fumadocs')}/cli/src/guides/upgrade/${name}.md`,
@@ -70,13 +74,8 @@ async function changesOf(updates: PackageUpdate[], signal: AbortSignal): Promise
 
   const rest: PackageUpdate[] = [];
   for (const update of updates) {
-    const isMdx = update.package === 'fumadocs-mdx';
-    const needed = names.filter((name) => (name === 'mdx') === isMdx);
-    const isCovered =
-      /^(fumadocs-(core|ui|mdx)|@fumadocs\/(base|radix)-ui)$/.test(update.package) &&
-      needed.length > 0 &&
-      needed.every((name) => guides.has(name));
-    if (!isCovered) rest.push(update);
+    const needed = guidesOf(update);
+    if (needed.length === 0 || !needed.every((name) => guides.has(name))) rest.push(update);
   }
   const notes = rest.length > 0 ? await releaseNotes(rest, signal) : '';
   return [...guides.values(), notes && `# Release Notes\n\n${notes}`].join('\n');

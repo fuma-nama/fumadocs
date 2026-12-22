@@ -231,7 +231,12 @@ async function runChecks(
   const results: Result['checks'] = [];
   if (task.kind === 'init') {
     // the config is what the agent wrote
-    const config = await configFor('init');
+    let config: LoadedConfig;
+    try {
+      config = await within(signal, configFor('init'));
+    } catch (error) {
+      return { checks: [{ name: check, output: (error as Error).message }] };
+    }
     checks = [check, ...config.checks];
     const files = (await git('ls-files', '-z', '-co', '--exclude-standard')).split('\0');
     if (config.include.length > 0 && !files.some((file) => matches(file, config.include)))

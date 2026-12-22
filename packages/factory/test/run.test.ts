@@ -1600,9 +1600,26 @@ test('a setup writes the config of docs without a framework that Factory knows',
   });
 });
 
+test('a config of a setup that never loads ends with the time of the run', async () => {
+  await setup();
+  const content = 'await new Promise(() => {});\nexport default { include: [] };\n';
+  const { model } = script([
+    { tool: 'write', input: { file_path: 'site/factory.config.ts', content } },
+    'A\n\nB',
+  ]);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const limits = { ...task.limits, minutes: 0.05 };
+  expect(await run({ ...task, limits }, { model })).toMatchObject({
+    incomplete: true,
+    checks: [{ name: check, output: 'The run reached `limits.minutes`.' }],
+  });
+});
+
 test.each([
   [{ 'fumadocs-core': '17.0.0' }, 'the output of Fumadocs `loader()`'],
+  [{ 'fumadocs-mdx': '16.0.0' }, 'the output of Fumadocs `loader()`'],
   [{ 'fumadocs-core': '17.0.0', fumapress: '2.2.1' }, 'pressSource(press)'],
+  [{ vitepress: '2.0.0', '@fumadocs/factory': '1.0.0' }, 'Find the docs of this project'],
 ])('a setup with %j has the steps of its framework', async (dependencies, steps) => {
   const { repo } = await setup();
   await repo.write({ 'site/package.json': JSON.stringify({ type: 'module', dependencies }) });

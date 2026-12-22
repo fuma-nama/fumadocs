@@ -23,9 +23,10 @@ export async function checkPages(source: SourceInput | SourceInput[]): Promise<s
   // the pages of a dynamic file often fail alike
   const problems = new Set<string>();
   const checks: Promise<void>[] = [];
-  const check = async ({ absolutePath, url, load, data }: SourcePage) => {
+  const check = async (page: SourcePage) => {
+    const { absolutePath, url, data } = page;
     try {
-      if (load) await load();
+      if (page.load) await page.load();
       // what search indexes too, a mistake in the syntax of a page only fails here
       else if (data && 'structuredData' in data && typeof data.structuredData === 'function')
         await data.structuredData();

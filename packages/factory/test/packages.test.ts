@@ -97,6 +97,25 @@ test('a major version brings its guides instead of the release notes', async () 
   // the notes stay until every version has a guide
   await setup('18.0.0', '16.2.0', notes, (name) => (name === 'v18' ? undefined : guides[name]));
   expect(await upgrade(signal)).toMatch(/To 17[^]+### Notes of core/);
+
+  // without the core as its own dependency
+  await setup('18.0.0', '17.2.0', notes, (name) => guides[name]);
+  const dependencies = { 'fumadocs-ui': 'npm:@fumadocs/base-ui@17.2.0' };
+  await fs.writeFile('package.json', JSON.stringify({ dependencies }));
+  expect(await upgrade(signal)).toMatch(/Steps\nTo 18\n?$/);
+});
+
+test('a package without a new major version keeps its notes next to a guide', async () => {
+  const notes = (name: string) => `## fumadocs-${name}@18.0.0\n\n### Notes of ${name}\n`;
+  await setup('18.0.0', '17.2.0', notes, (name) => `Guide ${name}`);
+  await fs.writeFile(
+    '../node_modules/fumadocs-core/package.json',
+    JSON.stringify({ name: 'fumadocs-core', version: '18.0.0-beta.1' }),
+  );
+  const request = (await upgrade(signal))!;
+  expect(request).toContain('Guide v18');
+  expect(request).toContain('### Notes of core');
+  expect(request).not.toContain('### Notes of base-ui');
 });
 
 test('keeps the newest notes of each package when they are too long', async () => {

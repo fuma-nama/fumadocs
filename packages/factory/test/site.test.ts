@@ -102,6 +102,13 @@ test('a source can be of any framework', async () => {
   const load = async () => {
     throw new Error('not closed');
   };
-  const pages = [{ url: '/a', load }, { url: '/b', load: () => 'text' }, { url: '/c' }];
+  const page = {
+    url: '/b',
+    text: 'text',
+    load() {
+      return this.text;
+    },
+  };
+  const pages = [{ url: '/a', load }, page, { url: '/c' }];
   expect(await checkPages({ getPages: async () => pages })).toBe('/a: not closed\n\n');
 });
