@@ -1,6 +1,6 @@
 {
   "name": "example-asyncapi",
-  "version": "0.0.90",
+  "version": "0.0.91",
   "private": true,
   "scripts": {
     "build": "next build",

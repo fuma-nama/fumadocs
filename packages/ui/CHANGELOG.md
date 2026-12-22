@@ -1,3 +1,9 @@
+## fumadocs-ui@17.0.4
+
+### Fix Spacious layout on mobile browsers with collapsing toolbars
+
+- Spacious layout: no more bar across the page while the browser toolbar collapses.
+
 ## fumadocs-ui@17.0.1
 
 ### Fumadocs UI on Base UI
