@@ -12,10 +12,11 @@ function isSupportedFramework(v: string): v is Framework {
   return frameworks.includes(v as Framework);
 }
 
-/** `fuma-cli` doesn't detect Astro */
+/** `fuma-cli` doesn't detect Astro, or Waku as a dependency of Fumapress */
 async function detect(cwd: string): Promise<Framework | undefined> {
   const files = (await fs.readdir(cwd).catch(ignoreMissing)) ?? [];
   if (files.some((file) => file.startsWith('astro.config.'))) return 'astro';
+  if (files.some((file) => file.startsWith('press.config.'))) return 'waku';
   const framework = await detectFramework(cwd);
   if (isSupportedFramework(framework)) return framework;
 }

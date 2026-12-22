@@ -49,6 +49,14 @@ test('config: detect the framework and UI library', async () => {
   expect(await getDefaultConfig(cwd)).toMatchObject({ uiLibrary: 'base-ui' });
 });
 
+test('config: Fumapress sites are Waku or Astro apps', async () => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+  await fs.writeFile(path.join(cwd, 'press.config.tsx'), '');
+  expect(await getDefaultConfig(cwd)).toMatchObject({ framework: 'waku' });
+  await fs.writeFile(path.join(cwd, 'astro.config.mjs'), '');
+  expect(await getDefaultConfig(cwd)).toMatchObject({ framework: 'astro' });
+});
+
 test('config: only a missing cli.json uses the defaults', async () => {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
   await fs.writeFile(path.join(cwd, 'package.json'), '{"dependencies":{"next":"*"}}');

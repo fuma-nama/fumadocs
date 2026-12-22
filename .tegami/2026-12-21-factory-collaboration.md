@@ -21,5 +21,4 @@ packages:
 
 ### Treat Fumapress sites as Waku or Astro apps
 
-- Set `framework` to `waku` in `cli.json` to use the CLI on a Fumapress site with Waku.
 - Use the [plugins of Fumapress](https://press.fumadocs.dev/docs/plugins) for features, the CLI no longer refuses to add its own.
