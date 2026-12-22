@@ -1,8 +1,14 @@
-import type { z } from 'zod';
 import type { GitHubOptions } from '../github';
 import { branchPrefix, type Range, type Task } from '../task';
 import { connect, type Connection, isOwn, threadOf, tip } from './client';
-import { authorizeRequest, type GitHubEvent, isAbout, type location, rootOf } from './event';
+import {
+  authorizeRequest,
+  type Comment,
+  type GitHubEvent,
+  isAbout,
+  linesOf,
+  rootOf,
+} from './event';
 
 /** @param issue - the number, `#12` or the URL */
 export async function taskFromIssue(
@@ -135,7 +141,7 @@ async function describeThread(
   { octokit, repo }: Connection,
   { number, title, body }: { number: number; title: string; body?: string | null },
   isPull: boolean,
-  { comment: request, review }: GitHubEvent = {},
+  event: GitHubEvent = {},
 ): Promise<string> {
   const list = { ...repo, per_page: 100 };
   const pull = { ...list, pull_number: number };
@@ -151,48 +157,59 @@ async function describeThread(
       ? octokit.paginate('GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews', pull)
       : Promise.resolve([]),
   ]);
-  const comments = [...thread, ...lines, ...reviews];
-  const date = (comment: (typeof comments)[number]) =>
-    ('created_at' in comment ? comment.created_at : comment.submitted_at) ?? '';
-  comments.sort((a, b) => date(b).localeCompare(date(a)));
-  const requests = review?.comments ?? (request?.path ? [request] : []);
-  const requestedLines = new Set(requests.map(({ id }) => id));
-  const issueComment = request?.path ? undefined : request;
+
+  const { comment, review } = event;
+  const issueComment = comment?.path ? undefined : comment;
+  const requestedLines = linesOf(event);
+  const requestedIds = new Set<number>();
+  for (const { id } of requestedLines) requestedIds.add(id);
+
+  const comments: { date: string; text: string }[] = [];
+  const add = (
+    date: string | undefined,
+    { user, body }: { user: { login: string } | null; body?: string | null },
+    where = '',
+  ) => {
+    if (!body) return;
+    const text = `\n\n### Comment of ${user?.login ?? 'a deleted user'}${where}\n\n${body}`;
+    comments.push({ date: date ?? '', text });
+  };
+  // the request comes last. IDs can coincide across GitHub's three comment tables.
+  for (const item of thread) if (item.id !== issueComment?.id) add(item.created_at, item);
+  for (const item of lines)
+    if (!requestedIds.has(Number(item.id))) add(item.created_at, item, ` on ${place(item)}`);
+  for (const item of reviews) if (item.id !== review?.id) add(item.submitted_at, item);
+  comments.sort((a, b) => b.date.localeCompare(a.date));
+
   let shown = '';
   let older = 0;
-  for (const comment of comments) {
-    if (!comment.body) continue;
-    // IDs can coincide across GitHub's three comment tables.
-    if ('path' in comment) {
-      if (requestedLines.has(Number(comment.id))) continue;
-    } else if (comment.id === ('submitted_at' in comment ? review?.id : issueComment?.id)) continue;
-    if (shown.length >= maxComments) {
-      older++;
-      continue;
-    }
-    let author = comment.user?.login ?? 'a deleted user';
-    if ('path' in comment) author += ` on ${place(comment)}`;
-    shown = `\n\n### Comment of ${author}\n\n${comment.body}${shown}`;
-  }
+  for (const { text } of comments)
+    if (shown.length < maxComments) shown = text + shown;
+    else older++;
 
   let out = `## #${number}: ${title}\n\n${body ?? ''}`;
   if (older > 0) out += `\n\n(${older} older comments left out)`;
   out += shown;
-  if (!request && !review) return out;
+  if (!comment && !review) return out;
 
   out += '\n\n## The request of a maintainer';
   const summary = review?.body ?? issueComment?.body;
   if (summary) out += `\n\n${summary}`;
-  for (const line of requests) {
+  for (const line of requestedLines) {
     out += `\n\n${line.body}`;
     if (line.path) out += `\n\nIt is on ${place(line)}:\n\n${line.diff_hunk ?? ''}`;
   }
   return out;
 }
 
-function place(comment: z.infer<typeof location>) {
-  const { path } = comment;
-  const line = comment.line ?? comment.original_line;
-  const start = comment.start_line ?? comment.original_start_line;
-  return !line ? path : start ? `${path} lines ${start}-${line}` : `${path} line ${line}`;
+function place({
+  path,
+  line,
+  original_line,
+  start_line,
+  original_start_line,
+}: Pick<Comment, 'path' | 'line' | 'original_line' | 'start_line' | 'original_start_line'>) {
+  const end = line ?? original_line;
+  const start = start_line ?? original_start_line;
+  return !end ? path : start ? `${path} lines ${start}-${end}` : `${path} line ${end}`;
 }
