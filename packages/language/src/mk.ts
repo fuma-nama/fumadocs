@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Услугата е недостапна',
   'Show Path(schema UI)(aria-label)': 'Прикажете ја патеката',
   'Show Property(playground)': 'Прикажете го својството',
+  'Show less(schema UI)': 'Прикажи помалку',
+  'Show {count} more(schema UI)': 'Прикажи уште {count}',
   'Successful(playground status info)': 'Успешно',
   'Switch Field(playground)': 'Сменете го полето',
   'Too Many Requests(playground status info)': 'Премногу барања',

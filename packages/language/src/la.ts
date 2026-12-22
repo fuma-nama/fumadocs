@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Ministerium Non Praesto',
   'Show Path(schema UI)(aria-label)': 'Semitam Ostendite',
   'Show Property(playground)': 'Proprietatem Ostendite',
+  'Show less(schema UI)': 'Pauciora ostendere',
+  'Show {count} more(schema UI)': 'Alia {count} ostendere',
   'Successful(playground status info)': 'Prosperum',
   'Switch Field(playground)': 'Campum Mutate',
   'Too Many Requests(playground status info)': 'Nimiae Petitiones',

@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { NonZeroExitError, x } from 'tinyexec';
 
 export interface Git {
@@ -51,20 +53,65 @@ export async function commit(git: Git, ref: string): Promise<string> {
   return sha.trim();
 }
 
+export async function fetchPull(git: Git, number: number, head: string): Promise<void> {
+  // Fetch through the base repository only. A force push can move the PR ref between the API call and fetch.
+  const ref = `refs/pull/${number}/head`;
+  const fetched = await git('fetch', '--quiet', '--no-tags', 'origin', ref).then(
+    () => commit(git, 'FETCH_HEAD'),
+    () => commit(git, head),
+  );
+  if (fetched !== head) throw new Error(`The head of #${number} changed. Request a new run.`);
+}
+
 /** whether a command of Git did all of it, the exit code of other errors isn't 1 */
-async function succeeds(command: Promise<unknown>): Promise<boolean> {
+export async function succeeds(command: Promise<unknown>): Promise<boolean> {
   try {
     await command;
     return true;
   } catch (error) {
-    if (((error as Error).cause as NonZeroExitError).exitCode === 1) return false;
+    if (((error as Error).cause as NonZeroExitError | undefined)?.exitCode === 1) return false;
     throw error;
   }
 }
 
-/** whether two commits merge without a conflict */
-export const merges = (git: Git, ours: string, theirs: string): Promise<boolean> =>
-  succeeds(git('merge-tree', '--write-tree', ours, theirs));
+/** the tree of a merge, with markers in the files that conflict. It has no `tree` when the histories are unrelated. */
+export async function mergeTree(
+  git: Git,
+  ours: string,
+  theirs: string,
+): Promise<{ tree?: string; conflicts: string[] }> {
+  const read = (out: string) => {
+    const [tree, ...files] = out.split('\0');
+    // messages come after an empty one
+    return { tree, conflicts: files.slice(0, files.indexOf('')) };
+  };
+  try {
+    return read(await git('merge-tree', '--write-tree', '--name-only', '-z', ours, theirs));
+  } catch (error) {
+    const { exitCode, output } = ((error as Error).cause ?? {}) as Partial<NonZeroExitError>;
+    if (exitCode === 1) return read(output?.stdout ?? '');
+    if (/unrelated histories/i.test(output?.stderr ?? '')) return { conflicts: [] };
+    throw error;
+  }
+}
+
+/** the files with conflicts of the current merge that aren't staged yet */
+export async function unmergedFiles(git: Git): Promise<string[]> {
+  const files = new Set<string>();
+  for (const entry of (await git('ls-files', '-u', '-z')).split('\0'))
+    if (entry) files.add(entry.slice(entry.indexOf('\t') + 1));
+  return [...files];
+}
+
+/** a file of a tree in base64 */
+export async function readBlob(git: Git, tree: string, file: string): Promise<string> {
+  const { stdout } = await promisify(execFile)('git', ['cat-file', 'blob', `${tree}:${file}`], {
+    cwd: git.root,
+    encoding: 'base64',
+    maxBuffer: Infinity,
+  });
+  return stdout;
+}
 
 /** the working tree as a git tree, the index of the user stays untouched */
 export async function snapshot(git: Git): Promise<string> {
@@ -81,7 +128,14 @@ export async function snapshot(git: Git): Promise<string> {
       .catch(() => undefined);
     // without what it can't add, like a repository without a commit
     await succeeds(run(git.root, ['add', '--all', '--ignore-errors'], env));
-    return (await run(git.root, ['write-tree'], env)).trim();
+    try {
+      return (await run(git.root, ['write-tree'], env)).trim();
+    } catch {
+      // unmerged stages copied from `.git/index` (e.g. file/directory conflicts) block write-tree
+      await fs.rm(env.GIT_INDEX_FILE, { force: true });
+      await succeeds(run(git.root, ['add', '--all', '--ignore-errors'], env));
+      return (await run(git.root, ['write-tree'], env)).trim();
+    }
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -92,6 +146,7 @@ export interface ChangedFile {
   removed: boolean;
   /** whether it is or was a symlink or a submodule */
   link: boolean;
+  executable: boolean;
 }
 
 /** the files that differ between two trees */
@@ -105,6 +160,7 @@ export async function changedFiles(git: Git, from: string, to: string): Promise<
       path: parts[i + 1],
       removed: after === '000000',
       link: /^1[26]/.test(before) || /^1[26]/.test(after),
+      executable: after === '100755',
     });
   }
   return files;

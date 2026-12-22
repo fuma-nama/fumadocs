@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { getDefaultConfig } from '@/config';
+import { getDefaultConfig, loadConfig } from '@/config';
 import { rewriteLayoutImports } from '@/commands/customise';
 
 test('config: align with shadcn aliases', async () => {
@@ -47,6 +47,25 @@ test('config: detect the framework and UI library', async () => {
     '{"dependencies":{"next":"*","fumadocs-ui":"npm:@fumadocs/base-ui@^16.20.6"}}',
   );
   expect(await getDefaultConfig(cwd)).toMatchObject({ uiLibrary: 'base-ui' });
+});
+
+test('config: Fumapress sites are Waku or Astro apps', async () => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+  await fs.writeFile(path.join(cwd, 'press.config.tsx'), '');
+  expect(await getDefaultConfig(cwd)).toMatchObject({ framework: 'waku' });
+  await fs.writeFile(path.join(cwd, 'astro.config.mjs'), '');
+  expect(await getDefaultConfig(cwd)).toMatchObject({ framework: 'astro' });
+});
+
+test('config: only a missing cli.json uses the defaults', async () => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
+  await fs.writeFile(path.join(cwd, 'package.json'), '{"dependencies":{"next":"*"}}');
+  expect(await loadConfig(undefined, cwd)).toEqual(await getDefaultConfig(cwd));
+  await fs.writeFile(path.join(cwd, 'cli.json'), '');
+  await expect(loadConfig(undefined, cwd)).rejects.toThrow('cli.json');
+  await fs.rm(path.join(cwd, 'cli.json'));
+  await fs.mkdir(path.join(cwd, 'cli.json'));
+  await expect(loadConfig(undefined, cwd)).rejects.toMatchObject({ code: 'EISDIR' });
 });
 
 test('customise: rewrite layout imports of route files', async () => {

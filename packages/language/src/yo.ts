@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Iṣẹ́ kò sí lárọ̀ọ́wọ́tó',
   'Show Path(schema UI)(aria-label)': 'Ẹ fi ipa ọ̀nà hàn',
   'Show Property(playground)': 'Ẹ fi ànímọ́ hàn',
+  'Show less(schema UI)': 'Ṣàfihàn díẹ̀',
+  'Show {count} more(schema UI)': 'Ṣàfihàn {count} sí i',
   'Successful(playground status info)': 'Ó ṣàṣeyọrí',
   'Switch Field(playground)': 'Ẹ yí ààyè padà',
   'Too Many Requests(playground status info)': 'Àwọn ìbéèrè pọ̀ jù',

@@ -1,0 +1,107 @@
+---
+title: UniRate による通貨換算
+description: ドキュメントページに記載した価格を、読者の通貨で表示します。
+staticParams:
+  - framework: next
+---
+
+> これはコミュニティがメンテナンスしているインテグレーションです。
+
+ドキュメントでは、価格やクォータ、手数料などが 1 つの通貨だけで記載されていることがよくあります。そのため、他の国の読者は自分で換算しなければなりません。
+
+[UniRate](https://unirateapi.com) は、170 以上の通貨に対応し、無料プランも用意されている為替レート API です。小さなサーバーコンポーネントを使えば、MDX ページで価格とあわせて他の通貨での金額も表示できます。レートはサーバー側で取得されて 1 時間キャッシュされるため、API キーがブラウザに渡ることはありません。このコンポーネントは Next.js の `fetch` キャッシュを利用しているため、このページでは Next.js のみを扱います。
+
+## セットアップ [#setup]
+
+[unirateapi.com](https://unirateapi.com/register) で無料の API キーを取得してください。
+
+### 1. API キーを設定する [#set-your-api-key]
+
+```bash title=".env"
+UNIRATE_API_KEY=your_api_key
+```
+
+### 2. レートを取得する [#fetch-the-rates]
+
+ある基準通貨のレートは、1回のリクエストでまとめて取得します。リクエストが失敗するとエラーがスローされるため、でたらめな価格がビルドに表示されることはありません。
+
+```ts title="lib/rates.ts"
+export async function getRates(base: string): Promise<Record<string, number>> {
+  const url = new URL('https://api.unirateapi.com/api/rates');
+  url.searchParams.set('from', base);
+  url.searchParams.set('api_key', process.env.UNIRATE_API_KEY ?? '');
+
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    // レートの更新は1時間に1回まで
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error(`UniRate API responded with ${res.status}`);
+
+  const data = (await res.json()) as { rates: Record<string, number> };
+  return data.rates;
+}
+```
+
+### 3. コンポーネントを追加する [#add-the-component]
+
+```tsx title="components/price.tsx"
+import { getRates } from '@/lib/rates';
+
+export interface PriceProps {
+  amount: number;
+  currency?: string;
+  show?: string[];
+}
+
+export async function Price({
+  amount,
+  currency = 'USD',
+  show = ['EUR', 'GBP', 'JPY'],
+}: PriceProps) {
+  const rates = await getRates(currency);
+  const format = (value: number, code: string) =>
+    new Intl.NumberFormat('en', { style: 'currency', currency: code }).format(value);
+
+  const converted = show
+    .filter((code) => code !== currency && code in rates)
+    .map((code) => format(amount * rates[code], code));
+
+  return (
+    <span>
+      {format(amount, currency)}
+      {converted.length > 0 && (
+        <span className="text-fd-muted-foreground"> (about {converted.join(' · ')})</span>
+      )}
+    </span>
+  );
+}
+```
+
+### 4. 登録する [#register-it]
+
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Price } from '@/components/price';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Price,
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+## 使い方 [#usage]
+
+`amount` は必須です。`currency` は金額の通貨 (デフォルトは `USD`) を指定し、`show` には換算先の通貨を列挙します。
+
+```mdx title="content/docs/pricing.mdx"
+The Pro plan costs <Price amount={49} /> per month.
+
+The Team plan costs <Price amount={199} currency="EUR" show={['USD', 'INR']} /> per month.
+```
+
+1行目は「The Pro plan costs $49.00 (about €45.80 · £38.34 · ¥7,922) per month.」とレンダリングされます。

@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Þjónusta ekki tiltæk',
   'Show Path(schema UI)(aria-label)': 'Sýna slóð',
   'Show Property(playground)': 'Sýna eiginleika',
+  'Show less(schema UI)': 'Sýna minna',
+  'Show {count} more(schema UI)': 'Sýna {count} í viðbót',
   'Successful(playground status info)': 'Tókst',
   'Switch Field(playground)': 'Skipta um reit',
   'Too Many Requests(playground status info)': 'Of margar beiðnir',

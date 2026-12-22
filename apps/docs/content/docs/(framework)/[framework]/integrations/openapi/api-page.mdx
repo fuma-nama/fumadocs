@@ -66,6 +66,34 @@ paths:
             planter.list({ unwatered: true });
 ```
 
+### Schema UI
+
+Change the data of each schema before it renders. The info tags of its keywords have an `id`, like `range` for `minimum` and `maximum`.
+
+```tsx title="components/api-page.tsx" twoslash
+'use client';
+import { createOpenAPIPage } from 'fumadocs-openapi/ui';
+
+export const OpenAPIPage = createOpenAPIPage({
+  schemaUI: {
+    transform(data, { schema }) {
+      if (typeof schema === 'boolean') return data;
+
+      return {
+        ...data,
+        infoTags: data.infoTags?.map((tag) =>
+          tag.id === 'range'
+            ? { ...tag, value: `[${schema.minimum ?? '-∞'}, ${schema.maximum ?? '∞'}]` }
+            : tag,
+        ),
+      };
+    },
+  },
+});
+```
+
+Enum values show their descriptions from `x-enumDescriptions` or `x-enum-descriptions`, keyed by value or listed in the order of `enum`.
+
 ### Internationalization
 
 Assuming you have configured [Internationalization](/docs/internationalization) at UI level:

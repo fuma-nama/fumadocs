@@ -95,7 +95,10 @@ export function remarkImage({
     const importsToInject: { variableName: string; importPath: string }[] = [];
     const promises: Promise<void>[] = [];
 
-    async function updateImage(src: Source, node: Image): Promise<void> {
+    async function updateImage(node: Image): Promise<void> {
+      const src = parseSrc(node.url, publicDir, file.dirname);
+      if (!src) return;
+
       if (src.type === 'file' && useImport) {
         // Unique variable name for the given static image URL
         const variableName = `__img${importsToInject.length}`;
@@ -188,12 +191,10 @@ export function remarkImage({
 
     walk<Nodes>(tree, (node, _, parent) => {
       if (node.type !== 'image' || !parent) return;
-      // no file to import or measure, and the data may be invalid to `decodeURI()`
+      // no file to import or measure
       if (node.url.startsWith('data:')) return;
-      const src = parseSrc(decodeURI(node.url), publicDir, file.dirname);
-      if (!src) return;
 
-      const task = updateImage(src, node).catch((e) => {
+      const task = updateImage(node).catch((e) => {
         // ignore SVG as it is not always needed
         if (onError === 'ignore' || node.url.endsWith('.svg')) {
           return;
@@ -267,6 +268,15 @@ function getImportPath(file: string, dir: string): string {
   return `./${posix}`;
 }
 
+/** `src` as a file path: a `%` that encodes nothing is literal, like in browsers */
+function decodePath(src: string): string {
+  try {
+    return decodeURI(src);
+  } catch {
+    return src;
+  }
+}
+
 /**
  * @param src - src href
  * @param publicDir - dir/url to resolve absolute paths
@@ -293,7 +303,7 @@ function parseSrc(src: string, publicDir: string, dir?: string): Source | undefi
 
     return {
       type: 'file',
-      file: path.join(publicDir, src),
+      file: path.join(publicDir, decodePath(src)),
     };
   }
 
@@ -306,7 +316,7 @@ function parseSrc(src: string, publicDir: string, dir?: string): Source | undefi
 
   return {
     type: 'file',
-    file: path.join(dir, src),
+    file: path.join(dir, decodePath(src)),
   };
 }
 

@@ -1,0 +1,107 @@
+---
+title: UniRate 貨幣換算
+description: 在您的文件頁面上，以讀者所使用的貨幣顯示價格。
+staticParams:
+  - framework: next
+---
+
+> 這是由社群維護的整合。
+
+文件中常以單一貨幣列出價格、配額或費用，其他國家的讀者只能自行換算。
+
+[UniRate](https://unirateapi.com) 是支援超過 170 種貨幣的匯率 API，並提供免費方案。只要一個小型伺服器元件，就能讓您的 MDX 頁面在顯示價格時，一併附上其他貨幣的換算金額。匯率會在伺服器端取得並快取一小時，因此您的 API 金鑰絕不會傳到瀏覽器。此元件仰賴 Next.js 的 `fetch` 快取，因此本頁僅適用於 Next.js。
+
+## 設定 [#setup]
+
+您需要先到 [unirateapi.com](https://unirateapi.com/register) 申請一組免費的 API 金鑰。
+
+### 1. 設定 API 金鑰 [#set-your-api-key]
+
+```bash title=".env"
+UNIRATE_API_KEY=your_api_key
+```
+
+### 2. 取得匯率 [#fetch-the-rates]
+
+同一個基準貨幣的所有匯率，只需發送一次請求即可取得。請求失敗時會拋出錯誤，因此建置結果絕不會顯示憑空捏造的價格。
+
+```ts title="lib/rates.ts"
+export async function getRates(base: string): Promise<Record<string, number>> {
+  const url = new URL('https://api.unirateapi.com/api/rates');
+  url.searchParams.set('from', base);
+  url.searchParams.set('api_key', process.env.UNIRATE_API_KEY ?? '');
+
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    // 匯率最多每小時更新一次
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error(`UniRate API responded with ${res.status}`);
+
+  const data = (await res.json()) as { rates: Record<string, number> };
+  return data.rates;
+}
+```
+
+### 3. 新增元件 [#add-the-component]
+
+```tsx title="components/price.tsx"
+import { getRates } from '@/lib/rates';
+
+export interface PriceProps {
+  amount: number;
+  currency?: string;
+  show?: string[];
+}
+
+export async function Price({
+  amount,
+  currency = 'USD',
+  show = ['EUR', 'GBP', 'JPY'],
+}: PriceProps) {
+  const rates = await getRates(currency);
+  const format = (value: number, code: string) =>
+    new Intl.NumberFormat('en', { style: 'currency', currency: code }).format(value);
+
+  const converted = show
+    .filter((code) => code !== currency && code in rates)
+    .map((code) => format(amount * rates[code], code));
+
+  return (
+    <span>
+      {format(amount, currency)}
+      {converted.length > 0 && (
+        <span className="text-fd-muted-foreground"> (about {converted.join(' · ')})</span>
+      )}
+    </span>
+  );
+}
+```
+
+### 4. 進行註冊 [#register-it]
+
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Price } from '@/components/price';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Price,
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+## 使用方式 [#usage]
+
+`amount` 為必填。`currency` 是金額所使用的貨幣 (預設為 `USD`) ，`show` 則列出要換算成的貨幣。
+
+```mdx title="content/docs/pricing.mdx"
+The Pro plan costs <Price amount={49} /> per month.
+
+The Team plan costs <Price amount={199} currency="EUR" show={['USD', 'INR']} /> per month.
+```
+
+第一行會算繪為「The Pro plan costs $49.00 (about €45.80 · £38.34 · ¥7,922) per month.」

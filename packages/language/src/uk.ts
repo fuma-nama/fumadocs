@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Сервіс недоступний',
   'Show Path(schema UI)(aria-label)': 'Показати шлях',
   'Show Property(playground)': 'Показати властивість',
+  'Show less(schema UI)': 'Показати менше',
+  'Show {count} more(schema UI)': 'Показати ще {count}',
   'Successful(playground status info)': 'Успішно',
   'Switch Field(playground)': 'Перемкнути поле',
   'Too Many Requests(playground status info)': 'Забагато запитів',

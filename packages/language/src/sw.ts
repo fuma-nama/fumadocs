@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Huduma Haipatikani',
   'Show Path(schema UI)(aria-label)': 'Onyesha Njia',
   'Show Property(playground)': 'Onyesha Sifa',
+  'Show less(schema UI)': 'Onyesha machache',
+  'Show {count} more(schema UI)': 'Onyesha {count} zaidi',
   'Successful(playground status info)': 'Imefaulu',
   'Switch Field(playground)': 'Badilisha Uga',
   'Too Many Requests(playground status info)': 'Maombi Mengi Mno',

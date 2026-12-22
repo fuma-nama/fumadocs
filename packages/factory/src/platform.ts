@@ -2,9 +2,9 @@ import { runInNewContext } from 'node:vm';
 import type { Awaitable } from './config';
 import {
   branchPrefix,
+  canEdit,
   isBranchOf,
   isSiteConfig,
-  matches,
   otherSites,
   prefixOf,
   type PreparedTask,
@@ -43,9 +43,11 @@ export interface Platform {
    *
    * Its `id` has up to 80 letters, digits, `-` and `_`.
    *
+   * `others` has the folders of the other docs sites of the repository, leave out a request that is only about them.
+   *
    * Answer only to people who can write to the repository: a run costs money, and the agent follows the request.
    */
-  task?: (issue?: string) => Awaitable<Task | undefined>;
+  task?: (issue?: string, others?: string[]) => Awaitable<Task | undefined>;
   /** The open pull request of an earlier run to continue on, with `own: true`. Its branch starts with `prefix`. The first answer counts. */
   pull?: (prefix: string) => Awaitable<Task['pull']>;
   /**
@@ -69,10 +71,12 @@ export async function publish(
   if (!task.branch.startsWith(branchPrefix))
     throw new Error(`the branch \`${task.branch}\` doesn't start with \`${branchPrefix}\``);
   const check = () => {
-    for (const { path } of result.files)
-      // hosts run the CI of a branch before anyone reviews it
-      if (!matches(path, task.files) || /^\/|(?:^|\/)(?:\.{1,2}|\.git[^/]*)(?:\/|$)/i.test(path))
-        throw new Error(`the task can't change \`${path}\``);
+    const seen = new Set<string>();
+    for (const { path } of result.files) {
+      if (seen.has(path)) throw new Error(`duplicate file \`${path}\``);
+      seen.add(path);
+      if (!canEdit(path, task.files)) throw new Error(`the task can't change \`${path}\``);
+    }
   };
   // a glob like `{1..30000000}` takes hours
   runInNewContext('check()', { check }, { timeout: 2000 });

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { install, upgrade } from '@/packages';
+import { build, install, upgrade } from '@/packages';
 import { createRepo, page } from './utils';
 
 const { signal } = new AbortController();
@@ -121,14 +121,43 @@ test('installs the packages of the lockfile, like the project does', async () =>
     'yarn.lock': '',
     // left over
     'pnpm-lock.yaml': '',
-    'node_modules/.bin/yarn': '#!/bin/sh\necho "yarn $*" > ../log\n',
+    'node_modules/.bin/yarn': '#!/bin/sh\necho "$PWD|yarn $*" > log\n',
   });
   await fs.chmod(path.join(git.root, 'node_modules/.bin/yarn'), 0o755);
   await install(signal);
-  expect(await read('log')).toBe('yarn install --immutable\n');
+  expect(await read('log')).toBe(`${git.root}|yarn install --frozen-lockfile\n`);
+
+  // Yarn Berry with `.yarnrc.yml` only, without `packageManager`
+  const berry = await createRepo({
+    'package.json': '{}',
+    'yarn.lock': '',
+    '.yarnrc.yml': 'nodeLinker: node-modules\n',
+    'node_modules/.bin/yarn': '#!/bin/sh\necho "yarn $*" > log\n',
+  });
+  await fs.chmod(path.join(berry.git.root, 'node_modules/.bin/yarn'), 0o755);
+  await install(signal);
+  expect(await berry.read('log')).toBe('yarn install --frozen-lockfile\n');
+
+  // npm workspace subfolder with a stray pnpm-workspace.yaml: must still use `npm ci` at `package-lock.json`
+  const npm = await createRepo({
+    'package.json': '{ "workspaces": ["site"] }',
+    'package-lock.json': '{}',
+    'pnpm-workspace.yaml': 'packages: [site]\n',
+    'node_modules/.bin/npm': '#!/bin/sh\necho "$PWD|npm $*" > log\n',
+  });
+  await fs.chmod(path.join(npm.git.root, 'node_modules/.bin/npm'), 0o755);
+  await install(signal);
+  expect(await npm.read('log')).toBe(`${npm.git.root}|npm ci\n`);
 });
 
 test('no package manager', async () => {
   await createRepo({});
   await expect(install(signal)).rejects.toThrow('found no package manager');
+});
+
+test('reports the build command and its output on failure', async () => {
+  await createRepo({});
+  await expect(build('echo missing; exit 2', signal)).rejects.toThrow(
+    '`echo missing; exit 2` failed: exit code 2\nmissing',
+  );
 });

@@ -1,0 +1,107 @@
+---
+title: UniRate Currency Conversion
+description: Show the prices on your docs pages in your readers' currencies.
+staticParams:
+  - framework: next
+---
+
+> This is a community-maintained integration.
+
+Docs often list prices, quotas or fees in one currency. Readers in other countries have to convert them by hand.
+
+[UniRate](https://unirateapi.com) is an exchange rate API with more than 170 currencies and a free plan. A small server component lets your MDX pages show a price together with its value in other currencies. The rates are fetched on the server and cached for an hour, so your API key never reaches the browser. The component relies on the Next.js `fetch` cache, so this page covers Next.js only.
+
+## Setup
+
+You need a free API key from [unirateapi.com](https://unirateapi.com/register).
+
+### 1. Set your API key
+
+```bash title=".env"
+UNIRATE_API_KEY=your_api_key
+```
+
+### 2. Fetch the rates
+
+The rates for one base currency come from a single request. A failed request throws, so a build never shows made-up prices.
+
+```ts title="lib/rates.ts"
+export async function getRates(base: string): Promise<Record<string, number>> {
+  const url = new URL('https://api.unirateapi.com/api/rates');
+  url.searchParams.set('from', base);
+  url.searchParams.set('api_key', process.env.UNIRATE_API_KEY ?? '');
+
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' },
+    // refresh the rates at most once an hour
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error(`UniRate API responded with ${res.status}`);
+
+  const data = (await res.json()) as { rates: Record<string, number> };
+  return data.rates;
+}
+```
+
+### 3. Add the component
+
+```tsx title="components/price.tsx"
+import { getRates } from '@/lib/rates';
+
+export interface PriceProps {
+  amount: number;
+  currency?: string;
+  show?: string[];
+}
+
+export async function Price({
+  amount,
+  currency = 'USD',
+  show = ['EUR', 'GBP', 'JPY'],
+}: PriceProps) {
+  const rates = await getRates(currency);
+  const format = (value: number, code: string) =>
+    new Intl.NumberFormat('en', { style: 'currency', currency: code }).format(value);
+
+  const converted = show
+    .filter((code) => code !== currency && code in rates)
+    .map((code) => format(amount * rates[code], code));
+
+  return (
+    <span>
+      {format(amount, currency)}
+      {converted.length > 0 && (
+        <span className="text-fd-muted-foreground"> (about {converted.join(' · ')})</span>
+      )}
+    </span>
+  );
+}
+```
+
+### 4. Register it
+
+```tsx title="components/mdx.tsx"
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+import { Price } from '@/components/price';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Price,
+    ...components,
+  } satisfies MDXComponents;
+}
+```
+
+## Usage
+
+`amount` is required. `currency` is the currency of the amount (`USD` by default), and `show` lists the currencies to convert to.
+
+```mdx title="content/docs/pricing.mdx"
+The Pro plan costs <Price amount={49} /> per month.
+
+The Team plan costs <Price amount={199} currency="EUR" show={['USD', 'INR']} /> per month.
+```
+
+The first line renders as "The Pro plan costs $49.00 (about €45.80 · £38.34 · ¥7,922) per month."

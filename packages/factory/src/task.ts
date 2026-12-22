@@ -30,6 +30,8 @@ export const taskSchema = z.object({
   request: z.string().optional(),
   /** commits of this repository */
   range: rangeSchema.optional(),
+  /** A fork PR can receive suggestions, never a commit to the base repository. */
+  fork: z.number().int().positive().optional(),
   code: z.array(codeSchema).optional(),
   /** `upgrade` updates the Fumadocs packages and migrates the site, `init` makes the site load, and reviews the config */
   kind: z.enum(['upgrade', 'init']).optional(),
@@ -41,6 +43,8 @@ export const taskSchema = z.object({
       head: sha,
       /** whether the factory opened it, then the run merges the base first */
       own: z.boolean(),
+      /** files that conflict when merging `base` into `head`, resolved by the agent */
+      conflicts: z.array(z.string()).optional(),
     })
     .optional(),
   /** URL of the issue, pull request or ticket that asked for it, its platform answers there */
@@ -126,6 +130,7 @@ export function otherSites(site: string, sites: string[]): string[] {
 
 /** whether a file is one of `files` or in one of its folders, like in `.gitignore`. Empty entries, like of an unset variable, match nothing. */
 export function matches(file: string, files: string[]): boolean {
+  if (!file || /^\/|\/$|\/\/|[\0\r\n]|(?:^|\/)\.{1,2}(?:\/|$)/.test(file)) return false;
   let matched = false;
   for (const entry of files) {
     // `!(a|b)` is a glob
@@ -146,12 +151,22 @@ export function matches(file: string, files: string[]): boolean {
   return matched;
 }
 
+// Hosts can run CI before anyone reviews an edit.
+export const canEdit = (file: string, files: string[]) =>
+  !/(?:^|\/)\.git[^/]*(?:\/|$)/i.test(file) && matches(file, files);
+
 /** the outcome of a run, from a machine that nothing trusts */
 export const resultSchema = z.object({
   title: z.string(),
   summary: z.string(),
-  /** contents are in base64, `null` for a removed file */
-  files: z.array(z.object({ path: z.string(), content: z.string().nullable() })),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      /** in base64, `null` for a removed file */
+      content: z.string().nullable(),
+      executable: z.boolean().optional(),
+    }),
+  ),
   /** paths that the agent edited too, but the task can't change */
   leftOut: z.array(z.string()).optional(),
   /** the checks that ran, with the output of those that fail */

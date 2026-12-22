@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Usluga nije dostupna',
   'Show Path(schema UI)(aria-label)': 'Prikažite putanju',
   'Show Property(playground)': 'Prikažite svojstvo',
+  'Show less(schema UI)': 'Prikaži manje',
+  'Show {count} more(schema UI)': 'Prikaži još {count}',
   'Successful(playground status info)': 'Uspešno',
   'Switch Field(playground)': 'Promenite polje',
   'Too Many Requests(playground status info)': 'Previše zahteva',

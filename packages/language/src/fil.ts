@@ -151,6 +151,8 @@ const translations = {
   'Service Unavailable(playground status info)': 'Hindi Magagamit ang Serbisyo',
   'Show Path(schema UI)(aria-label)': 'Ipakita ang Path',
   'Show Property(playground)': 'Ipakita ang Property',
+  'Show less(schema UI)': 'Magpakita ng mas kaunti',
+  'Show {count} more(schema UI)': 'Magpakita ng {count} pa',
   'Successful(playground status info)': 'Matagumpay',
   'Switch Field(playground)': 'Palitan ang Field',
   'Too Many Requests(playground status info)': 'Napakaraming Kahilingan',

@@ -149,6 +149,8 @@ const translations = {
   'Service Unavailable(playground status info)': '服务不可用',
   'Show Path(schema UI)(aria-label)': '显示路径',
   'Show Property(playground)': '显示属性',
+  'Show less(schema UI)': '收起',
+  'Show {count} more(schema UI)': '再显示 {count} 项',
   'Successful(playground status info)': '成功',
   'Switch Field(playground)': '切换字段',
   'Too Many Requests(playground status info)': '请求过多',
