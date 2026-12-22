@@ -986,6 +986,7 @@ test('the agent gets the end of a long thread, with what reviewers commented on'
         reviews: [
           { id: 229.7, user: lead, body: '' },
           { id: 229.8, user: lead, body: 'too formal' },
+          { id: 229.9, user: { ...lead, id: 9, type: 'Bot' }, body: 'Fixed.' },
         ],
       },
     ],
@@ -1012,7 +1013,7 @@ test('the agent gets the end of a long thread, with what reviewers commented on'
     /\((\d+) older comments left out\)\n\n### Comment of lead\n\n> comment \d+ /,
   );
   expect(request).toMatch(
-    /comment 229 \.+\n\n### Comment of a deleted user on docs\/a\.mdx line 7\n\n> wrong default\n\n### Comment of lead on docs\/b\.mdx line 2\n\n> a typo\n\n### Comment of lead\n\n> too formal\n\n### Comment of lead\n\n> comment 230 \.+\n\n## The request of a maintainer\n\n@fumadocs fix it\n\nIt is on docs\/a\.mdx line 9:\n\n@@ -1 \+9 @@$/,
+    /comment 229 \.+\n\n### Comment of a deleted user on docs\/a\.mdx line 7\n\n> wrong default\n\n### Comment of lead on docs\/b\.mdx line 2\n\n> a typo\n\n### Comment of lead\n\n> too formal\n\n### Your comment\n\n> Fixed.\n\n### Comment of lead\n\n> comment 230 \.+\n\n## The request of a maintainer\n\n@fumadocs fix it\n\nIt is on docs\/a\.mdx line 9:\n\n@@ -1 \+9 @@$/,
   );
 });
 
@@ -1245,7 +1246,7 @@ test('the published types need no Octokit, which is bundled', async () => {
   expect(types).not.toContain('@octokit');
 });
 
-type FakeComment = NonNullable<GitHubEvent['comment']>;
+type FakeComment = NonNullable<GitHubEvent['comment']> & { user?: { id?: number } | null };
 
 interface FakePull {
   number: number;
@@ -1392,6 +1393,7 @@ function createGitHub(state: FakeState, url = 'https://api.github.com') {
         ];
       }
       case 'POST /graphql': {
+        if (body.query.includes('viewer')) return [200, { data: { viewer: { databaseId: 9 } } }];
         const { branch, expectedHeadOid, message, fileChanges } = body.variables.input;
         const tip = branches.get(branch.branchName);
         if (tip !== expectedHeadOid)

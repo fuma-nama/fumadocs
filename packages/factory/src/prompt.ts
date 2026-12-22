@@ -60,12 +60,14 @@ export async function describeInstructions(git: Git, include: string[]): Promise
 }
 
 export function describeTask(
-  { title, request, change, code, files, pull, fork, range }: PreparedTask,
+  { title, request, change, code, files, pull, fork, range, base }: PreparedTask,
   { source, checks, instructions }: LoadedConfig,
   site: string,
 ): string {
   let out = `# ${title}\n\n`;
   if (request) out += `${request}\n\n`;
+  if (pull?.own)
+    out += `## Your pull request\n\nYou opened #${pull.number} in an earlier run. It is checked out, and \`git diff ${base}...${pull.head}\` shows its edits. Go on from there, and keep what the task doesn't change.\n\n`;
   if (pull?.conflicts?.length)
     out += `## Merge conflicts\n\nThe base is being merged into this pull request, and these files conflict. Keep what still applies of both sides, and don't abort the merge. \`git status\` says how a file without markers conflicts.\n\n- ${pull.conflicts.join('\n- ')}\n\n`;
   if (change) out += `${change}\n\n`;

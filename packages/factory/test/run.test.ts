@@ -641,22 +641,23 @@ async function setupPull(change: Record<string, string>) {
   const pull = await openPull(repo, 'changes', change, `${head}~1`);
   // the project wants a ticket in each message
   await fs.writeFile('../.git/hooks/commit-msg', '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-  const { model } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
   const prepared = await prepare({ ...task, pull });
   const { files } = await run(prepared, { model });
   expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
-  return { repo, pull, head, task: prepared };
+  return { repo, pull, head, task: prepared, prompt: prompts[0] };
 }
 
 test('continues a pull request', async () => {
   workspaceBuild('echo "export {};" >> built.ts');
-  const { repo, pull, head } = await setupPull({
+  const { repo, pull, head, prompt } = await setupPull({
     'site/content/index.mdx': page('Home', 'From a reviewer.'),
     'site/factory.config.ts': `import './built';\n${config('')}`,
   });
   expect(await repo.read('site/built.ts')).toBe('export {};\n');
   expect(await repo.read('site/content/index.mdx')).toContain('From a reviewer.');
   expect(await repo.git('log', '-1', '--format=%P')).toBe(`${pull.head} ${head}\n`);
+  expect(prompt).toContain(`\`git diff ${head}...${pull.head}\` shows its edits`);
 });
 
 test('rebuilds a different base after installation, but not the host checkout', async () => {
@@ -676,9 +677,12 @@ test('rebuilds a different base after installation, but not the host checkout', 
 });
 
 test('starts over from the base when the pull request conflicts', async () => {
-  const { repo, head, task } = await setupPull({ 'src/client.ts': 'export const other = 1;\n' });
+  const { repo, head, task, prompt } = await setupPull({
+    'src/client.ts': 'export const other = 1;\n',
+  });
   expect(await repo.git('rev-parse', 'HEAD')).toBe(`${head}\n`);
   expect(task.pull).toBeUndefined();
+  expect(prompt).not.toContain('Your pull request');
 });
 
 test('a fork gets suggestions about its files, from an agent that reads the base', async () => {
