@@ -268,34 +268,10 @@ test('detects Fumapress sites, and only UI is for them', async () => {
   const site = await project({ 'press.config.tsx': '', 'package.json': '{}' });
   expect(site).toMatchObject({ framework: 'waku', fumapress: true });
   await expect(run(ai, {}, site)).rejects.toThrow('Fumapress');
+  await expect(run(factory, { workflow: false }, site)).rejects.toThrow('Fumapress');
 
   const astro = await project({ 'press.config.tsx': '', 'astro.config.mjs': '' });
   expect(astro).toMatchObject({ framework: 'astro', fumapress: true });
-});
-
-test('factory: Fumapress sites load the content of `press.config`', async () => {
-  for (const file of ['vite.config.ts', 'astro.config.mjs']) {
-    const app = await project({ 'press.config.tsx': '', [file]: '', 'package.json': '{}' });
-    execFileSync('git', ['init', '-b', 'main'], { cwd: app.cwd });
-    await run(factory, { workflow: false }, app);
-    const astro = app.framework === 'astro';
-    expect(await read(app, 'factory.config.ts'))
-      .toBe(`import { defineConfig } from '@fumadocs/factory';
-import { getLoader } from '${astro ? '@fumapress/astro/config' : 'fumapress'}';
-import press from './press.config';
-
-export default defineConfig({
-  // the pages of your docs
-  source: () => getLoader(press),
-  // what the agent can edit, relative to the root of the repository
-  include: ['content', 'components', 'public'],
-});
-`);
-    // without `sync()`, Astro loads no content and says nothing
-    expect(await read(app, 'factory.vite.ts')).toContain(
-      astro ? 'await sync(astro)' : "export { default } from './vite.config'",
-    );
-  }
 });
 
 const mdx = `import defaultMdxComponents from 'fumadocs-ui/mdx';

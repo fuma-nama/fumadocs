@@ -15,6 +15,5 @@ packages:
 
 ### Set up Factory on more sites
 
-- Set up Fumapress sites with `fumadocs feature factory`.
 - Build the workspace packages that your site imports before a run.
 - Detect the package manager from the closest lockfile, including Yarn 2 and later.

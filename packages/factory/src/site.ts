@@ -8,7 +8,7 @@ import type { FactoryConfig } from './config';
 
 async function loadVite(): Promise<typeof import('vite')> {
   const root = createRequire(path.resolve('package.json'));
-  for (const from of [undefined, 'astro/package.json', 'fumapress/package.json']) {
+  for (const from of [undefined, 'astro/package.json']) {
     try {
       const req = from ? createRequire(root.resolve(from)) : root;
       return await import(pathToFileURL(req.resolve('vite')).href);

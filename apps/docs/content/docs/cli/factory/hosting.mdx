@@ -17,7 +17,7 @@ with:
   websites: example.com,nextjs.org
 ```
 
-By default, outbound network access is restricted to package registries, `fumadocs.dev`, `press.fumadocs.dev`, and public GitHub files.
+By default, outbound network access is restricted to package registries, `fumadocs.dev`, and public GitHub files.
 
 The workflow runs in every directory containing `factory.config.ts` (excluding `examples`, `templates`, `fixtures`, and `tests`). Set `directory: apps/docs` to target a single site, or create separate workflows if sites need different `install` commands.
 
@@ -25,6 +25,57 @@ To customize the jobs (for example, to pass a CMS token to the agent):
 
 1. Copy both `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository and update their `uses` paths to the local copies.
 2. Declare the secret in both workflow files and forward it to `awf` in `factory-site.yml` with `--env CMS_TOKEN="$CMS_TOKEN"`.
+
+### Manual Setup
+
+`fumadocs feature factory` creates the workflow for you. To add it by hand, change the branch and the `install` command of this file:
+
+```yaml title=".github/workflows/docs-factory.yml"
+name: Fumadocs Factory
+
+on:
+  push:
+    branches: [main]
+    # these don't change what the docs say about the code
+    paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+  # upgrades Fumadocs
+  schedule:
+    - cron: '0 6 * * 1'
+  repository_dispatch:
+    types: [docs-factory]
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Update the docs for the changes since this commit
+        type: string
+      issue:
+        description: Work on this issue
+        type: number
+      upgrade:
+        description: Upgrade Fumadocs
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  factory:
+    uses: fuma-nama/fumadocs/.github/workflows/factory.yml@main
+    with:
+      install: pnpm i --frozen-lockfile
+    secrets:
+      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+```
 
 ### External Events
 

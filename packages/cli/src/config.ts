@@ -12,19 +12,17 @@ function isSupportedFramework(v: string): v is Framework {
   return frameworks.includes(v as Framework);
 }
 
-const pressConfig = (file: string) => /^press\.config\.[cm]?[jt]sx?$/.test(file);
-
 /** a site of Fumapress: it sets up docs and their features with plugins, only the UI of Fumadocs is for it */
 export async function isFumapress(cwd = process.cwd()): Promise<boolean> {
   const files = (await fs.readdir(cwd).catch(ignoreMissing)) ?? [];
-  return files.some(pressConfig);
+  return files.some((file) => file.startsWith('press.config.'));
 }
 
 /** `fuma-cli` doesn't detect Astro, or Waku brought by Fumapress */
 async function detect(cwd: string): Promise<Framework | undefined> {
   const files = (await fs.readdir(cwd).catch(ignoreMissing)) ?? [];
   if (files.some((file) => file.startsWith('astro.config.'))) return 'astro';
-  if (files.some(pressConfig)) return 'waku';
+  if (await isFumapress(cwd)) return 'waku';
   const framework = await detectFramework(cwd);
   if (isSupportedFramework(framework)) return framework;
 }

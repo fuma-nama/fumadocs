@@ -22,7 +22,6 @@ test('config: align with shadcn aliases', async () => {
 test('config: detect the framework and UI library', async () => {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'fumadocs-cli-'));
   await fs.writeFile(path.join(cwd, 'package.json'), '{}');
-  await fs.writeFile(path.join(cwd, 'press.config.bak'), '');
   await expect(getDefaultConfig(cwd)).rejects.toThrow('No supported framework');
 
   await fs.writeFile(

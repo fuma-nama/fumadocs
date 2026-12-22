@@ -51,22 +51,6 @@ export default defineConfig({
 
 On Astro, `factory.vite.ts` loads your Astro config via `getViteConfig()`, so you don't need to duplicate its plugins.
 
-### Fumapress
-
-`getLoader()` creates the loader of your `press.config`. On Astro, import it from `@fumapress/astro/config`:
-
-```ts title="factory.config.ts"
-import { defineConfig } from '@fumadocs/factory';
-import { getLoader } from 'fumapress';
-import press from './press.config';
-
-export default defineConfig({
-  source: () => getLoader(press),
-  model: 'provider/model',
-  include: ['content'],
-});
-```
-
 ### Verification Commands
 
 Verify that Factory can load all pages in your site (the same check runs automatically after agent edits):
