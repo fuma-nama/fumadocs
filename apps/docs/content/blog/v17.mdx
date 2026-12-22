@@ -47,22 +47,7 @@ await highlighter.loadLanguage('ts');
 const hast = highlighter.codeToHast(code, { lang: 'ts' });
 ```
 
-To keep Shiki for TextMate grammars or themes, install `shiki` and pass your own instance to [`createShikiHighlighter()`](/docs/headless/utils/shiki#shiki):
-
-```ts title="lib/highlighter.ts"
-import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
-import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
-import { createHighlighter } from 'shiki'; // [!code ++]
-
-export const highlighter = createShikiHighlighter(
-  () => defaultShikiFactory.getOrInit(), // [!code --]
-  () => createHighlighter({ themes: [], langs: [] }), // [!code ++]
-  {
-    themes: { light: 'github-light', dark: 'github-dark' },
-    defaultColor: false,
-  },
-);
-```
+To keep Shiki for TextMate grammars or themes, pass your own instance to [`createShikiHighlighter()`](/docs/headless/utils/shiki#shiki).
 
 ## Breaking Changes
 

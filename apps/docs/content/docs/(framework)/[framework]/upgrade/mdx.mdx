@@ -228,16 +228,49 @@ For authors of Fumadocs MDX plugins:
 
 ## From Older Versions
 
-These APIs changed between Fumadocs MDX 12 and 15:
+If you upgrade from Fumadocs MDX 12 or 13, replace these APIs too.
 
-| Before                                          | After                                                                                                     |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `lastModifiedTime: 'git'`                       | [`lastModified`](#collection-options) on the collection                                                   |
-| `getDefaultMDXOptions()`                        | `applyMdxPreset()` from `fumadocs-mdx/config`                                                             |
-| `createMDXSource(docs, meta)`, `resolveFiles()` | `docs.toFumadocsSource()`                                                                                 |
-| Multiple folders in `dir`                       | One `dir` with `files` patterns, or [multiple sources](/docs/headless/source-api/source#multiple-sources) |
-| `generateManifest`, `transform`                 | Your own code, with the pages from `source.getPages()`                                                    |
-| `page.data._file.path`, `page.file.path`        | `page.path`                                                                                               |
-| `page.data._file.absolutePath`                  | `page.absolutePath`                                                                                       |
-| `page.data._exports`                            | `(await page.data.load())._exports`                                                                       |
-| `page.data.content`                             | `await page.data.getText('raw')`                                                                          |
+Create the source from the collection:
+
+```ts title="lib/source.ts"
+import { createMDXSource } from 'fumadocs-mdx/runtime/next'; // [!code --]
+
+export const source = loader({
+  baseUrl: '/docs',
+  source: createMDXSource(docs, meta), // [!code --]
+  source: docs.toFumadocsSource(), // [!code ++]
+});
+```
+
+Read the file of a page from the page itself, and its content on demand:
+
+```ts
+page.data._file.path; // [!code --]
+page.path; // [!code ++]
+
+page.data._file.absolutePath; // [!code --]
+page.absolutePath; // [!code ++]
+
+page.data.content; // [!code --]
+await page.data.getText('raw'); // [!code ++]
+
+page.data._exports; // [!code --]
+(await page.data.load())._exports; // [!code ++]
+```
+
+Update the global config:
+
+```ts title="source.config.ts"
+import { defineConfig, getDefaultMDXOptions } from 'fumadocs-mdx/config'; // [!code --]
+import { applyMdxPreset, defineConfig } from 'fumadocs-mdx/config'; // [!code ++]
+
+export default defineConfig({
+  lastModifiedTime: 'git', // [!code --]
+  mdxOptions: getDefaultMDXOptions({}), // [!code --]
+  mdxOptions: applyMdxPreset({}), // [!code ++]
+});
+```
+
+- `lastModifiedTime`: enable [`lastModified`](#collection-options) on the collection.
+- Multiple folders in `dir`: use one `dir` with `files` patterns, or [multiple sources](/docs/headless/source-api/source#multiple-sources).
+- `generateManifest` and `transform`: use your own code, with the pages from `source.getPages()`.
