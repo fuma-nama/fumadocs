@@ -7,9 +7,9 @@ import { CircleArrowUp } from 'lucide-static';
 
 export const frontmatter = { icon: CircleArrowUp };
 
-Fumadocs のパッケージはすべて同時にアップグレードしてください。Fumadocs UI は、同時にリリースされた `fumadocs-core` の特定のバージョンをピア依存関係として指定しています。
+Fumadocs のパッケージは、すべてまとめてアップグレードしてください。Fumadocs UI は、同時にリリースされた `fumadocs-core` のバージョンと完全に一致するものをピア依存関係として要求します。
 
-以下のコマンドを実行すると、すべての `fumadocs-*` および `@fumadocs/*` パッケージがアップグレードされ、[Radix UI 版](/docs/ui/component-library#radix-ui)の `fumadocs-ui` エイリアスもそのまま維持されます。
+以下のコマンドは、すべての `fumadocs-*` および `@fumadocs/*` パッケージをアップグレードし、[Radix UI 版](/docs/ui/component-library#radix-ui)の `fumadocs-ui` エイリアスもそのまま維持します。
 
 ```bash tab="npm"
 npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && npm install
@@ -27,18 +27,35 @@ npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && yarn install
 bun update --latest "fumadocs-*" "@fumadocs/*"
 ```
 
-`yarn up` を使うとエイリアスが `fumadocs-ui` の Base UI 版に置き換えられてしまうため、Yarn のコマンドでは npm-check-updates を使用しています。
+`yarn up` を使うとエイリアスが Base UI 版の `fumadocs-ui` に置き換えられてしまうため、Yarn のコマンドでは npm-check-updates を使用しています。
 
 ## メジャーバージョン [#major-versions]
 
-メジャーバージョンをまたいでアップグレードする場合は、そのバージョンのリリースノートをお読みください。
+複数のメジャーバージョンをまたいでアップグレードする場合は、古いバージョンから順に各ガイドに従ってください。
 
-* [Fumadocs 17](/blog/v17): 非推奨の API とレガシーパスを削除し、`fumadocs-ui` を Base UI ベースで構築します。
-* [Fumadocs 16](/blog/v16): 15.2 以降で非推奨となっていた API を削除し、`fumadocs-core/server` のエクスポートを個別のモジュールへ移動します。また、React 19.2 が必要です。
-* [Fumadocs 15](/blog/v15): スタイルを Tailwind CSS v4 へ移行します。
+* [Fumadocs 17](/docs/upgrade/v17): Fumadocs UI の Base UI への移行、コードブロックのハイライト、非推奨 API の削除。
+* [Fumadocs 16](/docs/upgrade/v16): インポートの移動、新しい Docs レイアウト、React 19.2。
+* [Fumadocs 15](/blog/v15): Tailwind CSS v4。
 
 <show when={props.framework !== 'astro'}>
-  - [Fumadocs MDX 16](/blog/mdx-v16): コレクションを Macro API でのみ定義するようになり、ページコンテンツをデフォルトでオンデマンドに読み込みます。また、Node.js 22.15 以降または 23.5 以降が必要です。
-  - [Fumadocs MDX 15](/blog/mdx-v15): `fumadocs-core` 16.7.0 以降{props.framework === 'next' && <>、および ESM 形式の `next.config`</>}が必要です。
-  - [Fumadocs MDX 14](/blog/mdx-v14): 生成される `.source` フォルダーを、サーバー用、ブラウザー用、動的読み込み用の各エントリーに分割します。
+  - [Fumadocs MDX 16](/docs/upgrade/mdx): アプリ内でのコレクション定義と、ページコンテンツのオンデマンド読み込み。このガイドでは、バージョン 12 以降からのアップグレードについても説明しています。
 </show>
+
+### カスタマイズしたサイト [#customized-sites]
+
+型チェックでは削除されたインポートや props は検出できますが、名前が変更されたセレクターや CSS 変数は検出できません。コード内で `data-[state`、`--radix-`、`#nd-`、`--fd-` を検索し、該当箇所ごとにガイドで対応方法を確認してください。
+
+アップグレード後は、ライトモードとダークモード、および小さな画面で、サイトを旧バージョンと見比べてください。特に、カスタマイズした部分、サイドバー、検索、コードブロックを確認してください。
+
+CLI でインストールしたコンポーネントは自身のコードの一部であるため、更新が必要なのはインポートのみです。
+
+### AIエージェントの利用 [#using-ai-agents]
+
+各ガイドには、AIエージェント向けのMarkdown版が用意されています。
+
+```md
+Fumadocs をアップグレードしてください。ただし、既存のカスタマイズは維持してください。
+手順は https://fumadocs.dev/docs/upgrade.md に従ってください。
+```
+
+パッケージを毎週アップグレードするには、[Factory](/docs/cli/factory)を設定してください。

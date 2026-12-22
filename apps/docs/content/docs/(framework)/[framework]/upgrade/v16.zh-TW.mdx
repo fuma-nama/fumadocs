@@ -1,0 +1,355 @@
+---
+title: Fumadocs 16
+description: 從 Fumadocs 15 遷移至 16。
+---
+
+[Fumadocs 16](/blog/v16) 移除了自 v15.2 起已棄用的 API，調整了 `fumadocs-core/server` 的匯出位置，並將文件版面配置改用 CSS grid。
+
+若您直接升級至 Fumadocs 17，遇到兩份指南都提供替代方案的情況時，請優先採用 [Fumadocs 17](/docs/upgrade/v17) 的做法。
+
+## 需求 [#requirements]
+
+Fumadocs 16 需要 React 19.2 與 Tailwind CSS 4。
+
+<show when={props.framework === 'next'}>
+  此外也需要 Next.js 16，請參閱其[升級指南](https://nextjs.org/docs/app/guides/upgrading/version-16)。文件網站經常受到以下變更影響：
+
+  ```json title="package.json"
+  {
+    "scripts": {
+      "lint": "next lint", // [!code --]
+      "lint": "eslint" // [!code ++]
+    }
+  }
+  ```
+
+  ```ts title="proxy.ts（原為 middleware.ts）"
+  export function middleware(request: NextRequest) {} // [!code --]
+  export function proxy(request: NextRequest) {} // [!code ++]
+  ```
+
+  ```tsx title="opengraph-image.tsx"
+  // [!code --:3]
+  export default function Image({ params }: { params: { slug: string[] } }) {
+    const { slug } = params;
+  }
+  // [!code ++:3]
+  export default async function Image({ params }: { params: Promise<{ slug: string[] }> }) {
+    const { slug } = await params;
+  }
+  ```
+
+  ```js title="next.config.mjs"
+  const config = {
+    images: {
+      domains: ['github.com'], // [!code --]
+      remotePatterns: [{ protocol: 'https', hostname: 'github.com' }], // [!code ++]
+    },
+  };
+  ```
+
+  `next build` 預設使用 Turbopack。若您有自訂的 `webpack` 設定，請改為執行 `next build --webpack`。
+</show>
+
+## Fumadocs UI [#fumadocs-ui]
+
+### Providers [#providers]
+
+請匯入您所用框架的根 provider，並從各個 context 所屬的模組分別匯入：
+
+```tsx
+import { RootProvider } from 'fumadocs-ui/provider'; // [!code --]
+import { RootProvider } from 'fumadocs-ui/provider/next'; // [!code ++]
+
+// [!code --:7]
+import {
+  useI18n,
+  useSearchContext,
+  useSidebar,
+  useTreeContext,
+  useTreePath,
+} from 'fumadocs-ui/provider';
+// [!code ++:4]
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
+import { useSearchContext } from 'fumadocs-ui/contexts/search';
+import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
+import { useTreeContext, useTreePath } from 'fumadocs-ui/contexts/tree';
+```
+
+請改用您版面配置對應的 hook 來取代 `useNav()`：
+
+```tsx
+import { useNav } from 'fumadocs-ui/contexts/layout'; // [!code --]
+import { useDocsLayout } from 'fumadocs-ui/layouts/docs'; // [!code ++]
+
+const { isTransparent } = useNav(); // [!code --]
+const { isNavTransparent } = useDocsLayout(); // [!code ++]
+```
+
+### 頁面 [#page]
+
+```tsx title="page.tsx"
+<DocsPage
+  breadcrumb={{ full: true }} // [!code --]
+  breadcrumb={{ includePage: true, includeSeparator: true }} // [!code ++]
+  editOnGithub={{ owner, repo, path }} // [!code --]
+  lastUpdate={lastUpdate} // [!code --]
+>
+  <DocsBody>
+    <MDX />
+  </DocsBody>
+  <EditOnGitHub href={githubUrl} /> {/* [!code ++] */}
+  <PageLastUpdate date={lastUpdate} /> {/* [!code ++] */}
+</DocsPage>
+```
+
+`usePageStyles()` 與 `<StylesProvider />` 已移除，請改為在頁面與版面配置上使用 `className`。
+
+已移除 `<DocsCategory />`，請改用 `getPageTreePeers()`：
+
+```tsx title="page.tsx"
+import { getPageTreePeers } from 'fumadocs-core/page-tree';
+import { source } from '@/lib/source';
+
+<Cards>
+  {getPageTreePeers(source.getPageTree(), '/docs/my-page').map((peer) => (
+    <Card key={peer.url} title={peer.name} href={peer.url}>
+      {peer.description}
+    </Card>
+  ))}
+</Cards>;
+```
+
+### 連結 [#links]
+
+```tsx
+import type { LinkItemType } from 'fumadocs-ui/layouts/links'; // [!code --]
+import type { LinkItemType } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { BaseLinkItem } from 'fumadocs-ui/layouts/links'; // [!code --]
+import { LinkItem } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { getLinks } from 'fumadocs-ui/layouts/shared'; // [!code --]
+import { resolveLinkItems } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+getLinks(links, githubUrl); // [!code --]
+resolveLinkItems({ links, githubUrl }); // [!code ++]
+```
+
+### 版面配置樣式 [#layout-styles]
+
+文件版面配置採用 CSS grid。請為您自己的元素指定 grid area，否則這些元素會導致頁面跑版：
+
+```tsx
+// [!code --]
+<div className="sticky top-(--fd-nav-height) h-[calc(100dvh-var(--fd-nav-height))]" />
+// [!code ++:6]
+<div
+  className={cn(
+    '[grid-area:sidebar] sticky top-(--fd-docs-row-1)',
+    'h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))]',
+  )}
+/>
+```
+
+這些區域包括 `header`、`sidebar`、`main`、`toc` 和 `toc-popover`。
+
+`#nd-page` 現在就是 `<article>` 本身，而行動裝置上的目錄則改用新的選擇器：
+
+```css title="global.css"
+/* [!code --:2] */
+#nd-page article > h2 {
+}
+/* [!code ++:2] */
+#nd-page > h2 {
+}
+
+/* [!code --:2] */
+#nd-tocnav {
+}
+/* [!code ++:2] */
+[data-toc-popover] {
+}
+```
+
+`--fd-docs-row-1` 也取代了 `--fd-sidebar-top`。以下 CSS 變數則沒有替代項目：`--fd-sidebar-offset`、`--fd-layout-offset`、`--fd-page-width`、`--fd-tocnav-height` 和 `--spacing-fd-container`。
+
+版面配置預設有最大寬度限制，如有需要，您可以自行覆寫：
+
+```css
+:root {
+  --fd-layout-width: 100vw;
+}
+```
+
+### 內部工具函式 [#internal-utilities]
+
+請將您用到的函式複製到您的專案中：
+
+```ts tab="lib/is-active.ts"
+const normalize = (url: string) => (url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url);
+
+export function isActive(url: string, pathname: string, nested = true): boolean {
+  const a = normalize(url);
+  const b = normalize(pathname);
+  return a === b || (nested && b.startsWith(`${a}/`));
+}
+```
+
+```ts tab="lib/merge-refs.ts"
+import type { Ref, RefCallback } from 'react';
+
+export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
+  return (value) => {
+    for (const ref of refs) {
+      if (typeof ref === 'function') ref(value);
+      else if (ref) ref.current = value;
+    }
+  };
+}
+```
+
+```ts tab="lib/cn.ts"
+export { twMerge as cn } from 'tailwind-merge';
+```
+
+其他項目則有替代方案：
+
+```tsx
+import { ScrollArea } from 'fumadocs-ui/components/ui/scroll-area'; // [!code --]
+import { ScrollArea } from '@base-ui/react/scroll-area'; // [!code ++]
+
+import { ChevronDown } from 'fumadocs-ui/internal/icons'; // [!code --]
+import { ChevronDown } from 'lucide-react'; // [!code ++]
+
+<HideIfEmpty as="div">{children}</HideIfEmpty>; // [!code --]
+<div className="empty:hidden">{children}</div>; // [!code ++]
+```
+
+若要自訂 `components/layout/*` (例如 `theme-toggle`) ，請使用 [slot](/docs/upgrade/v17#slots)，或透過 `npx @fumadocs/cli add` 安裝原始碼。
+
+## Fumadocs Core [#fumadocs-core]
+
+### 伺服器端匯出 [#server-exports]
+
+```ts
+// [!code --:9]
+import {
+  createMetadataImage,
+  findNeighbour,
+  getGithubLastEdit,
+  getTableOfContents,
+  type PageTree,
+  type SortedResult,
+  type TOCItemType,
+} from 'fumadocs-core/server';
+// [!code ++:6]
+import type * as PageTree from 'fumadocs-core/page-tree';
+import { findNeighbour } from 'fumadocs-core/page-tree';
+import { getGithubLastEdit } from 'fumadocs-core/content/github';
+import { getTableOfContents } from 'fumadocs-core/content/toc';
+import type { TOCItemType } from 'fumadocs-core/toc';
+import type { SortedResult } from 'fumadocs-core/search';
+```
+
+其他頁面樹相關的工具函式，例如 `flattenTree` 和 `getPageTreePeers`，也已移至 `fumadocs-core/page-tree`。`createMetadataImage()` 請改用 Next.js 的 Metadata API 取代。
+
+### 來源 [#source]
+
+```ts
+page.file.path; // [!code --]
+page.path; // [!code ++]
+
+page.file.dirname; // [!code --]
+path.dirname(page.path); // [!code ++]
+```
+
+請改用 `fumadocs-core/source` 中的 `PathUtils` 取代 `FileInfo` 與 `parseFilePath`。
+
+已移除 `loader()` 的 `transformers` 與 `pageTree.attach*` 選項，請改用 `pageTree.transformers` 或[載入器外掛](/docs/headless/source-api/plugins)：
+
+```tsx title="lib/source.tsx"
+export const source = loader({
+  baseUrl: '/docs',
+  source: docs.toFumadocsSource(),
+  pageTree: {
+    // [!code --:4]
+    attachFile(node, file) {
+      if (file?.data.new) node.name = <NewBadge>{node.name}</NewBadge>;
+      return node;
+    },
+    // [!code ++:10]
+    transformers: [
+      {
+        file(node, filePath) {
+          const file = filePath ? this.storage.read(filePath) : undefined;
+          if (file?.format === 'page' && file.data.new)
+            node.name = <NewBadge>{node.name}</NewBadge>;
+          return node;
+        },
+      },
+    ],
+  },
+});
+```
+
+### 國際化 [#internationalization]
+
+```ts title="proxy.ts"
+import { createI18nMiddleware } from 'fumadocs-core/i18n'; // [!code --]
+import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware'; // [!code ++]
+```
+
+### Algolia [#algolia]
+
+```ts
+sync(client, {
+  document: 'document', // [!code --]
+  indexName: 'document', // [!code ++]
+  documents: records,
+});
+```
+
+### Orama Cloud [#orama-cloud]
+
+`@orama/core` 套件已取代先前的用戶端。請依下列方式更新您的同步程式碼：
+
+```ts
+import { sync } from 'fumadocs-core/search/orama-cloud';
+import { OramaCloud } from '@orama/core';
+
+// [!code highlight:4]
+const orama = new OramaCloud({
+  projectId: '<project id>',
+  apiKey: '<private api key>',
+});
+
+await sync(orama, {
+  index: '<data source id>',
+  documents: records,
+});
+```
+
+您也可以繼續使用舊版的 Orama Cloud 用戶端：
+
+```ts
+// [!code --]
+import { oramaCloudClient } from 'fumadocs-core/search/client/orama-cloud';
+// [!code ++]
+import { oramaCloudLegacyClient } from 'fumadocs-core/search/client/orama-cloud-legacy';
+
+useSearch({
+  // [!code --]
+  client: oramaCloudClient(...),
+  // [!code ++]
+  client: oramaCloudLegacyClient(...),
+})
+```
+
+### Shiki [#shiki]
+
+`useShiki()` 已移除 `loading` 與 `withPrerenderScript` 選項，請改用 `<Suspense>`。`rehype-code` 預設使用 JavaScript 引擎。
+
+### 側邊欄 [#sidebar]
+
+`fumadocs-core/sidebar` 已移除。請改用 `fumadocs-ui/components/sidebar/base`，或 Shadcn UI 提供的現成方案。

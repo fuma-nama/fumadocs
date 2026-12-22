@@ -49,11 +49,11 @@ export default defineConfig({
 });
 ```
 
-在 Astro 中，`factory.vite.ts` 會透過 `getViteConfig()` 載入您的 Astro 設定，因此不需要再重複設定其中的外掛。
+在 Astro 中，`factory.vite.ts` 會透過 `getViteConfig()` 載入您的 Astro 設定，因此您不需要再重複設定其中的外掛。
 
 ### 驗證指令 [#verification-commands]
 
-請確認 Factory 能否載入您網站中的所有頁面 (AI 代理完成編輯後，也會自動執行相同的檢查) ：
+請確認 Factory 能載入網站中的所有頁面 (AI 代理完成編輯後，也會自動執行相同的檢查) ：
 
 ```bash
 npx --no @fumadocs/factory check
@@ -68,23 +68,55 @@ console.log(source.getPageByUrl('/docs')?.data);
 END
 ```
 
+### 其他框架 [#other-frameworks]
+
+未使用 Fumadocs 的網站不需要 `source`。若要找出有問題的頁面，請將網站的建置指令加入 [`checks`](#checks)。
+
+如果建置速度較慢，可以傳入會自行載入頁面的 `source`。以下範例會編譯所有 MDX 檔案：
+
+```ts title="factory.config.ts"
+import { glob, readFile } from 'node:fs/promises';
+import { compile } from '@mdx-js/mdx';
+import { defineConfig, type Source } from '@fumadocs/factory';
+
+const source: Source = {
+  async getPages() {
+    const pages = [];
+    for await (const file of glob('docs/**/*.mdx')) {
+      pages.push({
+        url: file,
+        // 頁面有錯誤時會擲出例外
+        load: async () => compile(await readFile(file)),
+      });
+    }
+
+    return pages;
+  },
+};
+
+export default defineConfig({
+  source,
+  include: ['docs'],
+});
+```
+
 ## 檔案 [#files]
 
-`include` 用於設定 AI 代理可以編輯的檔案與資料夾，`ignore` 則用於排除測試或自動產生的檔案等路徑。兩者皆為相對於儲存庫根目錄的路徑；若某次 push 只變更了這些路徑，則不會觸發執行。在 monorepo 中，同層級的 docs 目錄會自動被忽略。
+`include` 用於設定 AI 代理可以編輯的檔案與資料夾，`ignore` 則用於排除測試或自動產生的檔案等路徑。兩者皆為相對於儲存庫根目錄的路徑，且若推送只變更了這些路徑，則不會觸發執行。在 monorepo 中，同層級的文件目錄會自動被忽略。
 
 <Callout type="warn">
-  預覽部署會在審查前建置 AI 代理提出的 pull request，因此請勿將 `package.json` 等可執行的設定檔加入 `include`。`.github` 一律受到保護。
+  預覽部署會在審查前就建置 AI 代理提出的 pull request，因此請勿將 `package.json` 等可執行的設定檔納入 `include`。`.github` 一律受到保護。
 </Callout>
 
 ## 檢查 [#checks]
 
-`checks` 中的指令會在 AI 代理編輯檔案後，於 `factory.config.ts` 所在的目錄中執行，若有檢查失敗，AI 代理會反覆修正直到通過。您可以在此加入[連結驗證](/docs/markdown/validate-links)指令碼，以找出失效的內部連結。
+`checks` 中的指令會在 AI 代理編輯檔案後，於 `factory.config.ts` 所在的目錄中執行；若檢查失敗，AI 代理會反覆修正直到通過。您可以在此加入[連結驗證](/docs/markdown/validate-links)指令碼，以找出失效的內部連結。
 
 ## 模型 [#models]
 
-在 GitHub Actions 中執行時，請求會經由 Vercel AI Gateway 轉送；Vercel AI Gateway 也支援[使用您自己的供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
+在 GitHub Actions 上執行時，請求會經由 Vercel AI Gateway 轉送，該服務也支援[使用您自己的供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
 
-若在本機執行或使用自訂 CI，可傳入任何 [AI SDK 模型](https://ai-sdk.dev/providers/ai-sdk-providers)：
+若是在本機執行或使用自訂 CI，您可以傳入任何 [AI SDK 模型](https://ai-sdk.dev/providers/ai-sdk-providers)：
 
 ```ts title="factory.config.ts"
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
@@ -106,7 +138,7 @@ export default defineConfig({
 
 ## 工具 [#tools]
 
-您可以為 AI 代理提供額外的 [AI SDK 工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)，讓它能取得外部脈絡資訊：
+您可以為 AI 代理提供額外的 [AI SDK 工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)，讓它取得外部脈絡資訊：
 
 ```package-install
 npm i ai zod -D
@@ -134,11 +166,11 @@ export default defineConfig({
 });
 ```
 
-在 GitHub Actions 中，請將您的工具會呼叫的[所有網域加入允許清單](/docs/cli/factory/hosting#github-workflow)。
+在 GitHub Actions 中，請將工具會呼叫的[所有網域加入允許清單](/docs/cli/factory/hosting#github-workflow)。
 
 ## 外掛 [#plugins]
 
-透過外掛，即可在多個儲存庫之間重複使用 `include`、`ignore`、`checks` 與 `tools`：
+透過外掛，即可在多個儲存庫之間重複使用 `include`、`ignore`、`checks` 與 `tools`。外掛也能為每次執行設定 `instructions`：
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
@@ -148,6 +180,7 @@ function acme(): FactoryPlugin {
   return {
     ignore: ['**/*.test.ts'],
     checks: ['npm run lint'],
+    instructions: 'Write "sign in", never "log in".',
   };
 }
 
@@ -157,3 +190,5 @@ export default defineConfig({
   plugins: [acme()],
 });
 ```
+
+若要在每週升級中升級更多套件，請讓 `updates()` 回傳一個交給 AI 代理的請求；若套件皆已是最新版本，則回傳 `undefined`。

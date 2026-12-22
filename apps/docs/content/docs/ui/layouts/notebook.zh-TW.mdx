@@ -30,7 +30,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-請記得一併更新頁面中的匯入：
+請記得也要更新頁面中的匯入：
 
 ```tsx title="page.tsx"
 import { ... } from 'fumadocs-ui/layouts/docs/page'; // [!code --]
@@ -39,16 +39,17 @@ import { ... } from 'fumadocs-ui/layouts/notebook/page'; // [!code ++]
 
 ## 設定 [#configurations]
 
-選項繼承自[文件版面配置](/docs/ui/layouts/docs)，但有些許差異：
+這些選項繼承自[文件版面配置](/docs/ui/layouts/docs)，但有些許差異：
 
-* 無法替換側邊欄／導覽列，因為 Notebook 版面配置的設計比預設版面配置更有既定取向。
+* 側邊欄／導覽列無法替換，因為 Notebook 版面配置的設計比預設版面配置更具既定風格。
 * 提供額外選項 (請見下方) 。
 
 ### 頁籤模式 [#tab-mode]
 
-設定 [版面配置頁籤](/docs/ui/layouts/docs#layout-tabs) 的樣式。如何新增版面配置頁籤，請參閱連結的文件。
+設定[版面配置頁籤](/docs/ui/layouts/docs#layout-tabs)的樣式。如何新增版面配置頁籤，請參閱連結中的文件。
 
-![Notebook](/docs/notebook-tab-mode.png)
+<div className="dark:hidden">![Notebook](/docs/notebook-tab-mode-light.webp)</div>
+<div className="hidden dark:block">![Notebook](/docs/notebook-tab-mode-dark.webp)</div>
 
 ```tsx title="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
@@ -73,9 +74,10 @@ export default function Layout({ children }: { children: ReactNode }) {
 
 設定導覽列的樣式。
 
-以下是使用[頁籤模式](#tab-mode) `navbar` 與導覽模式 `top` 的範例：
+以下範例使用[頁籤模式](#tab-mode) `navbar` 與導覽模式 `top`：
 
-![Notebook](/docs/notebook-nav-mode.png)
+<div className="dark:hidden">![Notebook](/docs/notebook-nav-mode-light.webp)</div>
+<div className="hidden dark:block">![Notebook](/docs/notebook-nav-mode-dark.webp)</div>
 
 ```tsx title="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';

@@ -5,7 +5,7 @@ description: 讓 AI 代理能夠讀取您的文件，並加入 AI 聊天功能�
 
 ## 供 LLM 使用的 Markdown [#markdown-for-llms]
 
-以 Markdown 格式將您的文件提供給 AI 代理：
+以 Markdown 格式向 AI 代理提供您的文件：
 
 ```package-install
 npx @fumadocs/cli feature llms
@@ -13,9 +13,9 @@ npx @fumadocs/cli feature llms
 
 接著，您的網站會提供：
 
-* `/llms.txt`：文件索引，並連結到每個頁面的 Markdown。
-* `/llms-full.txt`：將所有頁面合併成單一檔案。
-* `/docs/ui.md`：頁面的 Markdown；位於 `/` 的頁面則為 `/index.md`。
+* `/llms.txt`：文件的索引，並連結至各頁面的 Markdown。
+* `/llms-full.txt`：所有頁面合併而成的單一檔案。
+* `/docs/ui.md`：單一頁面的 Markdown；位於 `/` 的頁面則對應 `/index.md`。
 
 CLI 會在 `lib/source.ts` 中加入 `docsLlms`，用來算繪這些檔案：
 
@@ -23,31 +23,31 @@ CLI 會在 `lib/source.ts` 中加入 `docsLlms`，用來算繪這些檔案：
 import { llms } from 'fumadocs-core/source';
 
 export const docsLlms = llms(source, {
-  // 頁面的 Markdown
+  // 單一頁面的 Markdown
   renderPage: async (page) => `# ${page.data.title} (${page.url})
 
 ${await page.data.getText('processed')}`,
-  // 排除草稿，`llms.txt` 會改為連結至它們的 HTML 頁面
+  // 排除草稿頁面，`llms.txt` 會改為連結至其 HTML 頁面
   filter: (page) => page.slugs[0] !== 'drafts',
 });
 ```
 
 <show when={props.framework !== 'astro'}>
-  MDX 元件在 Markdown 中會維持 JSX 的形式。若要將其算繪為 Markdown，請為元件提供 [Markdown 形式](/docs/headless/utils/markdown#asmarkdown)，並[以頁面 props 傳入](/docs/headless/mdx/remark-llms#jsx-elements)。
+  MDX 元件在 Markdown 中會保留為 JSX。若要將其算繪為 Markdown，請為元件提供 [Markdown 形式](/docs/headless/utils/markdown#asmarkdown)，並[將其作為頁面 props 傳入](/docs/headless/mdx/remark-llms#jsx-elements)。
 </show>
 
 <show when={props.framework === 'astro'}>
-  除非 MDX 元件定義了 [Markdown 形式](/docs/headless/utils/markdown#asmarkdown)，否則在 Markdown 中會維持 JSX 的形式。
+  除非 MDX 元件定義了 [Markdown 形式](/docs/headless/utils/markdown#asmarkdown)，否則在 Markdown 中會保留為 JSX。
 </show>
 
 ### 區段 [#sections]
 
-每個根資料夾都是一個區段，各自擁有 `llms-full.txt`，例如 `/docs/ui/llms-full.txt`，讓 AI 代理能分段讀取篇幅較大的文件。您可以透過 `section` 選擇其他區段：
+每個根資料夾都是一個區段，並擁有各自的 `llms-full.txt`，例如 `/docs/ui/llms-full.txt`，讓 AI 代理能分段閱讀大型文件。若要選擇其他區段，請使用 `section`：
 
 ```ts title="lib/source.ts"
 export const docsLlms = llms(source, {
   section(folder) {
-    // 收合：在 `llms.txt` 中僅列為一個連結，指向該區段自己的 `llms.txt`
+    // 摺疊：在 `llms.txt` 中僅列為一個連結，指向該區段自己的 `llms.txt`
     if (folder.root) return { collapse: true };
 
     return folder.index !== undefined;
@@ -60,7 +60,8 @@ export const docsLlms = llms(source, {
 
 頁面動作可讓讀者複製頁面的 Markdown，或在 AI 應用程式中開啟該頁面。
 
-![AI 頁面動作](/docs/ai-page-actions.png)
+<div className="dark:hidden">![AI 頁面動作](/docs/ai-page-actions-light.webp)</div>
+<div className="hidden dark:block">![AI 頁面動作](/docs/ai-page-actions-dark.webp)</div>
 
 <show when={props.framework === 'next'}>
   將它們加入您的文件頁面：
@@ -87,7 +88,7 @@ export const docsLlms = llms(source, {
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
 
-  // 靜態部署時同樣可提供此路徑
+  // 靜態部署也能提供此路徑
   const markdownUrl = `/llms.mdx${page.url}.md`;
 
   <div className="flex flex-row gap-2 items-center border-b pt-2 pb-6">
@@ -101,7 +102,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'react-router'}>
-  從載入器回傳 Markdown URL，並將它們加入您的文件頁面：
+  在載入器中回傳 Markdown URL，再將它們加入您的文件頁面：
 
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -124,7 +125,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  從載入器回傳 Markdown URL，並將它們加入您的文件頁面：
+  在載入器中回傳 Markdown URL，再將它們加入您的文件頁面：
 
   ```tsx
   import { MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
@@ -147,7 +148,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  將它們加入文件頁面的 React island：
+  將它們加入文件頁面的 React island 中：
 
   ```astro tab="src/pages/docs/[...slug].astro"
   <Docs
@@ -172,11 +173,11 @@ export const docsLlms = llms(source, {
 ### Accept 標頭 [#accept]
 
 <show when={props.framework === 'react-router' || props.framework === 'waku'}>
-  AI 代理可以透過 `Accept: text/markdown` 請求頁面的 Markdown。CLI 產生的中介軟體會回應這類請求，但預先算繪的頁面除外，因為這些頁面是以靜態檔案的形式提供。
+  AI 代理可以透過 `Accept: text/markdown` 請求頁面的 Markdown。CLI 產生的中介軟體會回應這些請求，但預先算繪的頁面除外，因為這類頁面會以靜態檔案提供。
 </show>
 
 <show when={props.framework === 'next'}>
-  AI 代理可以透過 `Accept: text/markdown` 請求頁面的 Markdown。請在您的 proxy 中回應這類請求：
+  AI 代理可以透過 `Accept: text/markdown` 請求頁面的 Markdown。請在您的 proxy 中回應這些請求：
 
   ```ts title="proxy.ts"
   import { NextRequest, NextResponse } from 'next/server';
@@ -204,7 +205,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  AI 代理可以透過 `Accept: text/markdown` 請求頁面的 Markdown。請在請求中介軟體中將這類請求重新導向：
+  AI 代理可以透過 `Accept: text/markdown` 請求頁面的 Markdown。請在請求中介軟體中將這些請求重新導向：
 
   ```ts title="src/start.ts"
   import { createMiddleware, createStart } from '@tanstack/react-start';
@@ -234,7 +235,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'astro'}>
-  文件頁面是預先算繪的，因此無法針對 `Accept: text/markdown` 提供 Markdown。
+  文件頁面皆為預先算繪，因此無法依 `Accept: text/markdown` 提供 Markdown。
 </show>
 
 <show when={props.framework !== 'astro'}>
@@ -242,7 +243,7 @@ export const docsLlms = llms(source, {
 </show>
 
 <show when={props.framework === 'next'}>
-  使用 `output: 'export'` 時，頁面的檔案會在 `/llms.mdx` 下提供，例如 `/llms.mdx/docs/ui.md`。
+  使用 `output: 'export'` 時，頁面的檔案會放在 `/llms.mdx` 下提供，例如 `/llms.mdx/docs/ui.md`。
 </show>
 
 <show when={props.framework === 'waku'}>
@@ -261,7 +262,7 @@ export const docsLlms = llms(source, {
     ssr: false,
     async prerender({ getStaticPaths }) {
       const paths = getStaticPaths();
-      // 載入設定檔時不會套用您的 Vite 外掛
+      // 載入此設定檔時不會套用您的 Vite 外掛
       const { docsLlms } = (
         await runnerImport<typeof import('./app/lib/source')>('./app/lib/source.ts', {
           plugins: [fumadocsMdx()],
@@ -285,7 +286,7 @@ export const docsLlms = llms(source, {
   import { fumadocsMdx } from 'fumadocs-mdx/vite';
   import { nitro } from 'nitro/vite';
 
-  // 載入此設定時，不會套用您的 Vite 外掛
+  // 載入設定檔時不會套用您的 Vite 外掛
   const { docsLlms } = (
     await runnerImport<typeof import('./src/lib/source')>('./src/lib/source.ts', {
       plugins: [fumadocsMdx()],
@@ -306,17 +307,17 @@ export const docsLlms = llms(source, {
 
 ## MCP 伺服器 [#mcp-server]
 
-透過 [MCP](https://modelcontextprotocol.io) 伺服器，讓 AI 代理列出、搜尋及閱讀您的文件：
+透過 [MCP](https://modelcontextprotocol.io) 伺服器，讓 AI 代理列出、搜尋及讀取您的文件：
 
 ```package-install
 npx @fumadocs/cli feature mcp
 ```
 
 <show when={props.framework === 'astro'}>
-  伺服器會在收到請求時才進行算繪，因此您的專案需要設定[轉接器](https://docs.astro.build/en/guides/on-demand-rendering/)。
+  伺服器會在收到請求時才進行算繪，因此您的專案需要一個[轉接器](https://docs.astro.build/en/guides/on-demand-rendering/)。
 </show>
 
-接著，將 AI 代理連線至此伺服器：
+接著將 AI 代理連接至此伺服器：
 
 ```json
 {
@@ -331,21 +332,22 @@ npx @fumadocs/cli feature mcp
 ## WebMCP [#webmcp]
 
 <Callout type="warn" title="實驗性功能">
-  [WebMCP](https://webmachinelearning.github.io/webmcp/) 是一項仍在早期階段的 Web 標準，目前可在
+  [WebMCP](https://webmachinelearning.github.io/webmcp/) 是一項仍處於早期階段的網頁標準，目前可在
   Chrome 149+ 中透過 `#enable-webmcp-testing` 旗標及來源試用 (origin trial) 使用。
 </Callout>
 
-WebMCP 為讀者瀏覽器中的 AI 代理提供工具，讓它能搜尋並閱讀您的文件：
+WebMCP 能為讀者瀏覽器中的 AI 代理提供工具，用來搜尋及閱讀您的文件：
 
 ```package-install
 npx @fumadocs/cli feature webmcp
 ```
 
-在 `<RootProvider />` 內算繪產生出的 `WebMCP` 元件。
+請在 `<RootProvider />` 內算繪產生的 `WebMCP` 元件。
 
 ## 詢問 AI [#ask-ai]
 
-![AI 搜尋](/docs/ai-search.png)
+<div className="dark:hidden">![AI 搜尋](/docs/ai-search-light.webp)</div>
+<div className="hidden dark:block">![AI 搜尋](/docs/ai-search-dark.webp)</div>
 
 在您的文件版面配置中加入 AI 聊天功能：
 
@@ -353,9 +355,9 @@ npx @fumadocs/cli feature webmcp
 npx @fumadocs/cli feature ai
 ```
 
-請選擇一個供應商，並在 `.env.local` 中設定對應的 API 金鑰，例如 OpenRouter 為 `OPENROUTER_API_KEY`。若要改用其他模型，請編輯產生的 `/api/chat` 路由。
+請選擇一個供應商，並在 `.env.local` 中設定其 API 金鑰，例如 OpenRouter 對應的是 `OPENROUTER_API_KEY`。若要改用其他模型，請編輯自動產生的 `/api/chat` 路由。
 
-CLI 會將聊天功能加入您的文件版面配置。如果 CLI 找不到您的版面配置，請手動加入聊天功能：
+CLI 會將聊天功能加入您的文件版面配置。若 CLI 找不到您的版面配置，請手動加入聊天功能：
 
 ```tsx tab="components/ai/layout.tsx"
 'use client';
@@ -417,7 +419,7 @@ function ChatLayout(props: DocsLayoutProps) {
   ```
 </show>
 
-回答中的程式碼區塊會使用 Highlights 進行語法突顯。若要改用您自己的[語法突顯器](/docs/headless/utils/shiki)，請將其傳入 `<AIChatProvider />`：
+回答中的程式碼區塊會使用 Highlights 進行語法突顯。若要改用您自己的[語法突顯器](/docs/headless/utils/shiki)，請將它傳入 `<AIChatProvider />`：
 
 ```tsx title="components/ai/search.tsx"
 import { highlighter } from '@/lib/highlighter';

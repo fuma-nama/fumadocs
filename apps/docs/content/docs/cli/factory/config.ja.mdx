@@ -3,7 +3,7 @@ title: 設定
 description: factory.config.ts と factory.vite.ts のリファレンスです。
 ---
 
-各ドキュメントディレクトリに `factory.config.ts` ファイルを配置します：
+各ドキュメントディレクトリに `factory.config.ts` ファイルを配置します:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -22,7 +22,7 @@ export default defineConfig({
 
 ## コンテンツソース [#content-source]
 
-`source` には [`loader()`](/docs/headless/source-api) の出力を設定します。Factory は編集内容を検証するため、ここからすべてのページを読み込みます。遅延読み込みするローダーには関数を、複数のローダーには配列を渡してください。
+`source` には [`loader()`](/docs/headless/source-api) の出力を設定してください。Factory は編集内容を検証するために、ここからすべてのページを読み込みます。遅延ローダーの場合は関数を、複数のローダーを使う場合は配列を渡します。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -36,7 +36,7 @@ export default defineConfig({
 
 ### Vite の設定 [#vite-config]
 
-Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`lib/source.ts` で必要となる Vite プラグインとパスエイリアスを、フレームワークのプラグインを除いて記述してください。
+Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`lib/source.ts` で必要となる Vite プラグインとパスエイリアスを、フレームワーク用のプラグインを除いて記述してください。
 
 ```ts title="factory.vite.ts"
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -49,17 +49,17 @@ export default defineConfig({
 });
 ```
 
-Astro では、`factory.vite.ts` が `getViteConfig()` 経由で Astro の設定を読み込むため、そのプラグインを改めて定義する必要はありません。
+Astro では、`factory.vite.ts` が `getViteConfig()` 経由で Astro の設定を読み込むため、そこに含まれるプラグインを重複して指定する必要はありません。
 
 ### 検証コマンド [#verification-commands]
 
-Factory がサイト内のすべてのページを読み込めることを確認します (エージェントによる編集後にも、同じチェックが自動的に実行されます) 。
+Factory がサイト内のすべてのページを読み込めるかどうかを確認します (エージェントによる編集後にも、同じチェックが自動的に実行されます) 。
 
 ```bash
 npx --no @fumadocs/factory check
 ```
 
-サイトのモジュールに対してアドホックなスクリプトを実行できます。たとえば、`source` から生成された OpenAPI ページを確認する場合は次のとおりです。
+サイトのモジュールに対して、その場限りのスクリプトを実行できます。たとえば、`source` から生成された OpenAPI ページを確認する場合は次のとおりです:
 
 ```bash
 npx --no @fumadocs/factory eval <<'END'
@@ -68,17 +68,49 @@ console.log(source.getPageByUrl('/docs')?.data);
 END
 ```
 
+### その他のフレームワーク [#other-frameworks]
+
+Fumadocs を使用していないサイトでは `source` は不要です。壊れたページを検出するには、サイトのビルドコマンドを [`checks`](#checks) に追加してください。
+
+ビルドに時間がかかる場合は、ページを自前で読み込む `source` を渡してください。次の例では、すべての MDX ファイルをコンパイルします。
+
+```ts title="factory.config.ts"
+import { glob, readFile } from 'node:fs/promises';
+import { compile } from '@mdx-js/mdx';
+import { defineConfig, type Source } from '@fumadocs/factory';
+
+const source: Source = {
+  async getPages() {
+    const pages = [];
+    for await (const file of glob('docs/**/*.mdx')) {
+      pages.push({
+        url: file,
+        // ページに誤りがある場合はエラーをスローします
+        load: async () => compile(await readFile(file)),
+      });
+    }
+
+    return pages;
+  },
+};
+
+export default defineConfig({
+  source,
+  include: ['docs'],
+});
+```
+
 ## ファイル [#files]
 
-`include` ではエージェントが編集できるファイルとフォルダーを指定し、`ignore` ではテストや生成ファイルなどのパスを除外します。どちらもリポジトリのルートからの相対パスで指定します。これらのパスだけを変更するプッシュでは、実行は開始されません。モノレポでは、同じ階層にある他の docs ディレクトリは自動的に無視されます。
+`include` ではエージェントが編集できるファイルとフォルダーを指定し、`ignore` ではテストや生成ファイルなど除外するパスを指定します。どちらもリポジトリのルートからの相対パスで記述します。これらのパスのみを変更するプッシュでは、実行は開始されません。モノレポでは、同階層にある他の docs ディレクトリは自動的に無視されます。
 
 <Callout type="warn">
-  プレビューデプロイではレビュー前にエージェントのプルリクエストがビルドされるため、`package.json` のような実行可能な設定ファイルは `include` に含めないでください。`.github` は常に保護されます。
+  プレビューデプロイではレビュー前にエージェントのプルリクエストがビルドされるため、`package.json` のような実行可能な設定ファイルは `include` に含めないでください。なお、`.github` は常に保護されています。
 </Callout>
 
 ## チェック [#checks]
 
-`checks` に指定したコマンドは、エージェントがファイルを編集した後に `factory.config.ts` があるディレクトリで実行されます。失敗した場合、エージェントは修正を繰り返します。ここに[リンク検証](/docs/markdown/validate-links)スクリプトを追加すると、壊れた内部リンクを検出できます。
+`checks` に指定したコマンドは、エージェントがファイルを編集した後、`factory.config.ts` があるディレクトリで実行されます。失敗した場合、エージェントは修正を繰り返し行います。壊れた内部リンクを検出するには、ここに[リンク検証](/docs/markdown/validate-links)スクリプトを追加してください。
 
 ## モデル [#models]
 
@@ -106,7 +138,7 @@ export default defineConfig({
 
 ## ツール [#tools]
 
-エージェントが外部のコンテキストを取得できるよう、[AI SDK ツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)を追加で提供します。
+外部のコンテキストを取得するために、エージェントに [AI SDK ツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)を追加できます。
 
 ```package-install
 npm i ai zod -D
@@ -134,11 +166,11 @@ export default defineConfig({
 });
 ```
 
-GitHub Actions では、ツールがアクセスするすべてのドメインを[許可リストに追加](/docs/cli/factory/hosting#github-workflow)してください。
+GitHub Actions では、ツールが呼び出すすべてのドメインを[許可リストに追加](/docs/cli/factory/hosting#github-workflow)してください。
 
 ## プラグイン [#plugins]
 
-プラグインを使うと、`include`、`ignore`、`checks`、`tools` を複数のリポジトリで再利用できます：
+プラグインを使うと、`include`、`ignore`、`checks`、`tools` を複数のリポジトリで再利用できます。また、プラグインでは、すべての実行に適用される `instructions` も設定できます。
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
@@ -148,6 +180,7 @@ function acme(): FactoryPlugin {
   return {
     ignore: ['**/*.test.ts'],
     checks: ['npm run lint'],
+    instructions: 'Write "sign in", never "log in".',
   };
 }
 
@@ -157,3 +190,5 @@ export default defineConfig({
   plugins: [acme()],
 });
 ```
+
+週次アップグレードでより多くのパッケージをアップグレードするには、`updates()` からエージェント向けのリクエストを返します。パッケージがすでに最新の場合は `undefined` を返してください。

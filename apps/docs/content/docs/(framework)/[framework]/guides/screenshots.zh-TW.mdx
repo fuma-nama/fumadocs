@@ -1,0 +1,87 @@
+---
+title: 螢幕截圖
+description: 直接從執行中的應用程式擷取文件所需的螢幕截圖。
+---
+
+## 設定 [#setup]
+
+CLI 會為您設定 [Playwright](https://playwright.dev)，由它在瀏覽器中開啟您的應用程式，並分別擷取淺色與深色模式的畫面。
+
+```package-install
+npx @fumadocs/cli feature screenshots
+```
+
+請擷取螢幕截圖，並與您的文件一併提交：
+
+```npm
+npm run screenshots
+```
+
+此範例會擷取您文件的搜尋對話方塊，並以 `search-light.webp` 與 `search-dark.webp` 儲存於 `public/screenshots`。變更 UI 後，請再次執行此指令，它只會重新寫入有差異的圖片。
+
+### 擷取您的產品畫面 [#capturing-your-product]
+
+若要擷取其他應用程式，請修改 `url` 以及用來啟動該應用程式的指令：
+
+```ts twoslash title="screenshots.config.ts"
+import { defineConfig } from '@playwright/test';
+// ---cut---
+// 要擷取的應用程式
+const url = 'http://localhost:4000';
+
+export default defineConfig({
+  // ...
+  // 若應用程式已部署，請移除 `webServer`
+  webServer: { command: 'npm run dev', cwd: '../app', url, reuseExistingServer: true },
+});
+```
+
+## 新增螢幕截圖 [#adding-screenshots]
+
+開啟頁面並進行操作，接著擷取特定元素或整個 `page`：
+
+```ts twoslash title="screenshots.ts"
+import { expect, test } from '@playwright/test';
+
+test('new project', async ({ page }) => {
+  await page.goto('/projects', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'New Project' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveScreenshot('new-project.webp');
+});
+```
+
+若要在所有螢幕截圖中隱藏某個元素 (例如聊天小工具) ，請在 `screenshots.css` 中將該元素設為 `display: none`。
+
+### 淺色與深色模式 [#light--dark-mode]
+
+依照文件的主題顯示對應的圖片：
+
+```mdx
+<div className="dark:hidden">![New project](/screenshots/new-project-light.webp)</div>
+<div className="hidden dark:block">![New project](/screenshots/new-project-dark.webp)</div>
+```
+
+應用程式必須依循系統的色彩配置。如果應用程式只有一種主題，請從 `screenshots.config.ts` 的 `projects` 中移除另一個主題。
+
+### 登入 [#signing-in]
+
+請在此指令開啟的瀏覽器中登入一次，接著關閉瀏覽器，即可儲存您的工作階段：
+
+```npm
+npx playwright codegen --channel=chrome --save-storage=auth.json http://localhost:4000
+```
+
+將 `auth.json` 加入 `.gitignore`，並在設定檔中使用它：
+
+```ts twoslash title="screenshots.config.ts"
+import { defineConfig } from '@playwright/test';
+const url = '';
+// ---cut---
+export default defineConfig({
+  // ...
+  use: { baseURL: url, deviceScaleFactor: 2, storageState: 'auth.json' },
+});
+```

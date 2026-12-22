@@ -1,16 +1,22 @@
 ---
 title: レイアウトのリンク
-description: すべてのレイアウトで共通のナビゲーション設定です。
+description: すべてのレイアウトで使用するナビゲーションの設定です。
 ---
 
 ## 概要 [#overview]
 
-Fumadocs では、`links` prop を使ってレイアウトにナビゲーションリンクを追加できます。たとえば、「ショーケース」ページへのリンクを設置できます。
+Fumadocs では、`links` prop を使ってレイアウトにナビゲーションリンクを追加できます。たとえば、「showcase」ページへのリンクを設置できます。
 
-<div className="not-prose grid gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
-  <>![Nav](/docs/nav-layout-home.png)</>
+<div className="not-prose grid dark:hidden gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
+  <>![Nav](/docs/nav-layout-home-light.webp)</>
 
-  <>![Nav](/docs/nav-layout-docs.png)</>
+  <>![Nav](/docs/nav-layout-docs-light.webp)</>
+</div>
+
+<div className="not-prose hidden dark:grid gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
+  <>![Nav](/docs/nav-layout-home-dark.webp)</>
+
+  <>![Nav](/docs/nav-layout-docs-dark.webp)</>
 </div>
 
 ```tsx tab="All" title="lib/layout.shared.tsx"
@@ -63,7 +69,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
 ### リンク項目 [#link-item]
 
-URL/href へ移動するためのリンクです。外部リンクにすることもできます。
+URL/href へ移動するためのリンクです。外部リンクも指定できます。
 
 ```tsx title="lib/layout.shared.tsx"
 import { BookIcon } from 'lucide-react';
@@ -76,7 +82,7 @@ export function baseOptions(): BaseLayoutProps {
         icon: <BookIcon />,
         text: 'Blog',
         url: '/blog',
-        // secondary のアイテムはナビゲーションバー上で異なる表示になります
+        // セカンダリ項目はナビゲーションバーで異なる表示になります
         secondary: false,
       },
     ],
@@ -86,13 +92,13 @@ export function baseOptions(): BaseLayoutProps {
 
 #### アクティブモード [#active-mode]
 
-リンクをアクティブとしてマークする条件です。
+リンクをアクティブとして表示する条件です。
 
-| モード          | 説明                                           |
-| ------------ | -------------------------------------------- |
-| `url`        | 指定した URL を閲覧しているとき                           |
-| `nested-url` | 指定した URL とその子ページ (`/blog/post` など) を閲覧しているとき |
-| `none`       | アクティブにしない                                    |
+| モード          | 説明                                          |
+| ------------ | ------------------------------------------- |
+| `url`        | 指定した URL を閲覧しているとき                          |
+| `nested-url` | 指定した URL と、`/blog/post` のようなその子ページを閲覧しているとき |
+| `none`       | 常にアクティブになりません                               |
 
 ```tsx title="lib/layout.shared.tsx"
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
@@ -112,8 +118,8 @@ export function baseOptions(): BaseLayoutProps {
 
 ### アイコン項目 [#icon-item]
 
-リンク項目と同じですが、アイコンボタンとして表示されます。
-アイコン項目はデフォルトでセカンダリになります。
+リンク項目と同様ですが、アイコンボタンとして表示されます。
+アイコン項目は、デフォルトでセカンダリとして扱われます。
 
 ```tsx title="lib/layout.shared.tsx"
 import { BookIcon } from 'lucide-react';
@@ -196,9 +202,10 @@ export function baseOptions(): BaseLayoutProps {
 
 ### ナビゲーションメニュー [#navigation-menu]
 
-Home Layout では、ナビゲーションバーにナビゲーションメニュー (フルアニメーション対応) を追加できます。
+Home Layout では、ナビゲーションバーにアニメーション付きのナビゲーションメニューを追加できます。
 
-![Nav](/docs/nav-layout-menu.png)
+<div className="dark:hidden">![Nav](/docs/nav-layout-menu-light.webp)</div>
+<div className="hidden dark:block">![Nav](/docs/nav-layout-menu-dark.webp)</div>
 
 ```tsx title="app/(home)/layout.tsx"
 import { baseOptions } from '@/lib/layout.shared';
