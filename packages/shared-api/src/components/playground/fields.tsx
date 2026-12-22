@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, type MouseEventHandler, type ReactNode, useId, useMemo, useState } from 'react';
+import { type MouseEventHandler, type ReactNode, useId, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { Popover } from '@base-ui/react/popover';
@@ -32,6 +32,11 @@ import {
   mergeAllOf,
   stringify,
 } from '@fumadocs/json-schema';
+import {
+  type GenerateSchemaUIOptions,
+  generateSchemaUI,
+  type InfoTag,
+} from '@fumadocs/json-schema/react';
 import {
   anyFields,
   type FieldInfo,
@@ -389,72 +394,97 @@ export function Row({
   );
 }
 
-function formatRange(
-  value: string,
-  min: number | undefined,
-  exclusiveMin: number | undefined,
-  max: number | undefined,
-  exclusiveMax: number | undefined,
-): string | undefined {
-  const out: string[] = [];
-  if (min !== undefined) out.push(`${min} <=`);
-  else if (exclusiveMin !== undefined) out.push(`${exclusiveMin} <`);
-  out.push(value);
-  if (max !== undefined) out.push(`<= ${max}`);
-  else if (exclusiveMax !== undefined) out.push(`< ${exclusiveMax}`);
-  if (out.length > 1) return out.join(' ');
-}
+const cardRenderers: Pick<GenerateSchemaUIOptions, 'renderMarkdown' | 'renderCodeblock'> = {
+  renderMarkdown: (md) => <FieldMarkdown md={md} />,
+  // a card has no room for code blocks
+  renderCodeblock: ({ code }) => (
+    <code className="block truncate" title={code}>
+      {code}
+    </code>
+  ),
+};
 
-/** the card of a field: its description and constraints, `null` without them */
+/** the card of a field: its description and info tags like in Schema UI, `null` without them */
 function useFieldCard(name: string, field: Schema, description?: string): ReactNode {
-  const t = useTranslations({ note: 'schema UI' });
-  const constraints: [label: string, value: string][] = [];
+  const { transform } = useSchemaContext();
+  const { translations } = useTranslations();
+  const data = useMemo(() => {
+    const { refs, $root } = generateSchemaUI({
+      root: { ...field, description },
+      ...cardRenderers,
+      showExample: true,
+      translations,
+      transform,
+    });
+    return refs[$root];
+  }, [field, description, translations, transform]);
 
-  if (field.default !== undefined) constraints.push([t('Default'), JSON.stringify(field.default)]);
-  let range = formatRange(
-    'value',
-    field.minimum,
-    field.exclusiveMinimum,
-    field.maximum,
-    field.exclusiveMaximum,
-  );
-  if (range) constraints.push([t('Range'), range]);
-  range = formatRange('length', field.minLength, undefined, field.maxLength, undefined);
-  if (range) constraints.push([t('Length'), range]);
-  range = formatRange('items', field.minItems, undefined, field.maxItems, undefined);
-  if (range) constraints.push([t('Items'), range]);
-  if (field.format && field.format !== 'binary') constraints.push([t('Format'), field.format]);
-  if (field.pattern) constraints.push([t('Match'), field.pattern]);
-  if (field.examples && field.examples.length > 0)
-    constraints.push([t('Example'), JSON.stringify(field.examples[0])]);
+  const tags: InfoTag[] = [];
+  for (const tag of data.infoTags ?? []) {
+    // the input lists the values of enums, and one example is enough
+    if (tag.id === 'enum' || (tag.id === 'examples' && tags.at(-1)?.id === 'examples')) continue;
+    tags.push(tag);
+  }
 
-  if (!description && constraints.length === 0) return null;
+  if (!data.description && tags.length === 0) return null;
 
   return (
     <>
       <p className="flex items-baseline gap-3">
         <span className="truncate font-mono text-[0.8125rem] font-medium">{name}</span>
         <span className="ms-auto shrink-0 font-mono text-xs text-fd-muted-foreground">
-          {typeLabel(field)}
+          {data.typeName}
         </span>
       </p>
-      {description && (
+      {data.description && (
         <div className="mt-1.5 text-xs leading-relaxed text-fd-muted-foreground prose-no-margin [&_a]:underline [&_code]:font-mono">
-          <FieldMarkdown md={description} />
+          {data.description}
         </div>
       )}
-      {constraints.length > 0 && (
+      {tags.length > 0 && (
         <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t pt-2.5 text-xs">
-          {constraints.map(([label, value]) => (
-            <Fragment key={label}>
-              <dt className="text-fd-muted-foreground">{label}</dt>
-              <dd className="truncate font-mono" title={value}>
-                {value}
-              </dd>
-            </Fragment>
+          {tags.map((tag, i) => (
+            <CardTag key={i} tag={tag} />
           ))}
         </dl>
       )}
+    </>
+  );
+}
+
+function CardTag({ tag }: { tag: InfoTag }) {
+  if ('node' in tag) return <dd className="col-span-full">{tag.node}</dd>;
+
+  let content: ReactNode;
+  if ('list' in tag) {
+    content = tag.list.map((item, i) => {
+      const { value, description } =
+        typeof item === 'string' ? { value: item, description: undefined } : item;
+      return (
+        <div key={i}>
+          <code>{value}</code>
+          {description && (
+            <div className="font-sans text-fd-muted-foreground prose-no-margin">{description}</div>
+          )}
+        </div>
+      );
+    });
+  } else {
+    content = tag.value;
+  }
+
+  return (
+    <>
+      <dt className="text-fd-muted-foreground">{tag.label}</dt>
+      <dd
+        className={cn(
+          'prose' in tag && tag.prose ? 'prose-no-margin' : 'font-mono',
+          typeof content === 'string' && 'truncate',
+        )}
+        title={typeof content === 'string' ? content : undefined}
+      >
+        {content}
+      </dd>
     </>
   );
 }

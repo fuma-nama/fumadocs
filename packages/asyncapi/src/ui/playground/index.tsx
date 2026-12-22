@@ -18,7 +18,7 @@ import {
   usePlaygroundTransport,
 } from '@/playground';
 import { useOperation } from '@/operation';
-import { useAsyncAPI } from '@/utils/create-page';
+import { useAsyncAPI, useRenderContext } from '@/utils/create-page';
 import { useServer } from '@/utils/use-server';
 import { getUrlParts } from '@/utils/server-url';
 import { ConnectionBar } from '@/ui/operation/connection';
@@ -68,6 +68,7 @@ function PlaygroundSession() {
 function PlaygroundDialog({ playground }: { playground: Playground }) {
   const t = useTranslations({ note: 'playground' });
   const { doc } = useAsyncAPI();
+  const { schemaUI } = useRenderContext();
   const { title, action } = useOperation();
   const inputs = useConnectionInputs();
   const hasInputs =
@@ -93,6 +94,7 @@ function PlaygroundDialog({ playground }: { playground: Playground }) {
         readOnly={false}
         writeOnly
         Markdown={Markdown}
+        transform={schemaUI?.transform}
       >
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex h-12 shrink-0 items-center gap-2 ps-4 pe-2 sm:ps-5">
