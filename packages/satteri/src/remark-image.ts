@@ -41,11 +41,14 @@ export function remarkImage({
       }
     },
     async image(node, ctx) {
+      // no file to import or measure
+      if (node.url.startsWith('data:')) return;
       const dir = ctx.fileURL ? path.dirname(fileURLToPath(ctx.fileURL)) : undefined;
-      const src = parseSrc(decodeURI(node.url), publicDir, dir);
-      if (!src) return;
 
       try {
+        const src = parseSrc(node.url, publicDir, dir);
+        if (!src) return;
+
         // mutations are recorded per-node inside `updateImage`; replacing
         // the parent's children instead would clobber sibling image patches
         await updateImage(src, node, ctx, {
@@ -159,6 +162,15 @@ function getImportPath(file: string, dir: string): string {
   return `./${posix}`;
 }
 
+/** `src` as a file path: a `%` that encodes nothing is literal, like in browsers */
+function decodePath(src: string): string {
+  try {
+    return decodeURI(src);
+  } catch {
+    return src;
+  }
+}
+
 function parseSrc(src: string, publicDir: string, dir?: string): Source | undefined {
   if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
   if (EXTERNAL_URL_REGEX.test(src)) return { type: 'url', url: new URL(src) };
@@ -170,11 +182,11 @@ function parseSrc(src: string, publicDir: string, dir?: string): Source | undefi
       url.pathname = `/${segs.join('/')}`;
       return { type: 'url', url };
     }
-    return { type: 'file', file: path.join(publicDir, src) };
+    return { type: 'file', file: path.join(publicDir, decodePath(src)) };
   }
 
   if (!dir) return;
-  return { type: 'file', file: path.join(dir, src) };
+  return { type: 'file', file: path.join(dir, decodePath(src)) };
 }
 
 function getSizeCacheKey(src: Source, onExternal: ExternalImageOptions): string {
