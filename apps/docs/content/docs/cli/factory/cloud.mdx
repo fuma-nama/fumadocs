@@ -15,7 +15,7 @@ Your repository needs a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the 
 
 ### Add a Docs Site [step]
 
-GitHub sends you back to the dashboard. Pick the repository that has your docs, and select **Set up**. To change the root directory that Factory detected, select **Edit**.
+Choose the repository of your docs, and select **Set up**. To change the detected root directory, select **Edit**.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
@@ -89,7 +89,7 @@ Select **Add docs site** in the dashboard, and choose the **Root directory** of 
 
 ### Chat Apps
 
-Request docs changes from Slack, Linear, or Discord. Owners add the apps under **Chat** in the settings of the GitHub account:
+An owner adds the apps under **Chat** in the account settings. You can then request docs changes from them:
 
 | App     | Requesting a change                                       |
 | ------- | --------------------------------------------------------- |
@@ -101,24 +101,24 @@ Request docs changes from Slack, Linear, or Discord. Owners add the apps under *
 @Factory document the new `retries` option in acme/docs
 ```
 
-Factory asks you to connect your chat account on your first request. Requests only work for people with write access to the repository.
+You need write access to the repository. On your first request, Factory asks you to connect your chat account.
 
 <Callout type="warn">
 
-Everyone in the channel or issue can read the replies, including details from private repositories. In Discord and in Slack channels shared with other companies, replies about private repositories only contain a link.
+In Slack and Linear, replies can include details from private repositories, and everyone in the channel or issue can read them.
 
 </Callout>
 
 ### AI Agents
 
-AI agents can add docs sites, start runs, and read the results through the MCP server of Factory. To connect Claude Code:
+Factory has an MCP server, so AI agents can add docs sites and start runs. To connect Claude Code:
 
 ```bash
 claude mcp add --transport http factory https://factory.fumadocs.dev/api/mcp
 claude mcp login factory
 ```
 
-Your browser opens Factory, where you choose one GitHub account that you own:
+In your browser, choose the GitHub account that the agent can access:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The permissions of an AI agent before it is connected](/docs/factory/connect-light.webp)
@@ -127,17 +127,17 @@ Your browser opens Factory, where you choose one GitHub account that you own:
   ![The permissions of an AI agent before it is connected](/docs/factory/connect-dark.webp)
 </div>
 
-You can then ask your agent to use Factory:
+You can then ask your agent:
 
 ```md
 Add the docs in acme/docs to Factory, and tell me if the setup run fails.
 ```
 
-To disconnect an agent, open [your settings](https://factory.fumadocs.dev/settings). Other agents can use the same URL if they support OAuth with Client ID Metadata Documents.
+Other agents can use the same URL if they support [Client ID Metadata Documents](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#client-id-metadata-documents). You can disconnect agents in [your settings](https://factory.fumadocs.dev/settings).
 
 ### API
 
-Scripts and CI can start and follow runs with an API key. Owners create keys under **API keys** in the settings of a docs site, and each key only works for that site.
+To start a run from a script or CI, create a key under **API keys** in the **Settings** of the docs site:
 
 ```bash
 curl -X POST https://factory.fumadocs.dev/api/v1/runs \
@@ -146,7 +146,7 @@ curl -X POST https://factory.fumadocs.dev/api/v1/runs \
 
 <Cards>
   <Card title="API Reference" href="/docs/cli/factory/api/runs/startRun">
-    Start, list, and stop runs, or change the websites of a docs site.
+    Manage the runs and websites of a docs site.
   </Card>
 </Cards>
 
@@ -187,9 +187,9 @@ To let runs access an external site, like a headless CMS or the docs of a depend
 
 ### Environment Variables
 
-Every command of a run receives the **Environment variables**. Select **Add variables** to enter them, or **Import .env** to read them from a file. Members of the account and the agent can read their values.
+Every command of a run receives the **Environment variables**. Members of the account and the agent can read their values.
 
-For a private package registry, select **Add a private registry token** in the same dialog. This `.npmrc` needs a token named `NPM_TOKEN` for the registry `npm.pkg.github.com`:
+For a private package registry, select **Add variables**, then **Add a private registry token**. This `.npmrc` needs a token named `NPM_TOKEN` for the registry `npm.pkg.github.com`:
 
 ```ini title=".npmrc"
 @acme:registry=https://npm.pkg.github.com

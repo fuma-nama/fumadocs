@@ -3,7 +3,7 @@
   "info": {
     "title": "Fumadocs Factory API",
     "version": "1.0.0",
-    "description": "Start and follow the runs of a docs site from a script or CI. Create a key in the settings of the docs site."
+    "description": "Manage the runs and websites of a docs site from a script or CI."
   },
   "servers": [
     {
@@ -23,7 +23,7 @@
       "key": {
         "type": "http",
         "scheme": "bearer",
-        "description": "An API key of the docs site."
+        "description": "Create the API key in the settings of your docs site."
       }
     },
     "schemas": {
@@ -35,11 +35,11 @@
             "items": {
               "$ref": "#/components/schemas/Run"
             },
-            "description": "The newest first."
+            "description": "Sorted from newest to oldest."
           },
           "older": {
             "type": ["string", "null"],
-            "description": "Pass it as `before` for the next page. Null on the last one."
+            "description": "Pass it as `before` to get the next page. It is `null` on the last page."
           }
         },
         "required": ["runs", "older"]
@@ -59,7 +59,7 @@
           },
           "url": {
             "type": ["string", "null"],
-            "description": "The pull request or reply that it made."
+            "description": "The pull request or reply from the run."
           },
           "summary": {
             "type": ["string", "null"]
@@ -106,7 +106,7 @@
         "properties": {
           "buildCommand": {
             "type": ["string", "null"],
-            "description": "Null when Factory finds the command itself."
+            "description": "It is `null` when no build command is set."
           },
           "websites": {
             "type": "array",
@@ -120,7 +120,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The names of the environment variables of the runs."
+            "description": "The names of the environment variables."
           }
         },
         "required": ["buildCommand", "websites", "variables"]
@@ -144,10 +144,10 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,16}$",
-              "description": "`older` of the page before."
+              "description": "The `older` value of the previous page."
             },
             "required": false,
-            "description": "`older` of the page before.",
+            "description": "The `older` value of the previous page.",
             "name": "before",
             "in": "query"
           }
@@ -164,7 +164,7 @@
             }
           },
           "400": {
-            "description": "It didn’t work, the error says why.",
+            "description": "The request failed. `error` has the reason.",
             "content": {
               "application/json": {
                 "schema": {
@@ -174,7 +174,7 @@
             }
           },
           "401": {
-            "description": "The key is missing, expired or deleted.",
+            "description": "The API key is missing, expired, or deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -184,7 +184,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "The API key sent too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -204,7 +204,7 @@
         ],
         "operationId": "startRun",
         "summary": "Start a run",
-        "description": "Brings the docs up to date with the latest code. It uses credits.",
+        "description": "Update the docs for the latest code. Runs use credits.",
         "responses": {
           "202": {
             "description": "The run is queued.",
@@ -223,7 +223,7 @@
             }
           },
           "400": {
-            "description": "It didn’t work, the error says why.",
+            "description": "The request failed. `error` has the reason.",
             "content": {
               "application/json": {
                 "schema": {
@@ -233,7 +233,7 @@
             }
           },
           "401": {
-            "description": "The key is missing, expired or deleted.",
+            "description": "The API key is missing, expired, or deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -243,7 +243,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "The API key sent too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -265,7 +265,7 @@
         ],
         "operationId": "stopRun",
         "summary": "Stop a run",
-        "description": "Its edits are lost.",
+        "description": "The edits of the run are discarded.",
         "parameters": [
           {
             "schema": {
@@ -282,7 +282,7 @@
             "description": "The run stopped."
           },
           "400": {
-            "description": "It didn’t work, the error says why.",
+            "description": "The request failed. `error` has the reason.",
             "content": {
               "application/json": {
                 "schema": {
@@ -292,7 +292,7 @@
             }
           },
           "401": {
-            "description": "The key is missing, expired or deleted.",
+            "description": "The API key is missing, expired, or deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -302,7 +302,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "The API key sent too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -336,7 +336,7 @@
             }
           },
           "400": {
-            "description": "It didn’t work, the error says why.",
+            "description": "The request failed. `error` has the reason.",
             "content": {
               "application/json": {
                 "schema": {
@@ -346,7 +346,7 @@
             }
           },
           "401": {
-            "description": "The key is missing, expired or deleted.",
+            "description": "The API key is missing, expired, or deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -356,7 +356,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "The API key sent too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -378,7 +378,7 @@
         ],
         "operationId": "addWebsite",
         "summary": "Add a website",
-        "description": "Lets the runs read a website.",
+        "description": "Allow runs to read a website.",
         "requestBody": {
           "required": true,
           "content": {
@@ -408,7 +408,7 @@
             }
           },
           "400": {
-            "description": "It didn’t work, the error says why.",
+            "description": "The request failed. `error` has the reason.",
             "content": {
               "application/json": {
                 "schema": {
@@ -418,7 +418,7 @@
             }
           },
           "401": {
-            "description": "The key is missing, expired or deleted.",
+            "description": "The API key is missing, expired, or deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -428,7 +428,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "The API key sent too many requests.",
             "content": {
               "application/json": {
                 "schema": {
@@ -472,7 +472,7 @@
             }
           },
           "400": {
-            "description": "It didn’t work, the error says why.",
+            "description": "The request failed. `error` has the reason.",
             "content": {
               "application/json": {
                 "schema": {
@@ -482,7 +482,7 @@
             }
           },
           "401": {
-            "description": "The key is missing, expired or deleted.",
+            "description": "The API key is missing, expired, or deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -492,7 +492,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "The API key sent too many requests.",
             "content": {
               "application/json": {
                 "schema": {
