@@ -1,11 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { detectFramework, detectPackageManager } from 'fuma-cli/detect';
-import { isFumapress, type LoadedConfig } from '@/config';
-import { exists } from '@/utils/fs';
+import { detectFramework } from 'fuma-cli/detect';
+import type { AgentName } from 'package-manager-detector';
+import type { LoadedConfig } from '@/config';
+import { ignoreMissing, readJson } from '@/utils/fs';
 import { find, parseSourceFile } from '@/codemod/shared';
+import { detectPackageManager, type DetectedPackageManager } from './package-manager';
 
-export type PackageManager = NonNullable<Awaited<ReturnType<typeof detectPackageManager>>>['name'];
+export type PackageManager = AgentName;
 
 export type Framework = 'next' | 'react-router' | 'tanstack-start' | 'waku' | 'astro';
 
@@ -90,12 +92,11 @@ export interface Project {
   info: FrameworkInfo;
   /** prerendered to static HTML, no server at runtime */
   static: boolean;
-  /** `press.config` exists */
-  fumapress: boolean;
   /** `lib/i18n.ts` exists */
   i18n: I18nInfo | null;
   source: SourceInfo;
   packageManager: PackageManager;
+  detectedPackageManager?: DetectedPackageManager;
   /** directory of app code, relative to `cwd` */
   baseDir: string;
   config: LoadedConfig;
@@ -118,34 +119,29 @@ export async function loadProject(
   framework: Framework = assertFramework(config.framework),
 ): Promise<Project> {
   const info = frameworks[framework];
+  const read = (file: string) => fs.readFile(path.join(cwd, file), 'utf-8').catch(ignoreMissing);
   const [packageJson, pm] = await Promise.all([
-    fs
-      .readFile(path.join(cwd, 'package.json'), 'utf-8')
-      .then((content) => JSON.parse(content))
-      .catch(() => ({})),
-    detectPackageManager({ cwd }),
+    readJson<Project['packageJson']>(path.join(cwd, 'package.json')),
+    detectPackageManager(cwd),
   ]);
   let configFile: string | undefined;
   let configContent: string | undefined;
   for (const file of info.configFiles) {
-    if (await exists(path.join(cwd, file))) {
+    const content = await read(file);
+    if (content !== null) {
       configFile = file;
-      configContent = await fs.readFile(path.join(cwd, file), 'utf-8');
+      configContent = content;
       break;
     }
   }
 
   let isStatic = false;
   if (framework === 'react-router') {
-    const content = await fs
-      .readFile(path.join(cwd, 'react-router.config.ts'), 'utf-8')
-      .catch(() => '');
-    isStatic = /ssr:\s*false/.test(content);
+    isStatic = /ssr:\s*false/.test((await read('react-router.config.ts')) ?? '');
   } else if (info.isStatic) {
     isStatic = info.isStatic(configContent ?? '');
   }
 
-  const read = (file: string) => fs.readFile(path.join(cwd, file), 'utf-8').catch(() => null);
   const i18nConfig = await read(path.join(config.baseDir, 'lib/i18n.ts'));
 
   return {
@@ -153,12 +149,12 @@ export async function loadProject(
     framework,
     info,
     static: isStatic,
-    fumapress: await isFumapress(cwd),
     i18n:
       i18nConfig === null
         ? null
         : { optionalLocale: /hideLocale:\s*['"]default-locale['"]/.test(i18nConfig) },
     packageManager: pm?.name ?? 'npm',
+    detectedPackageManager: pm,
     baseDir: config.baseDir,
     config,
     configFile,
@@ -185,9 +181,12 @@ async function detectSource(
     // the options of `fumadocs()` in Astro config
     collections = configFile ?? null;
     content = configContent ?? '';
-  } else if (await exists(path.join(cwd, 'source.config.ts'))) {
-    collections = 'source.config.ts';
-    content = (await read(collections)) ?? '';
+  } else {
+    const config = await read('source.config.ts');
+    if (config !== null) {
+      collections = 'source.config.ts';
+      content = config;
+    }
   }
 
   // the config can define other collections, read the options of the one `source` uses, like `docs` of `docs.toFumadocsSource()`

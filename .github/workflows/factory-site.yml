@@ -4,6 +4,10 @@ name: Factory site
 on:
   workflow_call:
     inputs:
+      branch:
+        description: The branch to clone, the one of a push or the default branch otherwise
+        type: string
+        default: ''
       directory:
         description: The folder of the docs site
         type: string
@@ -29,6 +33,7 @@ on:
         required: true
       CODE_TOKEN:
         description: A token that can read the private repositories of `code`
+        required: false
 
 permissions: {}
 
@@ -54,8 +59,8 @@ jobs:
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-          # the one of a push or picked by hand, other events are on the default branch or a pull request
-          BRANCH: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name || '' }}
+          # a copy of `factory.yml` from before passes none
+          BRANCH: ${{ inputs.branch || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_name) || '' }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -128,6 +133,7 @@ jobs:
             --env NODE_USE_ENV_PROXY=1 \
             --env YARN_HTTPS_PROXY=http://172.30.0.10:3128 \
             --env CI=true \
+            --env FUMADOCS_FACTORY_BUILD="$BUILD" \
             --env NODE_OPTIONS=--max-old-space-size=8192 \
             --mount "$RUNNER_TEMP/factory:$RUNNER_TEMP/factory:rw" \
             --home "$RUNNER_TEMP/home" \
@@ -136,6 +142,7 @@ jobs:
           # a file, and not a link to another one of the runner
           test -f "$RUNNER_TEMP/factory/result.json" && test ! -L "$RUNNER_TEMP/factory/result.json"
         env:
+          BUILD: ${{ inputs.build }}
           WEBSITES: ${{ inputs.websites }}
           # from `containers.txt` of the release
           IMAGES: 0.29.31,squid=sha256:2556810408fdd0ed0d465d50e5f64128ed471815b3832d8e82976519575807bd,agent=sha256:903a3159f30e644f69b5b101424d8bad259ad3da8254b4a59a5b0aa1699f0b69,api-proxy=sha256:e80a649e96fdd3a4070b6cda1b5270c9b1e186649d127a4672be1480abcd4d1a

@@ -3,7 +3,7 @@ import { cancel, confirm, intro, log, note, outro, select, spinner, text } from 
 import { canPrompt, isCancel } from '@/utils/prompt';
 import { styleText } from 'node:util';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
-import { createOrLoadConfig } from '@/config';
+import { loadConfig } from '@/config';
 import { loadProject } from '@/project';
 import { type AnyFeature, assertSupported, type FeatureIO, runFeature } from '@/features';
 import { features } from '@/features/all';
@@ -64,7 +64,7 @@ function register(command: Command, list: AnyFeature[]) {
 
 async function run(feature: AnyFeature, options: CommandOptions, connector: RegistryConnector) {
   intro(styleText(['bgBlack', 'whiteBright'], feature.title));
-  const config = await createOrLoadConfig(options.config);
+  const config = await loadConfig(options.config);
   const project = await loadProject(config);
   log.info(`${project.framework}${project.static ? ' (static)' : ''}, ${project.packageManager}`);
   assertSupported(feature, project);

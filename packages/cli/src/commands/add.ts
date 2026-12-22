@@ -5,7 +5,7 @@ import { UIRegistries } from '@/commands/shared';
 import type { RegistryConnector } from 'fuma-cli/registry/connector';
 import type { InstallTarget } from 'fuma-cli/registry/installer';
 import type { ManifestComponent } from 'fuma-cli/registry/schema';
-import { isFumapress, LoadedConfig } from '@/config';
+import type { LoadedConfig } from '@/config';
 import { FumadocsComponentInstaller } from '@/registry/installer';
 
 interface Component extends InstallTarget {
@@ -16,16 +16,12 @@ export async function add(input: string[], connector: RegistryConnector, config:
   const installer = new FumadocsComponentInstaller(connector, config);
   const spin = spinner();
   spin.start('fetching registry');
-  const [components, fumapress] = await Promise.all([
-    getComponents(installer, config),
-    isFumapress(),
-  ]);
+  const components = await getComponents(installer, config);
   spin.stop(styleText(['bold', 'greenBright'], 'registry fetched'));
 
   const options: Option<Component>[] = [];
   for (const [name, component] of Array.from(components).sort(([a], [b]) => a.localeCompare(b))) {
-    // Fumapress has the components of root registry as plugins
-    if (component.info.unlisted || (fumapress && !component.registry)) continue;
+    if (component.info.unlisted) continue;
     options.push({ label: name, value: component, hint: component.info.description });
   }
   const available = () => options.map((option) => option.label).join(', ');
@@ -35,8 +31,6 @@ export async function add(input: string[], connector: RegistryConnector, config:
     for (const name of input) {
       const component = components.get(name);
       if (!component) throw new Error(`Unknown component "${name}", available: ${available()}`);
-      if (fumapress && !component.registry)
-        throw new Error(`"${name}" isn't UI, Fumapress has it as a plugin or can't use it.`);
       targets.push(component);
     }
   } else {

@@ -1,9 +1,10 @@
 import path from 'node:path';
 import { describeChange, maxPatches } from './change';
 import { configFor } from './config';
-import { commit, type Git, merges, openGit } from './git';
+import { changedFiles, commit, fetchPull, type Git, mergeTree, openGit } from './git';
 import { manifests } from './packages';
 import {
+  canEdit,
   isSiteConfig,
   otherSites,
   prefixOf,
@@ -23,20 +24,31 @@ import {
 export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const git = await openGit();
   const site = siteOf(git);
-  const { id, kind, request } = task;
-  const base = task.base ?? (await commit(git, 'HEAD'));
-  let { pull } = task;
-  if (pull) {
-    await commit(git, pull.head);
-    // the run and `publish` both merge the base, with a conflict the task gets a new pull request
-    if (pull.own && !(await merges(git, pull.head, base))) pull = undefined;
+  const { id, kind } = task;
+  let { request } = task;
+  const base = await commit(git, task.base ?? 'HEAD');
+  if (task.fork) {
+    if (!task.range?.to) throw new Error('a fork request needs the head commit');
+    await fetchPull(git, task.fork, task.range.to).catch((cause: unknown) => {
+      throw new Error(
+        `Could not verify the head of #${task.fork}. Ask again after the next push, or run Factory locally on the contributor's branch.`,
+        { cause },
+      );
+    });
   }
   const config = await configFor(kind);
   let change = '';
   const read = async (git: Git, range: Range, ignore: string[], repository?: string) => {
     // all repositories share the room of a message
     const room = maxPatches - change.length;
-    change += await describeChange(git, range, ignore, room, repository);
+    change += await describeChange(
+      git,
+      range,
+      ignore,
+      room,
+      repository,
+      !repository && !request ? config.include : undefined,
+    );
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
@@ -44,9 +56,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   // the docs sites of a repository share the pull request of upgrades, because they all change the lockfile
   const scope = sites.length > 1 && kind !== 'upgrade' ? site : '';
   const ignore = [...config.ignore, ...otherSites(site, sites)];
-  // a request can be about the edits of the docs
-  const range =
-    task.range && (await read(git, task.range, request ? ignore : [...config.include, ...ignore]));
+  const range = task.range && (await read(git, task.range, ignore));
   const code: Task['code'] = [];
   for (const { repository, dir, range } of task.code ?? []) {
     if (!dir) throw new Error(`the commits are of \`${repository}\`, add it to \`code\``);
@@ -57,8 +67,36 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     });
   }
   if (!change && !request && !kind && (range || code.some(({ range }) => range))) return;
+
+  const files = task.fork ? [] : (task.files ?? filesOf(site, kind, config.include, ignore));
+  let pull = task.fork ? undefined : task.pull;
+  if (pull) {
+    await commit(git, pull.head);
+    if (pull.own) {
+      const { tree, conflicts } = await mergeTree(git, pull.head, base);
+      // a merge with resolved conflicts commits all that the pull request changes
+      const blocked = new Set<string>();
+      if (tree && conflicts.length > 0) {
+        for (const file of conflicts) if (!canEdit(file, files)) blocked.add(file);
+        for (const file of await changedFiles(git, base, tree))
+          if (file.link || !canEdit(file.path, files)) blocked.add(file.path);
+      }
+      if (tree && blocked.size === 0) {
+        if (conflicts.length > 0) pull = { ...pull, conflicts };
+      }
+      // a comment keeps working on its branch, while a push starts over from the base
+      else if (id === `pr-${pull.number}`) {
+        pull = { ...pull, own: false };
+        const reason = tree
+          ? `these files aren't yours to change: ${[...blocked].join(', ')}`
+          : 'their histories have nothing in common';
+        request = `${request ? `${request}\n\n` : ''}This pull request conflicts with its base, and you can't merge them because ${reason}. Say in your summary that a person has to resolve the conflicts.`;
+      } else pull = undefined;
+    }
+  }
   return preparedTaskSchema.parse({
     ...task,
+    request,
     range,
     code,
     change: change || undefined,
@@ -66,7 +104,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     pull,
     branch: task.branch ?? `${prefixOf(id, scope)}${Date.now().toString(36)}`,
     base,
-    files: task.files ?? filesOf(site, kind, config.include, ignore),
+    files,
     // none in a detached checkout
     target: task.target ?? ((await git('branch', '--show-current')).trim() || undefined),
     draft: config.draft ?? true,
@@ -95,7 +133,7 @@ function filesOf(site: string, kind: Task['kind'], include: string[], ignore: st
     const files = [...manifests];
     for (const name of ['AGENTS.md', 'CLAUDE.md', 'factory.config.ts', 'factory.vite.ts'])
       files.push(path.posix.join(site, name));
-    return files;
+    return [...files, ...hostFiles];
   }
   // globs leave out hidden files
   const files = kind === 'upgrade' ? [path.posix.join(site, '**')] : [...include];

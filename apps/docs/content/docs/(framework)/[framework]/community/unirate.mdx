@@ -54,7 +54,11 @@ export interface PriceProps {
   show?: string[];
 }
 
-export async function Price({ amount, currency = 'USD', show = ['EUR', 'GBP', 'JPY'] }: PriceProps) {
+export async function Price({
+  amount,
+  currency = 'USD',
+  show = ['EUR', 'GBP', 'JPY'],
+}: PriceProps) {
   const rates = await getRates(currency);
   const format = (value: number, code: string) =>
     new Intl.NumberFormat('en', { style: 'currency', currency: code }).format(value);

@@ -136,6 +136,11 @@ const edit = (file: string, old_string: string, new_string: string): Answer => (
 });
 const bash = (command: string): Answer => ({ tool: 'bash', input: { command } });
 
+function workspaceBuild(command: string) {
+  vi.stubEnv('FUMADOCS_FACTORY_BUILD', command);
+  onTestFinished(() => void vi.unstubAllEnvs());
+}
+
 const hosts = ['!**/.git*', '!**/.git*/**'];
 
 test('edits the docs', async () => {
@@ -630,17 +635,433 @@ async function setupPull(change: Record<string, string>) {
 }
 
 test('continues a pull request', async () => {
+  workspaceBuild('echo "export {};" >> built.ts');
   const { repo, pull, head } = await setupPull({
     'site/content/index.mdx': page('Home', 'From a reviewer.'),
+    'site/factory.config.ts': `import './built';\n${config('')}`,
   });
+  expect(await repo.read('site/built.ts')).toBe('export {};\n');
   expect(await repo.read('site/content/index.mdx')).toContain('From a reviewer.');
   expect(await repo.git('log', '-1', '--format=%P')).toBe(`${pull.head} ${head}\n`);
+});
+
+test('rebuilds a different base after installation, but not the host checkout', async () => {
+  const { repo, task } = await setup();
+  await repo.write({
+    'package-lock.json': '{}',
+    'node_modules/.bin/npm': '#!/bin/sh\necho "$*" >> log\n',
+  });
+  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  const base = await repo.commit('add lockfile');
+  await repo.write({ 'site/package.json': '{ "type": "module", "private": true }\n' });
+  await repo.commit('make site private');
+  workspaceBuild('echo built >> ../log');
+  const { model } = script(['Nothing to do.', 'Nothing to do.']);
+  await run(await prepare(task), { model });
+  await run(await prepare({ ...task, base }), { model });
+  expect(await repo.read('log')).toBe('ci\nbuilt\n');
 });
 
 test('starts over from the base when the pull request conflicts', async () => {
   const { repo, head, task } = await setupPull({ 'src/client.ts': 'export const other = 1;\n' });
   expect(await repo.git('rev-parse', 'HEAD')).toBe(`${head}\n`);
   expect(task.pull).toBeUndefined();
+});
+
+test('a fork gets suggestions about its files, from an agent that reads the base', async () => {
+  const { repo, task, head } = await setup();
+  await repo.git('checkout', '-q', '-b', 'fork');
+  await repo.write({ 'src/client.ts': 'export function openClient(retries = 3) {}\n' });
+  const to = await repo.commit('feat: retries');
+  await repo.git('update-ref', 'refs/pull/3/head', to);
+  await repo.git('remote', 'add', 'origin', repo.git.root);
+  await repo.git('checkout', '-q', 'main');
+  const prepared = await prepare({ ...task, id: 'pr-3', fork: 3, range: { from: head, to } });
+  expect(prepared).toMatchObject({ files: [], base: head });
+  const { model, prompts } = script([
+    bash(`git show ${to}:src/client.ts && cat site/content/client.mdx`),
+    'In client.mdx, add: `retries` is 3 by default.',
+  ]);
+  const { files, summary } = await run(prepared, { model });
+  expect(prompts[0]).toContain(`\`git show ${to}:<path>\``);
+  expect(prompts[1]).toContain('retries = 3');
+  expect(prompts[1]).toContain('createClient()');
+  expect(files).toEqual([]);
+  expect(summary).toContain('`retries` is 3');
+});
+
+test('keeps a direct comment on its pull request when code conflicts', async () => {
+  const { repo, head } = await setup();
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', `${head}~1`);
+  await repo.write({ 'src/client.ts': 'export const other = 1;\n' });
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('fix: code on pr'),
+    own: true,
+  };
+  await repo.git('checkout', '-q', 'main');
+  const prepared = await prepare({
+    id: 'pr-3',
+    title: 'Fix docs',
+    request: '@fumadocs polish client.mdx',
+    pull,
+    thread: 'https://github.com/acme/docs/pull/3',
+  });
+  expect(prepared.pull).toEqual({ ...pull, own: false });
+  expect(prepared.request).toContain('src/client.ts');
+});
+
+test('resolves merge conflicts in docs files on its pull request', async () => {
+  const { repo, head } = await setup(
+    `checks: ['echo rewritten > content/server.mdx; test -f ../again || { touch ../again; exit 1; }']`,
+  );
+  await repo.write({
+    'site/content/server.mdx': page(
+      'Server',
+      'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.',
+    ),
+  });
+  const base0 = await repo.commit('docs: baseline server');
+
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
+  await repo.write({
+    'site/content/client.mdx': page('Client PR', 'From PR: call `openClient()`.'),
+    'site/content/index.mdx': page('Home', 'From a human commit on the PR.'),
+    'site/content/server.mdx': page(
+      'Server',
+      'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.',
+    ),
+  });
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('docs: pr edits'),
+    own: true,
+  };
+
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'src/client.ts': 'export function openClient(retries = 3) {}\n',
+    'site/content/client.mdx': page('Client Main', 'From main: call `openClient()`.'),
+    'site/content/server.mdx': page(
+      'Server',
+      'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.',
+    ),
+  });
+  const latest = await repo.commit('feat: add retries and edit docs');
+
+  const prepared = await prepare({
+    id: 'changes',
+    title: 'Update the docs',
+    range: { from: head, to: latest },
+    pull,
+  });
+  expect(prepared.pull).toEqual({ ...pull, conflicts: ['site/content/client.mdx'] });
+
+  const { model, prompts } = script([
+    bash('git merge --abort'),
+    'Gave up\n\nThe merge is gone.',
+    // with `theirs` in the markers instead of the commit, and longer ones
+    bash(
+      `git merge -q ${latest} || true; echo '*.mdx conflict-marker-size=10' > "$(git rev-parse --git-path info/attributes)"; git checkout --conflict=merge -- ':/site/content/client.mdx'`,
+    ),
+    'Forgot markers\n\nStill conflicted.',
+    {
+      tool: 'write',
+      input: {
+        file_path: 'site/content/client.mdx',
+        content: page('Client', 'Resolved: call `openClient(retries)` (defaults to 3).'),
+      },
+    },
+    'Resolve conflicts and document retries\n\nMerged both sides and documented `retries`.',
+    'Resolve conflicts and document retries\n\nMerged both sides and documented `retries`.',
+  ]);
+  const result = await run(prepared, { model });
+  expect(prompts[0]).toContain('## Merge conflicts');
+  expect(prompts[0]).toContain('- site/content/client.mdx');
+  // without the merge, the edits of the base would look like the ones of the agent
+  expect(prompts[2]).toContain(`git merge ${latest}`);
+  expect(prompts[4]).toContain('Resolve the conflicts in these files');
+  expect(await repo.read('site/content/server.mdx')).toBe('rewritten\n');
+  // all that the pull request changes, without what the check wrote
+  expect(result.files.map(({ path, content }) => [path, decode(content)])).toEqual([
+    ['site/content/index.mdx', page('Home', 'From a human commit on the PR.')],
+    [
+      'site/content/server.mdx',
+      page('Server', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
+    ],
+    [
+      'site/content/client.mdx',
+      page('Client', 'Resolved: call `openClient(retries)` (defaults to 3).'),
+    ],
+  ]);
+  expect(await repo.read('site/content/index.mdx')).toContain('From a human commit on the PR.');
+
+  await repo.git('checkout', '-qf', 'main');
+  const { model: stopped } = script([{ stream: [finish('stop', 10, '0')] }]);
+  await expect(run(prepared, { model: stopped })).rejects.toThrow(
+    'merge conflicts were not resolved in: site/content/client.mdx',
+  );
+});
+
+test('says when resolved conflicts leave nothing of the pull request', async () => {
+  const { repo, head } = await setup();
+  const branch = 'docs-factory/changes.1';
+  const file = 'site/content/client.mdx';
+  await repo.git('checkout', '-q', '-b', branch);
+  await repo.write({ [file]: page('Client', 'From the pull request.') });
+  const pull = { number: 3, branch, head: await repo.commit('docs: edit'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'src/client.ts': 'export function openClient(retries = 3) {}\n',
+    [file]: page('Client', 'From main.'),
+  });
+  const to = await repo.commit('docs: edit the same page');
+  const task = await prepare({
+    id: 'changes',
+    title: 'Update the docs',
+    range: { from: head, to },
+    pull,
+  });
+  const { model } = script([
+    bash(`git checkout --theirs -- ':/${file}' && git add ':/${file}'`),
+    'Keep main\n\nThe page on main is right.',
+  ]);
+  const result = await run(task, { model });
+  expect(result.files).toEqual([]);
+  expect(result.summary).toBe(
+    'The page on main is right.\n\nWith its conflicts resolved, nothing is left of this pull request. You can close it.',
+  );
+});
+
+test('catches delete/modify conflicts without markers and preserves auto-merged renames', async () => {
+  const { repo, head } = await setup(
+    `checks: ['echo generated | tee content/old.mdx > content/keep.mdx']`,
+  );
+  await repo.write({
+    'site/content/old.mdx': page('Old', 'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.'),
+    'site/content/gone.mdx': page('Gone', 'Original.'),
+    'site/content/keep.mdx': page('Keep', 'Original.'),
+  });
+  const base0 = await repo.commit('docs: baseline');
+
+  await repo.git('checkout', '-q', '-b', 'docs-factory/changes.1', base0);
+  await repo.write({
+    'site/content/old.mdx': page('Old', 'PR Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nLine 5.'),
+    'site/content/gone.mdx': page('Gone', 'Edited on PR.'),
+    'site/content/keep.mdx': page('Keep', 'Edited on PR.'),
+  });
+  const pull = {
+    number: 3,
+    branch: 'docs-factory/changes.1',
+    head: await repo.commit('docs: pr edits'),
+    own: true,
+  };
+
+  await repo.git('checkout', '-q', 'main');
+  await repo.git('mv', 'site/content/old.mdx', 'site/content/new.mdx');
+  await repo.write({
+    'site/content/new.mdx': page('Old', 'Line 1.\n\nLine 2.\n\nLine 3.\n\nLine 4.\n\nMain Line 5.'),
+  });
+  await repo.git('rm', '-q', 'site/content/gone.mdx', 'site/content/keep.mdx');
+  const latest = await repo.commit('docs: rename old and remove gone');
+
+  const task = {
+    id: 'changes',
+    title: 'Update the docs',
+    range: { from: head, to: latest },
+    pull,
+  };
+  expect(await prepareTask(task)).toBeUndefined();
+  await repo.write({ 'src/client.ts': 'export const client = true;\n' });
+  task.range.to = await repo.commit('feat: update client');
+  const prepared = await prepare(task);
+  expect(prepared.pull?.conflicts).toEqual(['site/content/gone.mdx', 'site/content/keep.mdx']);
+
+  const { model, prompts } = script([
+    'Ignored conflict\n\nDid not touch gone.mdx.',
+    bash('rm site/content/gone.mdx && git add site/content/keep.mdx'),
+    edit('new.mdx', 'Line 3.', 'Agent Line 3.'),
+    'Drop removed page\n\nRemoved `gone.mdx` to match main.',
+  ]);
+  const result = await run(prepared, { model });
+  expect(prompts[1]).toContain('site/content/gone.mdx');
+  expect(prompts[1]).toContain('site/content/keep.mdx');
+  // the base has no `gone.mdx` and `old.mdx` already
+  expect(result.files.map(({ path, content }) => [path, content && decode(content)])).toEqual([
+    ['site/content/keep.mdx', page('Keep', 'Edited on PR.')],
+    [
+      'site/content/new.mdx',
+      page('Old', 'PR Line 1.\n\nLine 2.\n\nAgent Line 3.\n\nLine 4.\n\nMain Line 5.'),
+    ],
+  ]);
+});
+
+test('a scheduled upgrade resolves manifests before installing, building and checking', async () => {
+  const { repo } = await setup(`checks: ['echo check >> ../log; test -f fixed']`);
+  const branch = 'docs-factory/upgrade.1';
+  await repo.git('checkout', '-q', '-b', branch);
+  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
+  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'site/package.json': '{ "type": "module", "name": "base" }\n',
+    'package-lock.json': '{}',
+    'node_modules/.bin/npm':
+      '#!/bin/sh\ngrep -q resolved site/package.json || exit 1\necho "$*" >> log\n',
+  });
+  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  await repo.commit('rename the site');
+  workspaceBuild('echo build >> ../log');
+  const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });
+  expect(task.pull?.conflicts).toEqual(['site/package.json']);
+  const { model, prompts } = script([
+    'Nothing to do.',
+    {
+      tool: 'write',
+      input: {
+        file_path: 'site/package.json',
+        content: '{ "type": "module", "name": "resolved" }\n',
+      },
+    },
+    'Resolve the conflict\n\nKept the new name.',
+    bash('touch site/fixed'),
+    'Resolve the conflict\n\nKept the new name.',
+  ]);
+  const result = await run(task, { model });
+  expect(prompts[0]).toContain('Everything is up to date, only resolve the conflicts.');
+  expect(prompts[1]).toContain('Resolve the conflicts in these files');
+  expect(result.files.map(({ path }) => path)).toEqual(['site/fixed', 'site/package.json']);
+  expect(await repo.read('log')).toBe('ci\nbuild\ncheck\ncheck\n');
+});
+
+test('conflicts anywhere wait for the agent before an installation reads them', async () => {
+  const { repo, head } = await setup();
+  await repo.write({
+    'package-lock.json': '{}',
+    'site/source.config.ts': 'export const a = 1;\n',
+    // like the `postinstall` of Fumadocs MDX
+    'node_modules/.bin/npm':
+      '#!/bin/sh\n! grep -q "<<<" site/source.config.ts && echo "$*" >> log\n',
+  });
+  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  const branch = 'docs-factory/upgrade.1';
+  await repo.git('checkout', '-q', '-b', branch, await repo.commit('add lockfile'));
+  await repo.write({
+    'site/package.json': '{ "type": "module", "private": true }\n',
+    'site/source.config.ts': 'export const a = 2;\n',
+  });
+  const pull = { number: 3, branch, head: await repo.commit('upgrade'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({ 'site/source.config.ts': 'export const a = 3;\n' });
+  const latest = await repo.commit('change the config');
+  workspaceBuild('echo build >> ../log');
+
+  // a comment, for a site that turned the weekly upgrades off
+  await repo.write({ 'site/factory.config.ts': config('upgrade: false') });
+  const prepared = await prepare({
+    id: 'pr-3',
+    title: 'Upgrade Fumadocs',
+    kind: 'upgrade',
+    request: '@fumadocs resolve the conflicts',
+    range: { from: head, to: latest },
+    pull,
+  });
+  await repo.git('checkout', '-q', '.');
+  const { model } = script([
+    bash('echo "export const a = 4;" > site/source.config.ts'),
+    'Resolve the conflict\n\nKept both.',
+  ]);
+  const { files, checks } = await run(prepared, { model });
+  expect(checks).toEqual([{ name: check }]);
+  expect(await repo.read('log')).toBe('ci\nbuild\n');
+  expect(files.map(({ path }) => path)).toEqual(['site/package.json', 'site/source.config.ts']);
+});
+
+test('a manifest conflict feeds deferred install failures back to the agent, and reports one that stays', async () => {
+  const { repo } = await setup();
+  const branch = 'docs-factory/upgrade.1';
+  await repo.git('checkout', '-q', '-b', branch);
+  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
+  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'site/package.json': '{ "type": "module", "name": "base" }\n',
+    'package-lock.json': '{"old":true}\n',
+    'node_modules/.bin/npm':
+      '#!/bin/sh\ngrep -q synced package-lock.json || { echo "lockfile out of sync" >&2; exit 1; }\n',
+  });
+  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  await repo.commit('rename the site');
+  const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });
+
+  const resolvePkg = {
+    tool: 'write',
+    input: {
+      file_path: 'site/package.json',
+      content: '{ "type": "module", "name": "resolved" }\n',
+    },
+  };
+  const { model, prompts } = script([
+    resolvePkg,
+    'Resolve package.json\n\nUpdated manifest.',
+    { tool: 'write', input: { file_path: 'package-lock.json', content: '{"synced":true}\n' } },
+    'Sync lockfile\n\nUpdated package-lock.json.',
+  ]);
+  const result = await run(task, { model });
+  expect(prompts[2]).toContain('lockfile out of sync');
+  expect(result.files.map(({ path }) => path)).toEqual(['package-lock.json', 'site/package.json']);
+
+  await repo.git('checkout', '-qf', 'main');
+  const { model: broken } = script([
+    resolvePkg,
+    'Round 0\n\nResolved.',
+    'Round 1\n\nStill broken.',
+    'Round 2\n\nStill broken.',
+  ]);
+  expect((await run(task, { model: broken })).checks).toEqual([
+    { name: 'install', output: expect.stringContaining('lockfile out of sync') },
+  ]);
+});
+
+test('a scheduled upgrade with `upgrade: false` does not run on a conflicted upgrade pull request', async () => {
+  const { repo } = await setup('upgrade: false');
+  const branch = 'docs-factory/upgrade.1';
+  await repo.git('checkout', '-q', '-b', branch);
+  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
+  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({ 'site/package.json': '{ "type": "module", "name": "base" }\n' });
+  await repo.commit('rename the site');
+  const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });
+  expect(task.pull?.conflicts).toEqual(['site/package.json']);
+  const { model, prompts } = script(['never asked']);
+  const result = await run(task, { model });
+  expect(prompts).toEqual([]);
+  expect(result.files).toEqual([]);
+  expect(result.summary).toBe('The config turned upgrades off, with `upgrade: false`.');
+});
+
+test('a comment on an upgrade pull request keeps its request and can edit manifests', async () => {
+  const { repo } = await setup();
+  const prepared = await prepare({
+    id: 'pr-4',
+    title: 'Upgrade Fumadocs',
+    kind: 'upgrade',
+    request: '@fumadocs keep react at 19',
+  });
+  const { model, prompts } = script([
+    {
+      tool: 'write',
+      input: { file_path: 'site/package.json', content: '{ "type": "module", "private": true }\n' },
+    },
+    'Keep react 19\n\nUpdated `site/package.json`.',
+  ]);
+  const result = await run(prepared, { model });
+  expect(prompts[0]).toContain('@fumadocs keep react at 19');
+  expect(result.files.map(({ path }) => path)).toEqual(['site/package.json']);
+  expect(await repo.read('site/package.json')).toContain('"private": true');
 });
 
 test('merges the base into a pull request that is checked out already', async () => {

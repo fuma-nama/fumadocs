@@ -15,6 +15,7 @@ import { finish, run, type RunState, start } from './run';
 import { checkPages, runScript } from './site';
 import {
   isBranchOf,
+  otherSites,
   type PreparedTask,
   preparedTaskSchema,
   prefixOf,
@@ -119,7 +120,11 @@ async function readTask(
   else if (init) task = { id: 'setup', title: 'Set up Fumadocs Factory', kind: 'init' };
   else if (request) task = { id: 'request', title: 'Update the docs', request, range };
   else if (since) task = { id: 'changes', title: 'Update the docs for recent changes', range };
-  else for (const platform of platforms) task ??= await platform.task?.(issue);
+  else {
+    const git = await openGit();
+    const others = otherSites(siteOf(git), await sitesOf(git));
+    for (const platform of platforms) task ??= await platform.task?.(issue, others);
+  }
   if (!task && issue) throw new Error(`no platform knows the issue \`${issue}\``);
   // the clones of what the platform names, it doesn't know their folders
   for (const item of task?.code ?? []) {
@@ -170,8 +175,9 @@ async function main(platforms: Platform[]): Promise<void> {
           await write();
           return console.log('the event asks for nothing');
         }
-        for (const platform of platforms)
-          task.pull ??= await platform.pull?.(prefixOf(task.id, site));
+        if (!task.fork)
+          for (const platform of platforms)
+            task.pull ??= await platform.pull?.(prefixOf(task.id, site));
       }
       const prepared = await prepare(task);
       if (!prepared) console.log(noChange);
@@ -184,7 +190,7 @@ async function main(platforms: Platform[]): Promise<void> {
         const asked = await readTask(values, platforms);
         if (!asked) throw new Error('say what to do with `--since`, `--issue` or `--request`');
         // nothing is published, so the edits belong to this checkout
-        task = await prepare({ ...asked, pull: undefined });
+        task = await prepare({ ...asked, pull: undefined, base: undefined });
       }
       if (!task) {
         await write();
