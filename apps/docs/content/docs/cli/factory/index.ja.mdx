@@ -3,21 +3,21 @@ title: Factory
 description: コードの変更に合わせて、AIエージェントでドキュメントを自動的に更新します。
 ---
 
-Fumadocs Factory は、ドキュメントをコードベースと常に同期させるAIエージェントです。コードが変更されると、Factory は古くなったページを特定し、更新内容を含むプルリクエストを作成します。
+Fumadocs Factory は、ドキュメントをコードと常に同期させるAIエージェントです。コードが変更されると、古くなったページを更新するプルリクエストを作成します。
 
-このガイドでは、ご自身の API キーを使用して GitHub Actions に Factory をセットアップします。API キーやワークフローを管理せずに実行したい場合は、Factory Cloud をご利用ください。
+このガイドでは、自分の API キーを使って GitHub Actions 上で Factory を実行する方法を説明します。ホスト版を利用することもできます。
 
 <Cards>
   <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
-    GitHub リポジトリ向けのホスト型実行環境です。API キーやワークフローの設定は不要です。
+    API キーやワークフローを用意しなくても、GitHub リポジトリで Factory を実行できます。
   </Card>
 </Cards>
 
 ## セットアップ [#setup]
 
-Factory を使用するには、GitHub リポジトリと Fumadocs 16.18 以降が必要です。Yarn Plug&#39;n&#39;Play には対応していません。
+Factory を使用するには、GitHub リポジトリと Fumadocs 16.18 以降が必要です。Yarn Plug&#39;n&#39;Play はサポートされていません。
 
-### ファクトリーファイルを追加する [step] [#add-factory-files]
+### Factory ファイルを追加する [step] [#add-factory-files]
 
 ドキュメントのディレクトリで CLI を実行します。
 
@@ -25,26 +25,26 @@ Factory を使用するには、GitHub リポジトリと Fumadocs 16.18 以降�
 npx @fumadocs/cli feature factory
 ```
 
-このコマンドを実行すると [AI Gateway モデル](https://vercel.com/ai-gateway/models)の選択を求められ、次の 3 つのファイルが作成されます。
+[AI Gateway のモデル](https://vercel.com/ai-gateway/models)を選択すると、CLI が次のファイルを作成します。
 
-* `factory.config.ts`: エージェントのオプションと、コンテンツローダーへの参照。
-* `factory.vite.ts`: `factory.config.ts` の読み込みに使用する Vite の設定 (Vite 以外のアプリでも必要です) 。
-* `.github/workflows/docs-factory.yml`: 実行をトリガーする GitHub Actions ワークフロー。
+* `factory.config.ts`: エージェントのオプションです。
+* `factory.vite.ts`: `factory.config.ts` を読み込む Vite の設定ファイルです。Vite を使用していないアプリでも作成されます。
+* `.github/workflows/docs-factory.yml`: GitHub Actions のワークフローです。
 
 ### 設定を初期化する [step] [#initialize-the-config]
 
-[AI Gateway キー](https://vercel.com/docs/ai-gateway/authentication-and-byok)を作成し、ドキュメントのディレクトリ内でローカルに初期化を実行します。
+[AI Gateway キー](https://vercel.com/docs/ai-gateway/authentication-and-byok)を作成し、ドキュメントのディレクトリでエージェントに設定を仕上げてもらいます。
 
 ```bash
 export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-初期化では、コンテンツローダーが正しく動作するかを確認し、編集後のチェックを設定したうえで、必要に応じてリポジトリ固有のドキュメント規約を `AGENTS.md` に記録します。コミットする前に変更内容を確認してください。
+エージェントはページが正しく読み込まれることを確認し、[チェック](/docs/cli/factory/config#checks)を追加したうえで、ドキュメントの規約を `AGENTS.md` に書き込みます。コミットする前に、エージェントによる変更内容を確認してください。
 
-### GitHub を設定する [step] [#configure-github]
+### GitHub の設定 [step] [#configure-github]
 
-API キーをリポジトリシークレットとして保存し、GitHub Actions によるプルリクエストの作成を許可します。
+API キーをリポジトリシークレットとして保存し、GitHub Actions がプルリクエストを作成できるように設定します。
 
 ```bash
 gh secret set AI_GATEWAY_API_KEY
@@ -55,84 +55,126 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_p
 
 ## 使い方 [#usage]
 
-このワークフローは、次の4つのイベントで実行されます。
+次のイベントによって実行が開始されます。
 
-| イベント                   | 動作                                        |
-| ---------------------- | ----------------------------------------- |
-| デフォルトブランチへのプッシュ        | 古くなったページを更新するプルリクエストを作成します。               |
-| Issue への `docs` ラベルの付与 | その Issue に関するドキュメントを作成します。                |
-| `@fumadocs` を含むコメント    | 依頼された変更を適用します。                            |
-| 毎週の定期実行(月曜日)           | Fumadocs のパッケージをアップグレードし、影響を受けるコードを移行します。 |
+| イベント                   | 結果                              |
+| ---------------------- | ------------------------------- |
+| デフォルトブランチへのプッシュ        | 古くなったページを更新するプルリクエスト            |
+| Issue への `docs` ラベルの付与 | その Issue の内容をドキュメント化するプルリクエスト   |
+| `@fumadocs` を含むコメント    | コメントで依頼された変更                    |
+| 毎週月曜日                  | Fumadocs パッケージをアップグレードするプルリクエスト |
 
-ラベルやコメントで実行をトリガーできるのは、リポジトリへの書き込み権限を持つコラボレーターのみです。`docs` ラベルは `gh label create docs` で作成してください。
+ラベルとコメントが機能するのは、リポジトリへの書き込み権限を持つユーザーの場合のみです。ラベルは `gh label create docs` で作成できます。
 
-CLI から手動で実行することもできます。
+実行を手動で開始するには、次のようにします。
 
 ```bash
-# 指定したコミットまたはタグ以降の変更に合わせてドキュメントを更新
+# 指定したコミットまたはタグ以降の変更に合わせてドキュメントを更新する
 gh workflow run docs-factory.yml -f since=v1.2.0
 
-# 特定の Issue についてのドキュメントを作成
+# 特定の Issue に関するドキュメントを作成する
 gh workflow run docs-factory.yml -f issue=42
 
-# Fumadocs パッケージをアップグレード
+# Fumadocs パッケージをアップグレードする
 gh workflow run docs-factory.yml -f upgrade=true
 ```
 
 ### プルリクエスト [#pull-requests]
 
-プッシュを重ねるたびに、更新内容はマージするまで同じオープン中のプルリクエストにまとめられます。変更が必要なページがない場合は、ワークフローのサマリーにその理由が表示されます。
-
-修正を依頼するには、プルリクエストまたは差分の行で `@fumadocs` を付けてコメントしてください。
+Factory は、マージされるまで更新内容を1つのオープンなプルリクエストにまとめます。変更を依頼するには、いずれかのプルリクエストにコメントしてください：
 
 ```md
-@fumadocs document the new `retries` option with an example
+@fumadocs ドキュメントを編集せずにレビューしてください
+@fumadocs 新しい `retries` オプションについて、例を添えてドキュメントに追記してください
 ```
 
-プルリクエストのブランチには、自分でコミットをプッシュすることもできます。マージコンフリクトは次回の実行までに解決してください。解決されていない場合、Factory は既存のブランチを更新せず、新しいプルリクエストを作成します。
+`@fumadocs` だけを書いたコメントを投稿すると、プルリクエストの変更内容に合わせてドキュメントが更新されます。
 
-<Callout>
-  `GITHUB_TOKEN` で作成されたプルリクエストでは、承認されるまで GitHub は他のワークフローを実行しません。型チェックやリンターを [`checks`](/docs/cli/factory/config#checks) に追加しておくと、Factory がプルリクエストを作成する前にそれらを実行します。
-</Callout>
+| プルリクエスト  | 結果                           |
+| -------- | ---------------------------- |
+| オープン中    | Factory がそのブランチにコミットし、返信します。 |
+| マージ済み    | Factory が新しいプルリクエストを作成します。   |
+| フォークから作成 | Factory が提案を返信します。           |
+
+レビューでは、Factory は `@fumadocs` を含むすべてのコメントを 1 回の実行でまとめて処理します。それ以外のコメントも対象に含めるには、レビューのサマリーで `@fumadocs` をメンションしてください。
 
 ### モノレポ [#monorepos]
 
-複数のドキュメントサイトを含むリポジトリでは、各ドキュメントディレクトリで `npx @fumadocs/cli feature factory` と `--init` を実行してください(各サイトに `@fumadocs/factory` 0.0.2 以降が必要です)。
+複数のドキュメントサイトがある場合は、各ドキュメントディレクトリで Factory をセットアップします。ワークフローは1つのものを共有します。
 
-* すべてのサイトで 1 つの `.github/workflows/docs-factory.yml` ワークフローを共有します。このワークフローは、すべての `factory.config.ts` を検出します。
-* ドキュメントサイトごとに、そのディレクトリを対象とした個別のプルリクエストが作成されます。隣接するドキュメントディレクトリ内で変更があっても、そのサイトの実行はトリガーされません。
-* パッケージのアップグレードは、lockfile の変更を同期させるため、すべてのサイトで 1 つのプルリクエストにまとめられます。
+<Files>
+  <Folder name=".github/workflows" defaultOpen>
+    <File name="docs-factory.yml" />
+  </Folder>
+
+  <Folder name="apps" defaultOpen>
+    <Folder name="docs" defaultOpen>
+      <File name="factory.config.ts" />
+    </Folder>
+
+    <Folder name="blog" defaultOpen>
+      <File name="factory.config.ts" />
+    </Folder>
+  </Folder>
+</Files>
+
+* アップグレードを除き、プルリクエストはドキュメントサイトごとに個別に作成されます。
+* `apps/blog` 内の変更や diff コメントによって開始される実行は、そのサイトのみが対象です。
 
 ## ローカルでの使用 [#local-usage]
 
-Factory をローカルで実行して、未コミットの変更を含め、現在のブランチのドキュメントを更新します:
+ローカルで実行した場合、コミットは行われず、作業ツリーが直接編集されます。
 
 ```bash
+# 未コミットの変更を含め、現在のブランチのドキュメントを更新する
 npx --no @fumadocs/factory run --since main
-```
 
-ローカルで実行した場合は、変更をコミットせずに作業ツリー内のファイルを直接編集します。その他のローカルモードは次のとおりです。
-
-```bash
-# その場で指示を与えて実行する
+# 指示に従って実行する
 npx --no @fumadocs/factory run --request "document the retries option"
 
-# GitHub の Issue またはプルリクエストをもとに作業する (GITHUB_TOKEN が必要)
+# GitHub の Issue またはプルリクエストに対応する（GITHUB_TOKEN が必要）
 npx --no @fumadocs/factory run --issue 42
 
-# Fumadocs パッケージをアップグレードし、コードを移行する
+# Fumadocs パッケージをアップグレードする
 npx --no @fumadocs/factory run --upgrade
 
-# ドキュメントサイトの構造を変更した後にセットアップを再実行する
-npx --no @fumadocs/factory run --init
-```
-
-ドキュメント化するコードが別のリポジトリにある場合は、各チェックアウトを `--code` で渡してください。この場合、`--since` の ref はそれらのリポジトリに対して適用されます。
-
-```bash
+# 他のリポジトリのコードについて、各リポジトリの `main` 以降の変更をもとにドキュメントを更新する
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 ```
 
 <Callout type="warn">
-  ローカルで実行すると、シェルコマンドはあなたのユーザー権限で実行されます。信頼できない Issue を対象に実行する場合は、コンテナまたはサンドボックスを使用してください。
+  ローカルで実行すると、シェルコマンドはあなたのユーザー権限で実行されます。信頼できない Issue を対象に実行する場合は、コンテナまたはサンドボックス内で実行してください。
 </Callout>
+
+## トラブルシューティング [#troubleshooting]
+
+<Accordions>
+  <Accordion title="レビューで実行が開始されない">
+    古いバージョンのワークフローには、このイベントが含まれていません。`@fumadocs/factory` を更新し、`on` の下に次を追加してください。
+
+    ```yaml title=".github/workflows/docs-factory.yml"
+    pull_request_review:
+      types: [submitted]
+    ```
+  </Accordion>
+
+  <Accordion title="フォークの差分へのコメントで実行が開始されない">
+    GitHub は、これらのイベントにシークレットを渡しません。代わりに **Conversation** タブでコメントしてください。
+  </Accordion>
+
+  <Accordion title="Factory のプルリクエストで CI が実行されない">
+    これらのプルリクエストでワークフローを実行するには、GitHub 上での承認が必要です。型チェックやリンターを [`checks`](/docs/cli/factory/config#checks) に追加しておくと、Factory がプルリクエストを作成する前にそれらを実行します。
+  </Accordion>
+
+  <Accordion title="プルリクエストにプッシュした後、実行が失敗した">
+    Factory が編集するファイルを変更しない限り、実行中でもプッシュできます。もう一度コメントすると、新しい実行が開始されます。
+  </Accordion>
+
+  <Accordion title="プルリクエストでマージコンフリクトが発生している">
+    Factory は自身のプルリクエストで、[編集可能なファイル](/docs/cli/factory/config#files)内のコンフリクトを解決します。それ以外のファイルのコンフリクトはご自身で解決してください。解決しないと、次のプッシュで新しいプルリクエストが作成されます。
+  </Accordion>
+
+  <Accordion title="ワークスペースのパッケージを解決できない">
+    ドキュメントがビルドの必要なパッケージをインポートしている場合は、ワークフローの [`build` コマンド](/docs/cli/factory/hosting#github-workflow)を設定してください。
+  </Accordion>
+</Accordions>
