@@ -1,5 +1,4 @@
 import { addAbortListener } from 'node:events';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ToolSet } from 'ai';
 import { type Answer, reached, type Round } from './agent';
@@ -161,7 +160,9 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       );
     else if (isMerge || edits.values().some((file) => isAllowed(file, task))) {
       ({ checks: result.checks, pending } = await runChecks(state, time.signal, log));
-      tree = await snapshot(git);
+      // the edits as they were before, one that the end of the time interrupted can leave half of a file
+      if (time.signal.aborted) result.incomplete = true;
+      else tree = await snapshot(git);
     }
     for (const { name, output } of result.checks)
       if (output) feedback.push(`The check \`${name}\` fails:\n\n${output}`);
@@ -232,7 +233,7 @@ async function runChecks(
   return { checks: results };
 }
 
-/** the files to publish, with the edits as they are in the checkout now */
+/** the files to publish, with the edits as they are in `tree` */
 async function collectFiles(
   git: Git,
   { task, before, prepared }: RunState,
@@ -240,20 +241,19 @@ async function collectFiles(
   tree: string,
 ): Promise<Result['files']> {
   const files: Result['files'] = [];
-  const add = async (file: ChangedFile, read: () => Promise<string>) => {
+  const add = async (file: ChangedFile, from: string) => {
     if (!isAllowed(file, task)) return;
     const { path, removed, executable } = file;
-    const content = removed ? null : await read();
+    const content = removed ? null : await readBlob(git, from, path);
     files.push({ path, content, executable: executable || undefined });
   };
   const isMerge = hasConflicts(task);
   // a merge commit of the platform needs the rest of the pull request too, whatever a check did to it
   if (isMerge)
     for (const file of await changedFiles(git, task.base, prepared))
-      if (!edits.has(file.path)) await add(file, () => readBlob(git, prepared, file.path));
+      if (!edits.has(file.path)) await add(file, prepared);
   for (const file of await changedFiles(git, isMerge ? task.base : before, tree))
-    if (edits.has(file.path))
-      await add(file, () => fs.readFile(path.join(git.root, file.path), 'base64'));
+    if (edits.has(file.path)) await add(file, tree);
   return files;
 }
 

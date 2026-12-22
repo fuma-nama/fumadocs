@@ -1028,7 +1028,7 @@ test('keeps a resolved merge when the time of the run ends its installation', as
     'site/package.json': '{ "type": "module", "name": "base" }\n',
     'package-lock.json': '{}',
   });
-  await writeNpm(repo, 'sleep 60');
+  await writeNpm(repo, 'echo "{ half" > site/package.json; sleep 60');
   await repo.commit('rename the site');
   const task = await prepare({
     id: 'pr-3',
@@ -1037,12 +1037,13 @@ test('keeps a resolved merge when the time of the run ends its installation', as
     request: '@fumadocs resolve the conflicts',
     pull,
   });
+  const resolved = '{ "type": "module", "name": "resolved" }\n';
   const { model } = script([
     {
       tool: 'write',
       input: {
         file_path: 'site/package.json',
-        content: '{ "type": "module", "name": "resolved" }\n',
+        content: resolved,
       },
     },
     'Resolve the conflict\n\nKept the new name.',
@@ -1050,7 +1051,8 @@ test('keeps a resolved merge when the time of the run ends its installation', as
   const limits = { ...task.limits, minutes: 0.1 };
   expect(await run({ ...task, limits }, { model })).toMatchObject({
     incomplete: true,
-    files: [{ path: 'site/package.json' }],
+    title: 'Resolve the conflict',
+    files: [{ path: 'site/package.json', content: Buffer.from(resolved).toString('base64') }],
     checks: [{ name: 'install', output: expect.stringContaining('the time of the run was up') }],
   });
 });
