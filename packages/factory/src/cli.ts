@@ -11,7 +11,8 @@ import { loadConfig } from './config';
 import { openGit, repositoryOf } from './git';
 import { prepare, siteOf, sitesOf } from './prepare';
 import { publishResult } from './publish';
-import { finish, run, type RunState, start } from './run';
+import { finish, type RunState, start } from './round';
+import { run } from './run';
 import { checkPages, runScript } from './site';
 import {
   isBranchOf,
