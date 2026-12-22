@@ -1,4 +1,4 @@
 export default {
   title: 'Factory',
-  pages: ['cloud', 'config', 'hosting'],
+  pages: ['cloud', 'config', 'hosting', 'api'],
 };

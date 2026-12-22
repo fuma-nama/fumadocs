@@ -1,3 +1,9 @@
+## @fumadocs/factory@0.0.6
+
+### Tell requests from other comments
+
+- Issues, pull requests and comments can no longer pass their text off as the request of a maintainer.
+
 ## @fumadocs/factory@0.0.5
 
 ### Keep more work of a run

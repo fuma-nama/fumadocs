@@ -193,16 +193,16 @@ const blog = defineCollections({
   },
 });
 
+const apiPages = { meta: { folderStyle: 'separator' }, groupBy: 'tag' } as const;
+const [example, factoryApi] = await Promise.all([
+  openapi.scalar.staticSource({ ...apiPages, baseDir: 'openapi/(generated)' }),
+  openapi.factory.staticSource({ ...apiPages, baseDir: 'cli/factory/api/(generated)' }),
+]);
+
 export const source = loader(
   {
     docs: docs.toFumadocsSource(),
-    openapi: await openapi.staticSource({
-      baseDir: 'openapi/(generated)',
-      meta: {
-        folderStyle: 'separator',
-      },
-      groupBy: 'tag',
-    }),
+    openapi: { files: [...example.files, ...factoryApi.files] },
     asyncapi: await asyncapi.staticSource({
       baseDir: 'asyncapi/(generated)',
       meta: {
@@ -228,7 +228,7 @@ export const source = loader(
     },
     plugins: [
       pageTreeCodeTitles(),
-      openapi.loaderPlugin(),
+      openapi.scalar.loaderPlugin(),
       asyncapi.loaderPlugin(),
       graphql.loaderPlugin(),
     ],

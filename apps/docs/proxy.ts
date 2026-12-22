@@ -15,7 +15,7 @@ const { rewrite: rewriteText } = rewritePath(
 );
 
 /** generated API pages have no Markdown, they keep their HTML */
-const apiPage = /^(?:\/[^/]+)?\/docs\/(?:openapi|asyncapi|graphql)\/./;
+const apiPage = /^(?:\/[^/]+)?\/docs\/(?:openapi|asyncapi|graphql|cli\/factory\/api)\/./;
 
 /** pages with a Markdown version, for clients that prefer Markdown */
 const markdownVersions = new Map([
