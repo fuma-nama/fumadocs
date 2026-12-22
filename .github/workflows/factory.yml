@@ -64,31 +64,20 @@ jobs:
       - id: request
         if: github.event.issue || github.event.pull_request
         run: |
-          # like `mentions()`, without fenced code, inline code and quotes. `@fumadocs/cli` asks for nothing either.
-          if [ -n "$BODY" ] && ! perl -0777 -ne '
-            s/\r//g;
-            s/^ {0,3}(`{3,}(?=[^`\n]*$)|~{3,}).*?(?:^ {0,3}\1|\z)//gms;
-            s/^ {0,3}>.*//gm;
-            s/(?<![`\\])(`++)(?:(?!\n\n).)+?(?<!`)\1(?!`)//gs;
-            exit !/(?<![\w\/@])\@fumadocs(?![\w\/-])/i;
-          ' <<< "$BODY"; then exit 0; fi
+          # Installs nothing for comments about packages like `@fumadocs/cli`, and for quotes. What it lets through can still ask for nothing, `prepare` parses it.
+          if [ -n "$BODY" ] && ! LC_ALL=C grep -vE '^ {0,3}>' <<< "$BODY" | LC_ALL=C grep -qiE '@fumadocs([^a-z0-9/-]|$)'; then exit 0; fi
           permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)
           if [ "$permission" != admin ] && [ "$permission" != write ]; then exit 0; fi
-          if [ -n "$IS_REVIEW_COMMENT" ]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/comments/$COMMENT/reactions" -f content=eyes >/dev/null || true
-          elif [ -n "$COMMENT" ]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT/reactions" -f content=eyes >/dev/null || true
-          elif [ "$GITHUB_EVENT_NAME" = issues ]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/reactions" -f content=eyes >/dev/null || true
+          if [ -n "$SUBJECT" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/$SUBJECT/reactions" -f content=eyes >/dev/null || true
           fi
           echo "accepted=true" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           SENDER: ${{ github.event.sender.login }}
           BODY: ${{ github.event.comment.body || github.event.review.body || '' }}
-          ISSUE: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
-          COMMENT: ${{ github.event.comment.id || '' }}
-          IS_REVIEW_COMMENT: ${{ github.event.comment.path && 'true' || '' }}
+          # what gets the reaction, a review can't have one
+          SUBJECT: ${{ (github.event.comment.path && format('pulls/comments/{0}', github.event.comment.id)) || (github.event.comment && format('issues/comments/{0}', github.event.comment.id)) || (github.event_name == 'issues' && format('issues/{0}', github.event.issue.number)) || '' }}
       # like `isSiteConfig()` of `@fumadocs/factory`, at the commit that the run clones
       - id: find
         if: steps.request.outcome == 'skipped' || steps.request.outputs.accepted
@@ -146,14 +135,11 @@ jobs:
     steps:
       - run: |
           body="The [docs run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) failed. Check its logs and start a new run."
-          if [ -n "$REVIEW_COMMENT" ]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/comments/$REVIEW_COMMENT/replies" -f body="$body" >/dev/null ||
-              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$body" >/dev/null
-          else
+          # someone can delete the comment on the diff during the run
+          if [ -z "$REVIEW_COMMENT" ] || ! gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$ISSUE/comments/$REVIEW_COMMENT/replies" -f body="$body" >/dev/null; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$body" >/dev/null
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
           ISSUE: ${{ github.event.issue.number || github.event.pull_request.number || '' }}
           REVIEW_COMMENT: ${{ github.event.comment.in_reply_to_id || (github.event.comment.path && github.event.comment.id) || '' }}
