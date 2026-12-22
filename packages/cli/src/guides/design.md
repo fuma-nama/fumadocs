@@ -25,7 +25,7 @@ Links in the navbar and other layout options: https://fumadocs.dev/docs/ui/layou
 
 ## Art Style
 
-An art style is a designed home page, `components/home-page.tsx`, and the typefaces of the site, `theme.css`. Pick the one that suits the brand:
+An art style is a designed home page, `components/home-page.tsx`, and the typefaces of the site, `theme.css`. `studio` also writes `components/home-graphics.tsx`. Pick the one that suits the brand:
 
 ```bash
 npx @fumadocs/cli@latest feature home --yes --template <template>
