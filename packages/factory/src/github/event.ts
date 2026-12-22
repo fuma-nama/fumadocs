@@ -188,11 +188,11 @@ export async function replyToRequest(
   body: string,
   options: GitHubOptions,
 ): Promise<void> {
-  const target = event.issue ?? event.pull_request;
-  if (target)
+  const { issue = event.pull_request, comment } = event;
+  if (issue)
     await postReply(
       connect(options),
-      { number: target.number, reviewComment: rootOf(event.comment) },
+      { number: issue.number, reviewComment: rootOf(comment) },
       body,
     );
 }

@@ -38,17 +38,26 @@ export function connect({ token, repository, url }: GitHubOptions) {
   return { octokit, repository, repo: { owner, repo } };
 }
 
-/** the issue or pull request number (and optional diff thread root comment) of a GitHub URL at `home` */
-export function threadOf(
-  thread: string,
-  home: string,
-): { number: number; reviewComment?: number } | undefined {
+/** whether GitHub answered a request with one of these errors */
+export const isStatus = (error: unknown, ...codes: number[]): error is RequestError =>
+  error instanceof RequestError && codes.includes(error.status);
+
+/** where a request is answered */
+export interface Thread {
+  /** of the issue or pull request */
+  number: number;
+  /** the first comment of a thread on the diff */
+  reviewComment?: number;
+}
+
+/** @param home - the URL of the repository, `undefined` is returned for threads elsewhere */
+export function threadOf(url: string, home: string): Thread | undefined {
   // GitHub ignores the case of names
-  if (!thread.toLowerCase().startsWith(`${home.toLowerCase()}/`)) return;
-  const [, kind, number, comment] =
-    /^(issues|pull)\/(\d+)(?:#discussion_r(\d+))?$/.exec(thread.slice(home.length + 1)) ?? [];
-  if (!number || (kind === 'issues' && comment)) return;
-  return { number: Number(number), reviewComment: comment ? Number(comment) : undefined };
+  if (!url.toLowerCase().startsWith(`${home.toLowerCase()}/`)) return;
+  const [, issue, pull, comment] =
+    /^(?:issues\/(\d+)|pull\/(\d+)(?:#discussion_r(\d+))?)$/.exec(url.slice(home.length + 1)) ?? [];
+  const number = Number(issue ?? pull);
+  if (number) return { number, reviewComment: comment ? Number(comment) : undefined };
 }
 
 /** whether a branch is in the repository itself. The types don't know that the repository of a deleted fork is `null`. */
@@ -61,7 +70,7 @@ export async function tip(connection: Connection, { ref, sha }: { ref: string; s
     return (await commitOf(connection, `heads/${ref}`)).sha;
   } catch (error) {
     // the branch was deleted
-    if (error instanceof RequestError && [404, 422].includes(error.status)) return sha;
+    if (isStatus(error, 404, 422)) return sha;
     throw error;
   }
 }
@@ -77,31 +86,25 @@ export async function commitOf({ octokit, repo }: Connection, ref: string) {
 
 export async function postReply(
   { octokit, repo }: Connection,
-  target: ReturnType<typeof threadOf>,
-  body: string,
-): Promise<Published | undefined> {
-  if (!target) return;
-  const text = defuse(body);
-  if (target.reviewComment) {
+  { number, reviewComment }: Thread,
+  markdown: string,
+): Promise<Published> {
+  const body = defuse(markdown);
+  if (reviewComment) {
     try {
       const { data } = await octokit.request(
         'POST /repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies',
-        {
-          ...repo,
-          pull_number: target.number,
-          comment_id: target.reviewComment,
-          body: text,
-        },
+        { ...repo, pull_number: number, comment_id: reviewComment, body },
       );
       return { url: data.html_url };
     } catch (error) {
       // the review comment was deleted during the run
-      if (!(error instanceof RequestError && error.status === 404)) throw error;
+      if (!isStatus(error, 404)) throw error;
     }
   }
   const { data } = await octokit.request(
     'POST /repos/{owner}/{repo}/issues/{issue_number}/comments',
-    { ...repo, issue_number: target.number, body: text },
+    { ...repo, issue_number: number, body },
   );
   return { url: data.html_url };
 }

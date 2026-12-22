@@ -3,7 +3,15 @@ import { RequestError } from '@octokit/request-error';
 import { defuse, defuseText } from '../markdown';
 import { formatResult, type Published } from '../platform';
 import { isBranchOf, type PreparedTask, type Result, type Task } from '../task';
-import { commitOf, type Connection, isOwn, postReply, threadOf } from './client';
+import {
+  commitOf,
+  type Connection,
+  isOwn,
+  isStatus,
+  postReply,
+  type Thread,
+  threadOf,
+} from './client';
 
 /**
  * Commits the edits of a run to its pull request, or opens one. No commit is ever overwritten, and a branch that someone else pushed to stays as it is.
@@ -16,77 +24,92 @@ export async function publish(
   connection: Connection,
 ): Promise<Published | undefined> {
   const { octokit, repo } = connection;
-  const { files } = result;
   const { data } = await octokit.request('GET /repos/{owner}/{repo}', repo);
-  const { html_url, default_branch } = data;
   // another platform answers in its own threads
-  const target = task.thread ? threadOf(task.thread, html_url) : undefined;
-  const issue = target?.number;
-  const reply = (body: string) => postReply(connection, target, body);
+  const thread = task.thread ? threadOf(task.thread, data.html_url) : undefined;
+  const report = formatResult(result);
   // the docs sites of a repository answer in the same thread. Like the branch, the title and the answer name the site only when there are several.
   const site = task.site && isBranchOf(task.branch, task.site) ? task.site : '';
   const where = site ? ` in \`${site}\`` : '';
-  if (task.fork)
-    return reply(
-      `This PR comes from a fork. I can't push to it. Apply these suggestions${where} on the contributor's branch, or ask again after merge.\n\n${formatResult(result)}`,
-    );
-  if (files.length === 0) return reply(`No docs changed${where}. ${formatResult(result)}`);
+  if (task.fork || result.files.length === 0) {
+    const answer = task.fork
+      ? `This PR comes from a fork. I can't push to it. Apply these suggestions${where} on the contributor's branch, or ask again after merge.\n\n${report}`
+      : `No docs changed${where}. ${report}`;
+    return thread && postReply(connection, thread, answer);
+  }
 
-  const base = task.target ?? default_branch;
+  const base = { ref: task.target ?? data.default_branch, sha: task.base };
+  // the reason is of the task, which the agent can't change
+  const reason = reasonOf(task, thread, connection.repository, data.html_url);
   const title = defuseText(
     `docs${site ? `(${site})` : ''}: ${result.title}`.replace(/\s+/g, ' ').slice(0, 200),
   );
-  let reason = `Task: ${task.title}`;
-  if (task.thread) reason = `Refs ${issue ? `#${issue}` : task.thread}`;
-  else {
-    let links = '';
-    for (const { repository, range } of [
-      { repository: connection.repository, range: task.range },
-      ...(task.code ?? []),
-    ])
-      // the code can be on another host
-      if (range && range.from !== range.to && repository.includes('/'))
-        links += ` ${new URL(`/${repository}/compare/${range.from}...${range.to}`, html_url)}`;
-    if (links) reason = `Changes:${links}`;
-  }
-  // the reason is of the task, which the agent can't change
-  const message = { headline: title, body: `${defuseText(result.summary)}\n\n${reason}` };
+  const commit: Commit = {
+    message: { headline: title, body: `${defuseText(result.summary)}\n\n${reason}` },
+    files: result.files,
+  };
   if (!task.pull) {
     const next =
       task.kind === 'init'
         ? 'You can push to this branch, or merge it to start maintaining your docs.'
         : 'You can push to this branch, or comment with `@fumadocs` and what to change.';
-    const body = `${reason}\n\n${defuse(formatResult(result))}\n\n${next}`;
-    return { url: await openPull(connection, task, { title, body, base }, message, files) };
+    const body = `${reason}\n\n${defuse(report)}\n\n${next}`;
+    return { url: await openPull(connection, task, { title, body, base: base.ref }, commit) };
   }
 
-  await commitPull(connection, task.pull, task.base, base, message, files);
-  if (issue) await reply(`Updated the docs${where}: ${result.title}\n\n${formatResult(result)}`);
-
-  const pull_number = task.pull.number;
-  const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
-    ...repo,
-    pull_number,
-  });
-  const update = defuse(`## ${result.title}\n\n${reason}\n\n${formatResult(result)}`);
-  const body = `${pull.body ?? ''}\n\n${update}`;
-  // GitHub takes no more
-  if (!issue && !pull.body?.includes(update) && body.length <= 65_536)
-    await octokit.request('PATCH /repos/{owner}/{repo}/pulls/{pull_number}', {
-      ...repo,
-      pull_number,
-      body,
-    });
+  await commitPull(connection, task.pull, base, commit);
+  if (thread)
+    await postReply(connection, thread, `Updated the docs${where}: ${result.title}\n\n${report}`);
+  const params = { ...repo, pull_number: task.pull.number };
+  const { data: pull } = await octokit.request(
+    'GET /repos/{owner}/{repo}/pulls/{pull_number}',
+    params,
+  );
+  if (!thread) {
+    const update = defuse(`## ${result.title}\n\n${reason}\n\n${report}`);
+    const body = `${pull.body ?? ''}\n\n${update}`;
+    // GitHub takes no more
+    if (!pull.body?.includes(update) && body.length <= 65_536)
+      await octokit.request('PATCH /repos/{owner}/{repo}/pulls/{pull_number}', { ...params, body });
+  }
   return { url: pull.html_url };
 }
+
+/** what started the run, with links */
+function reasonOf(
+  task: PreparedTask,
+  thread: Thread | undefined,
+  repository: string,
+  home: string,
+): string {
+  if (task.thread) return `Refs ${thread ? `#${thread.number}` : task.thread}`;
+  let links = '';
+  for (const { repository: name, range } of [
+    { repository, range: task.range },
+    ...(task.code ?? []),
+  ])
+    // the code can be on another host
+    if (range && range.from !== range.to && name.includes('/'))
+      links += ` ${new URL(`/${name}/compare/${range.from}...${range.to}`, home)}`;
+  return links ? `Changes:${links}` : `Task: ${task.title}`;
+}
+
+type Pull = NonNullable<Task['pull']>;
+
+interface Commit {
+  message: { headline: string; body: string };
+  files: Result['files'];
+}
+
+/** the message like Git has it, tells the commit of an earlier try from those of people */
+const textOf = ({ message }: Commit) => `${message.headline}\n\n${message.body}`;
 
 /** @returns the URL of the pull request */
 async function openPull(
   connection: Connection,
   { branch, base: sha, draft }: PreparedTask,
   pull: { title: string; body: string; base: string },
-  message: CommitMessage,
-  files: Result['files'],
+  commit: Commit,
 ): Promise<string> {
   const { octokit, repo } = connection;
   const open = async (draft: boolean) => {
@@ -106,7 +129,7 @@ async function openPull(
       if (!/reference already exists/i.test(error.message)) throw error;
     });
   try {
-    await createCommit(connection, branch, sha, message, files);
+    await commitFiles(connection, branch, sha, commit);
     return await open(draft).catch((error: Error) => {
       // private repositories of free plans have no drafts
       if (/draft pull requests are not supported/i.test(error.message)) return open(false);
@@ -134,98 +157,54 @@ async function openPull(
 const stale = (branch: string, cause?: unknown) =>
   new Error(`someone pushed to \`${branch}\` during the run, start a new one`, { cause });
 
+/** Adds a commit to an open pull request. What people pushed during the run stays, as long as it's in other files. */
 async function commitPull(
   connection: Connection,
-  { number, branch, head, own, conflicts }: NonNullable<Task['pull']>,
-  sha: string,
-  base: string,
-  message: CommitMessage,
-  files: Result['files'],
+  pull: Pull,
+  base: { ref: string; sha: string },
+  commit: Commit,
 ): Promise<void> {
   const { octokit, repo, repository } = connection;
-  const { data: pull } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
+  const { number, branch, head, own, conflicts } = pull;
+  const { data: current } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
     ...repo,
     pull_number: number,
   });
   if (
-    pull.state !== 'open' ||
-    pull.head.ref !== branch ||
-    branch === base ||
-    branch === pull.base.repo.default_branch ||
-    !isOwn(pull.head, repository)
+    current.state !== 'open' ||
+    current.head.ref !== branch ||
+    branch === base.ref ||
+    branch === current.base.repo.default_branch ||
+    !isOwn(current.head, repository)
   )
     throw new Error(`#${number} was closed or changed during the run, start a new one`);
-  if (own && pull.base.ref !== base)
+  if (own && current.base.ref !== base.ref)
     throw new Error(
-      `#${number} targets \`${pull.base.ref}\` instead of \`${base}\`, close it or change its base, and run it again`,
+      `#${number} targets \`${current.base.ref}\` instead of \`${base.ref}\`, close it or change its base, and run it again`,
     );
 
-  let tip = await commitOf(connection, `heads/${branch}`);
+  const tip = await commitOf(connection, `heads/${branch}`);
   // an earlier try made it and lost the answer
-  if (tip.sha !== head && tip.commit.message === textOf(message)) return;
+  if (tip.sha !== head && tip.commit.message === textOf(commit)) return;
+  // without the merge of the base by an earlier try
+  const pushed = (tip.sha !== head && mergedInto(tip, branch, base.sha)) || tip.sha;
+  if (pushed !== head && (await overlaps(connection, `${head}...${pushed}`, commit.files)))
+    throw stale(branch);
+
   if (conflicts?.length) {
-    const isPushed = tip.sha !== head;
-    if (isPushed && (await overlaps(connection, `${head}...${tip.sha}`, files)))
-      throw stale(branch);
-    const merge = await createMergeCommit(connection, [head, sha], message, files);
-    if (isPushed) {
-      // GitHub merges it with what people pushed. It takes no expected head, so an edit of the same file that arrives only now stays too, unless it conflicts.
-      await octokit
-        .request('POST /repos/{owner}/{repo}/merges', {
-          ...repo,
-          base: branch,
-          head: merge,
-          commit_message: textOf(message),
-        })
-        .catch((error: unknown) => {
-          throw error instanceof RequestError && error.status === 409
-            ? stale(branch, error)
-            : error;
-        });
-      return;
-    }
-    await octokit
-      .request('PATCH /repos/{owner}/{repo}/git/refs/{ref}', {
-        ...repo,
-        ref: `heads/${branch}`,
-        sha: merge,
-        force: false,
-      })
-      .catch(async (cause: unknown) => {
-        const { sha } = await commitOf(connection, `heads/${branch}`);
-        if (sha === merge) return;
-        throw sha === head ? cause : stale(branch, cause);
+    const merge = await createMergeCommit(connection, [head, base.sha], commit);
+    if (pushed === head) await fastForward(connection, pull, merge);
+    // GitHub merges it with what people pushed. It takes no expected head, so an edit of the same file that arrives only now stays too, unless it conflicts.
+    else
+      await mergeInto(connection, branch, merge, textOf(commit)).catch((error: unknown) => {
+        throw isStatus(error, 409) ? stale(branch, error) : error;
       });
     return;
   }
-
-  const mergeMessage = `Merge ${sha} into ${branch}`;
-  /** the commit that the base was merged into, by this try or an earlier one */
-  const mergedInto = ({ parents, commit }: typeof tip) =>
-    parents[1]?.sha === sha && commit.message === mergeMessage ? parents[0].sha : undefined;
-  const pushed = (tip.sha !== head && mergedInto(tip)) || tip.sha;
-  // what people pushed during the run stays, as long as it's in other files
-  if (pushed !== head && (await overlaps(connection, `${head}...${pushed}`, files)))
-    throw stale(branch);
-  if (own && tip.sha === pushed) {
-    // Like the run did. Nothing happens when the branch has the base already.
-    try {
-      await octokit.request('POST /repos/{owner}/{repo}/merges', {
-        ...repo,
-        base: branch,
-        head: sha,
-        commit_message: mergeMessage,
-      });
-    } catch (error) {
-      if (!(error instanceof RequestError)) throw error;
-      if (error.status === 409 && pushed !== head) throw stale(branch, error);
-      // without the permission to change workflows, GitHub refuses a base that changed them
-      if (error.status !== 403 || !/workflow/i.test(error.message)) throw error;
-    }
-    tip = await commitOf(connection, `heads/${branch}`);
-    if (tip.sha !== pushed && mergedInto(tip) !== pushed) throw stale(branch);
-  }
-  await createCommit(connection, branch, tip.sha, message, files);
+  // like the run did, unless an earlier try merged it
+  const merges = own && tip.sha === pushed;
+  const parent = merges ? await mergeBase(connection, pull, tip.sha, base.sha) : tip.sha;
+  await commitFiles(connection, branch, parent, commit);
 }
 
 /** whether commits changed some of the files, or replaced the ones before them */
@@ -246,23 +225,82 @@ async function overlaps(
   return files.some(({ path }) => paths.has(path));
 }
 
+/** Does nothing when the branch has the commit already. */
+const mergeInto = ({ octokit, repo }: Connection, branch: string, sha: string, message: string) =>
+  octokit.request('POST /repos/{owner}/{repo}/merges', {
+    ...repo,
+    base: branch,
+    head: sha,
+    commit_message: message,
+  });
+
+const mergeMessage = (branch: string, base: string) => `Merge ${base} into ${branch}`;
+
+/** the commit that {@link mergeBase} merged the base into, if `commit` is its merge */
+const mergedInto = (
+  { parents, commit }: Awaited<ReturnType<typeof commitOf>>,
+  branch: string,
+  base: string,
+) =>
+  parents[1]?.sha === base && commit.message === mergeMessage(branch, base)
+    ? parents[0].sha
+    : undefined;
+
+/** @returns the commit of the branch, on top of `tip` */
+async function mergeBase(
+  connection: Connection,
+  { branch, head }: Pull,
+  tip: string,
+  base: string,
+): Promise<string> {
+  try {
+    await mergeInto(connection, branch, base, mergeMessage(branch, base));
+  } catch (error) {
+    if (isStatus(error, 409) && tip !== head) throw stale(branch, error);
+    // without the permission to change workflows, GitHub refuses a base that changed them
+    if (!isStatus(error, 403) || !/workflow/i.test(error.message)) throw error;
+  }
+  const merged = await commitOf(connection, `heads/${branch}`);
+  if (merged.sha !== tip && mergedInto(merged, branch, base) !== tip) throw stale(branch);
+  return merged.sha;
+}
+
+async function fastForward(
+  connection: Connection,
+  { branch, head }: Pull,
+  sha: string,
+): Promise<void> {
+  const { octokit, repo } = connection;
+  await octokit
+    .request('PATCH /repos/{owner}/{repo}/git/refs/{ref}', {
+      ...repo,
+      ref: `heads/${branch}`,
+      sha,
+      force: false,
+    })
+    .catch(async (cause: unknown) => {
+      const tip = await commitOf(connection, `heads/${branch}`);
+      if (tip.sha === sha) return;
+      throw tip.sha === head ? cause : stale(branch, cause);
+    });
+}
+
 /**
- * Merges the base with its conflicts resolved: `files` is all that the pull request changes in it.
+ * Merges the base with its conflicts resolved: the files are all that the pull request changes in it.
  *
  * @returns the commit, which is on no branch yet
  */
 async function createMergeCommit(
   connection: Connection,
   parents: [head: string, base: string],
-  message: CommitMessage,
-  files: Result['files'],
+  commit: Commit,
 ): Promise<string> {
   const { octokit, repo } = connection;
   const tree: ({ path: string; mode: '100644' | '100755'; type: 'blob' } & (
     | { sha: string | null }
     | { content: string }
   ))[] = [];
-  for (const { path, content, executable } of files) {
+  for (const { path, content, executable } of commit.files) {
     const mode = executable ? '100755' : '100644';
     if (content === null) {
       // first, a folder can take the place of a file
@@ -290,30 +328,23 @@ async function createMergeCommit(
   });
   const { data: merge } = await octokit.request('POST /repos/{owner}/{repo}/git/commits', {
     ...repo,
-    message: textOf(message),
+    message: textOf(commit),
     tree: created.sha,
     parents,
   });
   return merge.sha;
 }
 
-interface CommitMessage {
-  headline: string;
-  body: string;
-}
-
-const textOf = ({ headline, body }: CommitMessage) => `${headline}\n\n${body}`;
-
-async function createCommit(
+/** commits to a branch, only when its last commit is `expectedHeadOid` */
+async function commitFiles(
   connection: Connection,
   branch: string,
   expectedHeadOid: string,
-  message: CommitMessage,
-  files: Result['files'],
+  commit: Commit,
 ): Promise<void> {
   const additions: { path: string; contents: string }[] = [];
   const deletions: { path: string }[] = [];
-  for (const { path, content } of files)
+  for (const { path, content } of commit.files)
     if (content === null) deletions.push({ path });
     else additions.push({ path, contents: content });
 
@@ -324,16 +355,16 @@ async function createCommit(
         input: {
           branch: { repositoryNameWithOwner: connection.repository, branchName: branch },
           expectedHeadOid,
-          message,
+          message: commit.message,
           fileChanges: { additions, deletions },
         },
       },
     )
     .catch(async (cause: unknown) => {
-      const { sha, parents, commit } = await commitOf(connection, `heads/${branch}`);
-      if (sha === expectedHeadOid) throw cause;
+      const tip = await commitOf(connection, `heads/${branch}`);
+      if (tip.sha === expectedHeadOid) throw cause;
       // of an earlier try: runs on a branch take turns, and the commits of people have other messages
-      if (parents[0]?.sha === expectedHeadOid && commit.message === textOf(message)) return;
+      if (tip.parents[0]?.sha === expectedHeadOid && tip.commit.message === textOf(commit)) return;
       throw stale(branch, cause);
     });
 }
