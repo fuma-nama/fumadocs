@@ -136,19 +136,35 @@ test('a fork only receives suggestions, even if a runner returned edits', async 
   expect([...repo.branches.keys()]).toEqual(['main']);
 });
 
+/** the run resolved the conflicts of its pull request with the base */
+const conflicted: PreparedTask = {
+  ...ownTask,
+  pull: { ...ownTask.pull!, conflicts: ['docs/a.mdx'] },
+};
+const resolved: Result = {
+  ...result,
+  files: [
+    { path: 'docs/a.mdx', content: 'QQ==', executable: true },
+    { path: 'docs/image.png', content: '/w==' },
+    { path: 'docs/b.mdx', content: null },
+  ],
+};
+const moveRoute = `PATCH /git/refs/${encodeURIComponent(`heads/${pull.head.ref}`)}`;
+
+/** a commit of a person on the branch of {@link pull}, which the returned function pushes */
+function withHuman(filename: string) {
+  const sha = 'e'.repeat(40);
+  const compares = { [`${head}...${sha}`]: { status: 'ahead', files: [{ filename }] } };
+  const repo = createGitHub({ ...withPull, compares });
+  repo.commits.set(sha, { message: 'human edit', parents: [head] });
+  return { repo, sha, push: () => void repo.branches.set(pull.head.ref, sha) };
+}
+
 test('resolved conflicts become a merge commit on top of the base', async () => {
-  const conflicted = { ...ownTask, pull: { ...ownTask.pull!, conflicts: ['docs/a.mdx'] } };
-  const edits: Result = {
-    ...result,
-    files: [
-      { path: 'docs/a.mdx', content: 'QQ==', executable: true },
-      { path: 'docs/image.png', content: '/w==' },
-      { path: 'docs/b.mdx', content: null },
-    ],
-  };
-  const url = 'https://github.com/acme/docs/pull/3';
   const repo = createGitHub(withPull);
-  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
+  expect(await publish(conflicted, resolved, [platform])).toEqual({
+    url: 'https://github.com/acme/docs/pull/3',
+  });
   const { parents, files } = repo.tip(pull.head.ref);
   expect(parents).toEqual([head, base]);
   const blob = { mode: '100644', type: 'blob' };
@@ -161,51 +177,53 @@ test('resolved conflicts become a merge commit on top of the base', async () => 
     ],
   });
   expect(repo.calls).not.toContain('POST /merges');
+});
 
-  const refRoute = `PATCH /git/refs/${encodeURIComponent(`heads/${pull.head.ref}`)}`;
-  const retry = createGitHub(withPull);
-  retry.lose(refRoute);
-  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
-  const count = retry.commits.size;
-  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
-  expect(retry.commits.size).toBe(count);
+test('resolved conflicts are committed once when the answer gets lost', async () => {
+  const url = 'https://github.com/acme/docs/pull/3';
+  const repo = createGitHub(withPull);
+  repo.lose(moveRoute);
+  expect(await publish(conflicted, resolved, [platform])).toEqual({ url });
+  const count = repo.commits.size;
+  expect(await publish(conflicted, resolved, [platform])).toEqual({ url });
+  expect(repo.commits.size).toBe(count);
+});
 
-  const human = 'e'.repeat(40);
-  const compares = (filename: string) => ({
-    [`${head}...${human}`]: { status: 'ahead', files: [{ filename }] },
+test('resolved conflicts are merged with what people pushed to other files', async () => {
+  const { repo, sha, push } = withHuman('src/index.ts');
+  push();
+  repo.lose('POST /merges');
+  expect(await publish(conflicted, resolved, [platform])).toEqual({
+    url: 'https://github.com/acme/docs/pull/3',
   });
-  const pushed = createGitHub({ ...withPull, compares: compares('src/index.ts') });
-  pushed.commits.set(human, { message: 'human edit', parents: [head] });
-  pushed.branches.set(pull.head.ref, human);
-  pushed.lose('POST /merges');
-  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
-  const tip = pushed.tip(pull.head.ref);
-  expect(tip.parents).toEqual([human, expect.any(String)]);
-  expect(pushed.commits.get(tip.parents[1])).toMatchObject({
+  const tip = repo.tip(pull.head.ref);
+  expect(tip.parents).toEqual([sha, expect.any(String)]);
+  expect(repo.commits.get(tip.parents[1])).toMatchObject({
     parents: [head, base],
     files: { base_tree: `tree-${base}` },
   });
 
-  const conflicting = createGitHub({ ...withPull, compares: compares('src/index.ts') });
-  conflicting.branches.set(pull.head.ref, human);
-  conflicting.commits.set(human, { message: 'human edit', parents: [head] });
-  conflicting.refuse('POST /merges', () => 'Merge conflict', 409);
-  await expect(publish(conflicted, edits, [platform])).rejects.toThrow('someone pushed');
+  const conflicting = withHuman('src/index.ts');
+  conflicting.push();
+  conflicting.repo.refuse('POST /merges', () => 'Merge conflict', 409);
+  await expect(publish(conflicted, resolved, [platform])).rejects.toThrow('someone pushed');
+});
 
-  for (const during of ['the run', 'the commit']) {
-    const raced = createGitHub({ ...withPull, compares: compares('docs/a.mdx') });
-    raced.commits.set(human, { message: 'human edit', parents: [head] });
-    if (during === 'the run') raced.branches.set(pull.head.ref, human);
-    raced.refuse(refRoute, () => {
-      raced.branches.set(pull.head.ref, human);
+test.each(['the run', 'the commit'])(
+  'resolved conflicts never overwrite what people pushed to the same files during %s',
+  async (during) => {
+    const { repo, sha, push } = withHuman('docs/a.mdx');
+    if (during === 'the run') push();
+    repo.refuse(moveRoute, () => {
+      push();
       return 'Update is not a fast forward';
     });
-    await expect(publish(conflicted, edits, [platform])).rejects.toThrow(
+    await expect(publish(conflicted, resolved, [platform])).rejects.toThrow(
       `someone pushed to \`${pull.head.ref}\` during the run, start a new one`,
     );
-    expect(raced.branches.get(pull.head.ref)).toBe(human);
-  }
-});
+    expect(repo.branches.get(pull.head.ref)).toBe(sha);
+  },
+);
 
 test('edits its pull request when GitHub refuses to merge changed workflows, and rethrows other 403s', async () => {
   const repo = createGitHub(withPull);
@@ -1220,6 +1238,11 @@ test('GitHub Enterprise Server, with requests that end', async () => {
   });
   await platform.pull('docs-factory/');
   expect(signals).toEqual([expect.any(AbortSignal)]);
+});
+
+test('the published types need no Octokit, which is bundled', async () => {
+  const types = await fs.readFile(path.resolve(import.meta.dirname, '../dist/github.d.ts'), 'utf8');
+  expect(types).not.toContain('@octokit');
 });
 
 type FakeComment = NonNullable<GitHubEvent['comment']>;

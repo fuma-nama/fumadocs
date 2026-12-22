@@ -9,9 +9,10 @@ import type { Answer, ToolCalls } from './agent';
 import { formatResult, type Platform } from './platform';
 import { loadConfig } from './config';
 import { openGit, repositoryOf } from './git';
-import { prepare, siteOf, sitesOf } from './prepare';
+import { branchScope, prepare, siteOf, sitesOf } from './prepare';
 import { publishResult } from './publish';
-import { finish, run, type RunState, start } from './run';
+import { finish, type RunState, start } from './round';
+import { run } from './run';
 import { checkPages, runScript } from './site';
 import {
   isBranchOf,
@@ -136,6 +137,27 @@ async function readTask(
   return task && { ...task, code };
 }
 
+/** a task that a platform can publish, with the pull request to continue on */
+async function readPublishable(values: Values, platforms: Platform[]): Promise<Task | undefined> {
+  // a run costs money, so this can't wait for `publish`
+  if (!platforms.some((platform) => platform.publish))
+    throw new Error('no platform can publish, pass one like `github()` to `cli()`');
+  const git = await openGit();
+  const task = await readTask(values, platforms);
+  if (!task) return;
+  const scope = branchScope(task.kind, siteOf(git), await sitesOf(git));
+  // a comment on the pull request of another docs site asks nothing of this one, while one on the upgrade asks each docs site
+  if (
+    task.pull?.own &&
+    !isBranchOf(task.pull.branch, scope) &&
+    !task.pull.branch.startsWith(prefixOf('upgrade', ''))
+  )
+    return;
+  if (!task.fork)
+    for (const platform of platforms) task.pull ??= await platform.pull?.(prefixOf(task.id, scope));
+  return task;
+}
+
 const noChange = 'the commits change no code, so there is nothing to do';
 
 async function main(platforms: Platform[]): Promise<void> {
@@ -153,31 +175,13 @@ async function main(platforms: Platform[]): Promise<void> {
 
   switch (command) {
     case 'prepare': {
-      let task: Task | undefined;
       // a service can write the task, when its platform is on another machine
-      if (file) task = taskSchema.parse(await readJson(file));
-      else {
-        // a run costs money, so this can't wait for `publish`
-        if (!platforms.some((platform) => platform.publish))
-          throw new Error('no platform can publish, pass one like `github()` to `cli()`');
-        const git = await openGit();
-        task = await readTask(values, platforms);
-        // like in `prepare()`, the docs sites share the pull request of upgrades
-        const site = (await sitesOf(git)).length > 1 && task?.kind !== 'upgrade' ? siteOf(git) : '';
-        // a comment on the pull request of another docs site asks nothing of this one, while one on the upgrade asks each docs site
-        if (
-          task?.pull?.own &&
-          !isBranchOf(task.pull.branch, site) &&
-          !task.pull.branch.startsWith(prefixOf('upgrade', ''))
-        )
-          task = undefined;
-        if (!task) {
-          await write();
-          return console.log('the event asks for nothing');
-        }
-        if (!task.fork)
-          for (const platform of platforms)
-            task.pull ??= await platform.pull?.(prefixOf(task.id, site));
+      const task = file
+        ? taskSchema.parse(await readJson(file))
+        : await readPublishable(values, platforms);
+      if (!task) {
+        await write();
+        return console.log('the event asks for nothing');
       }
       const prepared = await prepare(task);
       if (!prepared) console.log(noChange);
