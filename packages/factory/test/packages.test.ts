@@ -118,6 +118,21 @@ test('a package without a new major version keeps its notes next to a guide', as
   expect(request).not.toContain('### Notes of base-ui');
 });
 
+test('guides are in the order of their versions', async () => {
+  await setup(
+    '18.0.0',
+    '17.2.0',
+    () => undefined,
+    (name) => `Guide ${name}`,
+  );
+  // behind the core, which comes first
+  await fs.writeFile(
+    '../node_modules/fumadocs-ui/package.json',
+    JSON.stringify({ name: '@fumadocs/base-ui', version: '16.2.0' }),
+  );
+  expect(await upgrade(signal)).toMatch(/Guide index\nGuide v17\nGuide v18/);
+});
+
 test('keeps the newest notes of each package when they are too long', async () => {
   await setup(
     '17.2.0',

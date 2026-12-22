@@ -63,7 +63,7 @@ async function changesOf(updates: PackageUpdate[], signal: AbortSignal): Promise
   for (const update of updates) for (const name of guidesOf(update)) names.add(name);
   const guides = new Map<string, string>();
   if (names.size > 0)
-    for (const name of ['', ...names]) {
+    for (const name of ['', ...[...names].sort()]) {
       const guide = await get(`https://fumadocs.dev/docs/upgrade${name && `/${name}`}.md`, signal);
       // a new major version can have none yet
       if (guide) guides.set(name, await guide.text());
