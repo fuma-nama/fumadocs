@@ -68,7 +68,6 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "fumadocs-core": "^16.18.0 || ^17.0.1",
     "vite": "7.x.x || 8.x.x"
   },
   "engines": {

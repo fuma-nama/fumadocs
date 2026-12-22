@@ -22,7 +22,7 @@ export default defineConfig({
 
 ## Content Source
 
-Set `source` to the output of [`loader()`](/docs/headless/source-api). Factory loads all pages from it to verify edits. Pass a function for lazy loaders, or an array for multiple loaders:
+With `source`, Factory loads all pages to verify edits. Set it to the output of [`loader()`](/docs/headless/source-api). Pass a function for lazy loaders, or an array for multiple loaders:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -33,6 +33,38 @@ export default defineConfig({
   include: ['content'],
 });
 ```
+
+### Other Frameworks
+
+`source` is optional, and accepts any object that lists your pages. For example, to compile all MDX files:
+
+```ts title="factory.config.ts"
+import { glob, readFile } from 'node:fs/promises';
+import { compile } from '@mdx-js/mdx';
+import { defineConfig, type Source } from '@fumadocs/factory';
+
+const source: Source = {
+  async getPages() {
+    const pages = [];
+    for await (const file of glob('docs/**/*.mdx')) {
+      pages.push({
+        url: file,
+        // throws if the page has a mistake
+        load: async () => compile(await readFile(file)),
+      });
+    }
+
+    return pages;
+  },
+};
+
+export default defineConfig({
+  source,
+  include: ['docs'],
+});
+```
+
+Without a `source`, add the build command of your site to [`checks`](#checks).
 
 ### Vite Config
 
@@ -140,7 +172,7 @@ In GitHub Actions, [allowlist any domains](/docs/cli/factory/hosting#github-work
 
 ## Plugins
 
-Reuse `include`, `ignore`, `checks`, and `tools` across repositories with plugins:
+Reuse options across repositories with plugins. A plugin can also add `instructions` for the agent, and `updates` to tell it what to upgrade every week:
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
@@ -150,6 +182,7 @@ function acme(): FactoryPlugin {
   return {
     ignore: ['**/*.test.ts'],
     checks: ['npm run lint'],
+    instructions: 'Write "sign in", never "log in".',
   };
 }
 

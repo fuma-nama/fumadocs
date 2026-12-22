@@ -15,7 +15,7 @@ This guide runs Factory in GitHub Actions with your own API key. You can also us
 
 ## Setup
 
-Factory requires a GitHub repository and Fumadocs 16.18 or later. Yarn Plug'n'Play isn't supported.
+Factory requires a GitHub repository and Fumadocs 16.18 or later. For docs without Fumadocs, see [Other Frameworks](#other-frameworks). Yarn Plug'n'Play isn't supported.
 
 ### Add Factory Files [step]
 
@@ -145,6 +145,35 @@ npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 Local runs execute shell commands with your user permissions. Use a container or sandbox when running against untrusted issues.
 
 </Callout>
+
+## Other Frameworks
+
+Factory can maintain docs that are built with another framework, like Docusaurus, Starlight, VitePress, or MkDocs. On [Factory Cloud](/docs/cli/factory/cloud), the setup is the same as for Fumadocs. To use your own API key instead, let the agent write the config in your docs directory:
+
+```bash
+export AI_GATEWAY_API_KEY=your-key
+npx @fumadocs/factory run --init --model provider/model
+```
+
+It finds your pages and the commands that check them, and creates a `factory.config.ts`:
+
+```ts title="factory.config.ts"
+export default {
+  model: 'provider/model',
+  // your pages, and the file that lists them
+  include: ['website/docs', 'website/sidebars.ts'],
+  checks: ['npm run build'],
+};
+```
+
+For GitHub Actions, add the [workflow](/docs/cli/factory/hosting#manual-setup), and install Factory with your packages:
+
+```yaml title=".github/workflows/docs-factory.yml"
+with:
+  install: npm ci && npm install -g @fumadocs/factory
+```
+
+Weekly upgrades are only available for Fumadocs and Fumapress.
 
 ## Troubleshooting
 

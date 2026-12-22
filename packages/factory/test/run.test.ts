@@ -1272,7 +1272,7 @@ ${config(`tools: () => ({ screenshot: tool({
     [call('3', 'bash', { command: 'cat big.txt' }), call('4', 'bash', { command: 'cat big.txt' })],
   ];
   const model = createModel({
-    tokens: () => 80_000,
+    tokens: () => 140_000,
     answer(prompt) {
       if (prompt.length > 2 && prompt.at(-1)!.role === 'user') {
         notes.push(answers.length);
@@ -1293,7 +1293,7 @@ test('a model that calls a tool instead of writing notes', async () => {
   ];
   const requests: string[] = [];
   const model = createModel({
-    tokens: () => 120_000,
+    tokens: () => 180_000,
     answer(prompt) {
       const last = prompt.at(-1)!;
       requests.push(JSON.stringify(prompt));
@@ -1323,7 +1323,7 @@ test('notes count for the limits', async () => {
   const { task } = await setup('limits: { steps: 3 }');
   let requests = 0;
   const model = createModel({
-    tokens: () => 120_000,
+    tokens: () => 180_000,
     answer: () => [call(String(++requests), 'bash', { command: 'true' })],
   });
   await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
@@ -1343,7 +1343,7 @@ test('notes for a service that calls the model itself', () => {
       { role: 'assistant', content: 'b' },
       { role: 'user', content: 'c' },
     ],
-    100_000,
+    160_000,
   )!;
   expect(notes.request[0]).toBe(system);
   expect(notes.compact('notes', 'openai/gpt-6')[0]).toEqual(system);
@@ -1554,6 +1554,62 @@ export default { plugins: [fumadocsMdx(), nav] };
   expect(prompts[3]).toMatch(/check` fails:[^]*virtual:nav/);
   expect(files.map((file) => file.path)).toEqual(['site/AGENTS.md', 'site/factory.vite.ts']);
   expect(checks).toEqual([{ name: check }]);
+});
+
+test('a setup writes the config of docs without a framework that Factory knows', async () => {
+  const { repo } = await setup();
+  await repo.write({
+    'site/package.json': null,
+    'site/factory.config.ts': null,
+    'site/factory.vite.ts': null,
+  });
+  await repo.commit('chore: no Node.js');
+  const write = (include: string) => ({
+    tool: 'write',
+    input: {
+      file_path: 'site/factory.config.ts',
+      content: `export default { include: ['${include}'], checks: ['test -f content/index.mdx'] };\n`,
+    },
+  });
+  const { model, prompts } = script([
+    write('content'),
+    'A\n\nB',
+    write('site/content'),
+    'A\n\nB',
+    edit('client.mdx', 'createClient', 'openClient'),
+    'A\n\nB',
+  ]);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files, checks } = await run(task, { model });
+  expect(prompts[0]).not.toContain('Fumadocs `loader()`');
+  expect(prompts[2]).toContain('`include` matches no file');
+  expect(files.map((file) => file.path)).toEqual(['site/factory.config.ts']);
+  expect(checks).toEqual([{ name: check }, { name: 'test -f content/index.mdx' }]);
+
+  // then it works like any other site, without upgrades
+  await repo.commit('docs: set up Factory');
+  const asked = await prepare({ id: 'request', title: 'Edit', request: 'Edit' });
+  expect((await run(asked, { model })).files.map((file) => file.path)).toEqual([
+    'site/content/client.mdx',
+  ]);
+  expect(prompts[4]).not.toContain('getPages()');
+  const upgrade = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
+  expect(await run(upgrade, { model })).toMatchObject({
+    summary: 'Everything is up to date.',
+    files: [],
+  });
+});
+
+test.each([
+  [{ 'fumadocs-core': '17.0.0' }, 'the output of Fumadocs `loader()`'],
+  [{ 'fumadocs-core': '17.0.0', fumapress: '2.2.1' }, 'pressSource(press)'],
+])('a setup with %j has the steps of its framework', async (dependencies, steps) => {
+  const { repo } = await setup();
+  await repo.write({ 'site/package.json': JSON.stringify({ type: 'module', dependencies }) });
+  await repo.commit('chore: add packages');
+  const { model, prompts } = script(['Nothing to do.']);
+  await run(await prepare({ id: 'setup', title: 'Set up', kind: 'init' }), { model });
+  expect(prompts[0]).toContain(steps);
 });
 
 test('writes the conventions where `AGENTS.md` links to', async () => {

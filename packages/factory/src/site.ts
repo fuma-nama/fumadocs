@@ -1,8 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Page } from 'fumadocs-core/source';
 import type { Plugin } from 'vite';
-import type { FactoryConfig } from './config';
 
 /** loads a module of the site with the Vite config `factory.vite.ts`, each call runs the current files */
 export async function importModule<T>(file: string, plugins: Plugin[] = []): Promise<T> {
@@ -44,25 +42,4 @@ export async function runScript(code: string): Promise<void> {
       load: (id) => (id === file ? code : undefined),
     },
   ]);
-}
-
-/** loads all pages in all languages, and returns what fails */
-export async function checkPages({ source }: Pick<FactoryConfig, 'source'>): Promise<string> {
-  // the pages of a dynamic file often fail alike
-  const problems = new Set<string>();
-  const checks: Promise<void>[] = [];
-  const check = async ({ absolutePath, url, data }: Page) => {
-    try {
-      // what search indexes too, a mistake in the syntax of a page only fails here
-      if (typeof data.structuredData === 'function') await data.structuredData();
-    } catch (error) {
-      problems.add(`${absolutePath ?? url}: ${(error as Error).message}\n\n`);
-    }
-  };
-  for (const item of [source].flat()) {
-    const loader = typeof item === 'function' ? await item() : item;
-    for (const page of loader.getPages()) checks.push(check(page));
-  }
-  await Promise.all(checks);
-  return Array.from(problems).join('');
 }

@@ -7,7 +7,7 @@ description: Run Factory on your GitHub repositories without managing API keys o
 
 ## Setup
 
-Your repository needs Fumadocs 16.18 or later, and a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the GitHub account can add docs sites and change settings.
+Factory works with any docs that are in a GitHub repository, with [Fumadocs](/docs/cli/factory) or another framework. If they use Node.js packages, commit a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the GitHub account can add docs sites and change settings.
 
 ### Install the GitHub App [step]
 
@@ -15,7 +15,7 @@ Your repository needs Fumadocs 16.18 or later, and a lockfile of npm, pnpm, Yarn
 
 ### Add a Docs Site [step]
 
-Choose the repository of your docs, and select **Set up**. To change the detected root directory, select **Edit**.
+Choose the repository of your docs, and select **Set up**. Factory detects the root directory, and you can enter another one.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
@@ -34,7 +34,7 @@ Your docs may need [environment variables](#environment-variables), access to [w
 
 ### Merge the Setup Pull Request [step]
 
-The setup run opens a pull request with these files:
+The setup run opens a pull request. For a Fumadocs site, it has these files:
 
 <Files>
   <Folder name="apps/docs" defaultOpen>

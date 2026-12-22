@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { build, install, upgrade } from '@/packages';
+import { upgrade } from '@/integrations/upgrade';
+import { build, install } from '@/packages';
 import { createRepo, page } from './utils';
 
 const { signal } = new AbortController();

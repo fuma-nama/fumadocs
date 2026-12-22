@@ -13,7 +13,8 @@ import { branchScope, prepare, siteOf, sitesOf } from './prepare';
 import { publishResult } from './publish';
 import { finish, type RunState, start } from './round';
 import { run } from './run';
-import { checkPages, runScript } from './site';
+import { runScript } from './site';
+import { checkPages } from './source';
 import {
   isBranchOf,
   otherSites,
@@ -30,7 +31,7 @@ const help = `Usage: fumadocs-factory <command>, in the folder of factory.config
   run [task.json]       let the agent do a task in this checkout
 
 On the docs, agents can use these too:
-  check                 load all pages, and print what fails
+  check                 load the config and all pages, and print what fails
   eval                  run a script from stdin, it can import the modules of the site
 
 On a machine for the agent, like in GitHub Actions:
@@ -45,8 +46,8 @@ Tasks, the event of the CI job by default:
   --since <ref>         the changes since a commit, with uncommitted ones
   --issue <id>          an issue, or a ticket of another platform
   --request <text>      your own words
-  --upgrade             update the Fumadocs packages, and migrate the site
-  --init                make the site load, and review the config
+  --upgrade             update the packages of Fumadocs, and migrate the site
+  --init                write the config, or make it load and review it
 
 Options:
   --code <dir>          a repository with code of the docs, can be repeated (--since uses its commits)
@@ -212,9 +213,10 @@ async function main(platforms: Platform[]): Promise<void> {
     case 'eval':
       return runScript(await text(process.stdin));
     case 'check': {
-      const problems = await checkPages(await loadConfig());
+      const { source = [] } = await loadConfig();
+      const problems = await checkPages(source);
       if (problems) throw new Error(problems.trim());
-      return console.log('all pages load');
+      return console.log('found no problems');
     }
     case 'start':
       return write((await start(preparedTaskSchema.parse(await readJson(file)), log)).state);
