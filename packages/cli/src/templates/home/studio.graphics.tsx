@@ -5,7 +5,7 @@ import {
   CodeBlockTabsTrigger,
 } from 'fumadocs-ui/components/codeblock';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
-import type { CSSProperties } from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
 
 export interface Image {
   /** a path in `public/`, or a URL */
@@ -48,19 +48,57 @@ export type Graphic =
   /** what the product consists of or works with, three to twelve parts */
   | { kind: 'parts'; parts: { title: string; description?: string }[] };
 
-// neighbours get another light and another angle, so that two pictures of one kind don't look alike
-const lights = ['studio-window', 'studio-spot', 'studio-blind', 'studio-door'];
+const beam = '-inset-y-[30%] -left-[6%] right-[2%] rotate-9 skew-x-[-26deg]';
+// what the sun shines through. Neighbours get another one and another angle, so that two pictures of one kind don't look alike
+const lights = [
+  // a window with bars
+  `${beam} bg-[repeating-linear-gradient(90deg,white_0_31%,transparent_31%_34.5%)] mask-[repeating-linear-gradient(black_0_29.6%,transparent_30.1%_32%,black_32.5%)]`,
+  // a spotlight
+  '-inset-4 bg-[radial-gradient(60%_78%_at_42%_42%,white_55%,transparent)]',
+  // blinds
+  `${beam} bg-[repeating-linear-gradient(white_0_2.5rem,transparent_2.6rem_4rem)] mask-r-from-72% mask-r-to-73%`,
+  // a door
+  `${beam} bg-[linear-gradient(90deg,transparent_18%,white_18.5%_82%,transparent_82.5%)]`,
+];
+
+/** a wall with the sun on it. What stands in front of the light is `relative` */
+export function Wall({
+  brand = false,
+  light = 0,
+  className,
+  children,
+  ...props
+}: ComponentProps<'div'> & { brand?: boolean; light?: number }) {
+  return (
+    <div
+      className={`relative isolate overflow-hidden bg-[radial-gradient(120%_110%_at_100%_100%,rgb(0_0_0/0.32),transparent_65%),radial-gradient(90%_90%_at_0%_0%,rgb(255_255_255/0.4),transparent_75%)] dark:bg-[radial-gradient(120%_110%_at_100%_100%,rgb(0_0_0/0.55),transparent_70%)] ${brand ? 'bg-fd-primary dark:bg-[color-mix(in_oklab,var(--color-fd-primary)_46%,black)]' : 'bg-wall'} ${className}`}
+      {...props}
+    >
+      <div
+        aria-hidden
+        // overlay would shift the hue of the brand
+        className={`pointer-events-none absolute blur-[3px] ${brand ? 'opacity-50 mix-blend-soft-light' : 'opacity-62 mix-blend-overlay dark:opacity-50'} ${lights[light % lights.length]}`}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-grain opacity-45 mix-blend-overlay"
+      />
+      {children}
+    </div>
+  );
+}
 
 /** A photograph of the graphic: phones print it to the edges of the screen. */
 export function Stage({ graphic, index }: { graphic: Graphic; index: number }) {
   // text needs the width of a phone, so objects lie flat there
   const posed = graphic.kind !== 'image' && graphic.kind !== 'steps';
   return (
-    <div
-      className={`studio ${lights[index % lights.length]} @container grid max-sm:-mx-(--gutter) sm:rounded-3xl lg:min-h-112 ${graphic.kind === 'steps' ? 'content-end' : 'content-center'}`}
+    <Wall
+      light={index}
+      className={`@container grid max-sm:-mx-(--gutter) sm:rounded-3xl lg:min-h-112 ${graphic.kind === 'steps' ? 'content-end' : 'content-center'}`}
     >
       <div
-        className={`relative z-1 min-w-0 ${graphic.kind === 'steps' ? 'px-[max(1rem,4cqi)] pt-[max(2.5rem,5cqi)]' : 'px-[max(1rem,7cqi)] py-[max(2.5rem,8cqi)]'} ${
+        className={`relative min-w-0 ${graphic.kind === 'steps' ? 'px-[max(1rem,4cqi)] pt-[max(2.5rem,5cqi)]' : 'px-[max(1rem,7cqi)] py-[max(2.5rem,8cqi)]'} ${
           posed
             ? index % 2
               ? '@xl:transform-[perspective(90rem)_rotateX(24deg)_rotateZ(5deg)]'
@@ -70,7 +108,7 @@ export function Stage({ graphic, index }: { graphic: Graphic; index: number }) {
       >
         {draw(graphic)}
       </div>
-    </div>
+    </Wall>
   );
 }
 
@@ -115,14 +153,15 @@ export function Hero({
   }
 
   return (
-    <div
+    <Wall
+      brand
       style={
         {
           '--name-ratio': width / 70,
           '--ratio': image && image.width / image.height,
         } as CSSProperties
       }
-      className="studio studio-brand studio-window @container grid content-center [--pad:clamp(1rem,5cqi,4rem)]"
+      className="@container grid content-center [--pad:clamp(1rem,5cqi,4rem)]"
     >
       <div className="grid px-(--pad) py-[max(2.5rem,var(--pad))] [--name:min(calc((100cqi-2*var(--pad))/var(--name-ratio)),24svh,14rem)]">
         {name && (
@@ -136,13 +175,13 @@ export function Hero({
               y="70"
               textLength={width}
               lengthAdjust="spacingAndGlyphs"
-              className="fill-(--print) font-sans text-[100px] font-extrabold"
+              className="fill-fd-primary-foreground/88 font-sans text-[100px] font-extrabold dark:fill-fd-primary/88"
             >
               {name}
             </text>
           </svg>
         )}
-        <div className="relative z-1 -mt-[calc(var(--name)*0.14)] min-w-0">
+        <div className="relative -mt-[calc(var(--name)*0.14)] min-w-0">
           {image ? (
             <Screen
               {...image}
@@ -153,7 +192,7 @@ export function Hero({
           )}
         </div>
       </div>
-    </div>
+    </Wall>
   );
 }
 
@@ -163,7 +202,7 @@ function Screen({ src, dark, alt, width, height, className = '' }: Image & { cla
     <div
       // a tall image, like the screen of a phone, keeps to the height of a wide one
       style={{ maxWidth: `${Math.round((width / height) * 44)}rem` }}
-      className={`studio-slab mx-auto rounded-2xl p-2 ${className}`}
+      className={`mx-auto rounded-2xl bg-slab p-2 shadow-slab ${className}`}
     >
       <img
         src={src}
@@ -190,7 +229,7 @@ export function Examples({ examples }: { examples: Example[] }) {
   if (examples.length === 1) return <Code {...first} />;
   return (
     <CodeBlockTabs defaultValue={first.title} className="my-0 rounded-none border-0 bg-transparent">
-      <CodeBlockTabsList className="studio-slab rounded-t-xl border-b">
+      <CodeBlockTabsList className="rounded-t-xl border-b bg-slab shadow-slab">
         {examples.map((example) => (
           <CodeBlockTabsTrigger key={example.title} value={example.title}>
             {example.title}
@@ -246,7 +285,7 @@ function Sheet({
         } as CSSProperties
       }
       // the longest line sets the size of the code, a mono character is 0.6em wide
-      className={`studio-slab @container relative [--code:clamp(0.75rem,calc(100cqi/var(--columns)/0.6),0.9375rem)] ${tabbed ? 'rounded-b-xl' : 'rounded-xl'}`}
+      className={`@container relative bg-slab shadow-slab [--code:clamp(0.75rem,calc(100cqi/var(--columns)/0.6),0.9375rem)] ${tabbed ? 'rounded-b-xl' : 'rounded-xl'}`}
     >
       {marked !== -1 && (
         <div
@@ -277,7 +316,7 @@ function Files({ files, mark }: Extract<Graphic, { kind: 'files' }>) {
           <li
             key={path}
             style={{ marginInlineStart: `${(parts.length - 1) * 1.5}rem` }}
-            className={`studio-slab studio-card flex min-h-15 flex-wrap items-baseline gap-x-4 rounded-t-xl px-4 pt-3 pb-5 not-first:-mt-3 last:rounded-b-xl ${path === mark ? 'bg-fd-primary text-fd-primary-foreground' : ''}`}
+            className={`flex min-h-15 flex-wrap items-baseline gap-x-4 rounded-t-xl px-4 pt-3 pb-5 shadow-card not-first:-mt-3 last:rounded-b-xl ${path === mark ? 'bg-fd-primary text-fd-primary-foreground' : 'bg-slab'}`}
           >
             <span className="font-mono text-sm wrap-anywhere" dir="ltr">
               {parts.at(-1)}
@@ -313,7 +352,7 @@ function Chart({ caption, bars }: Extract<Graphic, { kind: 'chart' }>) {
               <span
                 aria-hidden
                 style={{ '--size': bar.value / max } as CSSProperties}
-                className={`studio-slab w-[max(0.5rem,calc((100%-1rem-var(--digits)*0.9rem)*var(--size)))] rounded-[3px] ${bars.length > 3 ? 'h-10' : 'h-15'} ${i === 0 ? 'bg-fd-primary' : ''}`}
+                className={`w-[max(0.5rem,calc((100%-1rem-var(--digits)*0.9rem)*var(--size)))] rounded-[3px] shadow-slab ${bars.length > 3 ? 'h-10' : 'h-15'} ${i === 0 ? 'bg-fd-primary' : 'bg-slab'}`}
               />
               <span className="text-2xl leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums">
                 {bar.display}
@@ -335,7 +374,7 @@ function Steps({ steps }: Extract<Graphic, { kind: 'steps' }>) {
         <li
           key={step.title}
           style={{ '--step': i, '--left': steps.length - 1 - i } as CSSProperties}
-          className={`studio-slab studio-card relative rounded-t-xl px-4 pt-4 pb-7 @max-3xl:me-[calc(var(--left)*1rem)] @max-3xl:not-first:-mt-3 @3xl:min-h-[calc(9rem+var(--step)*3.5rem)] @3xl:min-w-0 @3xl:flex-1 @3xl:p-6 ${i === steps.length - 1 ? 'bg-fd-primary text-fd-primary-foreground' : ''}`}
+          className={`relative rounded-t-xl px-4 pt-4 pb-7 shadow-card @max-3xl:me-[calc(var(--left)*1rem)] @max-3xl:not-first:-mt-3 @3xl:min-h-[calc(9rem+var(--step)*3.5rem)] @3xl:min-w-0 @3xl:flex-1 @3xl:p-6 ${i === steps.length - 1 ? 'bg-fd-primary text-fd-primary-foreground' : 'bg-slab'}`}
         >
           <span className="block text-lg leading-snug font-medium @3xl:text-xl">{step.title}</span>
           {step.description && (
@@ -352,9 +391,9 @@ function Steps({ steps }: Extract<Graphic, { kind: 'steps' }>) {
 /** a tray of caps */
 function Parts({ parts }: Extract<Graphic, { kind: 'parts' }>) {
   return (
-    <ul className="studio-slab grid grid-cols-2 gap-2.5 rounded-3xl p-4 @2xl:auto-rows-[minmax(5.5rem,auto)] @2xl:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-2.5 rounded-3xl bg-slab p-4 shadow-slab @2xl:auto-rows-[minmax(5.5rem,auto)] @2xl:grid-cols-3">
       {parts.map((part) => (
-        <li key={part.title} className="studio-cap min-w-0 rounded-xl p-3.5">
+        <li key={part.title} className="min-w-0 rounded-xl bg-slab p-3.5 shadow-cap">
           <span className="block leading-snug font-medium wrap-anywhere">{part.title}</span>
           {part.description && (
             <span className="mt-0.5 block text-[0.8125rem] leading-snug wrap-anywhere opacity-80">

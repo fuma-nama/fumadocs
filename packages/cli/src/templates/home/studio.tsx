@@ -1,7 +1,15 @@
 import Link from 'fumadocs-core/link';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Example, Examples, type Graphic, Hero, type Image, Stage } from './home-graphics';
+import {
+  type Example,
+  Examples,
+  type Graphic,
+  Hero,
+  type Image,
+  Stage,
+  Wall,
+} from './home-graphics';
 
 interface Content {
   name: string;
@@ -194,11 +202,11 @@ export function HomePage() {
           {actions}
         </div>
         {image && examples.length > 0 ? (
-          <div className="studio studio-brand studio-window px-4 py-12 max-sm:-mx-(--gutter) sm:rounded-3xl sm:px-12">
-            <div className="relative z-1">
+          <Wall brand className="px-4 py-12 max-sm:-mx-(--gutter) sm:rounded-3xl sm:px-12">
+            <div className="relative">
               <Examples examples={examples} />
             </div>
-          </div>
+          </Wall>
         ) : (
           pages
         )}
