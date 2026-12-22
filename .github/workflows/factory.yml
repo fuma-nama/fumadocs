@@ -67,9 +67,9 @@ jobs:
           # like `mentions()`, without fenced code, inline code and quotes. `@fumadocs/cli` asks for nothing either.
           if [ -n "$BODY" ] && ! perl -0777 -ne '
             s/\r//g;
-            s/^ {0,3}(`{3,}|~{3,}).*?(?:^ {0,3}\1|\z)//gms;
+            s/^ {0,3}(`{3,}(?=[^`\n]*$)|~{3,}).*?(?:^ {0,3}\1|\z)//gms;
             s/^ {0,3}>.*//gm;
-            s/(?<!`)(`++)(?:(?!\n\n).)+?(?<!`)\1(?!`)//gs;
+            s/(?<![`\\])(`++)(?:(?!\n\n).)+?(?<!`)\1(?!`)//gs;
             exit !/(?<![\w\/@])\@fumadocs(?![\w\/-])/i;
           ' <<< "$BODY"; then exit 0; fi
           permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)

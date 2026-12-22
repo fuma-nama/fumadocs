@@ -326,7 +326,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
         !isMerging ||
         content.includes(`>>>>>>> ${task.base}`) ||
         // Some have no markers, like one that a side removed. Git can also write them again with other names, while a page about Git can have its own, so `git add` accepts those.
-        (unmerged.has(file) && (!decided.has(file) || /^>{7} /m.test(content)))
+        (unmerged.has(file) && (!decided.has(file) || /^>{7,} /m.test(content)))
       )
         unresolved.push(file);
     }

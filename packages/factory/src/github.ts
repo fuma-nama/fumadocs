@@ -724,7 +724,7 @@ async function commitPull(
       throw stale(branch);
     const merge = await createMergeCommit(connection, [head, sha], message, files);
     if (isPushed) {
-      // GitHub merges it with what people pushed
+      // GitHub merges it with what people pushed. It takes no expected head, so an edit of the same file that arrives only now stays too, unless it conflicts.
       await octokit
         .request('POST /repos/{owner}/{repo}/merges', {
           ...repo,

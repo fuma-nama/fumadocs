@@ -762,9 +762,9 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
   const { model, prompts } = script([
     bash('git merge --abort'),
     'Gave up\n\nThe merge is gone.',
-    // with `theirs` in the markers instead of the commit
+    // with `theirs` in the markers instead of the commit, and longer ones
     bash(
-      `git merge -q ${latest} || true; git checkout --conflict=merge -- ':/site/content/client.mdx'`,
+      `git merge -q ${latest} || true; echo '*.mdx conflict-marker-size=10' > "$(git rev-parse --git-path info/attributes)"; git checkout --conflict=merge -- ':/site/content/client.mdx'`,
     ),
     'Forgot markers\n\nStill conflicted.',
     {
