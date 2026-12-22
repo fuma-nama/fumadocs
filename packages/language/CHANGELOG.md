@@ -1,3 +1,9 @@
+## @fumadocs/language@0.2.23
+
+### Update language presets
+
+- Translate the new UI strings in every preset.
+
 ## @fumadocs/language@0.2.22
 
 ### Add Arabic language pack
