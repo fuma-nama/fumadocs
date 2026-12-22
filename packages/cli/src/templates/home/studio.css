@@ -1,0 +1,136 @@
+@import '@fontsource-variable/bodoni-moda/opsz.css';
+@import '@fontsource-variable/bodoni-moda/opsz-italic.css';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/spline-sans-mono';
+
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', sans-serif;
+  --font-mono: 'Spline Sans Mono Variable', monospace;
+  --font-display: 'Bodoni Moda Variable', serif;
+}
+
+#nd-page > h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.012em;
+}
+
+/* The sets of the home page: a wall, the sun on it from the top left, and what stands in that light. */
+@layer components {
+  .studio {
+    --wall: color-mix(in oklab, var(--color-fd-foreground) 38%, var(--color-fd-background));
+    --body: color-mix(in oklab, var(--color-fd-background) 40%, white);
+    --edge: color-mix(in oklab, var(--color-fd-foreground) 34%, var(--color-fd-background));
+    --rim: white;
+    --sun: rgb(255 255 255 / 0.62);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 110% at 100% 100%, rgb(0 0 0 / 0.32), transparent 65%),
+      radial-gradient(90% 90% at 0% 0%, rgb(255 255 255 / 0.4), transparent 75%), var(--wall);
+  }
+
+  .dark .studio {
+    --wall: color-mix(in oklab, var(--color-fd-foreground) 20%, var(--color-fd-background));
+    --body: color-mix(in oklab, var(--color-fd-foreground) 7%, var(--color-fd-background));
+    --edge: color-mix(in oklab, var(--color-fd-foreground) 4%, black);
+    --rim: rgb(255 255 255 / 0.22);
+    --sun: rgb(255 255 255 / 0.5);
+    background:
+      radial-gradient(120% 110% at 100% 100%, rgb(0 0 0 / 0.55), transparent 70%), var(--wall);
+  }
+
+  /* the hero's wall is a roll of paper in the brand's color, with the name printed on it */
+  .studio.studio-brand {
+    --wall: var(--color-fd-primary);
+    --print: color-mix(in oklab, var(--color-fd-primary-foreground) 88%, var(--color-fd-primary));
+    --sun: rgb(255 255 255 / 0.5);
+  }
+
+  /* overlay would shift the hue of the brand */
+  .studio.studio-brand::before {
+    mix-blend-mode: soft-light;
+  }
+
+  .dark .studio.studio-brand {
+    --wall: color-mix(in oklab, var(--color-fd-primary) 46%, black);
+    --print: color-mix(in oklab, var(--color-fd-primary) 88%, black);
+  }
+
+  .studio::before,
+  .studio::after {
+    content: '';
+    position: absolute;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  .studio::before {
+    inset: -30% 2% -30% -6%;
+    transform: rotate(9deg) skewX(-26deg);
+    filter: blur(3px);
+  }
+
+  .studio-window::before {
+    background: repeating-linear-gradient(90deg, var(--sun) 0 31%, transparent 31% 34.5%);
+    mask: repeating-linear-gradient(#000 0 29.6%, transparent 30.1% 32%, #000 32.5%);
+  }
+
+  .studio-blind::before {
+    background: repeating-linear-gradient(var(--sun) 0 2.5rem, transparent 2.6rem 4rem);
+    mask: linear-gradient(90deg, #000 72%, transparent 73%);
+  }
+
+  .studio-door::before {
+    background: linear-gradient(90deg, transparent 18%, var(--sun) 18.5% 82%, transparent 82.5%);
+  }
+
+  .studio-spot::before {
+    inset: -1rem;
+    transform: none;
+    background: radial-gradient(ellipse 60% 78% at 42% 42%, var(--sun) 55%, transparent);
+  }
+
+  /* the grain of the paper, which keeps the photograph apart from the flat print beside it */
+  .studio::after {
+    inset: 0;
+    opacity: 0.45;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  /* a slab off the wall: a lit chamfer, its side in the shade, and its shadow */
+  .studio-slab {
+    background: var(--body);
+    box-shadow:
+      inset 1px 1px 0 var(--rim),
+      1px 1px 0 var(--edge),
+      2px 2px 0 var(--edge),
+      3px 3px 0 var(--edge),
+      4px 4px 0 var(--edge),
+      5px 5px 0 var(--edge),
+      9px 11px 7px -1px rgb(0 0 0 / 0.4),
+      30px 38px 30px -6px rgb(0 0 0 / 0.3);
+  }
+
+  /* cards in a drawer, each with its shadow on the one behind it */
+  .studio-card {
+    box-shadow:
+      inset 1px 1px 0 var(--rim),
+      1px 1px 0 var(--edge),
+      2px 2px 0 var(--edge),
+      3px 3px 0 var(--edge),
+      4px -3px 9px rgb(0 0 0 / 0.28),
+      30px 38px 30px -6px rgb(0 0 0 / 0.3);
+  }
+
+  /* a cap on a slab */
+  .studio-cap {
+    background: var(--body);
+    box-shadow:
+      inset 1px 1px 0 var(--rim),
+      1px 1px 0 var(--edge),
+      2px 2px 0 var(--edge),
+      3px 3px 0 var(--edge),
+      5px 6px 6px rgb(0 0 0 / 0.3);
+  }
+}

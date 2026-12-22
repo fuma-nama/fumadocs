@@ -10,8 +10,20 @@ import y2k from '@/templates/home/y2k.tsx?raw';
 import y2kTheme from '@/templates/home/y2k.css?raw';
 import plotter from '@/templates/home/plotter.tsx?raw';
 import plotterTheme from '@/templates/home/plotter.css?raw';
+import studio from '@/templates/home/studio.tsx?raw';
+import studioGraphics from '@/templates/home/studio.graphics.tsx?raw';
+import studioTheme from '@/templates/home/studio.css?raw';
 
-/** the art styles of the site: a home page that takes the same `content`, and the typefaces */
+interface Template {
+  label: string;
+  hint: string;
+  page: string;
+  theme: string;
+  /** what the page draws with, in a file beside it so that the page stays short */
+  graphics?: string;
+}
+
+/** the art styles of the site: a home page filled through its `content`, and the typefaces */
 const templates = {
   minimal: {
     label: 'Minimal',
@@ -31,7 +43,14 @@ const templates = {
     page: plotter,
     theme: plotterTheme,
   },
-};
+  studio: {
+    label: 'Studio',
+    hint: "a full landing page, for a product with a screenshot or code to show and several reasons to use it: its image large on the brand's color, then sections that each prove one reason with a graphic drawn from data",
+    page: studio,
+    graphics: studioGraphics,
+    theme: studioTheme,
+  },
+} satisfies Record<string, Template>;
 
 export const home: Feature<{ template: keyof typeof templates }> = {
   id: 'home',
@@ -53,18 +72,21 @@ export const home: Feature<{ template: keyof typeof templates }> = {
     const file = path.join(baseDir, config.aliases.componentsDir, 'home-page.tsx');
     const theme = path.join(baseDir, config.aliases.cssDir, 'theme.css');
     const rendered = await exists(path.join(cwd, file));
-    const { theme: css } = templates[template];
-    let { page } = templates[template];
+    const { page, theme: css, graphics }: Template = templates[template];
     // with a server, code is highlighted there instead of loading the highlighter in the browser
-    if (framework === 'next' || framework === 'waku')
-      page = page
-        .replaceAll(
-          'fumadocs-ui/components/dynamic-codeblock',
-          'fumadocs-ui/components/codeblock.rsc',
-        )
-        .replaceAll('DynamicCodeBlock', 'ServerCodeBlock');
+    const render = (source: string) =>
+      framework === 'next' || framework === 'waku'
+        ? source
+            .replaceAll(
+              'fumadocs-ui/components/dynamic-codeblock',
+              'fumadocs-ui/components/codeblock.rsc',
+            )
+            .replaceAll('DynamicCodeBlock', 'ServerCodeBlock')
+        : source;
 
-    await ctx.write(file, page);
+    await ctx.write(file, render(page));
+    if (graphics)
+      await ctx.write(path.join(path.dirname(file), 'home-graphics.tsx'), render(graphics));
     await ctx.write(theme, css);
     for (const [, name] of css.matchAll(/@import '((?:@[^/']+\/)?[^/']+)/g))
       ctx.addDependencies({ [name]: null });

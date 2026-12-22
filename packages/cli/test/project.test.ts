@@ -14,6 +14,7 @@ import { type AnyFeature, runFeature } from '@/features';
 import { ai } from '@/features/ai';
 import { epub } from '@/features/epub';
 import { factory } from '@/features/factory';
+import { home } from '@/features/home';
 import { llms } from '@/features/llms';
 import { mcp } from '@/features/mcp';
 import { typeTable } from '@/features/type-table';
@@ -846,4 +847,17 @@ test('factory: another content source, and Astro', async () => {
   execFileSync('git', ['init', '-b', 'main'], { cwd: astro.cwd });
   await run(factory, { workflow: false }, astro);
   expect(await read(astro, 'factory.vite.ts')).toContain('getViteConfig({}, astro)');
+});
+
+test('home: the graphics of a template stand beside its page', async () => {
+  const app = await project(sites.next);
+  await run(home, { template: 'studio' }, app);
+  expect(await read(app, 'components/home-page.tsx')).toContain("from './home-graphics'");
+  const graphics = await read(app, 'components/home-graphics.tsx');
+  expect(graphics).toContain('fumadocs-ui/components/codeblock.rsc');
+  expect(graphics).not.toContain('DynamicCodeBlock');
+
+  const plain = await project(sites.next);
+  await run(home, { template: 'minimal' }, plain);
+  await expect(read(plain, 'components/home-graphics.tsx')).rejects.toThrow();
 });
