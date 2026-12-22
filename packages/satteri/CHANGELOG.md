@@ -1,3 +1,12 @@
+## @fumadocs/satteri@0.10.1
+
+### Fix images with `%` in their URLs
+
+- Keep the percent-encoding of external image URLs, like `https://img.shields.io/badge/coverage-100%25-green`.
+- Support local images with a bare `%` in their paths, like `./100%.png`.
+- Apply `onError` to invalid image URLs.
+- Leave data URL images untouched in the Sätteri `remarkImage` plugin.
+
 ## @fumadocs/satteri@0.10.0
 
 ### Removed deprecated and legacy APIs

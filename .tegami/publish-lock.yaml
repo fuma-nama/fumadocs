@@ -11,6 +11,9 @@ core:changelogs:
   - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Fix Spacious layout on mobile browsers with collapsing toolbars\n\n- Spacious layout: no more bar across the page while the browser toolbar collapses.\n"
     filename: 2026-12-21-spacious-mobile-toolbar.md
     v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Fix images with `%` in their URLs\n\n- Keep the percent-encoding of external image URLs, like `https://img.shields.io/badge/coverage-100%25-green`.\n- Support local images with a bare `%` in their paths, like `./100%.png`.\n- Apply `onError` to invalid image URLs.\n- Leave data URL images untouched in the Sätteri `remarkImage` plugin.\n"
+    filename: 2026-12-22-remark-image-percent-encoding.md
+    v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
@@ -32,7 +35,9 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:fumadocs-core
+  - changelogIds:
+      - 2026-12-22-remark-image-percent-encoding.md
+    id: npm:fumadocs-core
     updated: true
   - id: npm:create-fumadocs-app
     updated: true
@@ -88,8 +93,10 @@ core:packages:
     updated: true
   - id: npm:@fumadocs/sanity
     updated: false
-  - id: npm:@fumadocs/satteri
-    updated: false
+  - changelogIds:
+      - 2026-12-22-remark-image-percent-encoding.md
+    id: npm:@fumadocs/satteri
+    updated: true
   - id: npm:shared-api
     updated: true
   - id: npm:@fumadocs/story
