@@ -52,14 +52,43 @@ export interface HighlightsHighlighter extends Required<Highlighter> {
   override: (options: HighlightsOptions) => HighlightsHighlighter;
 }
 
+type Engine = Pick<RegisteredHighlighter, 'codeToTokens' | 'getLoadedLanguages'>;
+
+/** in place of Highlights where WebAssembly is blocked, all code is plain text */
+const plainEngine: Engine = {
+  getLoadedLanguages: () => [],
+  codeToTokens(code) {
+    const tokens: ThemedToken[][] = [];
+    let offset = 0;
+    for (const line of String(code).split('\n')) {
+      const content = line.endsWith('\r') ? line.slice(0, -1) : line;
+      tokens.push(content ? [{ content, offset }] : []);
+      offset += line.length + 1;
+    }
+    return { tokens, bg: 'inherit', fg: 'inherit' };
+  },
+};
+
+/** a Content Security Policy without `'wasm-unsafe-eval'` blocks it, and some browsers turn it off */
+async function supportsWebAssembly(): Promise<boolean> {
+  try {
+    // the smallest module: the magic number and the version
+    await WebAssembly.compile(new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 interface LangState {
-  highlighter?: RegisteredHighlighter;
+  highlighter?: Engine;
   langs: Set<Language>;
   names: Set<string>;
   synced: number;
 }
 
 async function loadLanguages(state: LangState, names: string[]): Promise<void> {
+  if (state.highlighter === plainEngine) return;
   const missing: string[] = [];
   for (const name of names) {
     const lower = name.toLowerCase();
@@ -73,7 +102,18 @@ async function loadLanguages(state: LangState, names: string[]): Promise<void> {
   if (state.highlighter && state.synced === state.langs.size) return;
 
   const size = state.langs.size;
-  const next = await createHighlighter({ langs: [...state.langs], themes: [] });
+  let next: Engine;
+  try {
+    next = await createHighlighter({ langs: [...state.langs], themes: [] });
+  } catch (error) {
+    if (await supportsWebAssembly()) throw error;
+    if (state.highlighter !== plainEngine)
+      console.warn(
+        "[Fumadocs] Code isn't highlighted because WebAssembly is blocked. If your site has a Content Security Policy, add `'wasm-unsafe-eval'` to `script-src`.",
+      );
+    state.highlighter = plainEngine;
+    return;
+  }
   if (size > state.synced) {
     state.highlighter = next;
     state.names = new Set(next.getLoadedLanguages());
@@ -111,7 +151,7 @@ const enforceOrder = { pre: -1, post: 1 } as const;
 
 /**
  * A highlighter using `@pierre/highlights`, `loadLanguage()` loads the languages. Code in other languages is
- * highlighted as plain text.
+ * highlighted as plain text, and so is all code where WebAssembly is blocked.
  *
  * The options go to Highlights. By default, GitHub Light and GitHub Dark color the tokens with CSS variables like
  * `--shiki-light`, as Fumadocs UI expects.

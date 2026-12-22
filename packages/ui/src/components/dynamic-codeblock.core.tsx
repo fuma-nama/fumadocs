@@ -3,7 +3,7 @@ import { CodeBlock, type CodeBlockProps, Pre } from '@/components/codeblock';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import { type Components, toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { cn } from '@/utils/cn';
-import { type ComponentProps, createContext, type FC, Fragment, Suspense, use } from 'react';
+import { type ComponentProps, createContext, type FC, Suspense, use } from 'react';
 
 export interface DynamicCodeblockProps {
   highlighter: Highlighter;
@@ -72,8 +72,7 @@ export function DynamicCodeBlock({
   return <PropsContext value={codeblock}>{node}</PropsContext>;
 }
 
-/** whether each language could be loaded */
-const languages = new WeakMap<Highlighter, Map<string, Promise<boolean>>>();
+const languages = new WeakMap<Highlighter, Map<string, Promise<void>>>();
 
 function Highlighted({
   highlighter,
@@ -90,18 +89,8 @@ function Highlighted({
     let loading = languages.get(highlighter);
     if (!loading) languages.set(highlighter, (loading = new Map()));
     let promise = loading.get(lang);
-    if (!promise) {
-      promise = highlighter.loadLanguage(lang).then(
-        () => true,
-        (error) => {
-          console.error(`can't highlight \`${lang}\`:`, error);
-          return false;
-        },
-      );
-      loading.set(lang, promise);
-    }
-    // like a CSP that blocks WebAssembly, the code is still readable
-    if (!use(promise)) return <Placeholder code={code} components={components} />;
+    if (!promise) loading.set(lang, (promise = highlighter.loadLanguage(lang)));
+    use(promise);
   }
 
   return toJsx(highlighter.codeToHast(code, { lang }), { components });
@@ -114,10 +103,9 @@ function Placeholder({ code, components }: { code: string; components: Partial<C
     <Pre>
       <Code>
         {code.split('\n').map((line, i) => (
-          <Fragment key={i}>
-            {i > 0 && '\n'}
-            <span className="line">{line}</span>
-          </Fragment>
+          <span key={i} className="line">
+            {line}
+          </span>
         ))}
       </Code>
     </Pre>

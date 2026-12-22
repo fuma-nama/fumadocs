@@ -1,8 +1,8 @@
 ---
 packages:
-  fumadocs-ui: patch
+  fumadocs-core: patch
 ---
 
-### Show plain code when highlighting fails
+### Show plain code when WebAssembly is blocked
 
-`DynamicCodeBlock` no longer crashes the page when its highlighter can't load, like with a Content Security Policy that blocks WebAssembly.
+- Highlighting in the browser no longer crashes the page when a Content Security Policy blocks WebAssembly, the code is shown as plain text.
