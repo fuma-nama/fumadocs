@@ -171,8 +171,29 @@ test('resolved conflicts become a merge commit on top of the base', async () => 
   expect(retry.commits.size).toBe(count);
 
   const human = 'e'.repeat(40);
+  const compares = (filename: string) => ({
+    [`${head}...${human}`]: { status: 'ahead', files: [{ filename }] },
+  });
+  const pushed = createGitHub({ ...withPull, compares: compares('src/index.ts') });
+  pushed.commits.set(human, { message: 'human edit', parents: [head] });
+  pushed.branches.set(pull.head.ref, human);
+  pushed.lose('POST /merges');
+  expect(await publish(conflicted, edits, [platform])).toEqual({ url });
+  const tip = pushed.tip(pull.head.ref);
+  expect(tip.parents).toEqual([human, expect.any(String)]);
+  expect(pushed.commits.get(tip.parents[1])).toMatchObject({
+    parents: [head, base],
+    files: { base_tree: `tree-${base}` },
+  });
+
+  const conflicting = createGitHub({ ...withPull, compares: compares('src/index.ts') });
+  conflicting.branches.set(pull.head.ref, human);
+  conflicting.commits.set(human, { message: 'human edit', parents: [head] });
+  conflicting.refuse('POST /merges', () => 'Merge conflict', 409);
+  await expect(publish(conflicted, edits, [platform])).rejects.toThrow('someone pushed');
+
   for (const during of ['the run', 'the commit']) {
-    const raced = createGitHub(withPull);
+    const raced = createGitHub({ ...withPull, compares: compares('docs/a.mdx') });
     raced.commits.set(human, { message: 'human edit', parents: [head] });
     if (during === 'the run') raced.branches.set(pull.head.ref, human);
     raced.refuse(refRoute, () => {

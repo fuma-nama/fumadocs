@@ -64,8 +64,14 @@ jobs:
       - id: request
         if: github.event.issue || github.event.pull_request
         run: |
-          # like `mentions()`, for packages: `@fumadocs/cli` asks for nothing
-          if [ -n "$BODY" ] && ! grep -qiP '(?<![\w/@])@fumadocs(?![\w/-])' <<< "$BODY"; then exit 0; fi
+          # like `mentions()`, without fenced code, inline code and quotes. `@fumadocs/cli` asks for nothing either.
+          if [ -n "$BODY" ] && ! perl -0777 -ne '
+            s/\r//g;
+            s/^ {0,3}(`{3,}|~{3,}).*?(?:^ {0,3}\1|\z)//gms;
+            s/^ {0,3}>.*//gm;
+            s/(?<!`)(`++)(?:(?!\n\n).)+?(?<!`)\1(?!`)//gs;
+            exit !/(?<![\w\/@])\@fumadocs(?![\w\/-])/i;
+          ' <<< "$BODY"; then exit 0; fi
           permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)
           if [ "$permission" != admin ] && [ "$permission" != write ]; then exit 0; fi
           if [ -n "$IS_REVIEW_COMMENT" ]; then

@@ -719,8 +719,39 @@ async function commitPull(
   // an earlier try made it and lost the answer
   if (tip.sha !== head && tip.commit.message === textOf(message)) return;
   if (conflicts?.length) {
-    if (tip.sha !== head) throw stale(branch);
-    return createMergeCommit(connection, branch, head, sha, message, files);
+    const isPushed = tip.sha !== head;
+    if (isPushed && (await overlaps(connection, `${head}...${tip.sha}`, files)))
+      throw stale(branch);
+    const merge = await createMergeCommit(connection, [head, sha], message, files);
+    if (isPushed) {
+      // GitHub merges it with what people pushed
+      await octokit
+        .request('POST /repos/{owner}/{repo}/merges', {
+          ...repo,
+          base: branch,
+          head: merge,
+          commit_message: textOf(message),
+        })
+        .catch((error: unknown) => {
+          throw error instanceof RequestError && error.status === 409
+            ? stale(branch, error)
+            : error;
+        });
+      return;
+    }
+    await octokit
+      .request('PATCH /repos/{owner}/{repo}/git/refs/{ref}', {
+        ...repo,
+        ref: `heads/${branch}`,
+        sha: merge,
+        force: false,
+      })
+      .catch(async (cause: unknown) => {
+        const { sha } = await commitOf(connection, `heads/${branch}`);
+        if (sha === merge) return;
+        throw sha === head ? cause : stale(branch, cause);
+      });
+    return;
   }
 
   const mergeMessage = `Merge ${sha} into ${branch}`;
@@ -770,15 +801,17 @@ async function overlaps(
   return files.some(({ path }) => paths.has(path));
 }
 
-/** Merges the base with its conflicts resolved: `files` is all that the pull request changes in it. */
+/**
+ * Merges the base with its conflicts resolved: `files` is all that the pull request changes in it.
+ *
+ * @returns the commit, which is on no branch yet
+ */
 async function createMergeCommit(
   connection: Connection,
-  branch: string,
-  head: string,
-  sha: string,
+  parents: [head: string, base: string],
   message: CommitMessage,
   files: Result['files'],
-): Promise<void> {
+): Promise<string> {
   const { octokit, repo } = connection;
   const tree: ({ path: string; mode: '100644' | '100755'; type: 'blob' } & (
     | { sha: string | null }
@@ -804,7 +837,7 @@ async function createMergeCommit(
     });
     tree.push({ path, mode, type: 'blob', sha: data.sha });
   }
-  const base = await commitOf(connection, sha);
+  const base = await commitOf(connection, parents[1]);
   const { data: created } = await octokit.request('POST /repos/{owner}/{repo}/git/trees', {
     ...repo,
     base_tree: base.commit.tree.sha,
@@ -814,20 +847,9 @@ async function createMergeCommit(
     ...repo,
     message: textOf(message),
     tree: created.sha,
-    parents: [head, sha],
+    parents,
   });
-  await octokit
-    .request('PATCH /repos/{owner}/{repo}/git/refs/{ref}', {
-      ...repo,
-      ref: `heads/${branch}`,
-      sha: merge.sha,
-      force: false,
-    })
-    .catch(async (cause: unknown) => {
-      const { sha: tip } = await commitOf(connection, `heads/${branch}`);
-      if (tip === merge.sha) return;
-      throw tip === head ? cause : stale(branch, cause);
-    });
+  return merge.sha;
 }
 
 interface CommitMessage {

@@ -57,7 +57,7 @@ Merge it to activate Factory. The site page links to the pull request until then
 
 <Callout title="Migrating from GitHub Actions">
 
-Delete `.github/workflows/docs-factory.yml` before you add the docs sites, so that Factory doesn't run twice. Your `factory.config.ts` files work without a setup pull request.
+Run Factory in one place per repository. If all docs sites can run on Factory Cloud, delete `.github/workflows/docs-factory.yml` before you add them. Otherwise, stay on GitHub Actions. Your `factory.config.ts` files work without a setup pull request.
 
 </Callout>
 

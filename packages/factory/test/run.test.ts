@@ -762,7 +762,10 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
   const { model, prompts } = script([
     bash('git merge --abort'),
     'Gave up\n\nThe merge is gone.',
-    bash(`git merge -q ${latest} || true`),
+    // with `theirs` in the markers instead of the commit
+    bash(
+      `git merge -q ${latest} || true; git checkout --conflict=merge -- ':/site/content/client.mdx'`,
+    ),
     'Forgot markers\n\nStill conflicted.',
     {
       tool: 'write',
@@ -799,6 +802,36 @@ test('resolves merge conflicts in docs files on its pull request', async () => {
   const { model: stopped } = script([{ stream: [finish('stop', 10, '0')] }]);
   await expect(run(prepared, { model: stopped })).rejects.toThrow(
     'merge conflicts were not resolved in: site/content/client.mdx',
+  );
+});
+
+test('says when resolved conflicts leave nothing of the pull request', async () => {
+  const { repo, head } = await setup();
+  const branch = 'docs-factory/changes.1';
+  const file = 'site/content/client.mdx';
+  await repo.git('checkout', '-q', '-b', branch);
+  await repo.write({ [file]: page('Client', 'From the pull request.') });
+  const pull = { number: 3, branch, head: await repo.commit('docs: edit'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'src/client.ts': 'export function openClient(retries = 3) {}\n',
+    [file]: page('Client', 'From main.'),
+  });
+  const to = await repo.commit('docs: edit the same page');
+  const task = await prepare({
+    id: 'changes',
+    title: 'Update the docs',
+    range: { from: head, to },
+    pull,
+  });
+  const { model } = script([
+    bash(`git checkout --theirs -- ':/${file}' && git add ':/${file}'`),
+    'Keep main\n\nThe page on main is right.',
+  ]);
+  const result = await run(task, { model });
+  expect(result.files).toEqual([]);
+  expect(result.summary).toBe(
+    'The page on main is right.\n\nWith its conflicts resolved, nothing is left of this pull request. You can close it.',
   );
 });
 

@@ -325,8 +325,8 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       if (
         !isMerging ||
         content.includes(`>>>>>>> ${task.base}`) ||
-        // some have no markers, like one that a side removed
-        (unmerged.has(file) && !decided.has(file))
+        // Some have no markers, like one that a side removed. Git can also write them again with other names, while a page about Git can have its own, so `git add` accepts those.
+        (unmerged.has(file) && (!decided.has(file) || /^>{7} /m.test(content)))
       )
         unresolved.push(file);
     }
@@ -355,6 +355,9 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
     // a later run has to do it, only who waits for an answer gets one
     if (result.incomplete && result.files.length === 0 && !task.thread)
       throw new Error(formatResult(result));
+    if (conflicts.length > 0 && result.files.length === 0)
+      result.summary +=
+        '\n\nWith its conflicts resolved, nothing is left of this pull request. You can close it.';
     return { ...state, prompt: undefined, result };
   };
 
@@ -385,7 +388,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
     feedback.push(`Revert these files, the task can't change them:\n\n- ${leftOut.join('\n- ')}`);
   if (unresolved.length > 0)
     feedback.push(
-      `Resolve the conflicts in these files. For one without markers, choose with \`git add\` or \`git rm\`. If you ended the merge, start it again with \`git merge ${task.base}\`.\n\n- ${unresolved.join('\n- ')}`,
+      `Resolve the conflicts in these files. For one without markers, or with markers that belong to it, choose with \`git add\` or \`git rm\`. If you ended the merge, start it again with \`git merge ${task.base}\`.\n\n- ${unresolved.join('\n- ')}`,
     );
 
   result.checks = [];

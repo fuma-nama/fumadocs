@@ -134,8 +134,9 @@ If your docs repository is public, its pull requests, workflow logs and artifact
 
 To change the jobs, like passing a CMS token to the agent:
 
-1. Copy `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository, and update their `uses` paths.
-2. Declare the secret in both files, and pass it to `awf` in `factory-site.yml` with `--env CMS_TOKEN="$CMS_TOKEN"`.
+1. Copy `factory.yml` and [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) into your repository, and update the `uses` paths in `docs-factory.yml` and `factory.yml`.
+2. Declare `CMS_TOKEN` under `on.workflow_call.secrets` in both copies, and pass it next to `AI_GATEWAY_API_KEY` in `docs-factory.yml` and `factory.yml`.
+3. In `factory-site.yml`, find the step that runs `awf.js`. Add `--env CMS_TOKEN="$CMS_TOKEN"` to its command, and `CMS_TOKEN: ${{ secrets.CMS_TOKEN }}` to its `env`.
 
 ## Other CI
 
