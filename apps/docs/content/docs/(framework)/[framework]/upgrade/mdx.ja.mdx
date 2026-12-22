@@ -1,0 +1,276 @@
+---
+title: Fumadocs MDX 16
+description: Fumadocs MDX 12 以降から 16 への移行ガイドです。
+---
+
+[Fumadocs MDX 16](/blog/mdx-v16) では、コレクションを生成ファイルではなくアプリ内で定義し、ページのコンテンツをオンデマンドで読み込みます。バージョン 12 以降からであれば、直接移行できます。
+
+最初の 3 つのセクションは、ほとんどのプロジェクトに当てはまります。それ以外のセクションは、該当する機能を使用している場合にのみ必要です。
+
+## 要件 [#requirements]
+
+Fumadocs MDX 16 には Node.js 22.15+ または 23.5+ が必要です。また、Next.js の場合は ESM 形式の `next.config` も必要です。以下のようにパッケージをアップグレードしてください：
+
+```npm
+npm i fumadocs-mdx@latest fumadocs-core@latest
+```
+
+[Node.js ローダー](/docs/mdx/loader/node)は Rolldown でコンパイルするため、`fumadocs-mdx/node` の `register()` を使用する場合は Rolldown をインストールしてください。
+
+```npm
+npm i rolldown
+```
+
+`esbuild` を他で使用していなければ、プロジェクトから削除してもかまいません。
+
+## コレクション [#collections]
+
+コレクションを `source.config.ts` から `lib/source.ts` に移動し、`defineDocs` と `defineCollections` を `fumadocs-mdx/macro` からインポートしてください。
+
+```ts tab="source.config.ts"
+import { defineConfig, defineDocs } from 'fumadocs-mdx/config'; // [!code --]
+import { defineConfig } from 'fumadocs-mdx/config'; // [!code ++]
+
+// [!code --:3]
+export const docs = defineDocs({
+  dir: 'content/docs',
+});
+
+export default defineConfig({
+  // グローバルオプション
+});
+```
+
+```ts tab="lib/source.ts"
+import { docs } from 'collections/server'; // [!code --]
+import { defineDocs } from 'fumadocs-mdx/macro'; // [!code ++]
+import { loader } from 'fumadocs-core/source';
+
+// [!code ++:3]
+const docs = defineDocs({
+  dir: 'content/docs',
+});
+
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
+});
+```
+
+コレクションのオプションは変わりません。`dir`、`files`、`async` をリテラル値として、呼び出し内にインラインで記述してください。
+
+次に、生成されたエントリーのパスエイリアスを削除し、`postinstall` やその他のスクリプトから `fumadocs-mdx` コマンドを削除します。
+
+```json tab="tsconfig.json"
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"],
+      "collections/*": ["./.source/*"] // [!code --]
+    }
+  }
+}
+```
+
+```json tab="package.json"
+{
+  "scripts": {
+    "postinstall": "fumadocs-mdx" // [!code --]
+  }
+}
+```
+
+## ページコンテンツ [#page-content]
+
+doc コレクションはデフォルトで非同期のため、コンテンツ、`toc`、構造化データはオンデマンドで読み込まれます。
+
+```tsx tab="Before"
+const MDX = page.data.body;
+const toc = page.data.toc;
+const structuredData = page.data.structuredData;
+```
+
+```tsx tab="After"
+const { body: MDX, toc } = await page.data.load();
+const structuredData = await page.data.structuredData();
+```
+
+ブラウザでは、`collections/browser` の代わりにコレクションの `client()` からページを取得します。これを `lib/source.ts` から `docsClient` としてエクスポートしてください。完全な例については [Macro API](/docs/mdx/macro#browser) を参照してください。
+
+* `createClientLoader()` を使う代わりに、`page.body` をレンダリングし、`use(page.load())` で `toc` を読み取ります。
+* `clientLoader.preload(path)` の代わりに、ルートローダー内で `docsClient.getPage(path)?.preload()` を呼び出します。
+
+これまでどおりすべてのページを最初に読み込むには、`async: false` を設定します。
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    async: false,
+  },
+});
+```
+
+## スキーマ [#schemas]
+
+スキーマは、コレクションをインポートしたアプリ内で実行されます。
+
+* スキーマ関数のコンテキストには `source` が含まれなくなり、`path` は `content/docs/index.mdx` のような、プロジェクトルートからのファイルパスになります。
+* `docs.getPage(path, params)` は、ファイルに記載されていない params に対しては `undefined` を返します。
+
+## コレクションのオプション [#collection-options]
+
+プラグインの代わりに、doc コレクションで `lastModified` を有効にしてください。各ファイルの最終 Git コミット日時が読み取られます。なお、カスタムの `versionControl` 関数は削除されました。
+
+```ts tab="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import lastModified from 'fumadocs-mdx/plugins/last-modified'; // [!code --]
+
+export default defineConfig({
+  plugins: [lastModified()], // [!code --]
+});
+```
+
+```ts tab="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    lastModified: true, // [!code ++]
+  },
+});
+```
+
+`page.data.lastModified` は同期・非同期のどちらのコレクションでも利用でき、`await page.data.load()` からは返されなくなりました。
+
+`includeProcessedMarkdown` はデフォルトで有効です。このオプションを残すのは、オプションを指定する場合か、`false` に設定する場合のみにしてください：
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  docs: {
+    postprocess: {
+      includeProcessedMarkdown: true, // [!code --]
+    },
+  },
+});
+```
+
+`mdxOptions` と `satteriOptions` の関数は、ビルド環境を受け取らなくなりました。
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+import remarkMath from 'remark-math';
+
+export const docs = defineDocs({
+  docs: {
+    // [!code --]
+    mdxOptions: async (env) => ({ remarkPlugins: [remarkMath] }),
+    // [!code ++]
+    mdxOptions: async () => ({ remarkPlugins: [remarkMath] }),
+  },
+});
+```
+
+## パスパラメーター [#path-params]
+
+各 `[name]` は、その名前を列挙している最も近い `staticParams` から値を取得するようになりました。ページ自身のリストはフォルダーのリストを絞り込むのではなく、置き換えます。ネストされた meta ファイルとその親フォルダーの関係も同様です。
+
+```json tab="[framework]/meta.json"
+{
+  "staticParams": [{ "framework": "waku" }, { "framework": "astro" }]
+}
+```
+
+```mdx tab="[framework]/deploy.mdx"
+---
+title: Deploy
+staticParams:
+  - framework: waku
+  - framework: next
+---
+```
+
+以前は、`deploy.mdx` は両方のリストに共通する値である `waku` に対してのみ生成されていました。現在は `waku` と `next` の両方に対して生成されるため、最も近いリストには必要な値だけを正確に列挙してください。詳しくは [Page Params](/docs/headless/page-conventions#page-params) を参照してください。
+
+## 削除された API [#removed-apis]
+
+エントリー:
+
+* `collections/server`、`collections/browser`、および `createMDX()` と `fumadocs-mdx/vite` の `index` オプション: Macro API のコレクションを使用してください。
+* `fumadocs-mdx/runtime/server`、`fumadocs-mdx/runtime/browser`、`fumadocs-mdx/runtime/types`: コレクションで `.toFumadocsSource()` を呼び出してください。
+* `fumadocs-mdx/node/loader`: `fumadocs-mdx/node` の `register()` を使用してください。
+* 動的モード (`dynamic` オプション、`.source/dynamic.ts`、`fumadocs-mdx/runtime/dynamic`): ランタイムにコンパイルするコンテンツには [ローカル Markdown](/docs/integrations/content/local-md) を使用してください。
+
+オプションと関数:
+
+* `workspaces` オプション: コンテンツディレクトリごとにコレクションを定義し、[複数のソース](/docs/headless/source-api/source#multiple-sources)として `loader()` に渡してください。
+* `fumadocs-mdx/next` と `fumadocs-mdx/vite` の `postInstall()`: 呼び出し箇所を削除してください。
+* `fumadocs-mdx/config` の `frontmatterSchema` と `metaSchema`: 代わりに `fumadocs-core/source/schema` から `pageSchema` と `metaSchema` をインポートしてください。これらには Zod 4、または Zod 3.25 の `zod/v4` が必要です。
+* `includeMDAST` と `getMDAST()`: ページの Markdown は `getText('processed')` で取得してください。
+* `getText('processed')` の `components` オプション: `source.getPage()` の `props` オプションを使い、コンポーネントをページの props として渡してください。
+
+プラグイン:
+
+* `fumadocs-mdx/plugins/json-schema`: meta ファイルから `$schema` を削除してください。
+* `fumadocs-mdx/plugins/index-file`: Macro API を使用してください。
+
+## Plugin API [#plugin-api]
+
+Fumadocs MDX のプラグインを作成している方向けの情報です。
+
+* `doc.frontmatter` および `meta.transform` フックは削除されました。データの変換はコレクションのスキーマで行ってください。
+* Fumadocs MDX はこれらのフックで拡張する対象となるファイルを生成しないため、`emit` および `configureServer` フックは削除されました。
+* `this.core` から `getCompiledConfigPath()` メソッドが削除されました。
+
+## 旧バージョンからの移行 [#from-older-versions]
+
+Fumadocs MDX 12 または 13 からアップグレードする場合は、以下の API も置き換えてください。
+
+コレクションからソースを作成します：
+
+```ts title="lib/source.ts"
+import { createMDXSource } from 'fumadocs-mdx/runtime/next'; // [!code --]
+
+export const source = loader({
+  baseUrl: '/docs',
+  source: createMDXSource(docs, meta), // [!code --]
+  source: docs.toFumadocsSource(), // [!code ++]
+});
+```
+
+ページのファイルはページ自体から取得し、そのコンテンツはオンデマンドで読み込みます。
+
+```ts
+page.data._file.path; // [!code --]
+page.path; // [!code ++]
+
+page.data._file.absolutePath; // [!code --]
+page.absolutePath; // [!code ++]
+
+page.data.content; // [!code --]
+await page.data.getText('raw'); // [!code ++]
+
+page.data._exports; // [!code --]
+(await page.data.load())._exports; // [!code ++]
+```
+
+グローバル設定を次のように更新します。
+
+```ts title="source.config.ts"
+import { defineConfig, getDefaultMDXOptions } from 'fumadocs-mdx/config'; // [!code --]
+import { applyMdxPreset, defineConfig } from 'fumadocs-mdx/config'; // [!code ++]
+
+export default defineConfig({
+  lastModifiedTime: 'git', // [!code --]
+  mdxOptions: getDefaultMDXOptions({}), // [!code --]
+  mdxOptions: applyMdxPreset({}), // [!code ++]
+});
+```
+
+* `lastModifiedTime`: コレクションで [`lastModified`](#collection-options) を有効にしてください。
+* `dir` 内の複数のフォルダー: 1 つの `dir` と `files` パターンを組み合わせるか、[複数のソース](/docs/headless/source-api/source#multiple-sources)を使用してください。
+* `generateManifest` と `transform`: `source.getPages()` で取得したページを使い、独自のコードで実装してください。

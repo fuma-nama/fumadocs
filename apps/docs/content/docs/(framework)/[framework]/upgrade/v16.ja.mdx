@@ -1,0 +1,355 @@
+---
+title: Fumadocs 16
+description: Fumadocs 15 から 16 への移行ガイドです。
+---
+
+[Fumadocs 16](/blog/v16) では、v15.2 以降で非推奨となっていた API が削除され、`fumadocs-core/server` のエクスポート先が移動し、Docs レイアウトが CSS グリッドに変更されています。
+
+Fumadocs 17 へ直接アップグレードする場合は、両方のガイドに代替手段が記載されている箇所について、[Fumadocs 17](/docs/upgrade/v17) の代替手段を優先してください。
+
+## 要件 [#requirements]
+
+Fumadocs 16 には React 19.2 と Tailwind CSS 4 が必要です。
+
+<show when={props.framework === 'next'}>
+  また、Next.js 16 も必要です。詳しくは[アップグレードガイド](https://nextjs.org/docs/app/guides/upgrading/version-16)を参照してください。ドキュメントサイトでは、特に次の変更の影響を受けることが多くあります。
+
+  ```json title="package.json"
+  {
+    "scripts": {
+      "lint": "next lint", // [!code --]
+      "lint": "eslint" // [!code ++]
+    }
+  }
+  ```
+
+  ```ts title="proxy.ts (旧 middleware.ts)"
+  export function middleware(request: NextRequest) {} // [!code --]
+  export function proxy(request: NextRequest) {} // [!code ++]
+  ```
+
+  ```tsx title="opengraph-image.tsx"
+  // [!code --:3]
+  export default function Image({ params }: { params: { slug: string[] } }) {
+    const { slug } = params;
+  }
+  // [!code ++:3]
+  export default async function Image({ params }: { params: Promise<{ slug: string[] }> }) {
+    const { slug } = await params;
+  }
+  ```
+
+  ```js title="next.config.mjs"
+  const config = {
+    images: {
+      domains: ['github.com'], // [!code --]
+      remotePatterns: [{ protocol: 'https', hostname: 'github.com' }], // [!code ++]
+    },
+  };
+  ```
+
+  `next build` では Turbopack が使用されます。カスタムの `webpack` 設定がある場合は、`next build --webpack` を実行してください。
+</show>
+
+## Fumadocs UI [#fumadocs-ui]
+
+### プロバイダー [#providers]
+
+使用するフレームワークのルートプロバイダーをインポートし、各コンテキストはそれぞれのモジュールからインポートしてください。
+
+```tsx
+import { RootProvider } from 'fumadocs-ui/provider'; // [!code --]
+import { RootProvider } from 'fumadocs-ui/provider/next'; // [!code ++]
+
+// [!code --:7]
+import {
+  useI18n,
+  useSearchContext,
+  useSidebar,
+  useTreeContext,
+  useTreePath,
+} from 'fumadocs-ui/provider';
+// [!code ++:4]
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
+import { useSearchContext } from 'fumadocs-ui/contexts/search';
+import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
+import { useTreeContext, useTreePath } from 'fumadocs-ui/contexts/tree';
+```
+
+`useNav()` の代わりに、使用しているレイアウトのフックを使用してください。
+
+```tsx
+import { useNav } from 'fumadocs-ui/contexts/layout'; // [!code --]
+import { useDocsLayout } from 'fumadocs-ui/layouts/docs'; // [!code ++]
+
+const { isTransparent } = useNav(); // [!code --]
+const { isNavTransparent } = useDocsLayout(); // [!code ++]
+```
+
+### ページ [#page]
+
+```tsx title="page.tsx"
+<DocsPage
+  breadcrumb={{ full: true }} // [!code --]
+  breadcrumb={{ includePage: true, includeSeparator: true }} // [!code ++]
+  editOnGithub={{ owner, repo, path }} // [!code --]
+  lastUpdate={lastUpdate} // [!code --]
+>
+  <DocsBody>
+    <MDX />
+  </DocsBody>
+  <EditOnGitHub href={githubUrl} /> {/* [!code ++] */}
+  <PageLastUpdate date={lastUpdate} /> {/* [!code ++] */}
+</DocsPage>
+```
+
+`usePageStyles()` と `<StylesProvider />` は削除されました。代わりにページとレイアウトに `className` を指定してください。
+
+`<DocsCategory />` は削除されました。代わりに `getPageTreePeers()` を使用してください。
+
+```tsx title="page.tsx"
+import { getPageTreePeers } from 'fumadocs-core/page-tree';
+import { source } from '@/lib/source';
+
+<Cards>
+  {getPageTreePeers(source.getPageTree(), '/docs/my-page').map((peer) => (
+    <Card key={peer.url} title={peer.name} href={peer.url}>
+      {peer.description}
+    </Card>
+  ))}
+</Cards>;
+```
+
+### リンク [#links]
+
+```tsx
+import type { LinkItemType } from 'fumadocs-ui/layouts/links'; // [!code --]
+import type { LinkItemType } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { BaseLinkItem } from 'fumadocs-ui/layouts/links'; // [!code --]
+import { LinkItem } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { getLinks } from 'fumadocs-ui/layouts/shared'; // [!code --]
+import { resolveLinkItems } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+getLinks(links, githubUrl); // [!code --]
+resolveLinkItems({ links, githubUrl }); // [!code ++]
+```
+
+### レイアウトのスタイル [#layout-styles]
+
+Docs レイアウトは CSS グリッドで構成されています。独自の要素にはグリッドエリアを指定してください。指定しないと、ページ全体の配置がずれてしまいます：
+
+```tsx
+// [!code --]
+<div className="sticky top-(--fd-nav-height) h-[calc(100dvh-var(--fd-nav-height))]" />
+// [!code ++:6]
+<div
+  className={cn(
+    '[grid-area:sidebar] sticky top-(--fd-docs-row-1)',
+    'h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))]',
+  )}
+/>
+```
+
+領域は `header`、`sidebar`、`main`、`toc`、`toc-popover` です。
+
+`#nd-page` は `<article>` 要素そのものになり、モバイル用の目次には新しいセレクターが追加されました。
+
+```css title="global.css"
+/* [!code --:2] */
+#nd-page article > h2 {
+}
+/* [!code ++:2] */
+#nd-page > h2 {
+}
+
+/* [!code --:2] */
+#nd-tocnav {
+}
+/* [!code ++:2] */
+[data-toc-popover] {
+}
+```
+
+`--fd-docs-row-1` は `--fd-sidebar-top` の代わりにもなります。次の CSS 変数には代替がありません：`--fd-sidebar-offset`、`--fd-layout-offset`、`--fd-page-width`、`--fd-tocnav-height`、`--spacing-fd-container`。
+
+レイアウトにはデフォルトで最大幅が設定されています。必要に応じて上書きできます：
+
+```css
+:root {
+  --fd-layout-width: 100vw;
+}
+```
+
+### 内部ユーティリティ [#internal-utilities]
+
+使用するものをプロジェクトにコピーしてください。
+
+```ts tab="lib/is-active.ts"
+const normalize = (url: string) => (url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url);
+
+export function isActive(url: string, pathname: string, nested = true): boolean {
+  const a = normalize(url);
+  const b = normalize(pathname);
+  return a === b || (nested && b.startsWith(`${a}/`));
+}
+```
+
+```ts tab="lib/merge-refs.ts"
+import type { Ref, RefCallback } from 'react';
+
+export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
+  return (value) => {
+    for (const ref of refs) {
+      if (typeof ref === 'function') ref(value);
+      else if (ref) ref.current = value;
+    }
+  };
+}
+```
+
+```ts tab="lib/cn.ts"
+export { twMerge as cn } from 'tailwind-merge';
+```
+
+その他のユーティリティには、次の代替手段があります。
+
+```tsx
+import { ScrollArea } from 'fumadocs-ui/components/ui/scroll-area'; // [!code --]
+import { ScrollArea } from '@base-ui/react/scroll-area'; // [!code ++]
+
+import { ChevronDown } from 'fumadocs-ui/internal/icons'; // [!code --]
+import { ChevronDown } from 'lucide-react'; // [!code ++]
+
+<HideIfEmpty as="div">{children}</HideIfEmpty>; // [!code --]
+<div className="empty:hidden">{children}</div>; // [!code ++]
+```
+
+`theme-toggle` などの `components/layout/*` については、[スロット](/docs/upgrade/v17#slots)を使用するか、`npx @fumadocs/cli add` でソースコードをインストールしてください。
+
+## Fumadocs Core [#fumadocs-core]
+
+### サーバー向けエクスポート [#server-exports]
+
+```ts
+// [!code --:9]
+import {
+  createMetadataImage,
+  findNeighbour,
+  getGithubLastEdit,
+  getTableOfContents,
+  type PageTree,
+  type SortedResult,
+  type TOCItemType,
+} from 'fumadocs-core/server';
+// [!code ++:6]
+import type * as PageTree from 'fumadocs-core/page-tree';
+import { findNeighbour } from 'fumadocs-core/page-tree';
+import { getGithubLastEdit } from 'fumadocs-core/content/github';
+import { getTableOfContents } from 'fumadocs-core/content/toc';
+import type { TOCItemType } from 'fumadocs-core/toc';
+import type { SortedResult } from 'fumadocs-core/search';
+```
+
+`flattenTree` や `getPageTreePeers` など、ページツリー向けのその他のユーティリティも `fumadocs-core/page-tree` に移動しました。`createMetadataImage()` の代わりに、Next.js の Metadata API を使用してください。
+
+### ソース [#source]
+
+```ts
+page.file.path; // [!code --]
+page.path; // [!code ++]
+
+page.file.dirname; // [!code --]
+path.dirname(page.path); // [!code ++]
+```
+
+`FileInfo` と `parseFilePath` の代わりに、`fumadocs-core/source` の `PathUtils` を使用してください。
+
+`loader()` の `transformers` オプションと `pageTree.attach*` オプションは削除されました。代わりに `pageTree.transformers` または[ローダープラグイン](/docs/headless/source-api/plugins)を使用してください：
+
+```tsx title="lib/source.tsx"
+export const source = loader({
+  baseUrl: '/docs',
+  source: docs.toFumadocsSource(),
+  pageTree: {
+    // [!code --:4]
+    attachFile(node, file) {
+      if (file?.data.new) node.name = <NewBadge>{node.name}</NewBadge>;
+      return node;
+    },
+    // [!code ++:10]
+    transformers: [
+      {
+        file(node, filePath) {
+          const file = filePath ? this.storage.read(filePath) : undefined;
+          if (file?.format === 'page' && file.data.new)
+            node.name = <NewBadge>{node.name}</NewBadge>;
+          return node;
+        },
+      },
+    ],
+  },
+});
+```
+
+### 国際化 [#internationalization]
+
+```ts title="proxy.ts"
+import { createI18nMiddleware } from 'fumadocs-core/i18n'; // [!code --]
+import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware'; // [!code ++]
+```
+
+### Algolia [#algolia]
+
+```ts
+sync(client, {
+  document: 'document', // [!code --]
+  indexName: 'document', // [!code ++]
+  documents: records,
+});
+```
+
+### Orama Cloud [#orama-cloud]
+
+従来のクライアントは `@orama/core` パッケージに置き換えられました。同期処理のコードを次のように更新してください。
+
+```ts
+import { sync } from 'fumadocs-core/search/orama-cloud';
+import { OramaCloud } from '@orama/core';
+
+// [!code highlight:4]
+const orama = new OramaCloud({
+  projectId: '<project id>',
+  apiKey: '<private api key>',
+});
+
+await sync(orama, {
+  index: '<data source id>',
+  documents: records,
+});
+```
+
+従来の Orama Cloud クライアントを引き続き使用することもできます。
+
+```ts
+// [!code --]
+import { oramaCloudClient } from 'fumadocs-core/search/client/orama-cloud';
+// [!code ++]
+import { oramaCloudLegacyClient } from 'fumadocs-core/search/client/orama-cloud-legacy';
+
+useSearch({
+  // [!code --]
+  client: oramaCloudClient(...),
+  // [!code ++]
+  client: oramaCloudLegacyClient(...),
+})
+```
+
+### Shiki [#shiki]
+
+`useShiki()` から `loading` オプションと `withPrerenderScript` オプションが削除されました。代わりに `<Suspense>` を使用してください。また、`rehype-code` はデフォルトで JavaScript エンジンを使用するようになりました。
+
+### サイドバー [#sidebar]
+
+`fumadocs-core/sidebar` は削除されました。代わりに `fumadocs-ui/components/sidebar/base` を使用するか、Shadcn UI の既製コンポーネントを利用してください。

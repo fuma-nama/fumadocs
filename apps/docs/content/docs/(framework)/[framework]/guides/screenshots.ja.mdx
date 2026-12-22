@@ -1,0 +1,87 @@
+---
+title: スクリーンショット
+description: ドキュメントに掲載するスクリーンショットを、実行中のアプリから撮影します。
+---
+
+## セットアップ [#setup]
+
+CLI は [Playwright](https://playwright.dev) をセットアップします。Playwright はブラウザでアプリを開き、ライトモードとダークモードのそれぞれでキャプチャを撮影します。
+
+```package-install
+npx @fumadocs/cli feature screenshots
+```
+
+スクリーンショットを撮影し、ドキュメントと一緒にコミットしてください。
+
+```npm
+npm run screenshots
+```
+
+この例では、ドキュメントの検索ダイアログをキャプチャし、`search-light.webp` と `search-dark.webp` として `public/screenshots` に保存します。UI を変更したら、コマンドを再実行してください。見た目に差分がある画像だけが上書きされます。
+
+### 自分のプロダクトをキャプチャする [#capturing-your-product]
+
+別のアプリをキャプチャするには、`url` と、そのアプリを起動するコマンドを変更します。
+
+```ts twoslash title="screenshots.config.ts"
+import { defineConfig } from '@playwright/test';
+// ---cut---
+// キャプチャ対象のアプリ
+const url = 'http://localhost:4000';
+
+export default defineConfig({
+  // ...
+  // アプリがデプロイ済みの場合は `webServer` を削除します
+  webServer: { command: 'npm run dev', cwd: '../app', url, reuseExistingServer: true },
+});
+```
+
+## スクリーンショットの追加 [#adding-screenshots]
+
+ページを開いて操作したあと、要素または `page` 全体をキャプチャします。
+
+```ts twoslash title="screenshots.ts"
+import { expect, test } from '@playwright/test';
+
+test('new project', async ({ page }) => {
+  await page.goto('/projects', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'New Project' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveScreenshot('new-project.webp');
+});
+```
+
+チャットウィジェットなどの要素をすべてのスクリーンショットで非表示にするには、`screenshots.css` でその要素に `display: none` を指定してください。
+
+### ライトモードとダークモード [#light--dark-mode]
+
+ドキュメントのテーマに合わせて、表示する画像を切り替えます：
+
+```mdx
+<div className="dark:hidden">![New project](/screenshots/new-project-light.webp)</div>
+<div className="hidden dark:block">![New project](/screenshots/new-project-dark.webp)</div>
+```
+
+アプリはシステムのカラースキームに従う必要があります。テーマが 1 つしかない場合は、`screenshots.config.ts` の `projects` からもう一方のテーマを削除してください。
+
+### サインイン [#signing-in]
+
+次のコマンドで開くブラウザで一度サインインし、ブラウザを閉じるとセッションが保存されます。
+
+```npm
+npx playwright codegen --channel=chrome --save-storage=auth.json http://localhost:4000
+```
+
+`auth.json` を `.gitignore` に追加し、設定ファイルで次のように使用します。
+
+```ts twoslash title="screenshots.config.ts"
+import { defineConfig } from '@playwright/test';
+const url = '';
+// ---cut---
+export default defineConfig({
+  // ...
+  use: { baseURL: url, deviceScaleFactor: 2, storageState: 'auth.json' },
+});
+```

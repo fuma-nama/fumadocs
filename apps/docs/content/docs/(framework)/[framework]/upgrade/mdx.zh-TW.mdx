@@ -1,0 +1,276 @@
+---
+title: Fumadocs MDX 16
+description: 從 Fumadocs MDX 12 或更新版本遷移至 16。
+---
+
+[Fumadocs MDX 16](/blog/mdx-v16) 改為在您的應用程式中定義集合，不再透過產生的檔案定義，並會隨需載入頁面內容。您可以直接從 12 或更新版本遷移。
+
+前三個章節適用於大多數專案，其餘章節則僅在您使用相關功能時才需參考。
+
+## 系統需求 [#requirements]
+
+Fumadocs MDX 16 需要 Node.js 22.15+ 或 23.5+；若使用 Next.js，還需要 ESM 格式的 `next.config`。請升級套件：
+
+```npm
+npm i fumadocs-mdx@latest fumadocs-core@latest
+```
+
+[Node.js 載入器](/docs/mdx/loader/node) 使用 Rolldown 進行編譯，因此若您使用 `fumadocs-mdx/node` 的 `register()`，請安裝 Rolldown：
+
+```npm
+npm i rolldown
+```
+
+如果專案中沒有其他地方用到 `esbuild`，您可以將它從專案中移除。
+
+## 集合 [#collections]
+
+請將您的集合從 `source.config.ts` 移至 `lib/source.ts`，並從 `fumadocs-mdx/macro` 匯入 `defineDocs` 和 `defineCollections`：
+
+```ts tab="source.config.ts"
+import { defineConfig, defineDocs } from 'fumadocs-mdx/config'; // [!code --]
+import { defineConfig } from 'fumadocs-mdx/config'; // [!code ++]
+
+// [!code --:3]
+export const docs = defineDocs({
+  dir: 'content/docs',
+});
+
+export default defineConfig({
+  // 全域選項
+});
+```
+
+```ts tab="lib/source.ts"
+import { docs } from 'collections/server'; // [!code --]
+import { defineDocs } from 'fumadocs-mdx/macro'; // [!code ++]
+import { loader } from 'fumadocs-core/source';
+
+// [!code ++:3]
+const docs = defineDocs({
+  dir: 'content/docs',
+});
+
+export const source = loader(docs.toFumadocsSource(), {
+  baseUrl: '/docs',
+});
+```
+
+集合的選項維持不變。請直接在呼叫中以內嵌方式撰寫，並將 `dir`、`files` 和 `async` 寫成字面值。
+
+接著移除所產生進入點的路徑別名，並從 `postinstall` 及其他指令碼中移除 `fumadocs-mdx` 指令：
+
+```json tab="tsconfig.json"
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"],
+      "collections/*": ["./.source/*"] // [!code --]
+    }
+  }
+}
+```
+
+```json tab="package.json"
+{
+  "scripts": {
+    "postinstall": "fumadocs-mdx" // [!code --]
+  }
+}
+```
+
+## 頁面內容 [#page-content]
+
+doc 集合預設為 Async 模式，因此其內容、`toc` 與結構化資料皆會隨需載入：
+
+```tsx tab="Before"
+const MDX = page.data.body;
+const toc = page.data.toc;
+const structuredData = page.data.structuredData;
+```
+
+```tsx tab="After"
+const { body: MDX, toc } = await page.data.load();
+const structuredData = await page.data.structuredData();
+```
+
+在瀏覽器中，請改從集合的 `client()` 取得頁面，不再使用 `collections/browser`。請在 `lib/source.ts` 中將其匯出為 `docsClient`。完整範例請參閱 [Macro API](/docs/mdx/macro#browser)：
+
+* 不再使用 `createClientLoader()`，改為算繪 `page.body`，並透過 `use(page.load())` 讀取 `toc`。
+* 不再使用 `clientLoader.preload(path)`，改為在您的路由載入器中呼叫 `docsClient.getPage(path)?.preload()`。
+
+若要維持預先載入所有頁面，請設定 `async: false`：
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    async: false,
+  },
+});
+```
+
+## Schemas [#schemas]
+
+Schema 會在您的應用程式中匯入集合之處執行：
+
+* schema 函式的 context 不再包含 `source`，其 `path` 則為相對於專案根目錄的檔案路徑，例如 `content/docs/index.mdx`。
+* 若傳入的參數未列在檔案中，`docs.getPage(path, params)` 會回傳 `undefined`。
+
+## 集合選項 [#collection-options]
+
+請改為在 doc 集合上啟用 `lastModified`，以取代該外掛。此選項會讀取每個檔案最後一次 Git commit 的日期，並已移除自訂的 `versionControl` 函式：
+
+```ts tab="source.config.ts"
+import { defineConfig } from 'fumadocs-mdx/config';
+import lastModified from 'fumadocs-mdx/plugins/last-modified'; // [!code --]
+
+export default defineConfig({
+  plugins: [lastModified()], // [!code --]
+});
+```
+
+```ts tab="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    lastModified: true, // [!code ++]
+  },
+});
+```
+
+`page.data.lastModified` 同時適用於同步與非同步集合，且 `await page.data.load()` 不再回傳此值。
+
+`includeProcessedMarkdown` 預設為開啟。只有在需要傳入選項，或要將其設為 `false` 時，才需要保留此選項：
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+
+export const docs = defineDocs({
+  docs: {
+    postprocess: {
+      includeProcessedMarkdown: true, // [!code --]
+    },
+  },
+});
+```
+
+`mdxOptions` 與 `satteriOptions` 函式不再接收建置環境：
+
+```ts title="lib/source.ts"
+import { defineDocs } from 'fumadocs-mdx/macro';
+import remarkMath from 'remark-math';
+
+export const docs = defineDocs({
+  docs: {
+    // [!code --]
+    mdxOptions: async (env) => ({ remarkPlugins: [remarkMath] }),
+    // [!code ++]
+    mdxOptions: async () => ({ remarkPlugins: [remarkMath] }),
+  },
+});
+```
+
+## 路徑參數 [#path-params]
+
+現在每個 `[name]` 都會從最近一個列出它的 `staticParams` 取得值。頁面本身的清單會直接取代所屬資料夾的清單，而非在其範圍內進一步篩選；巢狀的 meta 檔案與其上層資料夾之間也是如此：
+
+```json tab="[framework]/meta.json"
+{
+  "staticParams": [{ "framework": "waku" }, { "framework": "astro" }]
+}
+```
+
+```mdx tab="[framework]/deploy.mdx"
+---
+title: Deploy
+staticParams:
+  - framework: waku
+  - framework: next
+---
+```
+
+以前，`deploy.mdx` 只會針對兩個清單共有的值 `waku` 產生。現在則會針對 `waku` 和 `next` 產生，因此請在最近的清單中明確列出您需要的值。請參閱[頁面參數](/docs/headless/page-conventions#page-params)。
+
+## 已移除的 API [#removed-apis]
+
+進入點：
+
+* `collections/server`、`collections/browser`，以及 `createMDX()` 與 `fumadocs-mdx/vite` 的 `index` 選項：請改用 Macro API 的集合。
+* `fumadocs-mdx/runtime/server`、`fumadocs-mdx/runtime/browser` 與 `fumadocs-mdx/runtime/types`：請改為在集合上呼叫 `.toFumadocsSource()`。
+* `fumadocs-mdx/node/loader`：請改用 `fumadocs-mdx/node` 的 `register()`。
+* Dynamic 模式，包括 `dynamic` 選項、`.source/dynamic.ts` 與 `fumadocs-mdx/runtime/dynamic`：若需在執行階段編譯內容，請改用[本機 Markdown](/docs/integrations/content/local-md)。
+
+選項與函式：
+
+* `workspaces` 選項：請為每個內容目錄各定義一個集合，再以[多個來源](/docs/headless/source-api/source#multiple-sources)的形式傳入 `loader()`。
+* `fumadocs-mdx/next` 與 `fumadocs-mdx/vite` 的 `postInstall()`：請移除所有呼叫。
+* `fumadocs-mdx/config` 的 `frontmatterSchema` 與 `metaSchema`：請改從 `fumadocs-core/source/schema` 匯入 `pageSchema` 與 `metaSchema`。兩者需要 Zod 4，或 Zod 3.25 的 `zod/v4`。
+* `includeMDAST` 與 `getMDAST()`：請改用 `getText('processed')` 取得頁面的 Markdown。
+* `getText('processed')` 的 `components` 選項：請透過 `source.getPage()` 的 `props` 選項，將元件作為頁面 props 傳入。
+
+外掛：
+
+* `fumadocs-mdx/plugins/json-schema`：請從 meta 檔案中移除 `$schema`。
+* `fumadocs-mdx/plugins/index-file`：請改用 Macro API。
+
+## 外掛 API [#plugin-api]
+
+如果您是 Fumadocs MDX 外掛的作者：
+
+* 已移除 `doc.frontmatter` 與 `meta.transform` hook：請改在集合的 schema 中轉換資料。
+* 已移除 `emit` 與 `configureServer` hook，因為 Fumadocs MDX 不再產生可供它們擴充的檔案。
+* `this.core` 不再提供 `getCompiledConfigPath()` 方法。
+
+## 從舊版本升級 [#from-older-versions]
+
+如果您是從 Fumadocs MDX 12 或 13 升級，請一併替換以下 API。
+
+從集合建立來源：
+
+```ts title="lib/source.ts"
+import { createMDXSource } from 'fumadocs-mdx/runtime/next'; // [!code --]
+
+export const source = loader({
+  baseUrl: '/docs',
+  source: createMDXSource(docs, meta), // [!code --]
+  source: docs.toFumadocsSource(), // [!code ++]
+});
+```
+
+直接從頁面本身讀取其對應的檔案，並隨需讀取內容：
+
+```ts
+page.data._file.path; // [!code --]
+page.path; // [!code ++]
+
+page.data._file.absolutePath; // [!code --]
+page.absolutePath; // [!code ++]
+
+page.data.content; // [!code --]
+await page.data.getText('raw'); // [!code ++]
+
+page.data._exports; // [!code --]
+(await page.data.load())._exports; // [!code ++]
+```
+
+請更新全域設定：
+
+```ts title="source.config.ts"
+import { defineConfig, getDefaultMDXOptions } from 'fumadocs-mdx/config'; // [!code --]
+import { applyMdxPreset, defineConfig } from 'fumadocs-mdx/config'; // [!code ++]
+
+export default defineConfig({
+  lastModifiedTime: 'git', // [!code --]
+  mdxOptions: getDefaultMDXOptions({}), // [!code --]
+  mdxOptions: applyMdxPreset({}), // [!code ++]
+});
+```
+
+* `lastModifiedTime`：請在集合上啟用 [`lastModified`](#collection-options)。
+* `dir` 中有多個資料夾：請改用單一 `dir` 搭配 `files` 模式，或使用[多個來源](/docs/headless/source-api/source#multiple-sources)。
+* `generateManifest` 與 `transform`：請自行撰寫程式碼，處理透過 `source.getPages()` 取得的頁面。
