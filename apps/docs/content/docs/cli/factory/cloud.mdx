@@ -11,11 +11,11 @@ Your repository needs a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the 
 
 ### Install the GitHub App [step]
 
-[Install Fumadocs Factory](https://github.com/apps/fumadocs-factory/installations/new) on the GitHub account that owns your repository. Organization installations require approval from an organization owner.
+[Start the setup](https://factory.fumadocs.dev/setup), sign in with GitHub, and install the app on the account that owns your repository. If you don't own the organization, GitHub asks an owner to approve the installation.
 
 ### Add a Docs Site [step]
 
-Sign in to the [dashboard](https://factory.fumadocs.dev), pick your repository, and select **Set up**. To change the docs directory that Factory detected, select **Edit**.
+Choose the repository of your docs, and select **Set up**. To change the detected root directory, select **Edit**.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
@@ -85,11 +85,85 @@ Select a run to see its summary, checks, and pull request:
 
 Select **Add docs site** in the dashboard, and choose the **Root directory** of each site. Every docs site has its own runs, settings, and pull requests, except for weekly upgrades, which share one pull request.
 
+## Integrations
+
+### Chat Apps
+
+An owner adds the apps under **Chat** in the account settings. You can then request docs changes from them:
+
+| App     | Requesting a change                                       |
+| ------- | --------------------------------------------------------- |
+| Slack   | Add Factory to a channel, then mention it.                |
+| Linear  | Mention Factory in an issue, or delegate the issue to it. |
+| Discord | Use the `/docs` command.                                  |
+
+```md title="Slack"
+@Factory document the new `retries` option in acme/docs
+```
+
+You need write access to the repository. On your first request, Factory asks you to connect your chat account.
+
+<Callout type="warn">
+
+In Slack and Linear, replies can include details from private repositories, and everyone in the channel or issue can read them.
+
+</Callout>
+
+### AI Agents
+
+Factory has an MCP server, so AI agents can add docs sites and start runs. To connect Claude Code:
+
+```bash
+claude mcp add --transport http factory https://factory.fumadocs.dev/api/mcp
+claude mcp login factory
+```
+
+In your browser, choose the GitHub account that the agent can access:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The permissions of an AI agent before it is connected](/docs/factory/connect-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
+  ![The permissions of an AI agent before it is connected](/docs/factory/connect-dark.webp)
+</div>
+
+You can then ask your agent:
+
+```md
+Add the docs in acme/docs to Factory, and tell me if the setup run fails.
+```
+
+Other agents can use the same URL if they support [Client ID Metadata Documents](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#client-id-metadata-documents). You can disconnect agents in [your settings](https://factory.fumadocs.dev/settings).
+
+### API
+
+To start a run from a script or CI, create a key under **API keys** in the **Settings** of the docs site:
+
+```bash
+curl -X POST https://factory.fumadocs.dev/api/v1/runs \
+  -H "Authorization: Bearer $FACTORY_API_KEY"
+```
+
+<Cards>
+  <Card title="API Reference" href="/docs/cli/factory/api/runs/startRun">
+    Manage the runs and websites of a docs site.
+  </Card>
+</Cards>
+
 ## Site Settings
+
+Each docs site has its own **Settings** in the dashboard:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[896px]">
+  ![The settings of a docs site](/docs/factory/settings-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[896px]">
+  ![The settings of a docs site](/docs/factory/settings-dark.webp)
+</div>
 
 ### Build Command
 
-If your docs import workspace packages that need a build, set the **Build command** in **Settings**. It runs in the docs directory after the packages are installed:
+If your docs import workspace packages that need a build, set the **Build command**. It runs in the docs directory after the packages are installed:
 
 ```bash
 pnpm --filter @acme/sdk build
@@ -97,14 +171,7 @@ pnpm --filter @acme/sdk build
 
 ### Watched Repositories
 
-If your docs cover code in other repositories, add them under **Watched repositories** in **Settings**. Pushes to them then start a run too.
-
-<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
-  ![The repositories that Factory watches for the docs](/docs/factory/watched-light.webp)
-</div>
-<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
-  ![The repositories that Factory watches for the docs](/docs/factory/watched-dark.webp)
-</div>
+If your docs cover code in other repositories, add them under **Watched repositories**. Pushes to them then start a run too.
 
 To add a repository that isn't listed, select **Manage access on GitHub**.
 
@@ -116,20 +183,13 @@ Anyone with push access to the docs repository can start a run that reads the wa
 
 ### Websites
 
-To let runs access an external site, like a headless CMS or the docs of a dependency, add its domain under **Websites** in **Settings**:
-
-<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
-  ![The websites that Factory can read](/docs/factory/websites-light.webp)
-</div>
-<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[640px]">
-  ![The websites that Factory can read](/docs/factory/websites-dark.webp)
-</div>
+To let runs access an external site, like a headless CMS or the docs of a dependency, add its domain under **Websites**.
 
 ### Environment Variables
 
-Every command of a run receives the variables under **Environment variables** in **Settings**. Members of the account and the agent can read their values.
+Every command of a run receives the **Environment variables**. Members of the account and the agent can read their values.
 
-For a private package registry, enable **Token for a private registry** and enter its host. This `.npmrc` needs `NPM_TOKEN` with the host `npm.pkg.github.com`:
+For a private package registry, select **Add variables**, then **Add a private registry token**. This `.npmrc` needs a token named `NPM_TOKEN` for the registry `npm.pkg.github.com`:
 
 ```ini title=".npmrc"
 @acme:registry=https://npm.pkg.github.com
