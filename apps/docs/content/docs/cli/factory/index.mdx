@@ -3,13 +3,13 @@ title: Factory
 description: Update your docs automatically with an AI agent when code changes.
 ---
 
-Fumadocs Factory is an AI agent that keeps your documentation in sync with your codebase. After a code change, Factory identifies outdated pages and opens a pull request with the updates.
+Fumadocs Factory is an AI agent that keeps your docs in sync with your code. When your code changes, it opens a pull request that updates the outdated pages.
 
-This guide sets up Factory in GitHub Actions using your own API key. To run it without managing an API key or workflow, use Factory Cloud:
+This guide runs Factory in GitHub Actions with your own API key. You can also use the hosted version:
 
 <Cards>
   <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
-    Hosted runs for your GitHub repositories, without an API key or workflow setup.
+    Run Factory on your GitHub repositories, without an API key or workflow.
   </Card>
 </Cards>
 
@@ -25,22 +25,22 @@ Run the CLI in your docs directory:
 npx @fumadocs/cli feature factory
 ```
 
-The command prompts for an [AI Gateway model](https://vercel.com/ai-gateway/models) and creates three files:
+Choose an [AI Gateway model](https://vercel.com/ai-gateway/models), and the CLI creates these files:
 
-- `factory.config.ts`: agent options and content loader reference.
-- `factory.vite.ts`: Vite config used to load `factory.config.ts` (needed even for non-Vite apps).
-- `.github/workflows/docs-factory.yml`: GitHub Actions workflow that triggers runs.
+- `factory.config.ts`: the options of the agent.
+- `factory.vite.ts`: the Vite config that loads `factory.config.ts`, also for apps without Vite.
+- `.github/workflows/docs-factory.yml`: the GitHub Actions workflow.
 
 ### Initialize the Config [step]
 
-Create an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok) and run initialization locally in your docs directory:
+Create an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok), and let the agent finish the config in your docs directory:
 
 ```bash
 export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-Initialization verifies that your content loader runs, configures post-edit checks, and records repo-specific docs conventions in `AGENTS.md` when needed. Review the edits before committing.
+The agent makes sure that your pages load, adds [checks](/docs/cli/factory/config#checks), and writes your docs conventions to `AGENTS.md`. Review its edits before you commit them.
 
 ### Configure GitHub [step]
 
@@ -55,18 +55,18 @@ Commit and push the generated files to your default branch.
 
 ## Usage
 
-The workflow starts a run on four events:
+These events start a run:
 
-| Event                      | Behavior                                               |
-| -------------------------- | ------------------------------------------------------ |
-| Push to the default branch | Updates outdated pages in a pull request.              |
-| Issue labeled `docs`       | Writes documentation for the issue.                    |
-| Comment with `@fumadocs`   | Applies the requested changes.                         |
-| Weekly schedule (Monday)   | Upgrades Fumadocs packages and migrates affected code. |
+| Event                      | Result                                               |
+| -------------------------- | ---------------------------------------------------- |
+| Push to the default branch | A pull request that updates outdated pages.          |
+| Issue labeled `docs`       | A pull request that documents the issue.             |
+| Comment with `@fumadocs`   | The changes that the comment asks for.               |
+| Every Monday               | A pull request that upgrades your Fumadocs packages. |
 
-Only collaborators with write access to the repository can trigger runs via labels or comments. Create the `docs` label with `gh label create docs`.
+Labels and comments only work for people with write access to the repository. You can create the label with `gh label create docs`.
 
-You can also trigger runs manually from the CLI:
+To start a run yourself:
 
 ```bash
 # update docs for changes since a commit or tag
@@ -81,76 +81,62 @@ gh workflow run docs-factory.yml -f upgrade=true
 
 ### Pull Requests
 
-Updates from successive pushes accumulate in one open pull request until you merge it. If no pages need changes, the workflow summary explains why.
-
-Comment with `@fumadocs` on any pull request, on a diff line, or in a pull request review:
+Factory collects its updates in one open pull request until you merge it. To ask for changes, comment on any pull request:
 
 ```md
-@fumadocs update the docs for this change
 @fumadocs review the docs, without editing them
 @fumadocs document the new `retries` option with an example
 ```
 
-Factory commits its edits to the branch of the pull request and replies to your comment. A comment with nothing but `@fumadocs` updates the docs for the changes of the pull request.
+A comment with only `@fumadocs` updates the docs for the changes of the pull request.
 
-- **Reviews**: a review starts one run for all of its comments with `@fumadocs`. When the review summary has `@fumadocs`, the run covers every comment.
-- **Forks**: Factory replies with suggestions, and doesn't push to the fork. Comment in the **Conversation** tab, because comments on the diff of a fork don't start a run.
-- **Merged pull requests**: Factory opens a new pull request.
+| Pull request | Result                                     |
+| ------------ | ------------------------------------------ |
+| Open         | Factory commits to its branch and replies. |
+| Merged       | Factory opens a new pull request.          |
+| From a fork  | Factory replies with suggestions.          |
 
-You can push your own commits to the branch, even during a run. The run only fails if you changed a file that it edited too, and you can then ask again.
-
-Factory resolves merge conflicts of its own pull requests in the [files it can edit](/docs/cli/factory/config#files). If other files conflict, resolve them yourself, or the next push continues in a new pull request.
-
-If your workflow doesn't support reviews yet, update `@fumadocs/factory` in each docs site and add this event under `on` in `.github/workflows/docs-factory.yml`:
-
-```yaml
-pull_request_review:
-  types: [submitted]
-```
-
-<Callout>
-
-GitHub does not run other workflows on pull requests opened by `GITHUB_TOKEN` until approved. Add type checks and linters to [`checks`](/docs/cli/factory/config#checks) so Factory runs them before opening the pull request.
-
-</Callout>
+In a review, Factory handles all comments with `@fumadocs` in one run. Mention `@fumadocs` in the review summary to include the other comments too.
 
 ### Monorepos
 
-In a repository with multiple docs sites, run `npx @fumadocs/cli feature factory` and `--init` in each docs directory (each site requires `@fumadocs/factory` 0.0.2 or later).
+For multiple docs sites, set up Factory in each docs directory. They share one workflow:
 
-- All sites share one `.github/workflows/docs-factory.yml` workflow, which discovers every `factory.config.ts`.
-- Each docs site gets its own pull requests scoped to its directory, and changes inside sibling docs directories do not trigger runs for it.
-- A comment on a diff line only starts a run for the docs site of that file. Other comments ask every site.
-- Package upgrades share a single pull request across all sites so lockfile edits stay in sync.
-- If a docs site imports workspace packages that need a build, set the [`build` command](/docs/cli/factory/hosting#github-workflow) of the workflow.
+<Files>
+  <Folder name=".github/workflows" defaultOpen>
+    <File name="docs-factory.yml" />
+  </Folder>
+  <Folder name="apps" defaultOpen>
+    <Folder name="docs" defaultOpen>
+      <File name="factory.config.ts" />
+    </Folder>
+    <Folder name="blog" defaultOpen>
+      <File name="factory.config.ts" />
+    </Folder>
+  </Folder>
+</Files>
+
+- Each docs site has its own pull requests, except for upgrades.
+- A change or a diff comment in `apps/blog` only starts a run for that site.
 
 ## Local Usage
 
-Run Factory locally to update docs for your current branch, including uncommitted changes:
+Local runs edit your working tree without committing:
 
 ```bash
+# update docs for your branch, including uncommitted changes
 npx --no @fumadocs/factory run --since main
-```
 
-Local runs edit files directly in your working tree without committing them. Other local modes:
-
-```bash
-# apply an ad-hoc instruction
+# follow an instruction
 npx --no @fumadocs/factory run --request "document the retries option"
 
-# work from a GitHub issue or pull request (requires GITHUB_TOKEN)
+# work on a GitHub issue or pull request, requires GITHUB_TOKEN
 npx --no @fumadocs/factory run --issue 42
 
-# upgrade Fumadocs packages and migrate code
+# upgrade Fumadocs packages
 npx --no @fumadocs/factory run --upgrade
 
-# re-run setup after structural changes to your docs site
-npx --no @fumadocs/factory run --init
-```
-
-If the documented code lives in separate repositories, pass each checkout with `--code`. The `--since` ref then applies to those repositories:
-
-```bash
+# update docs for code in other repositories, since their `main`
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 ```
 
@@ -159,3 +145,43 @@ npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 Local runs execute shell commands with your user permissions. Use a container or sandbox when running against untrusted issues.
 
 </Callout>
+
+## Troubleshooting
+
+<Accordions>
+<Accordion title="Reviews don't start a run">
+
+Workflows from older versions don't have the event. Update `@fumadocs/factory`, and add it under `on`:
+
+```yaml title=".github/workflows/docs-factory.yml"
+pull_request_review:
+  types: [submitted]
+```
+
+</Accordion>
+<Accordion title="Comments on the diff of a fork don't start a run">
+
+GitHub doesn't share secrets with these events. Comment in the **Conversation** tab instead.
+
+</Accordion>
+<Accordion title="CI doesn't run on the pull requests of Factory">
+
+GitHub waits for your approval to run workflows on them. Add type checks and linters to [`checks`](/docs/cli/factory/config#checks), so that Factory runs them before it opens the pull request.
+
+</Accordion>
+<Accordion title="A run failed after I pushed to its pull request">
+
+You can push during a run, unless you change a file that Factory edits too. Comment again to start a new run.
+
+</Accordion>
+<Accordion title="The pull request has merge conflicts">
+
+Factory resolves conflicts on its own pull requests, in the [files it can edit](/docs/cli/factory/config#files). Resolve conflicts in other files yourself, or the next push opens a new pull request.
+
+</Accordion>
+<Accordion title="A workspace package can't be resolved">
+
+If your docs import packages that need a build, set the [`build` command](/docs/cli/factory/hosting#github-workflow) of the workflow.
+
+</Accordion>
+</Accordions>
