@@ -188,7 +188,7 @@ export function Hero({
               className="mx-auto lg:w-[min(100%,calc((var(--stage)-2*var(--pad)-var(--name)*0.86)*var(--ratio)))]"
             />
           ) : (
-            examples.length > 0 && <Examples examples={examples} />
+            <Examples examples={examples} />
           )}
         </div>
       </div>
@@ -226,6 +226,7 @@ function Screen({ src, dark, alt, width, height, className = '' }: Image & { cla
 
 export function Examples({ examples }: { examples: Example[] }) {
   const [first] = examples;
+  if (!first) return null;
   if (examples.length === 1) return <Code {...first} />;
   return (
     <CodeBlockTabs defaultValue={first.title} className="my-0 rounded-none border-0 bg-transparent">
@@ -351,7 +352,7 @@ function Chart({ caption, bars }: Extract<Graphic, { kind: 'chart' }>) {
             <dd className="flex items-center gap-4">
               <span
                 aria-hidden
-                style={{ '--size': bar.value / max } as CSSProperties}
+                style={{ '--size': max > 0 ? bar.value / max : 0 } as CSSProperties}
                 className={`w-[max(0.5rem,calc((100%-1rem-var(--digits)*0.9rem)*var(--size)))] rounded-[3px] shadow-slab ${bars.length > 3 ? 'h-10' : 'h-15'} ${i === 0 ? 'bg-fd-primary' : 'bg-slab'}`}
               />
               <span className="text-2xl leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums">
