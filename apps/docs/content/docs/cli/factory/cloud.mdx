@@ -187,7 +187,7 @@ To let runs access an external site, like a headless CMS or the docs of a depend
 
 ### Environment Variables
 
-Every command of a run receives the **Environment variables**. Members of the account and the agent can read their values.
+Every command of a run receives the **Environment variables**. Owners of the account and the agent can read their values.
 
 For a private package registry, select **Add variables**, then **Add a private registry token**. This `.npmrc` needs a token named `NPM_TOKEN` for the registry `npm.pkg.github.com`:
 
@@ -213,6 +213,7 @@ Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the v
 
 - `model` and `agent` are ignored, because Factory Cloud chooses the model.
 - A push with only Markdown, tests, `package.json`, or hidden files doesn't start a run. The next run includes its changes.
+- When several runs in a row fail, pushes stop starting runs for a while. **Run again** and `@fumadocs` still work.
 - `tools` can't keep state in memory between calls.
 
 ## Credits
