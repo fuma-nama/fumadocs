@@ -1,61 +1,44 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n  fumadocs-openapi:\n    type: patch\n  \"@fumadocs/asyncapi\":\n    type: patch\n---\n\n### Customize the data of Schema UI\n\n- Add a `schemaUI.transform` option to change the data of each schema before it renders, with the schema itself.\n- Info tags of keywords have an `id`, like `range` or `enum`, to find them without their translated labels.\n- Enum values show their descriptions from `x-enumDescriptions` or `x-enum-descriptions`.\n- Enums of more than 12 values show the first 8, with a button to show the rest.\n"
-    filename: 2026-12-21-schema-ui-transform.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Work on pull requests with Factory\n\n- Comment `@fumadocs` on any pull request to update or review its docs.\n- Ask for changes in a review, with one run for all of its comments.\n- Get suggestions on pull requests from forks.\n- Ask about closed issues and merged pull requests.\n- Let Factory resolve the merge conflicts of its pull requests.\n- Push to a pull request while Factory works on it.\n- Comment on a line to only ask the docs site of that file, in a repository with several.\n\n### Set up Factory on more sites\n\n- Build the workspace packages that your site imports before a run.\n- Detect the package manager from the closest lockfile, including Yarn 2 and later.\n\n### Treat Fumapress sites as Waku or Astro apps\n\n- Use the [plugins of Fumapress](https://press.fumadocs.dev/docs/plugins) for features, the CLI no longer refuses to add its own.\n"
-    filename: 2026-12-21-factory-collaboration.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/language\":\n    type: patch\n---\n\n### Update language presets\n\n- Translate the new UI strings in every preset.\n"
-    filename: 2026-12-21-language-presets.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Fix Spacious layout on mobile browsers with collapsing toolbars\n\n- Spacious layout: no more bar across the page while the browser toolbar collapses.\n"
-    filename: 2026-12-21-spacious-mobile-toolbar.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Fix images with `%` in their URLs\n\n- Keep the percent-encoding of external image URLs, like `https://img.shields.io/badge/coverage-100%25-green`.\n- Support local images with a bare `%` in their paths, like `./100%.png`.\n- Apply `onError` to invalid image URLs.\n- Leave data URL images untouched in the Sätteri `remarkImage` plugin.\n"
+    filename: 2026-12-22-remark-image-percent-encoding.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - changelogIds:
-      - 2026-12-21-schema-ui-transform.md
-    id: npm:@fumadocs/asyncapi
-    updated: true
+  - id: npm:@fumadocs/asyncapi
+    updated: false
   - id: npm:@fumadocs/changelog
     updated: false
+  - id: npm:@fumadocs/cli
+    updated: false
   - id: npm:@fumadocs/base-ui
-    updated: true
-  - changelogIds:
-      - 2026-12-21-factory-collaboration.md
-    id: npm:@fumadocs/cli
     updated: true
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:fumadocs-core
-    updated: true
-  - id: npm:create-fumadocs-app
+  - changelogIds:
+      - 2026-12-22-remark-image-percent-encoding.md
+    id: npm:fumadocs-core
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
+  - id: npm:create-fumadocs-app
+    updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - changelogIds:
-      - 2026-12-21-factory-collaboration.md
-    id: npm:@fumadocs/factory
-    updated: true
+  - id: npm:@fumadocs/factory
+    updated: false
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
     updated: false
-  - changelogIds:
-      - 2026-12-21-schema-ui-transform.md
-    id: npm:@fumadocs/json-schema
-    updated: true
-  - changelogIds:
-      - 2026-12-21-language-presets.md
-    id: npm:@fumadocs/language
-    updated: true
+  - id: npm:@fumadocs/json-schema
+    updated: false
+  - id: npm:@fumadocs/language
+    updated: false
   - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-content
@@ -66,45 +49,43 @@ core:packages:
     updated: false
   - id: npm:fumadocs-mdx
     updated: false
-  - id: npm:@fumadocs/mdx-remote
-    updated: false
   - id: npm:@fumadocs/notion
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
-  - changelogIds:
-      - 2026-12-21-schema-ui-transform.md
-    id: npm:fumadocs-openapi
-    updated: true
-  - id: npm:@fumadocs/openapi-standalone
+  - id: npm:@fumadocs/mdx-remote
+    updated: false
+  - id: npm:fumadocs-openapi
     updated: false
   - id: npm:@fumari/oxc-wasm
+    updated: false
+  - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:fumadocs-preview
     updated: false
   - id: npm:fumadocs-python
     updated: false
-  - id: npm:@fumadocs/radix-ui
-    updated: true
   - id: npm:@fumadocs/sanity
     updated: false
-  - id: npm:@fumadocs/satteri
-    updated: false
-  - id: npm:shared-api
+  - id: npm:@fumadocs/radix-ui
     updated: true
+  - changelogIds:
+      - 2026-12-22-remark-image-percent-encoding.md
+    id: npm:@fumadocs/satteri
+    updated: true
+  - id: npm:shared-api
+    updated: false
   - id: npm:@fumadocs/story
     updated: false
-  - id: npm:@fumadocs/tailwind
-    updated: false
   - id: npm:@fumari/stf
+    updated: false
+  - id: npm:@fumadocs/tailwind
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
-  - changelogIds:
-      - 2026-12-21-spacious-mobile-toolbar.md
-    id: npm:fumadocs-ui
+  - id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/vite
     updated: false
@@ -120,8 +101,8 @@ npm:packages:
   - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
-  - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
+  - id: npm:create-fumadocs-app
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
@@ -133,37 +114,31 @@ npm:packages:
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
-  - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
+  - id: npm:@fumadocs/mdx-remote
   - id: npm:fumadocs-openapi
-  - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
+  - id: npm:@fumadocs/openapi-standalone
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
   - id: npm:@fumadocs/story
-  - id: npm:@fumadocs/tailwind
   - id: npm:@fumari/stf
+  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
   - id: npm:docs
-  - id: npm:example-astro-i18n
-  - id: npm:example-i18n
-  - id: npm:example-react-router-i18n
-  - id: npm:example-tanstack-start-i18n
-  - id: npm:example-waku-i18n
-  - id: npm:example-openapi
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-asyncapi
-  - id: npm:example-radix-ui
   - id: npm:example-astro
+  - id: npm:example-astro-i18n
   - id: npm:example-astro-min
+  - id: npm:example-asyncapi
   - id: npm:example-content-collections
   - id: npm:example-graphql
+  - id: npm:example-i18n
   - id: npm:example-marble-cms
   - id: npm:example-next
   - id: npm:example-next-local-html
@@ -171,14 +146,20 @@ npm:packages:
   - id: npm:example-next-min
   - id: npm:example-next-static
   - id: npm:example-obsidian
+  - id: npm:example-openapi
   - id: npm:example-python
   - id: npm:example-react-router
+  - id: npm:example-react-router-i18n
   - id: npm:example-react-router-min
-  - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start
+  - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-local-md
+  - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start-min
+  - id: npm:example-react-router-rsc
+  - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
   - id: npm:example-tanstack-start-story
   - id: npm:example-waku
+  - id: npm:example-waku-i18n
+  - id: npm:example-radix-ui
