@@ -1,3 +1,9 @@
+## fumadocs-openapi@13.0.2
+
+### Apply `schemaUI.transform` to the playground
+
+- The popover of playground fields shows the info tags of Schema UI, changed by `schemaUI.transform`.
+
 ## fumadocs-openapi@13.0.1
 
 ### Customize the data of Schema UI

@@ -1,3 +1,9 @@
+## @fumadocs/asyncapi@0.7.2
+
+### Apply `schemaUI.transform` to the playground
+
+- The popover of playground fields shows the info tags of Schema UI, changed by `schemaUI.transform`.
+
 ## @fumadocs/asyncapi@0.7.1
 
 ### Customize the data of Schema UI
