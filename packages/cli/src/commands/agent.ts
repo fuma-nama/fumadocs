@@ -14,10 +14,6 @@ import plan from '@/guides/plan.md?raw';
 import write from '@/guides/write.md?raw';
 import design from '@/guides/design.md?raw';
 import configure from '@/guides/features.md?raw';
-import upgrade from '@/guides/upgrade/index.md?raw';
-import v16 from '@/guides/upgrade/v16.md?raw';
-import v17 from '@/guides/upgrade/v17.md?raw';
-import mdx from '@/guides/upgrade/mdx.md?raw';
 import { NoFrameworkError } from './shared';
 
 const guides: Record<string, string> = { plan, write, design, features: configure };
@@ -26,15 +22,8 @@ const [docs, ...optional] = features;
 
 /** print a guide for AI agents, with facts and hints read from the project */
 export async function agent(guide?: string, configFile = './cli.json') {
-  if (guide === 'upgrade') {
-    // the project can be too old to read
-    console.log([upgrade, v16, v17, mdx].join('\n').trim());
-    return;
-  }
   if (guide !== undefined && !(guide in guides))
-    throw new Error(
-      `unknown guide: ${guide}, available: ${Object.keys(guides).join(', ')}, upgrade`,
-    );
+    throw new Error(`unknown guide: ${guide}, available: ${Object.keys(guides).join(', ')}`);
 
   const project = await loadConfig(configFile)
     .then((config) => loadProject(config))

@@ -17,3 +17,5 @@ After each part, build the site and run this command again. It reads the project
 {build}
 npx @fumadocs/cli@latest agent
 ```
+
+To upgrade Fumadocs, follow https://fumadocs.dev/docs/{framework}/upgrade.md

@@ -69,9 +69,9 @@ export interface FactoryConfig {
 export interface FactoryPlugin extends Partial<
   Pick<FactoryConfig, 'include' | 'ignore' | 'checks' | 'tools'>
 > {
-  /** What the agent has to know for each task, in Markdown. */
+  /** Instructions for the agent in every run, in Markdown. */
   instructions?: string;
-  /** What to ask the agent for in an upgrade, nothing when all is up to date. */
+  /** Returns the request for an upgrade run, or `undefined` when everything is up to date. */
   updates?: (signal: AbortSignal) => Awaitable<string | undefined>;
 }
 
@@ -89,7 +89,7 @@ export async function loadConfig(): Promise<LoadedConfig> {
   const name = files.find(isSiteConfig);
   if (!name)
     throw new Error(
-      `no \`factory.config.ts\` in ${process.cwd()}, create it with \`npx @fumadocs/cli feature factory\` on Fumadocs, or else with \`npx @fumadocs/factory run --init --model <id>\`. Or merge the branch that has it`,
+      `no \`factory.config.ts\` in ${process.cwd()}, create it with \`npx @fumadocs/cli feature factory\` on a Fumadocs site, or \`npx @fumadocs/factory run --init --model <id>\` on any other. If a setup pull request has it, merge that first`,
     );
   const { default: config } = await importModule<{ default?: FactoryConfig }>(name).catch(
     (cause: Error) => {

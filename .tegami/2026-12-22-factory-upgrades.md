@@ -1,15 +1,10 @@
 ---
 packages:
   '@fumadocs/factory': minor
-  '@fumadocs/cli': minor
+  '@fumadocs/cli': patch
 ---
 
 ### Upgrade across major versions with a guide
 
-- Upgrades follow a detailed migration guide for each major version of Fumadocs, instead of its release notes.
-- Large upgrades no longer lose their place when the agent has a lot to read.
-- Your own agent can follow the same guide:
-
-  ```bash
-  npx @fumadocs/cli agent upgrade
-  ```
+- Upgrades to a new major version of Fumadocs follow its [migration guide](https://fumadocs.dev/docs/upgrade) instead of the release notes.
+- The agent keeps more of what it has read during a large upgrade.

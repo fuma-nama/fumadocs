@@ -1,14 +1,27 @@
-# Fumadocs 16
+---
+title: Fumadocs 16
+description: Migrate from Fumadocs 15 to 16.
+---
 
-Requirements: React 19.2, Next.js 16 for sites on Next.js, Tailwind CSS 4.
+[Fumadocs 16](/blog/v16) moves the exports of `fumadocs-core/server`, removes APIs deprecated since 15.2, and changes the docs layout to a CSS grid.
 
-Next.js 16 has its own breaking changes. The ones that docs sites run into:
+If you upgrade to Fumadocs 17 directly, use the replacements of [Fumadocs 17](/docs/upgrade/v17) where both guides have one.
 
-- `next lint` is removed. Keep the ESLint config, and call `eslint` in the script.
-- `middleware.ts` is named `proxy.ts`, and exports `proxy`.
+## Requirements
+
+Fumadocs 16 requires React 19.2 and Tailwind CSS 4.
+
+<show when={props.framework === 'next'}>
+
+It also requires [Next.js 16](https://nextjs.org/docs/app/guides/upgrading/version-16). These breaking changes often affect docs sites:
+
+- `next lint` is removed. Call `eslint` in your script instead.
+- `middleware.ts` is renamed to `proxy.ts`, and its function to `proxy`.
 - `params` and `searchParams` are promises everywhere, also in `opengraph-image` and `generateMetadata`.
-- `next build` uses Turbopack. With a custom `webpack` config, keep `next build --webpack`.
-- `images.domains` is `images.remotePatterns`, and local images with a query string need `images.localPatterns`.
+- `next build` uses Turbopack. If you have a custom `webpack` config, use `next build --webpack`.
+- `images.domains` is replaced by `images.remotePatterns`. Local images with a query string need `images.localPatterns`.
+
+</show>
 
 ## Moved Imports
 
@@ -33,9 +46,9 @@ Next.js 16 has its own breaking changes. The ones that docs sites run into:
 | `BaseLinkItem` from `fumadocs-ui/layouts/links`                          | `LinkItem` from `fumadocs-ui/layouts/shared`                               |
 | `getLinks(links, githubUrl)` from `fumadocs-ui/layouts/shared`           | `resolveLinkItems({ links, githubUrl })` from `fumadocs-ui/layouts/shared` |
 
-## Removed Without a Replacement
+## Removed Modules
 
-These modules are gone, because they were internal. Copy the few lines into the project:
+These modules were internal. Use the replacement, or copy the code into your project:
 
 - `fumadocs-core/hide-if-empty`: hides an element without content. In CSS, `empty:hidden` does the same.
 - `fumadocs-core/sidebar`: use `fumadocs-ui/components/sidebar/base`.
@@ -51,8 +64,8 @@ These modules are gone, because they were internal. Copy the few lines into the 
   }
   ```
 
-- `fumadocs-ui/utils/cn`: `twMerge` of `tailwind-merge`, most projects have a `cn` in `lib/`.
-- `fumadocs-ui/utils/merge-refs`: copy it into the project:
+- `fumadocs-ui/utils/cn`: use your own `cn`, or `twMerge` from `tailwind-merge`.
+- `fumadocs-ui/utils/merge-refs`:
 
   ```ts title="lib/merge-refs.ts"
   import type { Ref, RefCallback } from 'react';
@@ -67,8 +80,8 @@ These modules are gone, because they were internal. Copy the few lines into the 
   }
   ```
 
-- `fumadocs-ui/components/layout/*` (`theme-toggle`, `language-toggle`, `root-toggle`, `search-toggle`, `toc`): see the layout slots of Fumadocs 17, or install the source with `npx @fumadocs/cli add`.
-- `fumadocs-ui/components/ui/scroll-area`: use `ScrollArea` of `@base-ui/react/scroll-area`.
+- `fumadocs-ui/components/layout/*` (`theme-toggle`, `language-toggle`, `root-toggle`, `search-toggle`, `toc`): use the [layout slots](/docs/upgrade/v17#slots) of Fumadocs 17, or install the source with `npx @fumadocs/cli add`.
+- `fumadocs-ui/components/ui/scroll-area`: use `@base-ui/react/scroll-area`.
 - `fumadocs-ui/internal/icons`: use `lucide-react`.
 
 ## Removed Options
@@ -76,13 +89,19 @@ These modules are gone, because they were internal. Copy the few lines into the 
 | Before                                                           | After                                                                                                      |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `page.file`                                                      | `page.path`, `page.slugs`. For parts of the path: `path.dirname(page.path)`                                |
-| `transformers`, `pageTree.attachFile` and the like of `loader()` | `pageTree.transformers`, or a [loader plugin](https://fumadocs.dev/docs/headless/source-api/plugins)       |
+| `transformers`, `pageTree.attachFile` and the like of `loader()` | `pageTree.transformers`, or a [loader plugin](/docs/headless/source-api/plugins)                           |
 | `<DocsCategory />`                                               | `getPageTreePeers()` with `<Cards>`                                                                        |
 | `breadcrumb.full`                                                | `breadcrumb.includePage`, `breadcrumb.includeSeparator`                                                    |
 | `editOnGithub`, `lastUpdate` of `<DocsPage>`                     | `<EditOnGitHub href="…" />` and `<PageLastUpdate date={…} />` at the end of the page, from its page module |
 | `useShiki()` with `loading`, `withPrerenderScript`               | React `<Suspense>`                                                                                         |
+| `document` option of Algolia search                              | `indexName`                                                                                                |
+| `FileInfo`, `parseFilePath`                                      | `PathUtils` from `fumadocs-core/source`                                                                    |
 
-A transformer that added data to the nodes of the page tree is still possible:
+The client of Orama Cloud uses `@orama/core`. To keep the old client, import `oramaCloudLegacyClient` from `fumadocs-core/search/client/orama-cloud-legacy`.
+
+### Page Tree Transformers
+
+To change the nodes of the page tree, pass a transformer to `pageTree`:
 
 ```tsx
 export const source = loader(docs.toFumadocsSource(), {
@@ -104,9 +123,17 @@ export const source = loader(docs.toFumadocsSource(), {
 
 ## Layout and Styles
 
-- The docs layout is a CSS grid. `--fd-nav-height`, `--fd-sidebar-top`, `--fd-sidebar-offset`, `--fd-layout-offset`, `--fd-page-width` and `--fd-tocnav-height` are removed. Its rows are `--fd-docs-row-1` to `--fd-docs-row-3`: a sticky element below the navbar uses `top-(--fd-docs-row-1)`, and its height is `calc(var(--fd-docs-height) - var(--fd-docs-row-1))`.
-- `--fd-sidebar-width`, `--fd-toc-width`, `--fd-banner-height` and `--fd-layout-width` stay. The layout is at most `97rem` wide by default, set `--fd-layout-width: 100vw` to fill the screen.
-- A custom element in the layout sets its place with `[grid-area:header]`, `[grid-area:sidebar]`, `[grid-area:main]` or `[grid-area:toc]`. Without it, the element takes a cell of the grid and moves the page.
-- `#nd-page` is the article itself, not an element around it. Merge styles of `#nd-page article` into `#nd-page`, and change selectors like `#nd-page article > *` to `#nd-page > *`.
-- The IDs `#nd-tocnav` and `#nd-page_article` are removed. The table of contents on small screens is `[data-toc-popover]`. `#nd-docs-layout`, `#nd-page`, `#nd-sidebar`, `#nd-sidebar-mobile`, `#nd-subnav`, `#nd-nav` and `#nd-toc` stay.
-- `container` styles and `--spacing-fd-container` are removed.
+The docs layout is now a CSS grid. If you add your own elements to it or style its elements, update them:
+
+- **Grid areas**: give each element of yours a place, like `[grid-area:header]`, `[grid-area:sidebar]`, `[grid-area:main]`, or `[grid-area:toc]`. Otherwise, it moves the page.
+- **Sticky elements**: to stay below the navbar, use `top-(--fd-docs-row-1)` and the height `calc(var(--fd-docs-height) - var(--fd-docs-row-1))`.
+- **Layout width**: the layout is at most `97rem` wide. To fill the screen, set `--fd-layout-width: 100vw`.
+
+These selectors and CSS variables changed:
+
+| Before                                                                                                                                                 | After                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `#nd-page article`                                                                                                                                     | `#nd-page`, which is the article itself |
+| `#nd-tocnav`                                                                                                                                           | `[data-toc-popover]`                    |
+| `--fd-nav-height`, `--fd-sidebar-top`                                                                                                                  | `--fd-docs-row-1`                       |
+| `#nd-page_article`, `container` styles, `--spacing-fd-container`, `--fd-sidebar-offset`, `--fd-layout-offset`, `--fd-page-width`, `--fd-tocnav-height` | Removed                                 |

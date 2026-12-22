@@ -48,7 +48,7 @@ ${await changesOf(updates, signal)}`;
 const packagesOf = (repository: string) =>
   `https://raw.githubusercontent.com/fuma-nama/${repository}/main/packages`;
 
-/** the names of the guides for the new major versions of a package */
+/** the pages of the guides for the new major versions of a package */
 function guidesOf({ package: name, from, to }: PackageUpdate): string[] {
   if (name === 'fumadocs-mdx') return major(from) < major(to) ? ['mdx'] : [];
   const names: string[] = [];
@@ -63,11 +63,8 @@ async function changesOf(updates: PackageUpdate[], signal: AbortSignal): Promise
   for (const update of updates) for (const name of guidesOf(update)) names.add(name);
   const guides = new Map<string, string>();
   if (names.size > 0)
-    for (const name of ['index', ...names]) {
-      const guide = await get(
-        `${packagesOf('fumadocs')}/cli/src/guides/upgrade/${name}.md`,
-        signal,
-      );
+    for (const name of ['', ...names]) {
+      const guide = await get(`https://fumadocs.dev/docs/upgrade${name && `/${name}`}.md`, signal);
       // a new major version can have none yet
       if (guide) guides.set(name, await guide.text());
     }

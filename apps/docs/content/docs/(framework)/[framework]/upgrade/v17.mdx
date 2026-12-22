@@ -1,0 +1,336 @@
+---
+title: Fumadocs 17
+description: Migrate from Fumadocs 16 to 17.
+---
+
+[Fumadocs 17](/blog/v17) moves Fumadocs UI from Radix UI to [Base UI](https://base-ui.com), highlights code with Highlights instead of Shiki, and removes deprecated APIs.
+
+## Behavior Changes
+
+Type checks and builds don't report these changes. Some of them came with later versions of Fumadocs 16:
+
+- **Index page of a root folder**: a folder with `"root": true` no longer has an index page by default. Set `"pagesIndex": "index"` in its `meta.json` if `pages` doesn't list `index`, or if your code reads `folder.index`, like a custom sidebar. Otherwise, the page and its links disappear.
+- **Previous and next links**: they include the index page of a root folder. To leave it out, filter the result of `findNeighbour()`.
+- **Theme hotkey**: the key `d` switches between light and dark mode. To turn it off, set `theme={{ hotKey: false }}` on `<RootProvider>`.
+- **Color presets**: some colors, like `--color-fd-muted-foreground`, have more contrast.
+- **Content Security Policy**: `<DynamicCodeBlock>` and API pages compile WebAssembly in the browser to highlight code. If your site has a policy, allow `'wasm-unsafe-eval'` in `script-src`. Otherwise, these pages crash.
+
+## Base UI
+
+If your site customizes Fumadocs UI in many ways through Radix UI, you can stay on the Radix UI version with an alias. It works with new versions of `fumadocs-core`, but gets no new features:
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui@^17.0.4"
+  }
+}
+```
+
+Your own components can also stay on Radix UI, if your site has the `@radix-ui/*` packages in its `package.json`.
+
+### Styles and Props
+
+Update what you pass to components of Fumadocs UI. Type checks find the props, but not the selectors and CSS variables:
+
+| Radix UI                                                                                      | Base UI                                                   |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `data-[state=active]:` on `TabsTrigger`                                                       | `data-active:`                                            |
+| `data-[state=open]:` on `AccordionTrigger`, `CollapsibleTrigger`                              | `data-panel-open:`                                        |
+| `data-[state=open]:` on `PopoverTrigger`                                                      | `data-popup-open:`                                        |
+| `data-[state=open]:`, `data-[state=closed]:` on the content of a popover, dialog or accordion | `data-open:`, `data-closed:`                              |
+| `group-data-[state=open]:`                                                                    | The same with the new name, like `group-data-panel-open:` |
+| `--radix-accordion-content-height`                                                            | `--accordion-panel-height`                                |
+| `--radix-collapsible-content-height`                                                          | `--collapsible-panel-height`                              |
+| `--radix-popover-trigger-width`                                                               | `--anchor-width`                                          |
+| `[data-radix-scroll-area-viewport]`                                                           | A `ref` on your own element                               |
+| `<Trigger asChild><Button>Open</Button></Trigger>`                                            | `<Trigger render={<Button />}>Open</Trigger>`             |
+| `forceMount` on tabs                                                                          | `keepMounted`                                             |
+| `<Accordions type="multiple">`                                                                | `<Accordions multiple>`                                   |
+| `<Accordions type="single" collapsible>`                                                      | `<Accordions>`                                            |
+| `onOpenAutoFocus`, `onCloseAutoFocus`                                                         | `initialFocus`, `finalFocus`                              |
+
+Base UI animates with transitions instead of keyframes, so classes like `animate-fd-accordion-down` are removed:
+
+```tsx
+<CollapsibleContent
+  className={cn(
+    'h-(--collapsible-panel-height) transition-[height]',
+    'data-starting-style:h-0 data-ending-style:h-0',
+  )}
+/>
+```
+
+The `className` of a component can also be a function. Handle both in a wrapper:
+
+```tsx
+<TabsTrigger
+  className={(state) =>
+    cn('my-class', typeof className === 'function' ? className(state) : className)
+  }
+/>
+```
+
+### Installed Layouts
+
+Layouts that you installed with the CLI are your own code, so update only their imports. To replace them with the Base UI version, set `uiLibrary` to `base-ui` in `cli.json` and install them again.
+
+## Layouts
+
+Import page components from the layout that you use, like `layouts/docs` or `layouts/notebook`:
+
+```tsx title="page.tsx"
+import { DocsPage, DocsBody } from 'fumadocs-ui/page'; // [!code --]
+import { DocsPage, DocsBody } from 'fumadocs-ui/layouts/docs/page'; // [!code ++]
+```
+
+### Slots
+
+Replace parts of a layout with `slots`. A slot takes a component instead of an element:
+
+```tsx title="layout.tsx"
+<DocsLayout
+  nav={{ component: <Nav /> }} // [!code --]
+  slots={{ header: Nav }} // [!code ++]
+/>
+```
+
+| Before                                                         | After                                                                                                                                   |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `nav={{ component: <Nav /> }}`                                 | `slots={{ header: Nav }}`                                                                                                               |
+| `sidebar={{ component: <MySidebar /> }}`                       | `slots={{ sidebar: { provider, root: MySidebar, trigger, useSidebar } }}`                                                               |
+| `themeSwitch={{ component: <MySwitch /> }}`                    | `slots={{ themeSwitch: MySwitch }}`                                                                                                     |
+| Theme switch with a button for the system theme                | `themeSwitch={{ mode: 'light-dark-system' }}`                                                                                           |
+| `searchToggle={{ components: { sm, lg } }}`                    | `slots={{ searchTrigger: { sm, full } }}`, each one a component                                                                         |
+| `sidebar={{ tabs: false }}`, `sidebar={{ tabMode: 'navbar' }}` | `tabs={false}`, `tabMode="top"` on the layout                                                                                           |
+| `i18n` on the layout                                           | Remove it. The language select shows when the site has multiple locales                                                                 |
+| `<DocsPage footer={{ component }}>`                            | `slots={{ footer: MyFooter }}` on the page                                                                                              |
+| `<DocsPage breadcrumb={{ component }}>`                        | `slots={{ breadcrumb: MyBreadcrumb }}`                                                                                                  |
+| `<DocsPage tableOfContent={{ component }}>`                    | `slots={{ toc: { provider: TOCProvider, main: MyTOC, popover: TOCPopover } }}`, the rest from `fumadocs-ui/layouts/docs/page/slots/toc` |
+
+In a Server Component, import each slot from a file with `'use client'`. Slots receive no props of yours, so read them with hooks, or render the layout in a Client Component.
+
+### Custom Header
+
+A custom header needs the grid area `header`, otherwise it moves the page:
+
+```tsx title="components/nav.tsx"
+'use client';
+import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
+
+export function Nav() {
+  const { open, setOpen } = useSidebar();
+
+  return (
+    <header
+      id="nd-subnav"
+      className="[grid-area:header] sticky top-(--fd-docs-row-1) z-30 h-14 border-b layout:[--fd-header-height:--spacing(14)]"
+    >
+      {/* your navbar */}
+      <button className="md:hidden" aria-label="Toggle Sidebar" onClick={() => setOpen(!open)}>
+        Menu
+      </button>
+    </header>
+  );
+}
+```
+
+Set `--fd-header-height` to the height of the header, so the sidebar and the table of contents start below it. The default header only shows on mobile. If yours does too, use `max-md:layout:[--fd-header-height:--spacing(14)]`.
+
+### Custom Sidebar
+
+`fumadocs-ui/components/layout/sidebar` is replaced by the unstyled components of `fumadocs-ui/components/sidebar/base`:
+
+| Before (`components/layout/sidebar`)                         | After (`components/sidebar/base`)                                                                                                         |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Sidebar>` around the content, for desktop and mobile       | `SidebarProvider` of the slot, then `<SidebarContent>` for desktop, and `<SidebarDrawerOverlay>` with `<SidebarDrawerContent>` for mobile |
+| `SidebarHeader`, `SidebarFooter`                             | A `div` with the classes they had: `flex flex-col gap-3 p-4 pb-2`, `flex flex-col border-t p-4 pt-2`                                      |
+| `SidebarPageTree`                                            | `createPageTreeRenderer()` from `fumadocs-ui/components/sidebar/page-tree`                                                                |
+| The other components, like `SidebarItem` and `SidebarFolder` | The same names. Add your own padding, colors, and active state                                                                            |
+| `SidebarComponents`                                          | `SidebarPageTreeComponents` from `fumadocs-ui/components/sidebar/page-tree`                                                               |
+
+`SidebarItem` and `SidebarFolderLink` no longer read the URL. Pass `active` as a prop:
+
+```tsx title="components/docs-sidebar.tsx"
+'use client';
+import {
+  SidebarContent,
+  SidebarDrawerContent,
+  SidebarDrawerOverlay,
+  SidebarProvider,
+  SidebarTrigger,
+  SidebarViewport,
+  useSidebar,
+} from 'fumadocs-ui/components/sidebar/base';
+import type { DocsSlots } from 'fumadocs-ui/layouts/docs';
+
+function DocsSidebar() {
+  // your header, items and footer
+  const children = <SidebarViewport>{/* … */}</SidebarViewport>;
+
+  return (
+    <>
+      <SidebarContent>
+        {({ ref, onPointerEnter, onPointerLeave }) => (
+          <aside
+            ref={ref}
+            id="nd-sidebar"
+            onPointerEnter={onPointerEnter}
+            onPointerLeave={onPointerLeave}
+            className="[grid-area:sidebar] sticky top-(--fd-docs-row-1) z-20 flex h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] w-(--fd-sidebar-width) flex-col justify-self-end border-e max-md:hidden md:layout:[--fd-sidebar-width:268px]"
+          >
+            {children}
+          </aside>
+        )}
+      </SidebarContent>
+      <SidebarDrawerOverlay className="fixed inset-0 z-40 backdrop-blur-xs data-[state=open]:animate-fd-fade-in data-[state=closed]:animate-fd-fade-out" />
+      <SidebarDrawerContent className="fixed inset-y-0 end-0 z-40 flex w-[85%] max-w-[380px] flex-col border-s bg-fd-background shadow-lg data-[state=open]:animate-fd-sidebar-in data-[state=closed]:animate-fd-sidebar-out">
+        {children}
+      </SidebarDrawerContent>
+    </>
+  );
+}
+
+export const sidebar: DocsSlots['sidebar'] = {
+  provider: SidebarProvider,
+  root: DocsSidebar,
+  trigger: SidebarTrigger,
+  useSidebar,
+};
+```
+
+This sidebar can't collapse, so set `sidebar={{ collapsible: false }}` on the layout. For a collapsible sidebar, leave out this option and hide the `<aside>` while `collapsed` of `<SidebarContent>` is true.
+
+Read the page tree with `useTreeContext()` from `fumadocs-ui/contexts/tree`, and the links of the layout with `useDocsLayout()` from `fumadocs-ui/layouts/docs`. The overlay and the drawer still set `data-state`.
+
+To customize only the items of the sidebar, use `sidebar.components` instead of the slot.
+
+## Search
+
+Each search provider has its own hook. It returns the props of the dialog:
+
+```tsx title="components/search.tsx"
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
+
+export default function CustomSearchDialog(props: SharedProps) {
+  const { search, setSearch, query } = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+
+  return (
+    <SearchDialog
+      search={search} // [!code --]
+      onSearchChange={setSearch} // [!code --]
+      isLoading={query.isLoading} // [!code --]
+      {...search} // [!code ++]
+      {...props}
+    >
+      {/* ... */}
+      <SearchDialogList items={query.data !== 'empty' ? query.data : null} /> {/* [!code --] */}
+      <SearchDialogList /> {/* [!code ++] */}
+    </SearchDialog>
+  );
+}
+```
+
+| Before                                                  | After                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `useDocsSearch({ type: 'fetch' })`                      | `useFetchSearch({ api, locale, tag })`                                   |
+| `useDocsSearch({ type: 'static' })`                     | `useStaticSearch()`                                                      |
+| `useDocsSearch({ type: 'algolia' })`, `'orama-cloud'`   | `useAlgoliaSearch()`, `useOramaCloudSearch()`                            |
+| `const { search, setSearch, query } = useDocsSearch(…)` | `const { search, onSearchChange, isLoading, data } = useFetchSearch()`   |
+| `items` of `<SearchDialogList />`                       | Remove it. The list reads `data` from the dialog                         |
+| `structuredData` in `createSearchAPI()`                 | `structuredData: await page.data.structuredData()`                       |
+| `localeMap`                                             | Remove it                                                                |
+| `<mark>` in results                                     | `::highlight(fd-search)` in CSS, `useHighlightQuery()` in custom results |
+
+## Code Blocks
+
+Remove the options that only Shiki had:
+
+```ts title="source.config.ts"
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      langs: ['ts', 'tsx'], // [!code --]
+      lazy: false, // [!code --]
+      engine: 'oniguruma', // [!code --]
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
+});
+```
+
+- `useShiki()` and `fumadocs-core/highlight/client` are removed. Use [`<DynamicCodeBlock>`](/docs/ui/components/dynamic-codeblock) in Client Components, or [`createHighlights()`](/docs/headless/utils/shiki).
+- `shiki` is no longer installed. To keep using it, install it and pass a [Shiki highlighter](/docs/headless/utils/shiki#shiki).
+- Tokens keep the CSS variables `--shiki-light` and `--shiki-dark`, and code blocks keep the class `shiki`.
+
+`<DynamicCodeBlock>` from `dynamic-codeblock.core` takes `highlighter` and `components` directly:
+
+```tsx
+<DynamicCodeBlock
+  highlighter={() => myShikiFactory.getOrInit()} // [!code --]
+  options={{ themes, components }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+  components={components} // [!code ++]
+  lang="ts"
+  code={code}
+/>
+```
+
+## Translations
+
+`useI18n()` no longer returns `text`. If your site has one language, write the label in the component:
+
+```tsx
+const { text } = useI18n(); // [!code --]
+
+<p>{text.toc}</p>; // [!code --]
+<p>On this page</p>; // [!code ++]
+```
+
+For multiple languages, use `useTranslations()` from `@fuma-translate/react`. The keys are now the English labels, see [Translations](/docs/ui/translations).
+
+## Removed APIs
+
+| Removed                                                                 | Replacement                                                                                          |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Source`, `configure`, `multiple()`                                     | `StaticSource`, `configureDynamic`, a record of sources in `loader()`                                |
+| `fumadocs-core/source/plugins/slugs`                                    | `slugs` in `loader()`                                                                                |
+| `remarkAdmonition`                                                      | `remarkDirectiveAdmonition` with `remark-directive`                                                  |
+| `remarkFeedbackBlock`                                                   | `remarkBlockId({ addDataAttribute: 'feedback' })`                                                    |
+| `createRehypeCode`                                                      | `rehypeCodeFromHighlighter()` with `createHighlights()`                                              |
+| `getSidebarTabs` of `fumadocs-ui/utils/get-sidebar-tabs`, `isTabActive` | `getLayoutTabs`, `isLayoutTabActive(tab, useTreePath(), pathname)` from `fumadocs-ui/layouts/shared` |
+| `fumadocs-ui/components/ui/navigation-menu`                             | `@base-ui/react/navigation-menu`                                                                     |
+| `rmiz` of `ImageZoom`                                                   | Remove it                                                                                            |
+| Default search dialog `type: 'static'`                                  | [`useStaticSearch()`](/docs/search/orama)                                                            |
+| `@fumadocs/radix-ui` `legacy/*` & `tabs.unstyled`                       | Standard components and `preset.css`                                                                 |
+| `mdxAsPlaceholder`, `remark-llms.runtime`                               | `output: 'function'` + `asMarkdown()`                                                                |
+| Legacy Shiki (`highlight/shiki/full`, `highlight/client`)               | `createHighlights()` or `createShikiHighlighter()`                                                   |
+| `search/client/mixedbread`                                              | `createMixedbreadSearchAPI()` + `useFetchSearch()`                                                   |
+| `HighlightedText`, `createContentHighlighter()`                         | `useHighlightQuery()`                                                                                |
+| `initOrama`                                                             | `initDB`                                                                                             |
+
+`lucide-react` is no longer installed with Fumadocs UI. Add it to your `package.json` if you import it.
+
+### Integrations
+
+| Package                    | Removed                                                              | Replacement                                  |
+| -------------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| OpenAPI, AsyncAPI, GraphQL | Standalone plugins, `shiki`, `shikiOptions`                          | `loaderPlugin()`, `highlighter`              |
+| OpenAPI Playground         | `writeOnly`, `readOnly`, `FormValues`                                | `usePlayground().stf`                        |
+| TypeScript                 | `shiki`                                                              | `highlighter`                                |
+| Sätteri                    | `remarkAdmonition`, `remarkFeedbackBlock`, `HighlightCompileOptions` | `remarkDirectiveAdmonition`, `remarkBlockId` |
+
+`fumadocs-python` now defaults to Highlights and requires `fumadocs-core` 17.
+
+### Docgen
+
+`fumadocs-docgen` is discontinued, as Fumadocs Core covers its features. Remove it from your dependencies:
+
+| Removed                           | Replacement                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `fumadocs-docgen/remark-ts2js`    | [`fumadocs-core/mdx-plugins/remark-ts2js`](/docs/headless/mdx/remark-ts2js) with `@fumari/oxc-wasm` |
+| `remarkDocGen`, `fileGenerator()` | [`<include>`](/docs/mdx/include)                                                                    |
+| `remarkInstall`                   | [`remarkNpm`](/docs/headless/mdx/remark-npm)                                                        |
+| `remarkShow`                      | [`<show when>`](/docs/headless/mdx/remark-show)                                                     |

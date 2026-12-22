@@ -95,13 +95,7 @@ test('agent: design guide lists the art styles', async () => {
 });
 
 test('agent: unknown guide', async () => {
-  await expect(agent('nope')).rejects.toThrow('available: plan, write, design, features, upgrade');
-});
-
-test('agent: the upgrade guide needs no project', async () => {
-  const { output } = await run({ 'package.json': '{}' }, 'upgrade');
-  expect(output).toContain('# Upgrade Fumadocs, Step by Step');
-  expect(output).toContain('# Fumadocs 17');
+  await expect(agent('nope')).rejects.toThrow('available: plan, write, design, features');
 });
 
 test('agent: hints', async () => {

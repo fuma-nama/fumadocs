@@ -41,9 +41,9 @@ async function setup(
     const name = /^https:\/\/registry\.npmjs\.org\/(.+)\/latest$/.exec(url)?.[1];
     if (name === 'fumadocs-theme') return new Response('', { status: 404 });
     if (name) return Response.json({ version: latest });
-    const upgradeGuide = /\/main\/packages\/cli\/src\/guides\/upgrade\/(.+)\.md$/.exec(url)?.[1];
+    const upgradeGuide = /^https:\/\/fumadocs\.dev\/docs\/(upgrade.*)\.md$/.exec(url)?.[1];
     const notes = upgradeGuide
-      ? guide(upgradeGuide)
+      ? guide(upgradeGuide.slice(8) || 'index')
       : changelog(/\/main\/packages\/(.+)\/CHANGELOG\.md$/.exec(url)![1]);
     return new Response(notes, { status: notes === undefined ? 404 : 200 });
   });
