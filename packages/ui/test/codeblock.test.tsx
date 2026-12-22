@@ -62,10 +62,16 @@ test('DynamicCodeBlock shows plain code when the highlighter fails to load', asy
       throw new Error('not loaded');
     },
   };
+  // React renders the same fallback for an error that isn't handled
+  const onError = vi.fn();
   const { prelude } = await prerender(
-    <DynamicCodeBlock lang="ts" code="const a = 1;" highlighter={highlighter} />,
+    <DynamicCodeBlock lang="ts" code={'const a = 1;\nconst b = 2;'} highlighter={highlighter} />,
+    { onError },
   );
-  expect(await new Response(prelude).text()).toContain('<span class="line">const a = 1;</span>');
+  expect(onError).not.toHaveBeenCalled();
+  expect(await new Response(prelude).text()).toContain(
+    '<span class="line">const a = 1;</span>\n<span class="line">const b = 2;</span>',
+  );
   expect(log).toHaveBeenCalledOnce();
   log.mockRestore();
 });

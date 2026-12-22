@@ -3,7 +3,7 @@ import { CodeBlock, type CodeBlockProps, Pre } from '@/components/codeblock';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import { type Components, toJsx } from 'fumadocs-core/utils/hast-to-jsx';
 import { cn } from '@/utils/cn';
-import { type ComponentProps, createContext, type FC, Suspense, use } from 'react';
+import { type ComponentProps, createContext, type FC, Fragment, Suspense, use } from 'react';
 
 export interface DynamicCodeblockProps {
   highlighter: Highlighter;
@@ -114,9 +114,10 @@ function Placeholder({ code, components }: { code: string; components: Partial<C
     <Pre>
       <Code>
         {code.split('\n').map((line, i) => (
-          <span key={i} className="line">
-            {line}
-          </span>
+          <Fragment key={i}>
+            {i > 0 && '\n'}
+            <span className="line">{line}</span>
+          </Fragment>
         ))}
       </Code>
     </Pre>
