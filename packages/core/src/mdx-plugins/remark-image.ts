@@ -190,7 +190,13 @@ export function remarkImage({
       if (node.type !== 'image' || !parent) return;
       // no file to import or measure, and the data may be invalid to `decodeURI()`
       if (node.url.startsWith('data:')) return;
-      const src = parseSrc(decodeURI(node.url), publicDir, file.dirname);
+      let url = node.url;
+      try {
+        url = decodeURI(node.url);
+      } catch {
+        // keep malformed percent-encoding untouched
+      }
+      const src = parseSrc(url, publicDir, file.dirname);
       if (!src) return;
 
       const task = updateImage(src, node).catch((e) => {

@@ -376,6 +376,18 @@ test('Remark Image: data URL', async () => {
   expect(tree.children).toMatchObject([{ type: 'paragraph', children: [{ type: 'image', url }] }]);
 });
 
+test('Remark Image: malformed percent encoding', async () => {
+  const processor = remark().use(remarkImage, { publicDir: path.resolve(cwd, './fixtures') });
+  const tree = await processor.run(processor.parse('![shot](./100%.png)'), {
+    path: path.resolve(cwd, './fixtures/page.md'),
+  });
+
+  expect(tree.children[1]).toMatchObject({
+    type: 'paragraph',
+    children: [{ type: 'mdxJsxFlowElement', name: 'img' }],
+  });
+});
+
 test('Remark Image: hidden images', async () => {
   const value = 'A ![a](./missing.png) B ![b](./missing.png) C ![ref][r]\n\n[r]: ./missing.png\n';
   const run = async (options: object) => {
