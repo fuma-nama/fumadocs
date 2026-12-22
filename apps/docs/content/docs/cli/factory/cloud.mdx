@@ -161,6 +161,17 @@ Each docs site has its own **Settings** in the dashboard:
   ![The settings of a docs site](/docs/factory/settings-dark.webp)
 </div>
 
+### Docs Updates
+
+Factory opens a pull request for you to review. To publish docs without a review, select **Push to the default branch**.
+
+Factory still opens a pull request in these cases:
+
+- The run upgrades Fumadocs.
+- A check failed, or the run ended early.
+- Someone changed the same files during the run.
+- The rules of the branch refuse the push.
+
 ### Build Command
 
 If your docs import workspace packages that need a build, set the **Build command**. It runs in the docs directory after the packages are installed:
@@ -233,7 +244,7 @@ To spend less, exclude paths with [`ignore`](/docs/cli/factory/config#files) or 
 
 ## Security & Privacy
 
-Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service opens the pull requests, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service publishes the edits, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
 - **Network**: runs can only send `GET` and `HEAD` requests to package registries, `fumadocs.dev`, public GitHub files, and your **Websites**.
 - **Code**: checkouts and agent transcripts are deleted after each run. Model providers don't store your code or train on it.
