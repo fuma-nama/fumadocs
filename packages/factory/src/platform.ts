@@ -3,12 +3,7 @@ import type { Awaitable } from './config';
 import {
   branchPrefix,
   canEdit,
-  isBranchOf,
-  isSiteConfig,
-  otherSites,
-  prefixOf,
   type PreparedTask,
-  preparedTaskSchema,
   type Result,
   resultSchema,
   type Task,
@@ -25,7 +20,7 @@ export {
   type Result,
   resultSchema,
   type Task,
-};
+} from './task';
 
 export interface Published {
   /** the pull request, or the answer to a request without edits */
