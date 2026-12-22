@@ -9,7 +9,7 @@ import {
 
 export const repo = 'fumadocs';
 export const owner = 'fuma-nama';
-export const DocsCategory = 'Docs Feedback';
+const DocsCategory = 'Docs Feedback';
 
 let instance: Octokit | undefined;
 
@@ -96,18 +96,14 @@ export async function onBlockFeedbackAction(feedback: BlockFeedback): Promise<Ac
 }
 
 /** add the feedback to the discussion of its subject, like a page */
-export async function createDiscussionThread(
-  subject: string,
-  body: string,
-  categoryName = DocsCategory,
-): Promise<ActionResponse> {
+async function createDiscussionThread(subject: string, body: string): Promise<ActionResponse> {
   const octokit = await getOctokit();
   const destination = await getFeedbackDestination();
   const category = destination.discussionCategories.nodes.find(
-    (category) => category.name === categoryName,
+    (category) => category.name === DocsCategory,
   );
 
-  if (!category) throw new Error(`Please create a "${categoryName}" category in GitHub Discussion`);
+  if (!category) throw new Error(`Please create a "${DocsCategory}" category in GitHub Discussion`);
 
   const title = `Feedback for ${subject}`;
   const queryResult: {

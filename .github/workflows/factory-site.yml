@@ -177,6 +177,8 @@ jobs:
           name: result ${{ needs.run.outputs.artifact }}
       # a job that can write installs no packages, this file has all that it needs
       - run: |
+          # the packages of the site can change it, and npm would also take a URL
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::invalid version of @fumadocs/factory"; exit 1; }
           npm pack "@fumadocs/factory@$VERSION"
           tar -xzf fumadocs-factory-*.tgz
           node package/dist/publish.js task.json result.json >> "$GITHUB_STEP_SUMMARY"
