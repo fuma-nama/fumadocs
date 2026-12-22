@@ -134,6 +134,9 @@ export async function taskFromEvent(
   if (request.issue) return issueTask(connection, request.issue.number, request);
 }
 
+/** anyone can write it, so a heading in it can't look like the request of a maintainer */
+const quote = (text: string) => `> ${text.replace(/\r\n?|\n/g, '\n> ')}`;
+
 /** characters of the comments that the agent gets, the newest ones */
 const maxComments = 60_000;
 
@@ -171,7 +174,7 @@ async function describeThread(
     where = '',
   ) => {
     if (!body) return;
-    const text = `\n\n### Comment of ${user?.login ?? 'a deleted user'}${where}\n\n${body}`;
+    const text = `\n\n### Comment of ${user?.login ?? 'a deleted user'}${where}\n\n${quote(body)}`;
     comments.push({ date: date ?? '', text });
   };
   // the request comes last. IDs can coincide across GitHub's three comment tables.
@@ -187,7 +190,7 @@ async function describeThread(
     if (shown.length < maxComments) shown = text + shown;
     else older++;
 
-  let out = `## #${number}: ${title}\n\n${body ?? ''}`;
+  let out = `## #${number}: ${title}\n\n${body ? quote(body) : ''}`;
   if (older > 0) out += `\n\n(${older} older comments left out)`;
   out += shown;
   if (!comment && !review) return out;

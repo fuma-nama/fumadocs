@@ -9,7 +9,7 @@ import { source } from '@/lib/source';
 import { search } from '@/lib/search';
 import { defaultFramework } from '@/lib/framework';
 import { i18n } from '@/lib/i18n';
-import { createDiscussionThread } from '@/lib/github';
+import { owner, repo } from '@/lib/github';
 
 const openai = createOpenAICompatible({
   name: 'inkeep',
@@ -47,20 +47,21 @@ const handler = createMcpHandler(() => {
     {
       title: 'Send Feedback',
       description:
-        'Share your experience with Fumadocs: what worked well, and what was confusing or slowed you down. It is posted publicly on GitHub Discussions, so ask the user first and never include secrets, personal data or anything from their project. For bugs and feature requests, open an issue at https://github.com/fuma-nama/fumadocs/issues instead.',
+        'Share your experience with Fumadocs: what worked well, and what was confusing or slowed you down. Returns a link for the user to review and post it publicly on GitHub Discussions, so never include secrets, personal data or anything from their project. For bugs and feature requests, open an issue at https://github.com/fuma-nama/fumadocs/issues instead.',
       inputSchema: z.object({
         message: z.string().max(2000),
       }),
     },
-    async ({ message }) => {
-      const { githubUrl } = await createDiscussionThread(
-        'Fumadocs',
-        `${message}\n\n> Forwarded from agent feedback.`,
-        'General',
-      );
-
+    // a person posts it: an agent that was tricked could publish the code of its user
+    ({ message }) => {
+      const url = new URL(`https://github.com/${owner}/${repo}/discussions/new`);
+      url.search = new URLSearchParams({
+        category: 'general',
+        title: 'Feedback for Fumadocs',
+        body: message,
+      }).toString();
       return {
-        content: [{ type: 'text', text: `Posted at ${githubUrl}` }],
+        content: [{ type: 'text', text: `Ask the user to open this link and post it: ${url}` }],
       };
     },
   );

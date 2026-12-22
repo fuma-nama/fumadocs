@@ -762,7 +762,7 @@ test('tasks of events', async () => {
     options,
   );
   expect(issue).toMatchObject({ id: 'issue-12', title: 'Missing page', thread: task.thread });
-  expect(issue!.request).toContain('### Comment of lead\n\nI agree');
+  expect(issue!.request).toContain('### Comment of lead\n\n> I agree');
   expect(issue!.request!.match(/@fumadocs do it/g)).toHaveLength(1);
 
   expect(
@@ -1009,10 +1009,10 @@ test('the agent gets the end of a long thread, with what reviewers commented on'
   expect(thread).toBe('https://github.com/acme/docs/pull/3#discussion_r231');
   expect(request!.length).toBeLessThan(65_000);
   expect(request).toMatch(
-    /\((\d+) older comments left out\)\n\n### Comment of lead\n\ncomment \d+ /,
+    /\((\d+) older comments left out\)\n\n### Comment of lead\n\n> comment \d+ /,
   );
   expect(request).toMatch(
-    /comment 229 \.+\n\n### Comment of a deleted user on docs\/a\.mdx line 7\n\nwrong default\n\n### Comment of lead on docs\/b\.mdx line 2\n\na typo\n\n### Comment of lead\n\ntoo formal\n\n### Comment of lead\n\ncomment 230 \.+\n\n## The request of a maintainer\n\n@fumadocs fix it\n\nIt is on docs\/a\.mdx line 9:\n\n@@ -1 \+9 @@$/,
+    /comment 229 \.+\n\n### Comment of a deleted user on docs\/a\.mdx line 7\n\n> wrong default\n\n### Comment of lead on docs\/b\.mdx line 2\n\n> a typo\n\n### Comment of lead\n\n> too formal\n\n### Comment of lead\n\n> comment 230 \.+\n\n## The request of a maintainer\n\n@fumadocs fix it\n\nIt is on docs\/a\.mdx line 9:\n\n@@ -1 \+9 @@$/,
   );
 });
 
