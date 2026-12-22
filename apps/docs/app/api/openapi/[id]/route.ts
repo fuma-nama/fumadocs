@@ -1,9 +1,12 @@
 import { openapi } from '@/lib/openapi';
 
+export const dynamicParams = false;
+
 export async function GET(_req: Request, { params }: RouteContext<'/api/openapi/[id]'>) {
-  return Response.json((await openapi.getSchema((await params).id)).bundled);
+  const { id } = await params;
+  return Response.json((await openapi[id].getSchema(id)).bundled);
 }
 
-export async function generateStaticParams() {
-  return Object.keys(await openapi.getSchemas()).map((id) => ({ id }));
+export function generateStaticParams() {
+  return Object.keys(openapi).map((id) => ({ id }));
 }
