@@ -35,5 +35,5 @@ Components that were installed with the Fumadocs CLI, or copied from Fumadocs, l
 1. Run the type check, then the build. Compare them with step 1.
 2. Run the second search of step 1 again. For each match, find out which component renders the element, and check that it still sets the attribute.
 3. Start the built site, and open a docs page in light and dark mode, and on a small screen. Compare: the navbar, the sidebar with its folders, the table of contents, the search dialog, code blocks, tabs and accordions.
-4. Compare the sidebar item by item: the same pages, folders and icons, with the same spacing.
+4. Compare the sidebar item by item: the same tabs, links, pages, folders and icons, with the same spacing. Without a browser, compare the text of the sidebar in the built HTML with the build of step 1.
 5. A customized part looks like it did before the upgrade. If it can't, name it in the summary, and never remove a customization to make an error go away.
