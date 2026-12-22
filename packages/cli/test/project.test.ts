@@ -16,6 +16,7 @@ import { epub } from '@/features/epub';
 import { factory } from '@/features/factory';
 import { llms } from '@/features/llms';
 import { mcp } from '@/features/mcp';
+import { screenshots } from '@/features/screenshots';
 import { typeTable } from '@/features/type-table';
 import { twoslash } from '@/features/twoslash';
 
@@ -397,6 +398,24 @@ for (const [framework, files] of Object.entries(sites)) {
     expect(await snapshot(app)).toEqual(after);
   });
 }
+
+test('screenshots: the dev server & docs of the project', async () => {
+  const app = await project({ ...sites.astro, 'pnpm-lock.yaml': '' });
+  expect(await screenshots.detect!(app)).toBe(false);
+  const { notes } = await run(screenshots, {}, app);
+  expect(await screenshots.detect!(app)).toBe(true);
+
+  const config = await read(app, 'screenshots.config.ts');
+  expect(config).toContain("const url = 'http://localhost:4321';");
+  expect(config).toContain("command: 'pnpm run dev'");
+  expect(await read(app, 'screenshots.ts')).toContain("page.goto('/docs'");
+  expect(await read(app, '.gitignore')).toContain('test-results');
+  expect(JSON.parse(await read(app, 'package.json'))).toMatchObject({
+    scripts: { screenshots: expect.stringContaining('playwright test -c screenshots.config.ts') },
+    devDependencies: { '@playwright/test': expect.any(String) },
+  });
+  expect(notes[0]).toContain('`pnpm run screenshots`');
+});
 
 test('type-table & twoslash: Sätteri collections in `source.config.ts`', async () => {
   const app = await project({

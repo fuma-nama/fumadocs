@@ -54,10 +54,9 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 
 Customize sidebar navigation links.
 
-<div className='flex justify-center items-center *:max-w-[200px] bg-linear-to-br from-fd-primary/10 rounded-xl border'>
-
-    ![Sidebar](/docs/sidebar.png)
-
+<div className="flex justify-center items-center *:max-w-[200px] bg-linear-to-br from-fd-primary/10 rounded-xl border">
+  <div className="dark:hidden">![Sidebar](/docs/sidebar-light.webp)</div>
+  <div className="hidden dark:block">![Sidebar](/docs/sidebar-dark.webp)</div>
 </div>
 
 Sidebar items are rendered from the page tree you passed to `<DocsLayout />`.
@@ -106,10 +105,9 @@ export default function Layout({ children }: { children: ReactNode }) {
 
 Layout Tabs are folders with tab-like behaviours, only the content of opened tab will be visible.
 
-<div className='flex justify-center items-center *:max-w-[360px] bg-linear-to-br from-fd-primary/10 rounded-xl border'>
-
-    ![Layout Tabs](/docs/sidebar-tabs.png)
-
+<div className="flex justify-center items-center *:max-w-[360px] bg-linear-to-br from-fd-primary/10 rounded-xl border">
+  <div className="dark:hidden">![Layout Tabs](/docs/sidebar-tabs-light.webp)</div>
+  <div className="hidden dark:block">![Layout Tabs](/docs/sidebar-tabs-dark.webp)</div>
 </div>
 
 By default, the tab trigger will be displayed as a **Dropdown** component (hidden unless one of its items is active).

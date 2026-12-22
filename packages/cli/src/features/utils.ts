@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { ResolvedCommand } from 'package-manager-detector';
 import type { ObjectExpression } from '@babel/types';
 import type { Project } from '@/project';
 import type { FormattedRoute } from '@/project/route';
@@ -49,6 +50,9 @@ export async function findSource(
 export function scripts(json: PackageJson, scripts: Record<string, string>) {
   Object.assign((json.scripts ??= {}), scripts);
 }
+
+/** a command to show or to write in a config */
+export const formatCommand = ({ command, args }: ResolvedCommand) => [command, ...args].join(' ');
 
 /** POSIX path for generated code and route configs */
 export const posix = (file: string) => file.split(path.sep).join('/');

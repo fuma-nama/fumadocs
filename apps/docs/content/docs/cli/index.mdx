@@ -40,22 +40,23 @@ Configure a feature on your project, it installs the needed components & routes,
 npx @fumadocs/cli feature ai --provider openrouter
 ```
 
-| Feature      | Description                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `docs`       | Set up Fumadocs, same as `init`.                                                           |
-| `home`       | A designed home page with matching typefaces, `--template`.                                |
-| `type-table` | [Auto type tables](/docs/markdown/typescript) from TypeScript types in MDX.                |
-| `twoslash`   | [Twoslash](/docs/markdown/twoslash) type hovers in TypeScript code blocks.                 |
-| `ai`         | [Ask AI](/docs/integrations/llms#ask-ai) dialog, `--provider`.                             |
-| `llms`       | [LLM routes](/docs/integrations/llms): `llms.txt`, `llms-full.txt` and per-page Markdown.  |
-| `mcp`        | [MCP server](/docs/integrations/llms#mcp-server) to search and read the docs.              |
-| `webmcp`     | [WebMCP](/docs/integrations/llms#webmcp) tools for AI agents in the browser, experimental. |
-| `og`         | Open Graph image generation with Takumi or next/og (Next.js only), `--engine`.             |
-| `search`     | 3rd party [search solution](/docs/search), `--provider`.                                   |
-| `feedback`   | [Feedback](/docs/integrations/feedback) component on docs pages.                           |
-| `epub`       | Route to [export EPUB](/docs/guides/export-epub).                                          |
-| `lint`       | Configure ESLint (Next.js only), Biome or Oxlint, `--linter`.                              |
-| `factory`    | [Factory](/docs/cli/factory), an AI agent that updates your docs, `--workflow`, `--model`. |
+| Feature       | Description                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `docs`        | Set up Fumadocs, same as `init`.                                                           |
+| `home`        | A designed home page with matching typefaces, `--template`.                                |
+| `type-table`  | [Auto type tables](/docs/markdown/typescript) from TypeScript types in MDX.                |
+| `twoslash`    | [Twoslash](/docs/markdown/twoslash) type hovers in TypeScript code blocks.                 |
+| `ai`          | [Ask AI](/docs/integrations/llms#ask-ai) dialog, `--provider`.                             |
+| `llms`        | [LLM routes](/docs/integrations/llms): `llms.txt`, `llms-full.txt` and per-page Markdown.  |
+| `mcp`         | [MCP server](/docs/integrations/llms#mcp-server) to search and read the docs.              |
+| `webmcp`      | [WebMCP](/docs/integrations/llms#webmcp) tools for AI agents in the browser, experimental. |
+| `og`          | Open Graph image generation with Takumi or next/og (Next.js only), `--engine`.             |
+| `search`      | 3rd party [search solution](/docs/search), `--provider`.                                   |
+| `feedback`    | [Feedback](/docs/integrations/feedback) component on docs pages.                           |
+| `epub`        | Route to [export EPUB](/docs/guides/export-epub).                                          |
+| `lint`        | Configure ESLint (Next.js only), Biome or Oxlint, `--linter`.                              |
+| `screenshots` | [Screenshots](/docs/guides/screenshots) of your app in light and dark mode.                |
+| `factory`     | [Factory](/docs/cli/factory), an AI agent that updates your docs, `--workflow`, `--model`. |
 
 Features adapt to your setup:
 

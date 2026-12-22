@@ -23,6 +23,7 @@ Fumadocs generates these from the sources. Set up the ones that fit before you w
 | -------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | A TypeScript type for its options, props or config | `<auto-type-table>`: a table of its fields, with their types, defaults and comments | `npx @fumadocs/cli@latest feature type-table`                  |
 | Code samples in TypeScript                         | Twoslash: the build type-checks each sample, and the reader sees the types on hover | `npx @fumadocs/cli@latest feature twoslash`                    |
+| A UI that the reader works in                      | Screenshots of the running app, in light and dark mode                              | `npx @fumadocs/cli@latest feature screenshots`                 |
 | An OpenAPI schema                                  | An API reference with a playground                                                  | https://fumadocs.dev/docs/{framework}/integrations/openapi.md  |
 | A GraphQL schema                                   | A reference of its types and operations                                             | https://fumadocs.dev/docs/{framework}/integrations/graphql.md  |
 | An AsyncAPI schema                                 | A reference of its channels and messages                                            | https://fumadocs.dev/docs/{framework}/integrations/asyncapi.md |
