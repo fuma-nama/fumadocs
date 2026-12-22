@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test } from 'vitest';
+import { prerender } from 'react-dom/static';
+import { expect, test, vi } from 'vitest';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import { CodeBlock, Pre } from '../src/components/codeblock';
+import { DynamicCodeBlock } from '../src/components/dynamic-codeblock.core';
 import { ServerCodeBlock } from '../src/components/codeblock.rsc';
 
 test('code blocks are focusable without being unnamed region landmarks', () => {
@@ -50,4 +52,20 @@ test('ServerCodeBlock supports inline Highlights options and custom highlighter'
   );
   expect(customHtml).toContain('data-lang="ts"');
   expect(customHtml).toContain('hello');
+});
+
+test('DynamicCodeBlock shows plain code when the highlighter fails to load', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const highlighter: Highlighter = {
+    loadLanguage: () => Promise.reject(new Error('blocked by the CSP')),
+    codeToHast() {
+      throw new Error('not loaded');
+    },
+  };
+  const { prelude } = await prerender(
+    <DynamicCodeBlock lang="ts" code="const a = 1;" highlighter={highlighter} />,
+  );
+  expect(await new Response(prelude).text()).toContain('<span class="line">const a = 1;</span>');
+  expect(log).toHaveBeenCalledOnce();
+  log.mockRestore();
 });

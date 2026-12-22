@@ -72,7 +72,8 @@ export function DynamicCodeBlock({
   return <PropsContext value={codeblock}>{node}</PropsContext>;
 }
 
-const languages = new WeakMap<Highlighter, Map<string, Promise<void>>>();
+/** whether each language could be loaded */
+const languages = new WeakMap<Highlighter, Map<string, Promise<boolean>>>();
 
 function Highlighted({
   highlighter,
@@ -89,8 +90,18 @@ function Highlighted({
     let loading = languages.get(highlighter);
     if (!loading) languages.set(highlighter, (loading = new Map()));
     let promise = loading.get(lang);
-    if (!promise) loading.set(lang, (promise = highlighter.loadLanguage(lang)));
-    use(promise);
+    if (!promise) {
+      promise = highlighter.loadLanguage(lang).then(
+        () => true,
+        (error) => {
+          console.error(`can't highlight \`${lang}\`:`, error);
+          return false;
+        },
+      );
+      loading.set(lang, promise);
+    }
+    // like a CSP that blocks WebAssembly, the code is still readable
+    if (!use(promise)) return <Placeholder code={code} components={components} />;
   }
 
   return toJsx(highlighter.codeToHast(code, { lang }), { components });
