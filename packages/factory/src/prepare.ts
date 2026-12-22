@@ -41,20 +41,13 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const read = async (git: Git, range: Range, ignore: string[], repository?: string) => {
     // all repositories share the room of a message
     const room = maxPatches - change.length;
-    change += await describeChange(
-      git,
-      range,
-      ignore,
-      room,
-      repository,
-      !repository && !request ? config.include : undefined,
-    );
+    // a request can be about the edits of the docs
+    const include = repository || request ? undefined : config.include;
+    change += await describeChange(git, range, ignore, { include, room, repository });
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
   };
   const sites = await sitesOf(git);
-  // the docs sites of a repository share the pull request of upgrades, because they all change the lockfile
-  const scope = sites.length > 1 && kind !== 'upgrade' ? site : '';
   const ignore = [...config.ignore, ...otherSites(site, sites)];
   const range = task.range && (await read(git, task.range, ignore));
   const code: Task['code'] = [];
@@ -70,29 +63,15 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
 
   const files = task.fork ? [] : (task.files ?? filesOf(site, kind, config.include, ignore));
   let pull = task.fork ? undefined : task.pull;
-  if (pull) {
-    await commit(git, pull.head);
-    if (pull.own) {
-      const { tree, conflicts } = await mergeTree(git, pull.head, base);
-      // a merge with resolved conflicts commits all that the pull request changes
-      const blocked = new Set<string>();
-      if (tree && conflicts.length > 0) {
-        for (const file of conflicts) if (!canEdit(file, files)) blocked.add(file);
-        for (const file of await changedFiles(git, base, tree))
-          if (file.link || !canEdit(file.path, files)) blocked.add(file.path);
-      }
-      if (tree && blocked.size === 0) {
-        if (conflicts.length > 0) pull = { ...pull, conflicts };
-      }
-      // a comment keeps working on its branch, while a push starts over from the base
-      else if (id === `pr-${pull.number}`) {
-        pull = { ...pull, own: false };
-        const reason = tree
-          ? `these files aren't yours to change: ${[...blocked].join(', ')}`
-          : 'their histories have nothing in common';
-        request = `${request ? `${request}\n\n` : ''}This pull request conflicts with its base, and you can't merge them because ${reason}. Say in your summary that a person has to resolve the conflicts.`;
-      } else pull = undefined;
-    }
+  if (pull) await commit(git, pull.head);
+  if (pull?.own) {
+    const { conflicts, blocked } = await checkMerge(git, pull.head, base, files);
+    // a comment keeps working on its branch, while a push starts over from the base
+    if (blocked && id === `pr-${pull.number}`) {
+      pull = { ...pull, own: false };
+      request = `${request ? `${request}\n\n` : ''}This pull request conflicts with its base, and you can't merge them because ${blocked}. Say in your summary that a person has to resolve the conflicts.`;
+    } else if (blocked) pull = undefined;
+    else if (conflicts.length > 0) pull = { ...pull, conflicts };
   }
   return preparedTaskSchema.parse({
     ...task,
@@ -102,7 +81,8 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     change: change || undefined,
     site,
     pull,
-    branch: task.branch ?? `${prefixOf(id, scope)}${Date.now().toString(36)}`,
+    branch:
+      task.branch ?? `${prefixOf(id, branchScope(kind, site, sites))}${Date.now().toString(36)}`,
     base,
     files,
     // none in a detached checkout
@@ -111,6 +91,29 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     limits: config.limits ?? {},
   });
 }
+
+/** the conflicts of a merge that the agent can resolve, or the reason why it can't */
+async function checkMerge(
+  git: Git,
+  head: string,
+  base: string,
+  files: string[],
+): Promise<{ conflicts: string[]; blocked?: string }> {
+  const { tree, conflicts } = await mergeTree(git, head, base);
+  if (!tree) return { conflicts, blocked: 'their histories have nothing in common' };
+  if (conflicts.length === 0) return { conflicts };
+  const blocked = new Set<string>();
+  for (const file of conflicts) if (!canEdit(file, files)) blocked.add(file);
+  // a merge with resolved conflicts commits all that the pull request changes
+  for (const { path, link } of await changedFiles(git, base, tree))
+    if (link || !canEdit(path, files)) blocked.add(path);
+  if (blocked.size === 0) return { conflicts };
+  return { conflicts, blocked: `these files aren't yours to change: ${[...blocked].join(', ')}` };
+}
+
+/** the docs site in the names of branches. The ones of a repository share the pull request of upgrades, because they all change the lockfile. */
+export const branchScope = (kind: Task['kind'], site: string, sites: string[]): string =>
+  sites.length > 1 && kind !== 'upgrade' ? site : '';
 
 /** the folder of the site, relative to the root of the repository */
 export const siteOf = ({ root }: Git) =>
