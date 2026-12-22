@@ -1,11 +1,12 @@
+import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { compileMdx } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import { remarkMdxMermaid } from '@/remark-mdx-mermaid';
 import { remarkBlockId } from '@/remark-block-id';
-import { remarkImage } from '@/remark-image';
+import { remarkImage, type RemarkImageOptions } from '@/remark-image';
 import type { MdastPluginInput } from 'satteri';
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -109,5 +110,26 @@ describe('remark-image', () => {
     );
 
     expect(code).not.toContain('missing.png');
+  });
+
+  it('decodes the URLs of local images only', async () => {
+    const run = (url: string, options?: RemarkImageOptions) =>
+      compile(`![image](${url})`, [remarkImage(options)], path.join(fixtures, 'page.mdx'));
+
+    expect((await run('./100%25.png')).code).toContain('import __img0 from "./100%.png"');
+    expect((await run('./100%.png')).code).toContain('import __img0 from "./100%.png"');
+    expect((await run('data:image/png,%89PNG')).code).not.toContain('__img0');
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(await fs.readFile(`${fixtures}/img.png`)));
+    try {
+      const { code } = await run('https://example.com/100%25-green');
+      expect(code).toContain('src: "https://example.com/100%25-green"');
+    } finally {
+      fetchMock.mockRestore();
+    }
+
+    expect((await run('https://', { onError: 'hide' })).code).not.toContain('https://');
   });
 });

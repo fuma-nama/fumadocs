@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { PluggableList } from 'unified';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -374,6 +374,44 @@ test('Remark Image: data URL', async () => {
   });
 
   expect(tree.children).toMatchObject([{ type: 'paragraph', children: [{ type: 'image', url }] }]);
+});
+
+test('Remark Image: percent-encoded URLs', async () => {
+  const run = async (url: string, options: object = {}) => {
+    const processor = remark().use(remarkImage, {
+      publicDir: path.resolve(cwd, './fixtures'),
+      ...options,
+    });
+    return processor.run(processor.parse(`![image](${url})`), {
+      path: path.resolve(cwd, './fixtures/page.md'),
+    });
+  };
+  const imported = (file: string) => ({
+    data: { estree: { body: [{ source: { value: file } }] } },
+  });
+
+  expect((await run('./my%20image.png')).children[0]).toMatchObject(imported('./my image.png'));
+  expect((await run('/100%25.png')).children[0]).toMatchObject(imported('./100%.png'));
+  expect((await run('./100%.png')).children[0]).toMatchObject(imported('./100%.png'));
+
+  // external URLs are requested & rendered as written
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(
+      async () => new Response(await fs.readFile(path.resolve(cwd, './fixtures/test.png'))),
+    );
+  try {
+    for (const url of ['https://example.com/100%25-green', 'https://example.com/100%-green']) {
+      expect((await run(url)).children[0]).toMatchObject({
+        children: [{ type: 'image', data: { hProperties: { src: url } } }],
+      });
+    }
+  } finally {
+    fetchMock.mockRestore();
+  }
+
+  await expect(run('https://')).rejects.toThrow();
+  expect((await run('https://', { onError: 'hide' })).children).toMatchObject([{ children: [] }]);
 });
 
 test('Remark Image: hidden images', async () => {
