@@ -221,7 +221,6 @@ async function runChecks(
   try {
     await prepareWorkspace(pending, signal, log);
   } catch (error) {
-    if (signal.aborted) throw error;
     return { checks: [{ name: 'install', output: (error as Error).message }], pending };
   }
   const results: Result['checks'] = [];

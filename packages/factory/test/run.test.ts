@@ -1026,6 +1026,45 @@ test('a manifest conflict feeds deferred install failures back to the agent, and
   ]);
 });
 
+test('keeps a resolved merge when the time of the run ends its installation', async () => {
+  const { repo } = await setup();
+  const branch = 'docs-factory/upgrade.1';
+  await repo.git('checkout', '-q', '-b', branch);
+  await repo.write({ 'site/package.json': '{ "type": "module", "name": "pull" }\n' });
+  const pull = { number: 4, branch, head: await repo.commit('upgrade'), own: true };
+  await repo.git('checkout', '-q', 'main');
+  await repo.write({
+    'site/package.json': '{ "type": "module", "name": "base" }\n',
+    'package-lock.json': '{}',
+    'node_modules/.bin/npm': '#!/bin/sh\nsleep 60\n',
+  });
+  await fs.chmod('../node_modules/.bin/npm', 0o755);
+  await repo.commit('rename the site');
+  const task = await prepare({
+    id: 'pr-4',
+    title: 'Upgrade Fumadocs',
+    kind: 'upgrade',
+    request: '@fumadocs resolve the conflicts',
+    pull,
+  });
+  const { model } = script([
+    {
+      tool: 'write',
+      input: {
+        file_path: 'site/package.json',
+        content: '{ "type": "module", "name": "resolved" }\n',
+      },
+    },
+    'Resolve the conflict\n\nKept the new name.',
+  ]);
+  const limits = { ...task.limits, minutes: 0.1 };
+  expect(await run({ ...task, limits }, { model })).toMatchObject({
+    incomplete: true,
+    files: [{ path: 'site/package.json' }],
+    checks: [{ name: 'install', output: expect.stringContaining('the time of the run was up') }],
+  });
+});
+
 test('a scheduled upgrade with `upgrade: false` does not run on a conflicted upgrade pull request', async () => {
   const { repo } = await setup('upgrade: false');
   const branch = 'docs-factory/upgrade.1';
