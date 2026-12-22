@@ -9,7 +9,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { type Answer, brokeOff, callSettings, notesFor, reached, readAnswer } from './agent';
-import type { AgentSettings, LoadedConfig } from './config';
+import type { AgentSettings } from './config';
 import { finish, type Log, start, until, within } from './round';
 import type { PreparedTask, Result } from './task';
 
@@ -24,23 +24,15 @@ export async function run(
   task: PreparedTask,
   { model: override, log = () => {} }: RunOptions = {},
 ): Promise<Result> {
-  const { config, tools, ...started } = await start(task, log);
+  const started = await start(task, log);
   let { state } = started;
   if (!state.prompt) return state.result;
 
-  const model = override ?? config.model;
+  const model = override ?? started.config.model;
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
   using time = until(state.end);
   const usage = createUsage(task.limits);
-  const ask = createAgent({
-    model,
-    instructions: state.instructions,
-    tools,
-    customize: config.agent,
-    usage,
-    signal: time.signal,
-    log,
-  });
+  const ask = createAgent(started, model, usage, time.signal, log);
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
   return { ...state.result, tokens: usage.tokens };
 }
@@ -68,27 +60,14 @@ function createUsage(limits: PreparedTask['limits']) {
   return usage;
 }
 
-interface AgentOptions {
-  model: LanguageModel;
-  instructions: string;
-  tools: ToolSet;
-  customize: LoadedConfig['agent'];
-  usage: ReturnType<typeof createUsage>;
-  /** ends with the time of the run */
-  signal: AbortSignal;
-  log: Log;
-}
-
 /** an agent that keeps its conversation between the prompts, and ends at the limits */
-function createAgent({
-  model,
-  instructions,
-  tools,
-  customize,
-  usage,
-  signal: time,
-  log,
-}: AgentOptions) {
+function createAgent(
+  { state, config, tools }: Awaited<ReturnType<typeof start>>,
+  model: LanguageModel,
+  usage: ReturnType<typeof createUsage>,
+  time: AbortSignal,
+  log: Log,
+) {
   const calls = new AbortController();
   const signal = AbortSignal.any([time, calls.signal]);
   // a proxy that keeps the key, the provider doesn't read this variable itself
@@ -96,7 +75,7 @@ function createAgent({
   const settings: AgentSettings = {
     ...callSettings,
     model: typeof model === 'string' && baseURL ? createGateway({ baseURL })(model) : model,
-    instructions,
+    instructions: state.instructions,
     tools,
     toolCallConcurrency: 1,
     // it ends at the limits below
@@ -141,7 +120,7 @@ function createAgent({
       log(`${toolCall.toolName}: ${detail.split('\n')[0].slice(0, 200)}`);
     },
   };
-  const own = customize?.(settings) ?? settings;
+  const own = config.agent?.(settings) ?? settings;
   const agent = new ToolLoopAgent(own);
 
   let messages: ModelMessage[] = [];

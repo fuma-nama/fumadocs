@@ -70,9 +70,9 @@ export async function start(
   const ownTools = done ? {} : await within(time.signal, Promise.resolve(config.tools()));
   const tools = { ...createTools(git.root), ...ownTools };
   const prepared = await snapshot(git);
-  // the files that `fumadocs feature factory` wrote are part of the result
-  const isSetup = task.kind === 'init' && !isMerge;
-  const before = isSetup ? (await git('rev-parse', 'HEAD^{tree}')).trim() : prepared;
+  // the files that `fumadocs feature factory` wrote are part of the result of a setup
+  const before =
+    task.kind === 'init' && !isMerge ? (await git('rev-parse', 'HEAD^{tree}')).trim() : prepared;
   const touched: string[] = [];
   for (const { path } of await changedFiles(git, before, prepared)) touched.push(path);
   const state: RunState = {
@@ -132,42 +132,39 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   const { touched, edits, leftOut } = await readEdits(git, state, edited);
   const unresolved = await unresolvedConflicts(git, task, edits);
 
-  const result: Result = { ...state.result, leftOut };
+  const hasAnswer = 'text' in answer;
+  const incomplete = !hasAnswer || answer.incomplete;
+  const result: Result = { ...state.result, leftOut, incomplete };
+  // without more edits, the checks fail like before, and the summary stays true
+  const isSame = round > 0 && edited === state.tree && unresolved.length === 0;
   const feedback: string[] = [];
   let { pending } = state;
   let tree = edited;
-  if (!('text' in answer)) {
+  if (!hasAnswer) {
     if ('failed' in answer && edited === prepared) throw new Error(answer.failed);
     // the edits until here are paid for, a person can finish them
     const reason = 'stopped' in answer ? answer.stopped : `The model failed: ${answer.failed}`;
     log(reason);
     result.summary ||= reason;
-    result.incomplete = true;
-  } else {
-    result.incomplete = answer.incomplete;
-    // without more edits, the checks fail like before, and the summary stays true
-    if (round === 0 || edited !== state.tree || unresolved.length > 0) {
-      // a reply shows no title
-      if (answer.text && edits.size === 0 && !isMerge) result.summary = answer.text;
-      else if (answer.text) Object.assign(result, splitSummary(answer.text, result));
-      else result.summary ||= 'The model ended without an answer.';
+  } else if (!isSame) {
+    // a reply shows no title
+    if (answer.text && edits.size === 0 && !isMerge) result.summary = answer.text;
+    else if (answer.text) Object.assign(result, splitSummary(answer.text, result));
+    else result.summary ||= 'The model ended without an answer.';
 
-      if (leftOut.length > 0)
-        feedback.push(
-          `Revert these files, the task can't change them:\n\n- ${leftOut.join('\n- ')}`,
-        );
-      result.checks = [];
-      if (unresolved.length > 0)
-        feedback.push(
-          `Resolve the conflicts in these files. For one without markers, or with markers that belong to it, choose with \`git add\` or \`git rm\`. If you ended the merge, start it again with \`git merge ${task.base}\`.\n\n- ${unresolved.join('\n- ')}`,
-        );
-      else if (isMerge || edits.values().some((file) => isAllowed(file, task))) {
-        ({ checks: result.checks, pending } = await runChecks(state, time.signal, log));
-        tree = await snapshot(git);
-      }
-      for (const { name, output } of result.checks)
-        if (output) feedback.push(`The check \`${name}\` fails:\n\n${output}`);
+    if (leftOut.length > 0)
+      feedback.push(`Revert these files, the task can't change them:\n\n- ${leftOut.join('\n- ')}`);
+    result.checks = [];
+    if (unresolved.length > 0)
+      feedback.push(
+        `Resolve the conflicts in these files. For one without markers, or with markers that belong to it, choose with \`git add\` or \`git rm\`. If you ended the merge, start it again with \`git merge ${task.base}\`.\n\n- ${unresolved.join('\n- ')}`,
+      );
+    else if (isMerge || edits.values().some((file) => isAllowed(file, task))) {
+      ({ checks: result.checks, pending } = await runChecks(state, time.signal, log));
+      tree = await snapshot(git);
     }
+    for (const { name, output } of result.checks)
+      if (output) feedback.push(`The check \`${name}\` fails:\n\n${output}`);
   }
 
   if (feedback.length > 0 && !result.incomplete && round < 2)
