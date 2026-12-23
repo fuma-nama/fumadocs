@@ -533,6 +533,56 @@ test('delegates parts of the work to other agents, within the limits of the run'
   );
 });
 
+test.each([
+  // both could start their last step at the same time
+  ['steps', 6, 'true'],
+  // a helper that waits for a tool
+  ['minutes', 0.1, 'sleep 20'],
+] as const)('helpers leave the agent a part of `limits.%s`', async (name, limit, command) => {
+  const { task } = await setup();
+  const prompts: Prompt[] = [];
+  const model = createModel({
+    answer(prompt) {
+      prompts.push(prompt);
+      const [, first, ...rest] = prompt;
+      if (JSON.stringify(first).includes('Another agent does the task'))
+        return [call('1', 'bash', { command })];
+      if (rest.length === 0) return [call('1', delegate.name, { tasks: ['a', 'b'] })];
+      return [{ type: 'text', text: 'Nothing to do.' }];
+    },
+  });
+  const prepared = await prepare(task);
+  const limits = { ...prepared.limits, [name]: limit };
+  expect(await run({ ...prepared, limits }, { model })).toMatchObject({
+    summary: 'Nothing to do.',
+    incomplete: false,
+  });
+  expect(JSON.stringify(prompts.at(-1)!.at(-1))).toContain(`The run reached \`limits.${name}\`.`);
+});
+
+test('an agent whose config chooses another provider has no search of AI Gateway', async () => {
+  const { task } = await setup(`
+    agent: (settings) => ({
+      ...settings,
+      model: {
+        specificationVersion: 'v4',
+        provider: 'acme',
+        modelId: 'model',
+        supportedUrls: {},
+        async doStream({ tools }) {
+          throw new Error(tools.map(({ name }) => name).join());
+        },
+      },
+    }),
+  `);
+  const { message } = await run(await prepare(task), { model: 'acme/model' }).then(
+    () => new Error('it did not ask the model'),
+    (error: Error) => error,
+  );
+  expect(message).toContain(delegate.name);
+  expect(message).not.toContain(webSearch.name);
+});
+
 test('a model of AI Gateway can search the web', async () => {
   const { task } = await setup(
     `agent: (settings) => ({ ...settings, providerOptions: { gateway: { only: ['acme'] } } })`,
