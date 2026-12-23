@@ -1,3 +1,10 @@
+## create-fumadocs-app@16.3.33
+
+### Name the site in page titles
+
+- New sites use `appName` for the title of the home page, and add it to the title of every docs page.
+- Pages on TanStack Start and Waku now have a title and a description.
+
 ## create-fumadocs-app@16.3.26
 
 ### Fumadocs Factory

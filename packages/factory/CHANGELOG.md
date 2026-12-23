@@ -1,3 +1,47 @@
+## @fumadocs/factory@0.1.0
+
+### Upgrade across major versions with a guide
+
+- Upgrades to a new major version of Fumadocs follow its [migration guide](https://fumadocs.dev/docs/upgrade) instead of the release notes.
+- The agent keeps more of what it has read during a large upgrade.
+
+### Support any docs framework
+
+- Factory can update docs built with other frameworks, like Docusaurus, Starlight, VitePress, or MkDocs. Create the config with `npx @fumadocs/factory run --init`.
+- `source` is optional, and accepts any object that lists your pages.
+- Plugins can set `instructions` for every run, and `updates` for weekly upgrades.
+
+### Improve Fumapress support
+
+- `run --init` creates the config of Fumapress sites.
+- Weekly upgrades include the packages of Fumapress.
+
+### Improve accuracy and writing
+
+- Agents can delegate parts of large tasks to other agents, which share the limits of the run.
+- Agents run code to confirm facts, and report what they couldn't confirm in their summary.
+- Agents can search the web when their model runs on AI Gateway.
+- Agents know which tools their shell has, and prefer code and tables over long paragraphs.
+
+### Improve follow-up requests
+
+- Agents know which comments of a thread are their own.
+- Agents see the edits of their earlier runs when they continue a pull request.
+
+### Add knowledge sources
+
+- Added `knowledge` to the config and plugins: let the agent search and read your own sources, like tickets or a wiki.
+- To turn the web search off, set `web: false` in `knowledge`.
+
+### Create docs sites
+
+- [Factory Cloud](https://factory.fumadocs.dev) can make the docs site of a repository without docs.
+- A run that something stopped can go on with a new site from its pull request.
+
+### More steps
+
+- The `steps` limit is 2,000 by default, so long runs end by their time.
+
 ## @fumadocs/factory@0.0.6
 
 ### Tell requests from other comments
