@@ -431,25 +431,19 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { compiler: 'satteri
   await run(twoslash, {}, app);
   expect(await read(app, 'source.config.ts')).toMatchInlineSnapshot(`
     "import { defineDocs, defineConfig } from 'fumadocs-mdx/config';
-    import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
     import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
     import { transformerTwoslash } from 'fumadocs-twoslash';
-    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
     import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 
     export const docs = defineDocs({ dir: 'content/docs', docs: { compiler: 'satteri' } });
 
-    const generator = createGenerator({
-      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-    });
-
     export default defineConfig({
       satteriOptions: {
-        mdastPlugins: [remarkAutoTypeTable({ generator })],
+        mdastPlugins: [remarkAutoTypeTable()],
         rehypeCodeOptions: {
           transformers: [
             ...(rehypeCodeDefaultOptions.transformers ?? []),
-            transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) }),
+            transformerTwoslash(),
           ],
         },
       },
@@ -482,22 +476,17 @@ export default defineConfig({
   expect(await read(app, 'source.config.ts')).toMatchInlineSnapshot(`
     "import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
     import remarkMath from 'remark-math';
-    import { remarkAutoTypeTable, createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
+    import { remarkAutoTypeTable } from 'fumadocs-typescript';
     import { transformerTwoslash } from 'fumadocs-twoslash';
-    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
 
     export const docs = defineDocs({ dir: 'content/docs' });
 
-    const generator = createGenerator({
-      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-    });
-
     export default defineConfig({
       mdxOptions: {
-        remarkPlugins: [remarkMath, [remarkAutoTypeTable, { generator }]],
+        remarkPlugins: [remarkMath, remarkAutoTypeTable],
         rehypeCodeOptions: {
           themes: { light: 'github-light', dark: 'github-dark' },
-          transformers: [transformerA(), transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })],
+          transformers: [transformerA(), transformerTwoslash()],
         },
       },
     });
@@ -516,17 +505,12 @@ export default defineConfig({
   const { notes } = await run(typeTable, {}, app);
   expect(await read(app, 'source.config.ts')).toBe(config);
   expect(notes[0]).toMatchInlineSnapshot(`
-    "Add \`[remarkAutoTypeTable, { generator }]\` to \`mdxOptions.remarkPlugins\` of \`defineConfig()\` in source.config.ts:
-    import { remarkAutoTypeTable, createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
-
-    const generator = createGenerator({
-      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-    });"
+    "Add \`remarkAutoTypeTable\` to \`mdxOptions.remarkPlugins\` of \`defineConfig()\` in source.config.ts:
+    import { remarkAutoTypeTable } from 'fumadocs-typescript';"
   `);
   expect((await run(twoslash, {}, app)).notes[0]).toMatchInlineSnapshot(`
-    "Add \`transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })\` to \`mdxOptions.rehypeCodeOptions.transformers\` of \`defineConfig()\` in source.config.ts, after \`...(rehypeCodeDefaultOptions.transformers ?? [])\`:
+    "Add \`transformerTwoslash()\` to \`mdxOptions.rehypeCodeOptions.transformers\` of \`defineConfig()\` in source.config.ts, after \`...(rehypeCodeDefaultOptions.transformers ?? [])\`:
     import { transformerTwoslash } from 'fumadocs-twoslash';
-    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
     import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';"
   `);
 
@@ -866,6 +850,49 @@ test('factory: another content source, and Astro', async () => {
   execFileSync('git', ['init', '-b', 'main'], { cwd: astro.cwd });
   await run(factory, { workflow: false }, astro);
   expect(await read(astro, 'factory.vite.ts')).toContain('getViteConfig({}, astro)');
+});
+
+test('home: connects the page of `create-fumadocs-app`', async () => {
+  const example = path.join(import.meta.dirname, '../../../examples/next/app');
+  const files: Record<string, string> = { ...sites.next };
+  for (const file of ['(home)/page.tsx', 'layout.tsx', 'global.css'])
+    files[`app/${file}`] = await fs.readFile(path.join(example, file), 'utf-8');
+  const app = await project(files);
+  const { notes } = await run(home, { template: 'studio' }, app);
+  expect(await read(app, 'app/(home)/page.tsx')).toMatchInlineSnapshot(`
+    "import { content, HomePage } from '@/components/home-page';
+
+    export const metadata = {
+      title: { absolute: \`\${content.name}: \${content.title}\` },
+      description: content.description,
+    };
+
+    export default function Page() {
+      return <HomePage />;
+    }
+    "
+  `);
+  expect(await read(app, 'app/global.css')).toContain(
+    "@import 'fumadocs-ui/css/preset.css';\n@import '../styles/theme.css';\n",
+  );
+  expect(await read(app, 'app/layout.tsx')).not.toMatch(/inter|font/i);
+  expect(notes).toHaveLength(1);
+  // another style leaves what is connected
+  expect((await run(home, { template: 'minimal' }, app)).notes).toHaveLength(1);
+
+  // a page and fonts of their own stay
+  files['app/(home)/page.tsx'] = 'export default () => <Landing />;\n';
+  files['app/layout.tsx'] = files['app/layout.tsx'].replace("['latin']", "['cyrillic']");
+  const own = await project(files);
+  expect((await run(home, { template: 'studio' }, own)).notes).toHaveLength(4);
+  expect(await read(own, 'app/(home)/page.tsx')).toBe(files['app/(home)/page.tsx']);
+  expect(await read(own, 'app/layout.tsx')).toBe(files['app/layout.tsx']);
+});
+
+test('home: notes what is left on other frameworks', async () => {
+  const app = await project(sites.astro);
+  expect((await run(home, { template: 'studio' }, app)).notes).toHaveLength(4);
+  expect(await read(app, 'src/styles/global.css')).toContain("@import './theme.css';");
 });
 
 test('home: the graphics of a template stand beside its page', async () => {

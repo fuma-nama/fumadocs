@@ -17,42 +17,50 @@ It comes with the `AutoTypeTable` component. Learn more about [Auto Type Table](
 
 `remarkAutoTypeTable` is a remark plugin. Add it to your config:
 
-```ts title="source.config.ts" tab="unified"
-import {
-  remarkAutoTypeTable,
-  createGenerator,
-  createFileSystemGeneratorCache,
-} from 'fumadocs-typescript';
-import { defineConfig } from 'fumadocs-mdx/config';
+<show when={props.framework !== 'astro'}>
 
-const generator = createGenerator({
-  // recommended: choose a directory for cache
-  cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
+```ts title="source.config.ts" tab="unified"
+import { remarkAutoTypeTable } from 'fumadocs-typescript';
+import { defineConfig } from 'fumadocs-mdx/config';
 
 export default defineConfig({
   mdxOptions: {
-    remarkPlugins: [[remarkAutoTypeTable, { generator }]],
+    remarkPlugins: [remarkAutoTypeTable],
   },
 });
 ```
 
 ```ts title="source.config.ts" tab="Sätteri"
-import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
 import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
 import { defineConfig } from 'fumadocs-mdx/config';
 
-const generator = createGenerator({
-  // recommended: choose a directory for cache
-  cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
-
 export default defineConfig({
   satteriOptions: {
-    mdastPlugins: [remarkAutoTypeTable({ generator })],
+    mdastPlugins: [remarkAutoTypeTable()],
   },
 });
 ```
+
+</show>
+
+<show when={props.framework === 'astro'}>
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import fumadocs from '@fumadocs/astro';
+import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
+
+export default defineConfig({
+  integrations: [
+    fumadocs({
+      components: './src/components/mdx.tsx',
+      mdastPlugins: [remarkAutoTypeTable()],
+    }),
+  ],
+});
+```
+
+</show>
 
 It gives you an `auto-type-table` component.
 
@@ -79,6 +87,20 @@ Do not pass untrusted values to `path`, it can read any TypeScript file on your 
 </Callout>
 
 ## Annotations
+
+### Description and Default
+
+The description of a field is its TSDoc comment, and its default is the `@default` tag. Default values in the code are not read.
+
+```ts
+interface MyInterface {
+  /**
+   * How often a failed request is sent again.
+   * @default 3
+   */
+  retries?: number;
+}
+```
 
 ### Hide
 
@@ -135,3 +157,23 @@ interface MyInterface {
   client: MyClient;
 }
 ```
+
+## Cache
+
+Tables are generated in milliseconds, so most sites need no cache. `createFileSystemGeneratorCache()` keeps them in a directory:
+
+```ts
+import { createFileSystemGeneratorCache, createGenerator } from 'fumadocs-typescript';
+
+const generator = createGenerator({
+  cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
+});
+```
+
+Pass the `generator` to `remarkAutoTypeTable` or `AutoTypeTable`.
+
+<Callout type="warn">
+
+The cache only notices changes in the file of `path`. Delete it when a type in an imported file or package changes.
+
+</Callout>

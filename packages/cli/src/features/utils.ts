@@ -196,6 +196,23 @@ export async function findCssEntry({ cwd, baseDir, info }: Project): Promise<str
   if (specifier.startsWith('.')) return path.join(path.dirname(rootFile), specifier);
 }
 
+/** import a package or a file, relative to `cwd`, in the global CSS file after its other imports, `false` if there is no such file */
+export async function addCssImport({ project }: FeatureContext, target: string): Promise<boolean> {
+  const { cwd } = project;
+  const entry = await findCssEntry(project);
+  const styles = entry && (await fs.readFile(path.join(cwd, entry), 'utf-8').catch(() => null));
+  if (!entry || typeof styles !== 'string') return false;
+  const isFile = await exists(path.join(cwd, target));
+  const from = isFile ? posix(path.relative(path.dirname(entry), target)) : target;
+  const line = `@import '${isFile && !from.startsWith('.') ? `./${from}` : from}';`;
+  if (styles.includes(line)) return true;
+  // `@import` is only valid before the other rules
+  const last = styles.lastIndexOf('@import ');
+  const at = last === -1 ? 0 : styles.indexOf('\n', last) + 1 || styles.length;
+  await fs.writeFile(path.join(cwd, entry), `${styles.slice(0, at)}${line}\n${styles.slice(at)}`);
+  return true;
+}
+
 /** features adding MDX plugins edit the config of Fumadocs MDX or `@fumadocs/astro` */
 export function requiresMdxConfig({ source }: Project): true | string {
   return (
@@ -226,8 +243,6 @@ export async function mdxOptionsInclude(project: Project, code: string) {
 export interface MdxPlugin extends ConfigItem {
   /** imports of the added code, unused ones are skipped */
   imports: ImportSpec[];
-  /** a declaration before the config that the plugin uses */
-  declaration?: string;
 }
 
 /**
@@ -259,15 +274,13 @@ export async function addMdxPlugin(ctx: FeatureContext, key: string[], plugin: M
         framework === 'astro' ? getAstroIntegrationOptions(file) : getConfigObject(file);
       if (!object || !addVitePlugin(file, plugin, target, object)) return false;
       if (!file.s.hasChanged()) return;
-      if (plugin.declaration)
-        file.s.prependLeft(getDefaultExport(file)!.start!, `${plugin.declaration}\n\n`);
       const code = file.s.toString();
       for (const spec of plugin.imports) {
         const names = [spec.default, spec.namespace, ...(spec.named ?? [])];
         if (names.some((name) => name && code.includes(name))) addImport(file, spec);
       }
     },
-    `Add \`${plugin.call}\` to \`${target.join('.')}\` of ${options.owner} in ${options.file}${plugin.init ? `, after \`${plugin.init}\`` : ''}:\n${setup}${plugin.declaration ? `\n\n${plugin.declaration}` : ''}`,
+    `Add \`${plugin.call}\` to \`${target.join('.')}\` of ${options.owner} in ${options.file}${plugin.init ? `, after \`${plugin.init}\`` : ''}:\n${setup}`,
   );
 }
 

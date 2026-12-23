@@ -128,6 +128,23 @@ test('setup pull requests do not invite `@fumadocs` comments before merge', asyn
   expect(repo.pulls[0].body).not.toContain('comment with `@fumadocs`');
 });
 
+test('a setup that goes on describes the whole site, also when nothing was left to edit', async () => {
+  for (const files of [result.files, []]) {
+    const repo = createGitHub(withPull);
+    const published = await publish(
+      { ...ownTask, kind: 'create', range: undefined, code: undefined },
+      { ...result, files },
+      [platform],
+    );
+    expect(published).toEqual({ url: 'https://github.com/acme/docs/pull/3' });
+    const [{ title, body }] = repo.pulls;
+    expect(title).toMatch(/^docs: Document the/);
+    expect(body).not.toContain('Earlier.');
+    expect(body).toContain('merge it to start maintaining your docs');
+    expect(repo.commits.size > createGitHub(withPull).commits.size).toBe(files.length > 0);
+  }
+});
+
 test('a fork only receives suggestions, even if a runner returned edits', async () => {
   const repo = createGitHub({ issues: { 12: {} }, branches: { main: base } });
   await publish({ ...task, fork: 12 }, result, [platform]);

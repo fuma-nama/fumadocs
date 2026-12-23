@@ -14,6 +14,7 @@ import plan from '@/guides/plan.md?raw';
 import write from '@/guides/write.md?raw';
 import design from '@/guides/design.md?raw';
 import configure from '@/guides/features.md?raw';
+import markdown from '../../../../apps/docs/content/docs/(framework)/[framework]/markdown/index.mdx?raw';
 import { NoFrameworkError } from './shared';
 
 const guides: Record<string, string> = { plan, write, design, features: configure };
@@ -50,11 +51,21 @@ export async function agent(guide?: string, configFile = './cli.json') {
       ),
   ];
   if (guide === 'features') out.push(await listFeatures(project));
+  if (guide === 'write') out.push(syntax(project.framework));
   out.push(describe(project));
   const hints = await findHints(project);
   if (hints.length > 0) out.push(`## Hints\n\n${hints.map((hint) => `- ${hint}`).join('\n')}`);
 
   console.log(out.join('\n\n'));
+}
+
+/** the page of the docs on Markdown, as it's written */
+function syntax(framework: Project['framework']) {
+  return `# Markdown Syntax
+
+The source of the page on Markdown in the docs. Content in \`<show when={...}>\` applies when its condition is true for the framework of the project. Links are relative to https://fumadocs.dev, and \`.md\` at the end of a page gives its Markdown.
+
+${markdown.replaceAll('](/docs/markdown/', `](/docs/${framework}/markdown/`).trim()}`;
 }
 
 const favicons: Record<Project['framework'], string> = {
@@ -135,9 +146,10 @@ const pageChecks: { test: (content: string) => boolean; hint: (pages: string) =>
       `Tells the reader where a fact comes from, like "the schema says": ${pages}. State the fact itself, and leave out what the sources don't say.`,
   },
   {
-    test: (content) => /^\|(.*\|)?\s*Type\s*\|.*\n\|[ :|-]+\|\s*$/m.test(content),
+    test: (content) =>
+      /^\|(.*\|)?\s*Type\s*\|.*\n\|[ :|-]+\|\s*$|^<TypeTable\b/m.test(prose(content)),
     hint: (pages) =>
-      `Has a hand-written table with a column of types: ${pages}. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`${cli} feature type-table\`.`,
+      `Has a hand-written table of types: ${pages}. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`${cli} feature type-table\`.`,
   },
   {
     // a word that reads as code, unlike `GitHub` or `Node.js`, and that the page uses as a name:

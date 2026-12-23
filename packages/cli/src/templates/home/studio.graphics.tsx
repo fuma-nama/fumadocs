@@ -1,60 +1,52 @@
-import {
-  CodeBlockTab,
-  CodeBlockTabs,
-  CodeBlockTabsList,
-  CodeBlockTabsTrigger,
-} from 'fumadocs-ui/components/codeblock';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
-export interface Image {
-  /** a path in `public/`, or a URL */
-  src: string;
-  /** the same image in the dark theme */
-  dark?: string;
-  /** what the image shows, for readers who can't see it */
-  alt: string;
-  /** the size of the file in pixels */
-  width: number;
-  height: number;
-}
-
-export interface Snippet {
+interface Snippet {
   /** the file, or what it is, like `Terminal` or `Response` */
   title: string;
   lang: string;
   code: string;
 }
 
-export interface Example extends Snippet {
-  /** what the code gives: the output of a command, the response of a request, the value of a call */
-  output?: Snippet;
-  /** some text of the one line to mark, in the code or the output */
-  mark?: string;
-}
+/** The product itself, on the first screen or in a section. */
+export type Product =
+  /** a component of the product that works in the page. The frame has the background, so it needs no margin or shadow */
+  | { kind: 'demo'; demo: ReactNode }
+  /** a screenshot, cropped to the window */
+  | {
+      kind: 'image';
+      /** a path in `public/`, or a URL */
+      src: string;
+      /** the same image in the dark theme */
+      dark?: string;
+      /** what the image shows, for readers who can't see it */
+      alt: string;
+      /** the size of the file in pixels */
+      width: number;
+      height: number;
+    }
+  /** code, a command or a request, up to 15 lines of 60 characters. It is complete, so that it runs when the reader copies it */
+  | ({
+      kind: 'code';
+      /** what the code really gives, from an example project of the product. Cut it to the lines that show the claim, up to 8 of 45 characters */
+      output?: Snippet;
+      /** some text of the line to mark: the first line with it, in the code and in the output */
+      mark?: string;
+    } & Snippet);
 
-/** What a picture shows. Each kind is drawn from its data, on a set of its own. */
+/** What a section shows. */
 export type Graphic =
-  /** a screen of the product */
-  | ({ kind: 'image' } & Image)
-  /** code, a command or a request, with what it gives */
-  | ({ kind: 'code' } & Example)
-  /** the files the product reads or makes, folders first, and `mark` for the path to point at */
-  | { kind: 'files'; files: { path: string; description?: string }[]; mark?: string }
-  /** one measure of the product, the first bar, beside what readers compare it with */
+  | Product
+  /** a benchmark that the product publishes: its own bar first, then what readers compare it with */
   | { kind: 'chart'; caption: string; bars: { label: string; value: number; display: string }[] }
-  /** the way from the first step to the result, two to five steps */
-  | { kind: 'steps'; steps: { title: string; description?: string }[] }
-  /** what the product consists of or works with, three to twelve parts */
+  /** six names that a reader looks for, like the platforms it runs on, with two to four words each. For one section at most */
   | { kind: 'parts'; parts: { title: string; description?: string }[] };
 
 const beam = '-inset-y-[30%] -left-[6%] right-[2%] rotate-9 skew-x-[-26deg]';
-// what the sun shines through. Neighbours get another one and another angle, so that two pictures of one kind don't look alike
+// what the sun shines through, another one for each picture
 const lights = [
   // a window with bars
   `${beam} bg-[repeating-linear-gradient(90deg,white_0_31%,transparent_31%_34.5%)] mask-[repeating-linear-gradient(black_0_29.6%,transparent_30.1%_32%,black_32.5%)]`,
-  // a spotlight
-  '-inset-4 bg-[radial-gradient(60%_78%_at_42%_42%,white_55%,transparent)]',
   // blinds
   `${beam} bg-[repeating-linear-gradient(white_0_2.5rem,transparent_2.6rem_4rem)] mask-r-from-72% mask-r-to-73%`,
   // a door
@@ -62,7 +54,7 @@ const lights = [
 ];
 
 /** a wall with the sun on it. What stands in front of the light is `relative` */
-export function Wall({
+function Wall({
   brand = false,
   light = 0,
   className,
@@ -71,7 +63,7 @@ export function Wall({
 }: ComponentProps<'div'> & { brand?: boolean; light?: number }) {
   return (
     <div
-      className={`relative isolate overflow-hidden bg-[radial-gradient(120%_110%_at_100%_100%,rgb(0_0_0/0.32),transparent_65%),radial-gradient(90%_90%_at_0%_0%,rgb(255_255_255/0.4),transparent_75%)] dark:bg-[radial-gradient(120%_110%_at_100%_100%,rgb(0_0_0/0.55),transparent_70%)] ${brand ? 'bg-fd-primary dark:bg-[color-mix(in_oklab,var(--color-fd-primary)_46%,black)]' : 'bg-wall'} ${className}`}
+      className={`relative isolate overflow-hidden bg-shade ${brand ? 'bg-wall-brand' : 'bg-wall'} ${className}`}
       {...props}
     >
       <div
@@ -90,40 +82,45 @@ export function Wall({
 
 /** A photograph of the graphic: phones print it to the edges of the screen. */
 export function Stage({ graphic, index }: { graphic: Graphic; index: number }) {
-  // text needs the width of a phone, so objects lie flat there
-  const posed = graphic.kind !== 'image' && graphic.kind !== 'steps';
+  // code and data are objects on the set, which turn to the reader under the pointer. Text needs the width of a phone,
+  // so they lie flat there
+  const posed = graphic.kind !== 'image' && graphic.kind !== 'demo';
   return (
     <Wall
-      light={index}
-      className={`@container grid max-sm:-mx-(--gutter) sm:rounded-3xl lg:min-h-112 ${graphic.kind === 'steps' ? 'content-end' : 'content-center'}`}
+      light={index + 1}
+      className="group @container grid content-center max-sm:-mx-(--gutter) sm:rounded-3xl lg:min-h-112"
     >
       <div
-        className={`relative min-w-0 ${graphic.kind === 'steps' ? 'px-[max(1rem,4cqi)] pt-[max(2.5rem,5cqi)]' : 'px-[max(1rem,7cqi)] py-[max(2.5rem,8cqi)]'} ${
+        className={`relative min-w-0 px-[max(1rem,7cqi)] py-[max(2.5rem,8cqi)] ${
           posed
-            ? index % 2
-              ? '@xl:transform-[perspective(90rem)_rotateX(24deg)_rotateZ(5deg)]'
-              : '@xl:transform-[perspective(90rem)_rotateX(24deg)_rotateZ(-6deg)]'
+            ? `transition-transform duration-500 ease-out group-focus-within:transform-none group-hover:transform-none motion-reduce:transition-none ${
+                index % 2
+                  ? '@xl:transform-[perspective(90rem)_rotateX(20deg)_rotateZ(4deg)]'
+                  : '@xl:transform-[perspective(90rem)_rotateX(20deg)_rotateZ(-4deg)]'
+              }`
             : ''
         }`}
       >
-        {draw(graphic)}
+        <Draw {...graphic} />
       </div>
     </Wall>
   );
 }
 
-function draw(graphic: Graphic) {
+function Draw(graphic: Graphic) {
   switch (graphic.kind) {
+    case 'demo':
+      return (
+        <div className="mx-auto w-3xl max-w-full overflow-hidden rounded-xl bg-fd-background shadow-slab">
+          {graphic.demo}
+        </div>
+      );
     case 'image':
       return <Screen {...graphic} />;
     case 'code':
       return <Code {...graphic} />;
-    case 'files':
-      return <Files {...graphic} />;
     case 'chart':
       return <Chart {...graphic} />;
-    case 'steps':
-      return <Steps {...graphic} />;
     case 'parts':
       return <Parts {...graphic} />;
   }
@@ -132,147 +129,100 @@ function draw(graphic: Graphic) {
 /** How the first screen is composed: where the text is, what the wall is and how the product stands on it. */
 export type Layout = 'split' | 'wide' | 'poster';
 
-/** The first screen: the text beside the product itself, a screen of it, or its code. */
+/** The first screen: the text and the product. */
 export function Hero({
   layout,
   name,
-  image,
-  demo,
-  examples,
+  product,
   children,
 }: {
   layout: Layout;
   name: string;
-  image?: Image;
-  demo?: ReactNode;
-  examples: Example[];
+  product: Product;
   /** the text */
   children: ReactNode;
 }) {
-  // the name at a font size of 100, estimated here and set exactly by `textLength`
-  let width = 0;
-  for (const char of name) {
-    if (/[ijlI.,:;'| -]/.test(char)) width += 23;
-    else if (/[ftr()/]/.test(char)) width += 34;
-    else if (/[mwMW]/.test(char)) width += 82;
-    else if (/[A-Z]/.test(char)) width += 62;
-    else width += char > '\u2e80' ? 100 : 51;
-  }
-  // Chinese characters fill the whole height of a line, so they are set smaller
-  const size = /[\u2e80-\uffff]/.test(name) ? 80 : 100;
-  width *= size / 100;
-  const lettering = name && (
-    <svg
-      aria-hidden
-      direction="ltr"
-      viewBox={`0 0 ${width} 70`}
-      className={`h-(--name) w-auto justify-self-start overflow-visible ${layout === 'split' ? 'fill-fd-primary-foreground/88 dark:fill-fd-primary/88' : 'col-span-full fill-fd-primary'}`}
-    >
-      <text
-        // a letter that begins with a stem stands further from its left edge
-        x={/^[BDEFHIKLMNPRUbhiklmnpru]/.test(name) ? -5.5 : -1.5}
-        y="70"
-        textLength={width}
-        lengthAdjust="spacingAndGlyphs"
-        fontSize={size}
-        className="font-sans font-extrabold"
-      >
-        {name}
-      </text>
-    </svg>
-  );
-  const product = demo ? (
-    <div className="mx-auto max-w-3xl rounded-2xl bg-slab p-2 shadow-slab">
-      <div className="overflow-hidden rounded-lg bg-fd-background">{demo}</div>
-    </div>
-  ) : image ? (
-    <Screen
-      {...image}
-      className={
-        layout === 'split'
-          ? 'lg:w-[min(100%,calc((var(--stage)-2*var(--pad)-var(--name)*0.86)*var(--ratio)))]'
-          : ''
-      }
-    />
-  ) : (
-    <Examples examples={examples} />
-  );
-  const style = {
-    '--name-ratio': width / 70,
-    '--ratio': image && image.width / image.height,
-    // how far letters like g and Chinese characters reach below the line
-    '--foot': /[gjpqy\u2e80-\uffff]/.test(name) ? 0.3 : 0,
-  } as CSSProperties;
-
   // the text on a wall as wide as the page, and the product in front of its lower edge
   if (layout === 'wide')
     return (
-      <section className="relative isolate grid gap-x-16 gap-y-12 px-(--gutter) pt-12 [--brand:var(--color-fd-primary)] [--ink:var(--color-fd-primary-foreground)] lg:grid-cols-[minmax(0,1fr)_25rem] lg:pt-20">
-        <div className="absolute inset-0 -z-10 grid">
-          <Wall
-            brand
-            light={3}
-            className="bg-none! dark:bg-[color-mix(in_oklab,var(--color-fd-primary)_20%,var(--color-fd-background))]! *:first:opacity-25 *:first:mask-[linear-gradient(transparent_40%,black_75%)]"
-          />
-        </div>
-        <div className="contents text-fd-foreground not-dark:[--color-fd-foreground:var(--ink)] [--color-fd-muted-foreground:var(--color-fd-foreground)] not-dark:[--color-fd-primary-foreground:var(--brand)] not-dark:[--color-fd-primary:var(--ink)]">
+      <section className="relative isolate grid gap-y-7 px-(--gutter) pt-12 [--brand:var(--color-fd-primary)] [--ink:var(--color-fd-primary-foreground)] *:min-w-0 lg:pt-20">
+        <Wall
+          brand
+          light={2}
+          // no light behind the text
+          className="absolute! inset-x-0 top-0 bottom-[min(18%,10rem)] -z-10 bg-none! *:first:mask-t-from-30% *:first:mask-t-to-70%"
+        />
+        <div className="contents text-(--ink) not-dark:[--color-fd-primary-foreground:var(--brand)] not-dark:[--color-fd-primary:var(--ink)] dark:text-fd-foreground">
           {children}
         </div>
-        <div className="relative col-span-full min-w-0 before:absolute before:-inset-x-(--gutter) before:bottom-0 before:-z-10 before:h-[min(35%,10rem)] before:bg-fd-background">
-          {product}
+        <div className="mt-5 lg:mt-9">
+          <Draw {...product} />
         </div>
       </section>
     );
 
-  // the name across the page, over the text and the product
+  // letters of other scripts are up to an em wide, and higher than capitals
+  const other = /[^\x20-\x7e]/.test(name);
+  let letter = 0.66;
+  if (other) letter = 1;
+  else if (name === name.toUpperCase()) letter = 0.8;
+  const lettering = (
+    <div aria-hidden className="@container col-span-full">
+      <div
+        style={{ '--width': [...name].length * letter } as CSSProperties}
+        // a line as high as the capitals
+        className={`text-[length:min(calc(100cqi/var(--width)),34svh,18rem)] -ms-[0.02em] leading-[0.7] font-extrabold tracking-[-0.03em] whitespace-nowrap ${other ? 'pt-[0.16em]' : ''} ${layout === 'split' ? '-mb-[0.1em] text-wall-ink' : 'text-fd-primary'} ${layout === 'poster' && (other || /[gjpqy]/.test(name)) ? 'pb-[0.22em]' : ''}`}
+      >
+        {name}
+      </div>
+    </div>
+  );
+
+  // the name across the page, over the text and the code
   if (layout === 'poster')
     return (
-      <section
-        style={style}
-        className="relative isolate grid content-start gap-x-16 px-(--gutter) pt-8 [--name:min(calc((100cqi-2*var(--gutter))/var(--name-ratio)),27svh,20rem)] lg:min-h-(--stage) lg:grid-cols-[28rem_minmax(0,1fr)]"
-      >
-        <div className="absolute inset-0 -z-10 grid mask-b-from-40% [--color-wall:color-mix(in_oklab,var(--color-fd-foreground)_12%,var(--color-fd-background))]">
-          <Wall light={2} />
-        </div>
+      <section className="relative isolate grid gap-x-16 gap-y-10 px-(--gutter) pt-10 *:min-w-0 lg:grid-cols-[26rem_1fr]">
+        <Wall light={1} className="absolute! inset-0 -z-10 mask-b-from-40% opacity-40" />
         {lettering}
-        <div className="pt-[calc(var(--name)*var(--foot)+2.5rem)] pb-10 [--color-fd-muted-foreground:var(--color-fd-foreground)]">
-          {children}
-        </div>
-        <div className="min-w-0 lg:-mt-[calc(var(--name)*0.14)]">{product}</div>
+        <div className="grid content-start gap-7">{children}</div>
+        <Draw {...product} />
       </section>
     );
 
+  // the name stands behind the product, and is as wide as it: the box takes its width from the product alone
   return (
-    <section className="grid lg:min-h-(--stage) lg:grid-cols-[calc(var(--gutter)+25rem)_minmax(0,1fr)] xl:grid-cols-[calc(var(--gutter)+30rem)_minmax(0,1fr)]">
-      <div className="grid content-center px-(--gutter) py-10 lg:pe-10 xl:pe-14">{children}</div>
+    <section className="grid lg:min-h-[max(32rem,min(calc(100svh-3.5rem),60rem))] lg:grid-cols-[calc(var(--gutter)+25rem)_1fr] xl:grid-cols-[calc(var(--gutter)+30rem)_1fr]">
+      <div className="grid content-center gap-7 px-(--gutter) py-10 lg:pe-10 xl:pe-14">
+        {children}
+      </div>
       <Wall
         brand
-        style={style}
-        className="@container grid content-center [--pad:clamp(1rem,5cqi,4rem)]"
+        className="grid min-w-0 grid-cols-1 content-center px-[clamp(1rem,5cqi,4rem)] py-[clamp(2.5rem,5cqi,4rem)]"
       >
-        <div className="grid px-(--pad) py-[max(2.5rem,var(--pad))] [--name:min(calc((100cqi-2*var(--pad))/var(--name-ratio)),24svh,14rem)]">
+        <div className="relative mx-auto w-fit max-w-full">
           {lettering}
-          <div className="relative -mt-[calc(var(--name)*0.14)] min-w-0">{product}</div>
+          <div className="relative">
+            <Draw {...product} />
+          </div>
         </div>
       </Wall>
     </section>
   );
 }
 
-function Screen({ src, dark, alt, width, height, className = '' }: Image & { className?: string }) {
-  const image = 'h-auto w-full rounded-lg';
+function Screen({ src, dark, alt, width, height }: Extract<Product, { kind: 'image' }>) {
+  // phones show the left side of a large screenshot at a readable size, and scroll to the rest
+  let className = 'h-auto max-w-full';
+  if (width < height) className += ' max-h-[min(64svh,32rem)] w-auto';
+  else if (width >= 1600) className += ' max-sm:w-240 max-sm:max-w-none';
   return (
-    <div
-      // a tall image, like the screen of a phone, keeps to the height of a wide one
-      style={{ maxWidth: width < height ? `${Math.round((width / height) * 44)}rem` : undefined }}
-      className={`mx-auto rounded-2xl bg-slab p-2 shadow-slab ${className}`}
-    >
+    <div className="mx-auto w-fit max-w-full overflow-x-auto rounded-xl shadow-slab">
       <img
         src={src}
         alt={alt}
         width={width}
         height={height}
-        className={dark ? `${image} dark:hidden` : image}
+        className={`${className} ${dark ? 'dark:hidden' : ''}`}
       />
       {dark && (
         <img
@@ -280,41 +230,19 @@ function Screen({ src, dark, alt, width, height, className = '' }: Image & { cla
           alt={alt}
           width={width}
           height={height}
-          className={`${image} hidden dark:block`}
+          className={`${className} not-dark:hidden`}
         />
       )}
     </div>
   );
 }
 
-export function Examples({ examples }: { examples: Example[] }) {
-  const [first] = examples;
-  if (!first) return null;
-  if (examples.length === 1) return <Code {...first} />;
+function Code({ output, mark, ...code }: Extract<Product, { kind: 'code' }>) {
   return (
-    <CodeBlockTabs defaultValue={first.title} className="my-0 rounded-none border-0 bg-transparent">
-      <CodeBlockTabsList className="rounded-t-xl border-b bg-slab shadow-slab">
-        {examples.map((example) => (
-          <CodeBlockTabsTrigger key={example.title} value={example.title}>
-            {example.title}
-          </CodeBlockTabsTrigger>
-        ))}
-      </CodeBlockTabsList>
-      {examples.map((example) => (
-        <CodeBlockTab key={example.title} value={example.title}>
-          <Code {...example} tabbed />
-        </CodeBlockTab>
-      ))}
-    </CodeBlockTabs>
-  );
-}
-
-function Code({ output, mark, tabbed, ...code }: Example & { tabbed?: boolean }) {
-  return (
-    <div className="grid gap-4">
-      <Sheet {...code} mark={mark} tabbed={tabbed} />
+    <div className="grid gap-4 *:min-w-0">
+      <Sheet {...code} mark={mark} />
       {output && (
-        <div className="min-w-0 @lg:ms-[14%]">
+        <div className="@lg:ms-[14%]">
           <Sheet {...output} mark={mark} />
         </div>
       )}
@@ -322,150 +250,80 @@ function Code({ output, mark, tabbed, ...code }: Example & { tabbed?: boolean })
   );
 }
 
-function Sheet({
-  title,
-  lang,
-  code,
-  mark,
-  tabbed,
-}: Snippet & {
-  mark?: string;
-  /** the tab above it has the title */
-  tabbed?: boolean;
-}) {
-  let columns = 0;
-  let marked = -1;
-  code.split('\n').forEach((line, i) => {
-    columns = Math.max(columns, line.length);
-    if (mark && marked === -1 && line.includes(mark)) marked = i;
-  });
-
+function Sheet({ title, lang, code, mark }: Snippet & { mark?: string }) {
+  const at = mark ? code.indexOf(mark) : -1;
   return (
-    <div
-      style={
-        {
-          '--columns': columns + 4,
-          '--top': `calc(${tabbed ? 0.875 : 3.3125}rem + ${marked} * 1.6 * var(--code))`,
-        } as CSSProperties
-      }
-      // the longest line sets the size of the code, a mono character is 0.6em wide
-      className={`@container relative bg-slab shadow-slab [--code:clamp(0.75rem,calc(100cqi/var(--columns)/0.6),0.9375rem)] ${tabbed ? 'rounded-b-xl' : 'rounded-xl'}`}
-    >
-      {marked !== -1 && (
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-(--top) h-[calc(1.6*var(--code))] border-l-3 border-fd-primary bg-fd-primary/15"
-        />
-      )}
-      <DynamicCodeBlock
-        lang={lang}
-        code={code}
-        codeblock={{
-          title: tabbed ? undefined : title,
-          className: 'my-0 rounded-xl border-0 bg-transparent',
-          viewportProps: { className: 'max-h-none text-(length:--code) leading-[1.6]' },
-        }}
-      />
-    </div>
-  );
-}
-
-/** a drawer of index cards, each path on the edge of its card */
-function Files({ files, mark }: Extract<Graphic, { kind: 'files' }>) {
-  return (
-    <ul>
-      {files.map(({ path, description }) => {
-        const parts = path.replace(/\/$/, '').split('/');
-        return (
-          <li
-            key={path}
-            style={{ marginInlineStart: `${(parts.length - 1) * 1.5}rem` }}
-            className={`flex min-h-15 flex-wrap items-baseline gap-x-4 rounded-t-xl px-4 pt-3 pb-5 shadow-card not-first:-mt-3 last:rounded-b-xl ${path === mark ? 'bg-fd-primary text-fd-primary-foreground' : 'bg-slab'}`}
-          >
-            <span className="font-mono text-sm wrap-anywhere" dir="ltr">
-              {parts.at(-1)}
-              {path.endsWith('/') && '/'}
-            </span>
-            {description && (
-              <span className="ms-auto text-end text-[0.8125rem] leading-snug opacity-80">
-                {description}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <DynamicCodeBlock
+      lang={lang}
+      code={code}
+      codeblock={{
+        title,
+        className: 'my-0 rounded-xl border-0 bg-slab shadow-slab',
+        viewportProps: {
+          className: `max-h-100 text-xs leading-[1.6] @md:text-sm @3xl:text-[0.9375rem] ${at === -1 ? '' : 'bg-mark'}`,
+          style: { '--line': code.slice(0, at).split('\n').length - 1 } as CSSProperties,
+        },
+      }}
+    />
   );
 }
 
 /** bars that lie on the set, with their labels printed on it */
 function Chart({ caption, bars }: Extract<Graphic, { kind: 'chart' }>) {
-  let max = 0;
-  let digits = 0;
-  for (const bar of bars) {
-    max = Math.max(max, bar.value);
-    digits = Math.max(digits, bar.display.length);
-  }
+  const max = Math.max(...bars.map((bar) => bar.value));
+  // the same room for each number, so that the bars stay in proportion
+  const digits = Math.max(...bars.map((bar) => bar.display.length));
   return (
     <figure>
-      <dl style={{ '--digits': digits } as CSSProperties} className="grid gap-5">
+      <dl className="grid gap-5">
         {bars.map((bar, i) => (
           <div key={bar.label}>
             <dt className="mb-1.5 font-medium">{bar.label}</dt>
-            <dd className="flex items-center gap-4">
+            <dd className="flex items-center gap-4 text-2xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
               <span
                 aria-hidden
-                style={{ '--size': max > 0 ? bar.value / max : 0 } as CSSProperties}
-                className={`w-[max(0.5rem,calc((100%-1rem-var(--digits)*0.9rem)*var(--size)))] rounded-[3px] shadow-slab ${bars.length > 3 ? 'h-10' : 'h-15'} ${i === 0 ? 'bg-fd-primary' : 'bg-slab'}`}
+                style={{ width: `calc((100% - ${digits}ch - 1rem) * ${bar.value / max})` }}
+                className={`h-12 min-w-2 shrink-0 rounded-[3px] shadow-slab ${i === 0 ? 'bg-fd-primary' : 'bg-slab'}`}
               />
-              <span className="text-2xl leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums">
-                {bar.display}
-              </span>
+              {bar.display}
             </dd>
           </div>
         ))}
       </dl>
-      <figcaption className="mt-7 font-mono text-xs">{caption}</figcaption>
+      <figcaption className="mt-7 text-sm">{caption}</figcaption>
     </figure>
-  );
-}
-
-/** a flight of stairs that starts at the edge of the picture and leads up to the result */
-function Steps({ steps }: Extract<Graphic, { kind: 'steps' }>) {
-  return (
-    <ol className="flex flex-col @3xl:flex-row @3xl:items-end">
-      {steps.map((step, i) => (
-        <li
-          key={step.title}
-          style={{ '--step': i, '--left': steps.length - 1 - i } as CSSProperties}
-          className={`relative rounded-t-xl px-4 pt-4 pb-7 shadow-card @max-3xl:me-[calc(var(--left)*1rem)] @max-3xl:not-first:-mt-3 @3xl:min-h-[calc(9rem+var(--step)*3.5rem)] @3xl:min-w-0 @3xl:flex-1 @3xl:p-6 ${i === steps.length - 1 ? 'bg-fd-primary text-fd-primary-foreground' : 'bg-slab'}`}
-        >
-          <span className="block text-lg leading-snug font-medium @3xl:text-xl">{step.title}</span>
-          {step.description && (
-            <span className="mt-1.5 block text-[0.9375rem] leading-normal text-pretty">
-              {step.description}
-            </span>
-          )}
-        </li>
-      ))}
-    </ol>
   );
 }
 
 /** a tray of caps */
 function Parts({ parts }: Extract<Graphic, { kind: 'parts' }>) {
   return (
-    <ul className="grid grid-cols-2 gap-2.5 rounded-3xl bg-slab p-4 shadow-slab @2xl:auto-rows-[minmax(5.5rem,auto)] @2xl:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-2.5 rounded-3xl bg-slab p-3 shadow-slab @2xl:auto-rows-[minmax(5.5rem,auto)] @2xl:grid-cols-3 @2xl:p-4">
       {parts.map((part) => (
-        <li key={part.title} className="min-w-0 rounded-xl bg-slab p-3.5 shadow-cap">
-          <span className="block leading-snug font-medium wrap-anywhere">{part.title}</span>
+        <li key={part.title} className="min-w-0 rounded-xl p-3 shadow-cap @2xl:p-3.5">
+          <span className="block text-sm leading-snug font-medium wrap-anywhere @md:text-base">
+            {part.title}
+          </span>
           {part.description && (
-            <span className="mt-0.5 block text-[0.8125rem] leading-snug wrap-anywhere opacity-80">
-              {part.description}
+            <span className="mt-0.5 block text-[0.8125rem] leading-snug opacity-80 *:wrap-anywhere *:whitespace-normal">
+              <Text>{part.description}</Text>
             </span>
           )}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** text with code in backticks */
+export function Text({ children }: { children: string }) {
+  return children.split('`').map((part, i) =>
+    i % 2 ? (
+      <code key={i} className="text-[0.9em] whitespace-nowrap">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
   );
 }

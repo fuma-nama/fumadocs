@@ -31,7 +31,9 @@ export async function publish(
   // the docs sites of a repository answer in the same thread. Like the branch, the title and the answer name the site only when there are several.
   const site = task.site && isBranchOf(task.branch, task.site) ? task.site : '';
   const where = site ? ` in \`${site}\`` : '';
-  if (task.fork || result.files.length === 0) {
+  // what its pull request says is about the whole site, not about the edits of one run
+  const isSetup = task.kind === 'init' || task.kind === 'create';
+  if (task.fork || (result.files.length === 0 && !(isSetup && task.pull && !thread))) {
     const answer = task.fork
       ? `This PR comes from a fork. I can't push to it. Apply these suggestions${where} on the contributor's branch, or ask again after merge.\n\n${report}`
       : `No docs changed${where}. ${report}`;
@@ -48,16 +50,14 @@ export async function publish(
     message: { headline: title, body: `${defuseText(result.summary)}\n\n${reason}` },
     files: result.files,
   };
-  if (!task.pull) {
-    const next =
-      task.kind === 'init'
-        ? 'You can push to this branch, or merge it to start maintaining your docs.'
-        : 'You can push to this branch, or comment with `@fumadocs` and what to change.';
-    const body = `${reason}\n\n${defuse(report)}\n\n${next}`;
+  const next = isSetup
+    ? 'You can push to this branch, or merge it to start maintaining your docs.'
+    : 'You can push to this branch, or comment with `@fumadocs` and what to change.';
+  const body = `${reason}\n\n${defuse(report)}\n\n${next}`;
+  if (!task.pull)
     return { url: await openPull(connection, task, { title, body, base: base.ref }, commit) };
-  }
 
-  await commitPull(connection, task.pull, base, commit);
+  if (result.files.length > 0) await commitPull(connection, task.pull, base, commit);
   if (thread)
     await postReply(connection, thread, `Updated the docs${where}: ${result.title}\n\n${report}`);
   const params = { ...repo, pull_number: task.pull.number };
@@ -65,7 +65,13 @@ export async function publish(
     'GET /repos/{owner}/{repo}/pulls/{pull_number}',
     params,
   );
-  if (!thread) {
+  if (!thread && isSetup)
+    await octokit.request('PATCH /repos/{owner}/{repo}/pulls/{pull_number}', {
+      ...params,
+      title,
+      body,
+    });
+  else if (!thread) {
     const update = defuse(`## ${result.title}\n\n${reason}\n\n${report}`);
     const body = `${pull.body ?? ''}\n\n${update}`;
     // GitHub takes no more

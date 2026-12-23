@@ -9,6 +9,8 @@ interface Integration {
   packages: RegExp;
   /** how to make the config load */
   setup: string;
+  /** the request for the pages of a new site, for a framework that Factory can create one with */
+  create?: (site: string, introduction?: string) => string;
   /** what it adds to the config */
   plugin?: FactoryPlugin;
 }
@@ -24,6 +26,7 @@ const integrations: Integration[] = [
     // the tools work with other sites too
     packages: /^(fumadocs-|@fumadocs\/(?!(factory|cli)$))/,
     setup: fumadocs.setup,
+    create: fumadocs.create,
     plugin: fumadocs.plugin,
   },
 ];

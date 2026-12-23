@@ -73,7 +73,7 @@ export async function getTypeTableOutput(
   );
 
   if (name && output.length === 0)
-    throw new Error(`${name} in ${file ?? 'empty file'} doesn't exist`);
+    throw new Error(`${file ?? 'The given type'} has no export named ${name}`);
   // inline types are exported under a placeholder name, the type tells them apart
   if (!name && type)
     return output.map((doc) => ({ ...doc, id: `${doc.id}-${generateHash(type)}`, name: '' }));

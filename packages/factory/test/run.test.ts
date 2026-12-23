@@ -190,7 +190,7 @@ test('edits the docs', async () => {
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
     draft: true,
-    limits: { steps: 500, minutes: 60, spend: 5 },
+    limits: { steps: 2000, minutes: 60, spend: 5 },
   });
   const result = await run(prepared, { model });
 
@@ -665,7 +665,7 @@ ${config(`limits: { spend: 0.5, steps: undefined },
   agent: (settings) => ({ ...settings, stopWhen: isStepCount(200) })`)}`,
   });
   const prepared = await prepare(task);
-  expect(prepared.limits).toEqual({ steps: 500, minutes: 60, spend: 0.5 });
+  expect(prepared.limits).toEqual({ steps: 2000, minutes: 60, spend: 0.5 });
   const answers = [
     edit('client.mdx', 'Call', 'Now call'),
     bash('true'),
@@ -1820,6 +1820,93 @@ test.each([
   const { model, prompts } = script(['Nothing to do.']);
   await run(await prepare({ id: 'setup', title: 'Set up', kind: 'init' }), { model });
   expect(prompts[0]).toContain(steps);
+});
+
+/** a site as the CLI created it, in a repository without docs */
+async function createSite() {
+  const { repo } = await setup();
+  const template: Record<string, string | null> = {
+    'site/.gitignore': '!*\nnode_modules\nbuilt\n',
+    'site/package.json': JSON.stringify({
+      type: 'module',
+      scripts: { build: 'touch built && ! grep -r broken content' },
+      dependencies: { 'fumadocs-core': '17.0.0' },
+    }),
+  };
+  for (const name of ['factory.config.ts', 'factory.vite.ts', 'source.ts'])
+    template[`site/${name}`] = await repo.read(`site/${name}`);
+  await repo.git('rm', '-rqf', 'site');
+  await repo.commit('chore: no docs');
+  await repo.write(template);
+  process.chdir(`${repo.git.root}/site`);
+  return repo;
+}
+
+const newPage = (name: string, text: string): Answer => ({
+  tool: 'write',
+  input: { file_path: `site/content/${name}.mdx`, content: page('Page', text) },
+});
+
+test('creates the pages of a new site', async () => {
+  await createSite();
+  const { model, prompts } = script([
+    newPage('index', 'broken'),
+    { tool: 'write', input: { file_path: 'src/client.ts', content: '' } },
+    'A\n\nB',
+    newPage('index', 'Fine.'),
+    bash('git checkout -q src'),
+    'A\n\nB',
+  ]);
+  const task = await prepare({
+    id: 'setup',
+    title: 'Create the docs site',
+    kind: 'create',
+    request: 'It is for sailors.',
+  });
+  const { files, checks, leftOut } = await run(task, { model });
+  expect(prompts[0]).toContain('The owner says: It is for sailors.');
+  expect(prompts[3]).toContain('Revert these files');
+  expect(prompts[3]).toContain('`npm run build` fails');
+  expect(files.map((file) => file.path)).toEqual([
+    'site/.gitignore',
+    'site/content/index.mdx',
+    'site/factory.config.ts',
+    'site/factory.vite.ts',
+    'site/package.json',
+    'site/source.ts',
+  ]);
+  expect(leftOut).toEqual([]);
+  expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+});
+
+test('goes on with a new site that an earlier run left in its pull request', async () => {
+  const repo = await createSite();
+  const pull = await openPull(repo, 'setup', {
+    'site/package-lock.json': '{}\n',
+    'site/content/index.mdx': page('Home'),
+  });
+  // only the pull request has the site
+  await fs.mkdir(`${repo.git.root}/site`, { recursive: true });
+  process.chdir(`${repo.git.root}/site`);
+  await writeNpm(repo, '[ "$1" != ci ] || mkdir node_modules');
+  const { model, prompts } = script(['Nothing to do.', newPage('guide', 'Fine.'), 'A\n\nB']);
+  const task = { id: 'setup', title: 'Create the docs site', kind: 'create' as const, pull };
+  const prepared = await prepare(task);
+  expect(prepared.pull).toEqual(pull);
+  expect((await run(prepared, { model })).files).toEqual([]);
+  expect(prompts[0]).toContain('You opened #3 in an earlier run');
+  const { files, checks } = await run(await prepare(task), { model });
+  expect(files.map((file) => file.path)).toEqual(['site/content/guide.mdx']);
+  expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+  expect(await fs.readdir('.')).toContain('node_modules');
+});
+
+test('a new site needs a page', async () => {
+  await createSite();
+  const { model, prompts } = script(['I have a question.']);
+  const task = await prepare({ id: 'setup', title: 'Create the docs site', kind: 'create' });
+  await expect(run(task, { model })).rejects.toThrow('I have a question.');
+  expect(prompts[0]).not.toContain('The owner says');
 });
 
 test('writes the conventions where `AGENTS.md` links to', async () => {
