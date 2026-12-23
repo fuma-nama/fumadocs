@@ -471,14 +471,13 @@ export function SidebarCollapseTrigger(props: ComponentProps<'button'>) {
  * scroll to the element if `active` is true
  */
 export function useAutoScroll(active: boolean, ref: RefObject<HTMLElement | null>) {
-  const { mode } = useSidebar();
-
   useEffect(() => {
     if (active && ref.current) {
       scrollIntoView(ref.current, {
-        boundary: document.getElementById(mode === 'drawer' ? 'nd-sidebar-mobile' : 'nd-sidebar'),
+        // everything that scrolls around the item, but not the page
+        boundary: document.body,
         scrollMode: 'if-needed',
       });
     }
-  }, [active, mode, ref]);
+  }, [active, ref]);
 }

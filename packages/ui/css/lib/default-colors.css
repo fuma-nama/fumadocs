@@ -49,3 +49,6 @@
   --color-fd-diff-add: rgba(14, 180, 100, 0.1);
   --color-fd-diff-add-symbol: rgb(10, 200, 100);
 }
+
+/* callouts make these names from their type, and a site that sets one in `@theme` drops the `static` above */
+@source inline('text-fd-{info,warning,error,success,idea}');
