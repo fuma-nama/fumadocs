@@ -15,6 +15,7 @@ import {
   callSettings,
   delegate,
   delegateTasks,
+  helperShare,
   notesFor,
   reached,
   readAnswer,
@@ -43,15 +44,20 @@ export async function run(
   const model = override ?? started.config.model;
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
   using time = until(state.end);
-  const usage = createUsage(task.limits);
-  const create = (tools: ToolSet) => createAgent(started, tools, model, usage, time.signal, log);
-  const ask = create({
-    ...started.tools,
-    [delegate.name]: tool({
-      ...delegate,
-      execute: ({ tasks }) => delegateTasks(tasks, (prompt) => create(started.tools)(prompt)),
-    }),
-  });
+  const usage = createUsage(task.limits, state.end);
+  const create = (tools: ToolSet, share: number) =>
+    createAgent(started, tools, model, usage, share, time.signal, log);
+  const ask = create(
+    {
+      ...started.tools,
+      [delegate.name]: tool({
+        ...delegate,
+        execute: ({ tasks }) =>
+          delegateTasks(tasks, (prompt) => create(started.tools, helperShare)(prompt)),
+      }),
+    },
+    1,
+  );
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
   return { ...state.result, tokens: usage.tokens };
 }
@@ -63,7 +69,7 @@ function connect(model: LanguageModel): LanguageModel {
 }
 
 /** what the model used in all rounds and conversations, with their notes */
-function createUsage(limits: PreparedTask['limits']) {
+function createUsage(limits: PreparedTask['limits'], end: number) {
   let spent = 0;
   const usage = {
     steps: 0,
@@ -76,10 +82,11 @@ function createUsage(limits: PreparedTask['limits']) {
       usage.tokens.output += step.outputTokens ?? 0;
       if (!brokeOff(finishReason)) usage.steps++;
     },
-    /** the limit that ends the run, if one is reached */
-    limit(): 'steps' | 'spend' | undefined {
-      if (usage.steps >= limits.steps) return 'steps';
-      if (spent >= limits.spend) return 'spend';
+    /** the limit that ends an agent, if this share of one is reached */
+    limit(share: number): keyof typeof limits | undefined {
+      if (usage.steps >= limits.steps * share) return 'steps';
+      if (spent >= limits.spend * share) return 'spend';
+      if (Date.now() >= end - limits.minutes * 60_000 * (1 - share)) return 'minutes';
     },
   };
   return usage;
@@ -91,6 +98,7 @@ function createAgent(
   tools: ToolSet,
   model: LanguageModel,
   usage: ReturnType<typeof createUsage>,
+  share: number,
   time: AbortSignal,
   log: Log,
 ) {
@@ -105,7 +113,7 @@ function createAgent(
         [webSearch.name]: tool({
           ...webSearch,
           execute({ query }) {
-            const limit = usage.limit();
+            const limit = usage.limit(share);
             if (limit) throw new Error(reached(limit));
             return searchWeb(query, {
               model: connect(model),
@@ -125,7 +133,7 @@ function createAgent(
     async prepareStep({ steps: done, messages, model, instructions }) {
       const notes = notesFor(messages, done.at(-1)?.usage.totalTokens ?? 0);
       // the run ends now
-      if (!notes || usage.limit()) return;
+      if (!notes || usage.limit(share)) return;
       log('write notes, the context is full');
       // another request than the one of the steps misses the cache, and Claude can refuse it
       const write = (toolChoice?: 'none') =>
@@ -146,7 +154,7 @@ function createAgent(
         );
       let answer = await write();
       // it called a tool
-      if (answer.incomplete && !usage.limit()) answer = await write('none');
+      if (answer.incomplete && !usage.limit(share)) answer = await write('none');
       if (answer.incomplete) return;
       return {
         messages: notes.compact(answer.text, typeof model === 'string' ? model : model.modelId),
@@ -176,7 +184,7 @@ function createAgent(
         abortSignal: signal,
         onStepStart(step) {
           messages = step.messages;
-          const limit = usage.limit();
+          const limit = usage.limit(share);
           if (limit) calls.abort(new Error(reached(limit)));
         },
         onStepEnd(step) {

@@ -479,6 +479,7 @@ test.each(['steps: 2', 'spend: 0.4'])(
 test('delegates parts of the work to other agents, within the limits of the run', async () => {
   const { repo, task } = await setup(`limits: { spend: 0.7 }`);
   const files = ['client.mdx', 'server.mdx'];
+  let isEndless = false;
   const prompts: Prompt[] = [];
   const model = createModel({
     cost: '0.1',
@@ -487,7 +488,8 @@ test('delegates parts of the work to other agents, within the limits of the run'
       const [, first, ...rest] = prompt;
       const [{ text }] = first.content as { text: string }[];
       const file = files.find((file) => text.endsWith(`\n\n${file}`));
-      if (rest.length > 0) return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
+      if (rest.length > 0 && !(file && isEndless))
+        return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
       if (!file) return [call('1', delegate.name, { tasks: files })];
       return [call('1', 'write', { file_path: `site/content/${file}`, content: page(file) })];
     },
@@ -518,6 +520,17 @@ test('delegates parts of the work to other agents, within the limits of the run'
     incomplete: true,
     summary: 'The run reached `limits.spend`.',
   });
+
+  // a helper stops early enough for the agent to finish
+  await repo.git('checkout', '--', '.');
+  files.pop();
+  isEndless = true;
+  const early = { ...prepared, limits: { ...prepared.limits, spend: 0.62 } };
+  prompts.length = 0;
+  expect(await run(early, { model })).toMatchObject({ title: 'Fix both', incomplete: false });
+  expect(JSON.stringify(prompts.at(-1)!.at(-1))).toContain(
+    'It ended early: The run reached `limits.spend`.',
+  );
 });
 
 test('a model of AI Gateway can search the web', async () => {

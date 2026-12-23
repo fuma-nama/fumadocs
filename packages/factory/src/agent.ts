@@ -73,14 +73,18 @@ export const delegate = {
 
 - They start with an empty context and see nothing of your work. Tell each one its goal, its files, what you settled already with the file that proves it, and what to report.
 - No two of them edit the same file.
-- They help with work that would fill your context, like one page of many for each, and with a look from outside, like checking what a page claims. Do small work yourself.`,
+- They help with work that would fill your context, like one page of many for each, and with a look from outside, like checking what a page claims. Do small work yourself.
+- They use up the limits of this run. Give each a small task, and say when it is done.`,
   inputSchema: z.object({ tasks: z.array(z.string().min(1)).min(1).max(5) }),
 };
+
+/** The part of the limits after which only the agent that delegates goes on, so it can finish the work. */
+export const helperShare = 0.8;
 
 /**
  * Does the tasks of a `delegate` call at the same time.
  *
- * @param ask - starts a conversation with the instructions, limits and tools of the run, without `delegate`
+ * @param ask - starts a conversation with the instructions and tools of the run, without `delegate`, that ends at `helperShare` of its limits
  * @returns the reports, for the agent that delegated
  */
 export async function delegateTasks(
