@@ -69,7 +69,7 @@ export const toolOutputsSchema = z
 /** Lets the agent of a run hand parts of its work to others. Whoever calls the model adds it to the tools of a round, and answers it with `delegateTasks()`. */
 export const delegate = {
   name: 'delegate',
-  description: `Let other agents do parts of your work. They work at the same time in the same checkout, with your tools except this one, and you get the report of each.
+  description: `Let other agents do parts of your work. The tasks of one call are done at the same time, and a second call waits for the first. The agents work in the same checkout with your tools except this one, and you get the report of each.
 
 - They start with an empty context and see nothing of your work. Tell each one its goal, its files, what you settled already with the file that proves it, and what to report.
 - No two of them edit the same file.
@@ -95,7 +95,10 @@ export async function delegateTasks(
       ),
     );
   let out = '';
-  for (const [i, answer] of (await Promise.all(answers)).entries()) {
+  // the others go on when one throws, and still have to be paid
+  for (const [i, settled] of (await Promise.allSettled(answers)).entries()) {
+    if (settled.status === 'rejected') throw settled.reason;
+    const answer = settled.value;
     out += `# Task ${i + 1}\n\n`;
     if ('stopped' in answer) out += `It ended early: ${answer.stopped}`;
     else if ('failed' in answer) out += `It failed: ${answer.failed}`;
@@ -146,11 +149,9 @@ export async function searchWeb(
   });
   const output = staticToolResults[0]?.output;
   if (!output || !('results' in output))
-    throw new Error(`the search failed: ${output?.message ?? 'it has no results'}`);
-  let text = '';
-  for (const { url, title, publish_date, excerpts } of output.results)
-    text += `### ${title ?? url}\n\n${url}${publish_date ? `, ${publish_date}` : ''}\n\n${excerpts.join('\n\n')}\n\n`;
-  return text.trimEnd() || 'Nothing was found.';
+    throw new Error(`the search failed${output ? `: ${output.message}` : ''}`);
+  // JSON, so a page can't look like the result of another one
+  return JSON.stringify(output.results);
 }
 
 const warned = new Set<string>();

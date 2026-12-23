@@ -84,7 +84,7 @@ export async function start(
     touched,
     pending,
     checks: [check, ...config.checks],
-    instructions: await describeInstructions(git, config.include),
+    instructions: await describeInstructions(git, task, config),
     tools: await describeTools(tools),
     ownTools: Object.keys(ownTools),
     prompt: done ? undefined : describeTask({ ...task, request }, config, site),

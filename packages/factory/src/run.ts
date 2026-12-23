@@ -44,26 +44,12 @@ export async function run(
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
   using time = until(state.end);
   const usage = createUsage(task.limits);
-  const tools: ToolSet = {
-    ...(typeof model === 'string' && {
-      [webSearch.name]: tool({
-        ...webSearch,
-        execute: ({ query }) =>
-          searchWeb(query, {
-            model: connect(model),
-            abortSignal: time.signal,
-            onStepEnd: usage.count,
-          }),
-      }),
-    }),
-    ...started.tools,
-  };
   const create = (tools: ToolSet) => createAgent(started, tools, model, usage, time.signal, log);
   const ask = create({
-    ...tools,
+    ...started.tools,
     [delegate.name]: tool({
       ...delegate,
-      execute: ({ tasks }) => delegateTasks(tasks, (prompt) => create(tools)(prompt)),
+      execute: ({ tasks }) => delegateTasks(tasks, (prompt) => create(started.tools)(prompt)),
     }),
   });
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
@@ -114,7 +100,25 @@ function createAgent(
     ...callSettings,
     model: connect(model),
     instructions: state.instructions,
-    tools,
+    tools: {
+      ...(typeof model === 'string' && {
+        [webSearch.name]: tool({
+          ...webSearch,
+          execute({ query }) {
+            const limit = usage.limit();
+            if (limit) throw new Error(reached(limit));
+            return searchWeb(query, {
+              model: connect(model),
+              // the config can limit which hosts get the data
+              providerOptions: { gateway: own.providerOptions?.gateway ?? {} },
+              abortSignal: signal,
+              onStepEnd: usage.count,
+            });
+          },
+        }),
+      }),
+      ...tools,
+    },
     toolCallConcurrency: 1,
     // it ends at the limits below
     stopWhen: isLoopFinished(),
@@ -162,8 +166,8 @@ function createAgent(
   const agent = new ToolLoopAgent(own);
 
   let messages: ModelMessage[] = [];
-  /** the last step that was asked for twice */
-  let failed = -1;
+  /** whether the current step was asked for twice */
+  let failed = false;
   // a stream, because Node.js gives up on an answer that takes 5 minutes to start
   const send = async (): Promise<Answer> => {
     try {
@@ -177,14 +181,16 @@ function createAgent(
         },
         onStepEnd(step) {
           usage.count(step);
-          if (!brokeOff(step.finishReason)) messages = [...messages, ...step.response.messages];
+          if (brokeOff(step.finishReason)) return;
+          failed = false;
+          messages = [...messages, ...step.response.messages];
         },
       });
       return await readAnswer(stream);
     } catch (error) {
       // the AI SDK only asks again for an answer that didn't start
-      if (signal.aborted || failed === usage.steps) throw error;
-      failed = usage.steps;
+      if (signal.aborted || failed) throw error;
+      failed = true;
       return send();
     }
   };
