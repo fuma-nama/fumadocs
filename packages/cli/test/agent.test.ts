@@ -98,11 +98,8 @@ test('agent: write guide has the Markdown page of the docs', async () => {
   const { output } = await run(app, 'write');
   expect(output).toContain('# Markdown Syntax');
   expect(output).toContain('<auto-type-table path=');
-  // the framework of the site only, while code blocks stay as they are
-  expect(output).toContain('title="source.config.ts"');
-  expect(output).not.toContain('astro.config.mjs');
   expect(output).toContain('](/docs/next/markdown/typescript');
-  expect(output).toContain("<show when={props.framework === 'astro'}>\n\n### Add an Adapter");
+  expect(output).toContain('- Framework: next');
 });
 
 test('agent: unknown guide', async () => {

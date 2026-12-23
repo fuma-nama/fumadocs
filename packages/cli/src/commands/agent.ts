@@ -59,18 +59,13 @@ export async function agent(guide?: string, configFile = './cli.json') {
   console.log(out.join('\n\n'));
 }
 
-/** the page of the docs on Markdown, as a reader of the framework sees it */
+/** the page of the docs on Markdown, as it's written */
 function syntax(framework: Project['framework']) {
-  const page = markdown
-    .replace(/^---\n[\s\S]*?\n---\n+(import .*\n+)*/, '')
-    // resolve `<show>`, except in code blocks
-    .replace(
-      /^(`{3,})[\s\S]*?^\1$|^<show when=\{props\.framework ([!=])== '([\w-]+)'\}>\n([\s\S]*?)^<\/show>\n\n?/gm,
-      (match, fence, operator, name, content) =>
-        fence ? match : (framework === name) === (operator === '=') ? content.trim() + '\n\n' : '',
-    )
-    .replaceAll('](/docs/markdown/', `](/docs/${framework}/markdown/`);
-  return `# Markdown Syntax\n\nLinks are relative to https://fumadocs.dev, and \`.md\` at the end of a page gives its Markdown.\n\n${page.trim()}`;
+  return `# Markdown Syntax
+
+The source of the page on Markdown in the docs. Content in \`<show when={...}>\` applies when its condition is true for the framework of the project. Links are relative to https://fumadocs.dev, and \`.md\` at the end of a page gives its Markdown.
+
+${markdown.replaceAll('](/docs/markdown/', `](/docs/${framework}/markdown/`).trim()}`;
 }
 
 const favicons: Record<Project['framework'], string> = {
