@@ -9,7 +9,7 @@ import { loadConfig } from './config';
 import { openGit } from './git';
 
 /** characters that a tool returns */
-const maxOutput = 30_000;
+export const maxOutput = 30_000;
 
 /** runs a shell command, and ends everything that it started */
 export async function bash(

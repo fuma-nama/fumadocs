@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { loadConfig } from '@/config';
-import { checkPages } from '@/site';
+import { checkPages } from '@/source';
 import { config, createRepo, page, source } from './utils';
 
 test('checks every page of all loaders and languages, each problem once', async () => {
@@ -31,7 +31,7 @@ import { source } from './source';
 export default { source: [source, getSource], include: [] };
 `,
   });
-  const problems = (await checkPages(await loadConfig())).trim().split('\n\n').sort();
+  const problems = (await checkPages((await loadConfig()).source!)).trim().split('\n\n').sort();
   expect(problems).toEqual([
     '/api/users: no schema',
     'api/[id].ts: no schema',
@@ -81,7 +81,7 @@ test('leaves `NODE_ENV` of the commands unset', async () => {
 });
 
 test.each([
-  ['factory.config.ts', 'export const a = 1;\n', 'no default export with `source` and `include`'],
+  ['factory.config.ts', 'export const a = 1;\n', 'no default export with `include`'],
   ['factory.config.ts', "import './nope';\n", /can't load `factory\.config\.ts`.*nope/s],
   ['factory.config.ts', null, 'no `factory.config.ts`'],
   ['factory.vite.ts', "import './gone';\n", /can't load `factory\.config\.ts`.*gone/s],
@@ -94,6 +94,21 @@ test.each([
     'site/factory.config.ts': config(''),
   });
   await repo.write({ [`site/${file}`]: content });
-  const load = async () => checkPages(await loadConfig());
+  const load = async () => checkPages((await loadConfig()).source!);
   await expect(load()).rejects.toThrow(message);
+});
+
+test('a source can be of any framework', async () => {
+  const load = async () => {
+    throw new Error('not closed');
+  };
+  const page = {
+    url: '/b',
+    text: 'text',
+    load() {
+      return this.text;
+    },
+  };
+  const pages = [{ url: '/a', load }, page, { url: '/c' }];
+  expect(await checkPages({ getPages: async () => pages })).toBe('/a: not closed\n\n');
 });

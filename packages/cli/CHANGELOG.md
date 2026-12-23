@@ -1,3 +1,51 @@
+## @fumadocs/cli@1.11.0
+
+### Upgrade across major versions with a guide
+
+- Upgrades to a new major version of Fumadocs follow its [migration guide](https://fumadocs.dev/docs/upgrade) instead of the release notes.
+- The agent keeps more of what it has read during a large upgrade.
+
+### Screenshots from your running app
+
+- Added `fumadocs feature screenshots`: take the screenshots in your docs with Playwright, in light and dark mode.
+
+### Add a `studio` template to `feature home`
+
+- A full landing page with a large product screenshot, live demo or code example, and sections with graphics.
+- The page takes its color from the primary color of your theme.
+
+```bash
+npx @fumadocs/cli feature home --template studio
+```
+
+### Structure pages with the write guide
+
+- The `agent write` guide now covers the order of sections, their hierarchy and their headings.
+- It tells agents to show options, files and commands as code instead of describing them.
+
+### Print the Markdown syntax in the write guide
+
+- `agent write` ends with the Markdown page of the docs, and has a table for picking the right syntax.
+- The guides choose from the color schemes, layouts and templates of Fumadocs, and ask to confirm facts in the code.
+
+### Set up type tables and Twoslash without a cache
+
+- `feature type-table` and `feature twoslash` no longer add a cache, which kept outdated types after an imported file changed.
+
+### Describe the home page to search engines
+
+- `feature home` says how to set the title and description of the home page.
+
+### Compose the first screen of the `studio` home page for the product
+
+- A live demo stands beside the text, a wide screenshot under it, and code under the large name of the product.
+- The walls behind the graphics take the brand color.
+
+### Connect the home page in `feature home`
+
+- The stylesheet of the art style is imported in your global CSS file.
+- On new Next.js sites, the command also replaces the home page and removes the default font.
+
 ## @fumadocs/cli@1.10.7
 
 ### Work on pull requests with Factory

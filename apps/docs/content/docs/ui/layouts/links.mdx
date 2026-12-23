@@ -7,11 +7,18 @@ description: Navigation configurations on all layouts.
 
 Fumadocs allows adding navigation links to your layouts with a `links` prop, like linking to your "showcase" page.
 
-<div className="not-prose grid gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
+<div className="not-prose grid dark:hidden gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
 
-<>![Nav](/docs/nav-layout-home.png)</>
+<>![Nav](/docs/nav-layout-home-light.webp)</>
 
-<>![Nav](/docs/nav-layout-docs.png)</>
+<>![Nav](/docs/nav-layout-docs-light.webp)</>
+
+</div>
+<div className="not-prose hidden dark:grid gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
+
+<>![Nav](/docs/nav-layout-home-dark.webp)</>
+
+<>![Nav](/docs/nav-layout-docs-dark.webp)</>
 
 </div>
 
@@ -200,7 +207,8 @@ export function baseOptions(): BaseLayoutProps {
 
 In Home Layout, you can add navigation menu (fully animated) to the navbar.
 
-![Nav](/docs/nav-layout-menu.png)
+<div className="dark:hidden">![Nav](/docs/nav-layout-menu-light.webp)</div>
+<div className="hidden dark:block">![Nav](/docs/nav-layout-menu-dark.webp)</div>
 
 ```tsx title="app/(home)/layout.tsx"
 import { baseOptions } from '@/lib/layout.shared';

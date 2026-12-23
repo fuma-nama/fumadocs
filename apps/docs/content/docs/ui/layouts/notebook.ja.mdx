@@ -30,7 +30,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-ページの import も忘れずに更新してください。
+ページのインポートも忘れずに更新してください。
 
 ```tsx title="page.tsx"
 import { ... } from 'fumadocs-ui/layouts/docs/page'; // [!code --]
@@ -39,16 +39,17 @@ import { ... } from 'fumadocs-ui/layouts/notebook/page'; // [!code ++]
 
 ## 設定 [#configurations]
 
-オプションは [Docs レイアウト](/docs/ui/layouts/docs) から継承されますが、いくつか違いがあります。
+オプションは [Docs レイアウト](/docs/ui/layouts/docs) から継承されますが、次のような細かな違いがあります。
 
-* サイドバーやナビゲーションバーは置き換えられません。Notebook レイアウトは、デフォルトのレイアウトよりも構成が固定されています。
-* 追加のオプションがあります(以下を参照)。
+* サイドバーとナビゲーションバーは置き換えられません。Notebook レイアウトは、デフォルトのレイアウトよりも構成の自由度が低く、設計上の方針がより強く反映されています。
+* 追加のオプションがあります (下記を参照してください) 。
 
 ### タブモード [#tab-mode]
 
 [レイアウトタブ](/docs/ui/layouts/docs#layout-tabs)のスタイルを設定します。レイアウトタブの追加方法については、リンク先のドキュメントを参照してください。
 
-![Notebook](/docs/notebook-tab-mode.png)
+<div className="dark:hidden">![Notebook](/docs/notebook-tab-mode-light.webp)</div>
+<div className="hidden dark:block">![Notebook](/docs/notebook-tab-mode-dark.webp)</div>
 
 ```tsx title="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
@@ -69,13 +70,14 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-### ナビゲーションモード [#nav-mode]
+### Nav Mode [#nav-mode]
 
 ナビゲーションバーのスタイルを設定します。
 
-以下は、[タブモード](#tab-mode)を `navbar`、ナビゲーションモードを `top` にした場合の例です。
+以下は、[タブモード](#tab-mode)を `navbar`、ナビゲーションモードを `top` に設定した場合の例です。
 
-![Notebook](/docs/notebook-nav-mode.png)
+<div className="dark:hidden">![Notebook](/docs/notebook-nav-mode-light.webp)</div>
+<div className="hidden dark:block">![Notebook](/docs/notebook-nav-mode-dark.webp)</div>
 
 ```tsx title="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';

@@ -3,9 +3,9 @@ title: Factory
 description: 程式碼變更時，透過 AI 代理自動更新您的文件。
 ---
 
-Fumadocs Factory 是一個 AI 代理，能讓您的文件與程式碼保持同步。每當程式碼有所變更，它就會開啟 pull request，更新已過時的頁面。
+Fumadocs Factory 是一個讓文件與程式碼保持同步的 AI 代理。當您的程式碼有所變更時，它會開啟 pull request 來更新過時的頁面。
 
-本指南說明如何在 GitHub Actions 中，搭配您自己的 API 金鑰執行 Factory。您也可以改用託管版本：
+本指南說明如何使用您自己的 API 金鑰，在 GitHub Actions 中執行 Factory。您也可以改用託管版本：
 
 <Cards>
   <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
@@ -15,7 +15,7 @@ Fumadocs Factory 是一個 AI 代理，能讓您的文件與程式碼保持同�
 
 ## 設定 [#setup]
 
-Factory 需要 GitHub 儲存庫以及 Fumadocs 16.18 或更新版本，且不支援 Yarn Plug&#39;n&#39;Play。
+Factory 需要搭配 GitHub 儲存庫使用，且不支援 Yarn Plug&#39;n&#39;Play。以下步驟適用於使用 Fumadocs 16.18 以上版本的網站；其他網站請參閱[其他框架](#other-frameworks)。
 
 ### 新增 Factory 檔案 [step] [#add-factory-files]
 
@@ -25,10 +25,10 @@ Factory 需要 GitHub 儲存庫以及 Fumadocs 16.18 或更新版本，且不支
 npx @fumadocs/cli feature factory
 ```
 
-選擇一個 [AI Gateway 模型](https://vercel.com/ai-gateway/models)後，CLI 便會建立以下檔案：
+選擇一個 [AI Gateway 模型](https://vercel.com/ai-gateway/models)後，CLI 會建立以下檔案：
 
 * `factory.config.ts`：AI 代理的選項。
-* `factory.vite.ts`：載入 `factory.config.ts` 的 Vite 設定，未使用 Vite 的應用程式同樣需要此檔案。
+* `factory.vite.ts`：用來載入 `factory.config.ts` 的 Vite 設定，即使應用程式未使用 Vite 也需要此檔案。
 * `.github/workflows/docs-factory.yml`：GitHub Actions 工作流程。
 
 ### 初始化設定 [step] [#initialize-the-config]
@@ -40,18 +40,18 @@ export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-AI 代理會確認您的頁面能正常載入、新增[檢查](/docs/cli/factory/config#checks)，並將您的文件撰寫慣例寫入 `AGENTS.md`。提交前，請先檢閱它所做的修改。
+AI 代理會確認您的頁面能正常載入、加入[檢查](/docs/cli/factory/config#checks)，並將您的文件撰寫慣例寫入 `AGENTS.md`。提交之前，請先審閱它所做的修改。
 
 ### 設定 GitHub [step] [#configure-github]
 
-請將 API 金鑰儲存為儲存庫 secret，並允許 GitHub Actions 建立 pull request：
+請將 API 金鑰儲存為儲存庫的 secret，並允許 GitHub Actions 建立 pull request：
 
 ```bash
 gh secret set AI_GATEWAY_API_KEY
 gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true
 ```
 
-將產生的檔案 commit 並 push 至您的預設分支。
+請將產生的檔案 commit 並 push 至您的預設分支。
 
 ## 使用方式 [#usage]
 
@@ -61,15 +61,15 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_p
 | ------------------ | --------------------------------- |
 | 推送至預設分支            | 建立 pull request，更新過時的頁面。          |
 | Issue 加上 `docs` 標籤 | 建立 pull request，為該 issue 撰寫文件。    |
-| 含有 `@fumadocs` 的留言 | 執行留言所要求的變更。                       |
+| 留言中提及 `@fumadocs`  | 依留言要求進行變更。                        |
 | 每週一                | 建立 pull request，升級您的 Fumadocs 套件。 |
 
-只有對儲存庫擁有寫入權限的使用者，才能透過標籤與留言觸發執行。您可以使用 `gh label create docs` 建立該標籤。
+只有具備儲存庫寫入權限的使用者，才能透過標籤與留言觸發執行。您可以使用 `gh label create docs` 建立該標籤。
 
 若要手動觸發執行：
 
 ```bash
-# 根據某個 commit 或 tag 之後的變更來更新文件
+# 依據某個 commit 或 tag 之後的變更來更新文件
 gh workflow run docs-factory.yml -f since=v1.2.0
 
 # 為特定 issue 撰寫文件
@@ -79,28 +79,28 @@ gh workflow run docs-factory.yml -f issue=42
 gh workflow run docs-factory.yml -f upgrade=true
 ```
 
-### Pull Requests [#pull-requests]
+### Pull Request [#pull-requests]
 
-Factory 會將更新集中在同一個開啟中的 pull request 裡，直到您將其合併為止。若需要修改，請在任一 pull request 上留言：
+Factory 會將所有更新集中在同一個開啟中的 pull request，直到您將其合併為止。如需要求修改，請在任一 pull request 中留言：
 
 ```md
 @fumadocs review the docs, without editing them
 @fumadocs document the new `retries` option with an example
 ```
 
-只包含 `@fumadocs` 的留言，會依據該 pull request 的變更更新文件。
+若留言內容只有 `@fumadocs`，便會依據該 pull request 的變更更新文件。
 
 | Pull request | 結果                          |
 | ------------ | --------------------------- |
 | 開啟中          | Factory 會提交至該分支並回覆。         |
 | 已合併          | Factory 會開啟新的 pull request。 |
-| 來自 fork      | Factory 會以建議的形式回覆。          |
+| 來自 fork      | Factory 會以建議內容回覆。           |
 
-在審查中，Factory 會一次處理所有含有 `@fumadocs` 的留言。若要一併處理其他留言，請在審查摘要中提及 `@fumadocs`。
+在審查 (review) 中，Factory 會一次處理所有含有 `@fumadocs` 的留言。若要一併處理其他留言，請在審查摘要中提及 `@fumadocs`。
 
 ### Monorepo [#monorepos]
 
-若有多個文件網站，請在每個文件目錄中分別設定 Factory，並讓它們共用同一個 workflow：
+若有多個文件網站，請在每個文件目錄中分別設定 Factory。這些網站會共用同一個 workflow：
 
 <Files>
   <Folder name=".github/workflows" defaultOpen>
@@ -119,14 +119,14 @@ Factory 會將更新集中在同一個開啟中的 pull request 裡，直到您�
 </Files>
 
 * 除了升級以外，每個文件網站都會有各自的 pull request。
-* `apps/blog` 中的變更或 diff 留言，只會觸發該網站的執行。
+* `apps/blog` 中的變更或 diff 留言只會觸發該網站的執行。
 
-## 在本機使用 [#local-usage]
+## 本機使用 [#local-usage]
 
 在本機執行時，會直接修改您的工作目錄，但不會建立 commit：
 
 ```bash
-# 更新目前分支的文件，包含尚未提交的變更
+# 為您的分支更新文件，包含尚未提交的變更
 npx --no @fumadocs/factory run --since main
 
 # 依照指定的指示執行
@@ -138,19 +138,51 @@ npx --no @fumadocs/factory run --issue 42
 # 升級 Fumadocs 套件
 npx --no @fumadocs/factory run --upgrade
 
-# 針對其他儲存庫中的程式碼更新文件，以其 `main` 為比較基準
+# 為其他儲存庫中的程式碼更新文件，以各自的 `main` 為基準
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
 ```
 
 <Callout type="warn">
-  在本機執行時，會以您的使用者權限執行 shell 指令。若要處理來源不可信的 issue，請在容器或沙箱環境中執行。
+  在本機執行時，會以您的使用者權限執行 shell 指令。若要處理不受信任的 issue，請在容器或沙箱中執行。
 </Callout>
+
+## 其他框架 [#other-frameworks]
+
+Factory 也能更新以其他框架建置的文件，例如 Docusaurus、Starlight、VitePress 或 MkDocs。在 [Factory Cloud](/docs/cli/factory/cloud) 上，所有框架的設定方式都相同。
+
+若使用您自己的 API 金鑰，請讓 AI 代理在您的文件目錄中建立設定檔：
+
+```bash
+export AI_GATEWAY_API_KEY=your-key
+npx @fumadocs/factory run --init --model provider/model
+```
+
+AI 代理會找出您的頁面，以及用來檢查這些頁面的指令。以 Docusaurus 網站為例，設定大致如下：
+
+```ts title="factory.config.ts"
+export default {
+  model: 'provider/model',
+  // 頁面，以及列出這些頁面的側邊欄
+  include: ['website/docs', 'website/sidebars.ts'],
+  checks: ['npm run build'],
+};
+```
+
+若要在 GitHub Actions 中執行 Factory，請將它安裝到您的文件目錄：
+
+```package-install
+npm i @fumadocs/factory -D
+```
+
+接著請[新增工作流程](/docs/cli/factory/hosting#manual-setup)，並[設定 GitHub](#configure-github)。
+
+每週升級僅涵蓋 Fumadocs 與 Fumapress。若要升級其他套件，請新增包含 `updates` 的[外掛](/docs/cli/factory/config#plugins)。
 
 ## 疑難排解 [#troubleshooting]
 
 <Accordions>
   <Accordion title="提交審查後未啟動執行">
-    舊版本的工作流程沒有此事件。請更新 `@fumadocs/factory`，並在 `on` 底下加入：
+    舊版的工作流程沒有這個事件。請更新 `@fumadocs/factory`，並將它加到 `on` 底下：
 
     ```yaml title=".github/workflows/docs-factory.yml"
     pull_request_review:
@@ -159,22 +191,22 @@ npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
   </Accordion>
 
   <Accordion title="在 fork 的 diff 上留言未啟動執行">
-    GitHub 不會將密鑰提供給這些事件。請改在 **Conversation** 頁籤中留言。
+    GitHub 不會在這些事件中提供密鑰。請改在 **Conversation** 頁籤中留言。
   </Accordion>
 
   <Accordion title="CI 未在 Factory 的 pull request 上執行">
-    GitHub 需要等您核准，才會在這些 pull request 上執行工作流程。請將型別檢查與 linter 加入 [`checks`](/docs/cli/factory/config#checks)，讓 Factory 在開啟 pull request 前先執行它們。
+    GitHub 會等您核准後，才在這些 pull request 上執行工作流程。請將型別檢查與 linter 加入 [`checks`](/docs/cli/factory/config#checks)，讓 Factory 在開啟 pull request 前先執行它們。
   </Accordion>
 
-  <Accordion title="推送至 pull request 後執行失敗">
-    執行期間仍可推送，但請勿變更 Factory 也會編輯的檔案。請再次留言以啟動新的執行。
+  <Accordion title="推送到 pull request 後執行失敗">
+    執行期間您仍可推送，除非您變更了 Factory 也會編輯的檔案。請再次留言以啟動新的執行。
   </Accordion>
 
-  <Accordion title="pull request 發生合併衝突">
-    Factory 會自行解決其 pull request 中、位於[它可編輯的檔案](/docs/cli/factory/config#files)內的衝突。其他檔案的衝突請自行解決，否則下次推送時會開啟新的 pull request。
+  <Accordion title="Pull request 有合併衝突">
+    Factory 會解決自己 pull request 中的衝突，範圍限於[它可編輯的檔案](/docs/cli/factory/config#files)。其他檔案的衝突請自行解決，否則下一次推送會開啟新的 pull request。
   </Accordion>
 
   <Accordion title="無法解析工作區套件">
-    如果您的文件匯入了需要建置的套件，請設定工作流程的 [`build` 指令](/docs/cli/factory/hosting#github-workflow)。
+    若您的文件匯入了需要建置的套件，請設定工作流程的 [`build` 指令](/docs/cli/factory/hosting#github-workflow)。
   </Accordion>
 </Accordions>

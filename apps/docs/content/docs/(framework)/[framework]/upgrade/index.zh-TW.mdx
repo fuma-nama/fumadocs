@@ -1,0 +1,61 @@
+---
+title: 升級
+description: 將 Fumadocs 套件更新至最新版本。
+---
+
+import { CircleArrowUp } from 'lucide-static';
+
+export const frontmatter = { icon: CircleArrowUp };
+
+請同時升級所有 Fumadocs 套件。Fumadocs UI 會將其發布時搭配的 `fumadocs-core` 確切版本列為 peer dependency。
+
+以下指令會升級所有 `fumadocs-*` 與 `@fumadocs/*` 套件，並保留 [Radix UI 版本](/docs/ui/component-library#radix-ui)的 `fumadocs-ui` 別名：
+
+```bash tab="npm"
+npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && npm install
+```
+
+```bash tab="pnpm"
+pnpm update --latest "fumadocs-*" "@fumadocs/*"
+```
+
+```bash tab="yarn"
+npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && yarn install
+```
+
+```bash tab="bun"
+bun update --latest "fumadocs-*" "@fumadocs/*"
+```
+
+Yarn 的指令改用 npm-check-updates，因為 `yarn up` 會把別名替換成 Base UI 版本的 `fumadocs-ui`。
+
+## 主要版本 [#major-versions]
+
+若您要跨多個主要版本升級，請依照從舊到新的順序參閱各版本的指南：
+
+* [Fumadocs 17](/docs/upgrade/v17)：Fumadocs UI 改以 Base UI 為基礎、程式碼區塊支援 Highlights，並移除已棄用的 API。
+* [Fumadocs 16](/docs/upgrade/v16)：匯入路徑變更、全新的文件版面配置，以及 React 19.2。
+* [Fumadocs 15](/blog/v15)：Tailwind CSS v4。
+
+<show when={props.framework !== 'astro'}>
+  - [Fumadocs MDX 16](/docs/upgrade/mdx)：集合移至您的應用程式中，頁面內容改為隨需載入。此指南也說明如何從版本 12 或更新的版本升級。
+</show>
+
+### 自訂過的網站 [#customized-sites]
+
+型別檢查可以找出已移除的匯入與 props，但找不出已重新命名的選擇器與 CSS 變數。請在您的程式碼中搜尋 `data-[state`、`--radix-`、`#nd-` 與 `--fd-`，再到指南中逐一查詢每個符合的結果。
+
+升級後，請在淺色與深色模式下，以及在小螢幕上，將您的網站與舊版本對照比較。請檢查您自訂的部分、側邊欄、搜尋功能與程式碼區塊。
+
+透過 CLI 安裝的元件屬於您自己的程式碼，因此只需更新其中的匯入即可。
+
+### 使用 AI 代理 [#using-ai-agents]
+
+每份指南皆提供 Markdown 版本，供 AI 代理使用：
+
+```md
+請升級 Fumadocs，並保留我的自訂內容。
+請依照 https://fumadocs.dev/docs/upgrade.md 的說明進行。
+```
+
+若要每週自動升級您的套件，請設定 [Factory](/docs/cli/factory)。

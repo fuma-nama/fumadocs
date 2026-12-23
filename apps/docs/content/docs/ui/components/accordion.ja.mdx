@@ -8,11 +8,13 @@ preview: accordion
 
 ## 使い方 [#usage]
 
-[Base UI Accordion](https://base-ui.com/react/components/accordion) をベースにしており、FAQ セクションなどに適しています。
+> Astro では、ページ内でインポートするのではなく、`src/components/mdx.tsx` に[コンポーネントを追加](/docs/astro/markdown#components)してください。
 
-> Radix UI 版のパッケージでは、[Radix UI Accordion](https://www.radix-ui.com/primitives/docs/components/accordion) がベースになっています。
+[Base UI Accordion](https://base-ui.com/react/components/accordion) をベースにしており、FAQ セクションなどに便利です。
 
-MDX ファイル内でも、通常の React コンポーネントとしても使用できます。
+> Radix UI パッケージでは、代わりに [Radix UI Accordion](https://www.radix-ui.com/primitives/docs/components/accordion) をベースにしています。
+
+MDX ファイル内で使用することも、通常の React コンポーネントとして使用することもできます。
 
 ```mdx tab="MDX"
 ---
@@ -42,13 +44,13 @@ export default function Page() {
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="AccordionsProps" />
 
-### Accordion [#accordion]
+### アコーディオン [#accordion]
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="AccordionProps" />
 
 ### アコーディオンへのリンク [#linking-to-accordion]
 
-アコーディオンには `id` を指定できます。URL のハッシュに指定した `id` を含めてユーザーがページにアクセスすると、そのアコーディオンが自動的に開きます。
+アコーディオンには `id` を指定できます。URL のハッシュに指定した `id` を含むページへユーザーが移動すると、そのアコーディオンが自動的に開きます。
 
 ```mdx
 <Accordions>
@@ -60,4 +62,4 @@ My Content
 </Accordions>
 ```
 
-> アコーディオンの値は、デフォルトではタイトルと同じです。id が指定されている場合は、代わりに id が値として使用されます。
+> デフォルトでは、アコーディオンの値はタイトルと同じです。id が指定されている場合は、代わりにその id が値として使われます。

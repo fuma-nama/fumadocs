@@ -1,0 +1,60 @@
+@import '@fontsource-variable/bodoni-moda/opsz.css';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/spline-sans-mono';
+
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', sans-serif;
+  --font-mono: 'Spline Sans Mono Variable', monospace;
+  --font-display: 'Bodoni Moda Variable', serif;
+
+  /* the pictures of the home page: a wall, and slabs that stand off it in the light from the top left */
+  --color-wall: color-mix(in oklab, var(--color-fd-primary) 42%, var(--color-fd-background));
+  --color-wall-brand: var(--color-fd-primary);
+  --color-wall-ink: var(--color-fd-primary-foreground);
+  --color-slab: color-mix(in oklab, var(--color-fd-background) 40%, white);
+  --color-slab-edge: color-mix(
+    in oklab,
+    var(--color-fd-foreground) 34%,
+    var(--color-fd-background)
+  );
+  --color-slab-rim: white;
+  --shadow-cap:
+    inset 1px 1px var(--color-slab-rim), 1px 1px var(--color-slab-edge),
+    2px 2px var(--color-slab-edge), 3px 3px var(--color-slab-edge), 5px 6px 6px rgb(0 0 0 / 0.3);
+  --shadow-slab:
+    inset 1px 1px var(--color-slab-rim), 1px 1px var(--color-slab-edge),
+    2px 2px var(--color-slab-edge), 3px 3px var(--color-slab-edge), 4px 4px var(--color-slab-edge),
+    5px 5px var(--color-slab-edge), 9px 11px 7px -1px rgb(0 0 0 / 0.4),
+    30px 38px 30px -6px rgb(0 0 0 / 0.3);
+  /* the light falls off to the bottom right */
+  --background-image-shade:
+    radial-gradient(120% 110% at 100% 100%, rgb(0 0 0 / 0.32), transparent 65%),
+    radial-gradient(90% 90% at 0% 0%, rgb(255 255 255 / 0.4), transparent 75%);
+  /* the grain of paper */
+  --background-image-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.dark {
+  --color-wall: color-mix(in oklab, var(--color-fd-primary) 20%, var(--color-fd-background));
+  /* mixing it with black would turn it gray */
+  --color-wall-brand: oklch(from var(--color-fd-primary) 0.36 calc(c * 0.6) h);
+  --color-wall-ink: var(--color-fd-primary);
+  --color-slab: color-mix(in oklab, var(--color-fd-foreground) 7%, var(--color-fd-background));
+  --color-slab-edge: color-mix(in oklab, var(--color-fd-foreground) 4%, black);
+  --color-slab-rim: rgb(255 255 255 / 0.22);
+  --background-image-shade: radial-gradient(
+    120% 110% at 100% 100%,
+    rgb(0 0 0 / 0.55),
+    transparent 70%
+  );
+}
+
+/* marks a line of code, which scrolls with it: `--line` is its number from 0 */
+@utility bg-mark {
+  background: linear-gradient(
+      to right,
+      var(--color-fd-primary) 3px,
+      --alpha(var(--color-fd-primary) / 15%) 3px
+    )
+    0 calc(0.875rem + var(--line) * 1.6em) / 100% 1.6em no-repeat local;
+}

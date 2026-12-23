@@ -3,7 +3,7 @@ import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Layout from '@/layouts/Layout.astro';
 import { Docs } from '@/components/docs';
 import { source } from '@/lib/source';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { appName, getPageImageUrl, gitConfig } from '@/lib/shared';
 
 export const prerender = true;
 
@@ -22,7 +22,7 @@ const pageTree = await source.serializePageTree(source.getPageTree());
 ---
 
 <Layout
-  title={page.data.title}
+  title={`${page.data.title} | ${appName}`}
   description={page.data.description}
   image={getPageImageUrl(page).url}
 >

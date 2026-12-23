@@ -180,3 +180,15 @@ test('simplify boolean', async () => {
     ['flag', 'union'],
   ]);
 });
+
+test('no empty table for types that cannot be resolved', async () => {
+  const table = (type: string, name = 'Props') =>
+    generator.generateTypeTable({ path: relative('./fixtures/test.ts'), type, name });
+
+  await expect(
+    table(`import type { X } from 'not-installed';\nexport type Props = X;`),
+  ).rejects.toThrow('is `any`');
+  await expect(table('type Props = {};\ntype Other = {};')).rejects.toThrow(
+    'no export named Props',
+  );
+});

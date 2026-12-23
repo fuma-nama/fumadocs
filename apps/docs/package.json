@@ -1,6 +1,6 @@
 {
   "name": "docs",
-  "version": "0.1.98",
+  "version": "0.1.99",
   "private": true,
   "scripts": {
     "build": "pnpm build:pre && next build",
@@ -10,6 +10,7 @@
     "clean": "rimraf .next",
     "dev": "next dev",
     "lint": "node ./scripts/lint.entry.ts",
+    "screenshots": "playwright install chromium --only-shell && playwright test -c screenshots.config.ts",
     "start": "next start"
   },
   "dependencies": {
@@ -66,6 +67,7 @@
     "@fumadocs/cli": "workspace:*",
     "@modelcontextprotocol/server": "^2.4.0",
     "@next/bundle-analyzer": "16.5.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3-force": "^3.0.10",
     "@types/hast": "^3.0.5",

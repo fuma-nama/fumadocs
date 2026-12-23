@@ -68,6 +68,38 @@ console.log(source.getPageByUrl('/docs')?.data);
 END
 ```
 
+### Other Frameworks
+
+Sites without Fumadocs don't need a `source`. To find broken pages, add the build command of your site to [`checks`](#checks).
+
+If the build is slow, pass a `source` that loads the pages itself. This one compiles all MDX files:
+
+```ts title="factory.config.ts"
+import { glob, readFile } from 'node:fs/promises';
+import { compile } from '@mdx-js/mdx';
+import { defineConfig, type Source } from '@fumadocs/factory';
+
+const source: Source = {
+  async getPages() {
+    const pages = [];
+    for await (const file of glob('docs/**/*.mdx')) {
+      pages.push({
+        url: file,
+        // throws if the page has a mistake
+        load: async () => compile(await readFile(file)),
+      });
+    }
+
+    return pages;
+  },
+};
+
+export default defineConfig({
+  source,
+  include: ['docs'],
+});
+```
+
 ## Files
 
 `include` sets the files and folders the agent can edit, while `ignore` excludes paths such as tests or generated files. Both are relative to the repository root, and a push that changes only these paths does not start a run. In monorepos, sibling docs directories are ignored automatically.
@@ -106,9 +138,49 @@ export default defineConfig({
 });
 ```
 
+## Knowledge
+
+The agent reads your repository, and searches the web when its model runs on AI Gateway. Use `knowledge` to add your own sources, like tickets or a wiki:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const api = 'https://tickets.example.com';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  knowledge: {
+    tickets: {
+      description: 'Bugs and feature requests. Commits name them like `T-42`.',
+      search: (query) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
+      read: (id) => fetch(`${api}/tickets/${encodeURIComponent(id)}`),
+    },
+  },
+});
+```
+
+A source has `search`, `read` or both. They return text, JSON data, or the response of a `fetch()`.
+
+To turn the web search off, set `web: false` in `knowledge`.
+
+<Callout type="warn">
+
+The agent can write anything from a source into your docs and pull requests. Only return what their readers may see, and use a token that can't access more.
+
+</Callout>
+
+### Network Access
+
+Your sources and tools need access to their domains and tokens:
+
+- **GitHub Actions**: [allowlist the domains](/docs/cli/factory/hosting#github-workflow), and [pass the tokens](/docs/cli/factory/hosting#custom-jobs) to the agent.
+- **Factory Cloud**: add the domains as [websites](/docs/cli/factory/cloud#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [environment variables](/docs/cli/factory/cloud#environment-variables).
+
 ## Tools
 
-Give the agent extra [AI SDK tools](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling) to fetch external context:
+For anything else, give the agent extra [AI SDK tools](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling):
 
 ```package-install
 npm i ai zod -D
@@ -124,11 +196,12 @@ export default defineConfig({
   source,
   include: ['content/docs'],
   tools: () => ({
-    readTicket: tool({
-      description: 'Read a ticket mentioned in a commit message.',
-      inputSchema: z.object({ id: z.number() }),
-      async execute({ id }) {
-        const res = await fetch(`https://tickets.example.com/${id}.json`);
+    runQuery: tool({
+      description: 'Run a GraphQL query against the demo API, to check an example of the docs.',
+      inputSchema: z.object({ query: z.string() }),
+      async execute({ query }) {
+        const params = new URLSearchParams({ query });
+        const res = await fetch(`https://demo.example.com/graphql?${params}`);
         return res.text();
       },
     }),
@@ -136,11 +209,9 @@ export default defineConfig({
 });
 ```
 
-In GitHub Actions, [allowlist any domains](/docs/cli/factory/hosting#github-workflow) your tools call.
-
 ## Plugins
 
-Reuse `include`, `ignore`, `checks`, and `tools` across repositories with plugins:
+Reuse `include`, `ignore`, `checks`, `knowledge`, and `tools` across repositories with plugins. A plugin can also set `instructions` for every run:
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
@@ -150,6 +221,7 @@ function acme(): FactoryPlugin {
   return {
     ignore: ['**/*.test.ts'],
     checks: ['npm run lint'],
+    instructions: 'Write "sign in", never "log in".',
   };
 }
 
@@ -159,3 +231,5 @@ export default defineConfig({
   plugins: [acme()],
 });
 ```
+
+To upgrade more packages in weekly upgrades, return a request for the agent from `updates()`, or `undefined` when they are up to date.

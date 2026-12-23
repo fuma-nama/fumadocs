@@ -5,12 +5,18 @@ description: 適用於所有版面配置的導覽設定。
 
 ## 概覽 [#overview]
 
-Fumadocs 可讓您透過 `links` prop 在版面配置中加入導覽連結，例如連結到您的「展示」頁面。
+Fumadocs 可讓您透過 `links` prop 在版面配置中加入導覽連結，例如連到您的「作品展示」頁面。
 
-<div className="not-prose grid gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
-  <>![導覽](/docs/nav-layout-home.png)</>
+<div className="not-prose grid dark:hidden gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
+  <>![Nav](/docs/nav-layout-home-light.webp)</>
 
-  <>![導覽](/docs/nav-layout-docs.png)</>
+  <>![Nav](/docs/nav-layout-docs-light.webp)</>
+</div>
+
+<div className="not-prose hidden dark:grid gap-2 *:border max-sm:*:last:hidden sm:grid-cols-[2fr_1fr]">
+  <>![Nav](/docs/nav-layout-home-dark.webp)</>
+
+  <>![Nav](/docs/nav-layout-docs-dark.webp)</>
 </div>
 
 ```tsx tab="All" title="lib/layout.shared.tsx"
@@ -59,11 +65,11 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-所有支援的項目如下：
+以下列出所有支援的項目：
 
 ### 連結項目 [#link-item]
 
-用於前往某個 URL/href 的連結，也可以是外部連結。
+可導覽至某個 URL/href 的連結，也可以指向外部網址。
 
 ```tsx title="lib/layout.shared.tsx"
 import { BookIcon } from 'lucide-react';
@@ -86,7 +92,7 @@ export function baseOptions(): BaseLayoutProps {
 
 #### 啟用模式 [#active-mode]
 
-連結項目被標示為啟用狀態的條件。
+連結被標示為啟用狀態的條件。
 
 | 模式           | 說明                                |
 | ------------ | --------------------------------- |
@@ -156,7 +162,7 @@ export function baseOptions(): BaseLayoutProps {
 
 ### GitHub URL [#github-url]
 
-此外，也提供了快速新增 GitHub 儲存庫連結項目的捷徑。
+此外，也可以透過快捷方式新增 GitHub 儲存庫的連結項目。
 
 ```tsx twoslash title="lib/layout.shared.tsx"
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
@@ -198,7 +204,8 @@ export function baseOptions(): BaseLayoutProps {
 
 在首頁版面配置中，您可以在導覽列加入導覽選單 (附完整動畫效果) 。
 
-![Nav](/docs/nav-layout-menu.png)
+<div className="dark:hidden">![Nav](/docs/nav-layout-menu-light.webp)</div>
+<div className="hidden dark:block">![Nav](/docs/nav-layout-menu-dark.webp)</div>
 
 ```tsx title="app/(home)/layout.tsx"
 import { baseOptions } from '@/lib/layout.shared';
@@ -218,7 +225,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       links={[
         {
           type: 'custom',
-          // 僅顯示於導覽列，不會出現在行動版選單
+          // 只會顯示在導覽列，不會出現在行動版選單
           on: 'nav',
           children: (
             <NavbarMenu>

@@ -1,0 +1,61 @@
+---
+title: アップグレード
+description: Fumadocs のパッケージを最新バージョンに更新します。
+---
+
+import { CircleArrowUp } from 'lucide-static';
+
+export const frontmatter = { icon: CircleArrowUp };
+
+Fumadocs のパッケージは、すべてまとめてアップグレードしてください。Fumadocs UI は、同時にリリースされた `fumadocs-core` のバージョンと完全に一致するものをピア依存関係として要求します。
+
+以下のコマンドは、すべての `fumadocs-*` および `@fumadocs/*` パッケージをアップグレードし、[Radix UI 版](/docs/ui/component-library#radix-ui)の `fumadocs-ui` エイリアスもそのまま維持します。
+
+```bash tab="npm"
+npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && npm install
+```
+
+```bash tab="pnpm"
+pnpm update --latest "fumadocs-*" "@fumadocs/*"
+```
+
+```bash tab="yarn"
+npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && yarn install
+```
+
+```bash tab="bun"
+bun update --latest "fumadocs-*" "@fumadocs/*"
+```
+
+`yarn up` を使うとエイリアスが Base UI 版の `fumadocs-ui` に置き換えられてしまうため、Yarn のコマンドでは npm-check-updates を使用しています。
+
+## メジャーバージョン [#major-versions]
+
+複数のメジャーバージョンをまたいでアップグレードする場合は、古いバージョンから順に各ガイドに従ってください。
+
+* [Fumadocs 17](/docs/upgrade/v17): Fumadocs UI の Base UI への移行、コードブロックのハイライト、非推奨 API の削除。
+* [Fumadocs 16](/docs/upgrade/v16): インポートの移動、新しい Docs レイアウト、React 19.2。
+* [Fumadocs 15](/blog/v15): Tailwind CSS v4。
+
+<show when={props.framework !== 'astro'}>
+  - [Fumadocs MDX 16](/docs/upgrade/mdx): アプリ内でのコレクション定義と、ページコンテンツのオンデマンド読み込み。このガイドでは、バージョン 12 以降からのアップグレードについても説明しています。
+</show>
+
+### カスタマイズしたサイト [#customized-sites]
+
+型チェックでは削除されたインポートや props は検出できますが、名前が変更されたセレクターや CSS 変数は検出できません。コード内で `data-[state`、`--radix-`、`#nd-`、`--fd-` を検索し、該当箇所ごとにガイドで対応方法を確認してください。
+
+アップグレード後は、ライトモードとダークモード、および小さな画面で、サイトを旧バージョンと見比べてください。特に、カスタマイズした部分、サイドバー、検索、コードブロックを確認してください。
+
+CLI でインストールしたコンポーネントは自身のコードの一部であるため、更新が必要なのはインポートのみです。
+
+### AIエージェントの利用 [#using-ai-agents]
+
+各ガイドには、AIエージェント向けのMarkdown版が用意されています。
+
+```md
+Fumadocs をアップグレードしてください。ただし、既存のカスタマイズは維持してください。
+手順は https://fumadocs.dev/docs/upgrade.md に従ってください。
+```
+
+パッケージを毎週アップグレードするには、[Factory](/docs/cli/factory)を設定してください。

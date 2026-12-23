@@ -1,6 +1,6 @@
 ---
 title: 檔案
-description: 在您的文件中呈現檔案結構
+description: 在您的文件中顯示檔案結構
 preview: 'files'
 ---
 
@@ -8,7 +8,9 @@ preview: 'files'
 
 ## 使用方式 [#usage]
 
-請將檔案元件包在 `Files` 內。您可以在 MDX 內容中使用它，也可以將它當作一般的 React.js 元件使用。
+> 在 Astro 中，請將[元件加入](/docs/astro/markdown#components) `src/components/mdx.tsx`，而不是在頁面中匯入。
+
+請用 `Files` 包覆檔案元件。您可以在 MDX 內容中使用，也可以將其當作一般的 React.js 元件使用。
 
 ```mdx title="content.mdx"
 import { File, Folder, Files } from 'fumadocs-ui/components/files';
@@ -90,5 +92,5 @@ project
 ```
 
 <Callout type="warn">
-  請勿將不受信任的值傳給 `dir`，因為它能列出您電腦上任何目錄中的檔案。
+  請勿將不受信任的值傳入 `dir`，因為它能列出您電腦上任何目錄中的檔案。
 </Callout>

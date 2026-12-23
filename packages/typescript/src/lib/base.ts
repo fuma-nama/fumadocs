@@ -6,6 +6,7 @@ import {
   type Symbol as TsSymbol,
   SymbolFlags,
   type Type,
+  TypeFlags,
   TypeFormatFlags,
 } from 'typescript/sync';
 import type { Node } from 'typescript/ast';
@@ -136,6 +137,8 @@ export function createGenerator(options: GeneratorOptions = {}) {
       }
 
       const project = await getProject();
+      // the rest is synchronous, so the project stays open until it is done, also when it throws
+      release();
       const loaded = project.getSourceFile(fullPath, file.content);
       if (!loaded) throw new Error(`failed to load ${fullPath} into TypeScript project.`);
 
@@ -159,6 +162,11 @@ export function createGenerator(options: GeneratorOptions = {}) {
           const declaration = symbol.declarations[0].resolve(tsProject);
           if (!declaration) continue;
           const type = checker.getTypeAtLocation(declaration);
+          // an unresolved import is `any`, its table would be empty
+          if (type.flags & TypeFlags.Any)
+            throw new Error(
+              `${name} in ${file.path} is \`any\`, check that the packages it imports are installed.`,
+            );
 
           const entryContext: EntryContext = {
             ...options,
@@ -172,7 +180,6 @@ export function createGenerator(options: GeneratorOptions = {}) {
           );
         }
       }
-      release();
 
       if (cache && cacheKey) {
         await cache.write(cacheKey, out);

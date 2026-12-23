@@ -1,8 +1,12 @@
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { json } from 'node:stream/consumers';
 import type { ModelMessage } from 'ai';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { notesFor } from '@/agent';
+import { delegate, notesFor, webSearch } from '@/agent';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, type RunState, start } from '@/round';
@@ -107,7 +111,9 @@ function script(answers: Answer[], cost?: string) {
       return [call(String(prompts.length), answer.tool, answer.input)];
     },
   });
-  return { model, prompts };
+  /** the system prompt, helpers get it too */
+  const instructions = () => model.doStreamCalls[0].prompt[0].content;
+  return { model, prompts, instructions };
 }
 
 /** the first check of every run */
@@ -184,7 +190,7 @@ test('edits the docs', async () => {
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
     draft: true,
-    limits: { steps: 500, minutes: 60, spend: 5 },
+    limits: { steps: 2000, minutes: 60, spend: 5 },
   });
   const result = await run(prepared, { model });
 
@@ -312,14 +318,14 @@ test('ignored files start no run, and are never edited', async () => {
   const task: Task = { id: 'changes', title: 'Update the docs', range: { from: head } };
   expect(await prepare(task)).toBeUndefined();
 
-  const { model, prompts } = script([
+  const { model, instructions } = script([
     bash('for f in src/api.ts src/client.ts site/content/server.mdx; do echo a >> $f; done'),
     'A\n\nB',
     'A\n\nB',
   ]);
   const asked = await prepare({ id: 'request', title: 'Update', request: 'Do it' });
   const { files, leftOut } = await run(asked, { model });
-  expect(prompts[0]).toContain('- src/**\n- !src/api.ts\n- !**/server.mdx\n');
+  expect(instructions()).toContain('- src/**\n- !src/api.ts\n- !**/server.mdx\n');
   expect(files.map((file) => file.path)).toEqual(['src/client.ts']);
   expect(leftOut).toEqual(['site/content/server.mdx', 'src/api.ts']);
 
@@ -470,6 +476,186 @@ test.each(['steps: 2', 'spend: 0.4'])(
   },
 );
 
+test('delegates parts of the work to other agents, within the limits of the run', async () => {
+  const { repo, task } = await setup();
+  const files = ['client.mdx', 'server.mdx'];
+  const prompts: Prompt[] = [];
+  const model = createModel({
+    cost: '0.1',
+    answer(prompt) {
+      prompts.push(prompt);
+      const [, first, ...rest] = prompt;
+      const [{ text }] = first.content as { text: string }[];
+      const file = files.find((file) => text.endsWith(`\n\n${file}`));
+      if (rest.length > 0) return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
+      if (!file) return [call('1', delegate.name, { tasks: files })];
+      return [call('1', 'write', { file_path: `site/content/${file}`, content: page(file) })];
+    },
+  });
+  const prepared = await prepare(task);
+  const result = await run(prepared, { model });
+  expect(result).toMatchObject({ title: 'Fix both', incomplete: false });
+  expect(result.files.map(({ path }) => path)).toEqual(files.map((file) => `site/content/${file}`));
+  expect(prompts.at(-1)!.at(-1)).toMatchObject({
+    content: [
+      {
+        output: {
+          value: '# Task 1\n\nFix client.mdx\n\nDone.\n\n# Task 2\n\nFix server.mdx\n\nDone.',
+        },
+      },
+    ],
+  });
+  // the others know the files too, but can't delegate
+  for (const [system] of prompts) expect(system.content).toContain('- site/content/**');
+  const offered: boolean[] = [];
+  for (const { tools } of model.doStreamCalls)
+    offered.push(tools!.some(({ name }) => name === delegate.name));
+  expect(offered).toEqual([true, false, false, false, false, true]);
+
+  await repo.git('checkout', '--', '.');
+  const spend = { ...prepared, limits: { ...prepared.limits, spend: 0.2 } };
+  expect(await run(spend, { model })).toMatchObject({
+    incomplete: true,
+    summary: 'The run reached `limits.spend`.',
+  });
+});
+
+test('only models of AI Gateway search the web, unless the config takes it away', async () => {
+  const { task } = await setup(`
+    agent(settings) {
+      const { web_search, ...tools } = settings.tools;
+      return process.env.TEST_NO_SEARCH ? { ...settings, tools } : settings;
+    },
+  `);
+  const prepared = await prepare(task);
+  onTestFinished(() => void vi.unstubAllEnvs());
+  const hasSearch = async (provider: string) => {
+    const { model } = script(['Nothing to do.']);
+    await run(prepared, { model: Object.assign(model, { provider }) });
+    return !!model.doStreamCalls[0].tools!.find(({ name }) => name === webSearch.name);
+  };
+  expect(await hasSearch('acme')).toBe(false);
+  expect(await hasSearch('gateway')).toBe(true);
+  vi.stubEnv('TEST_NO_SEARCH', 'true');
+  expect(await hasSearch('gateway')).toBe(false);
+});
+
+test('looks things up in the sources of the config and its plugins', async () => {
+  const { task } = await setup(`
+    knowledge: {
+      web: false,
+      tickets: {
+        description: 'Bugs, like \`T-42\`.',
+        tickets: { 'T-42': { title: 'Rename the client' } },
+        search(query) { return Response.json({ query, ids: Object.keys(this.tickets) }); },
+        read(id) { return this.tickets[id] ?? new Response('', { status: 404 }); },
+      },
+    },
+    plugins: [{
+      knowledge: {
+        wiki: { description: 'Decisions.', read: () => 'a'.repeat(40_000) },
+        tickets: { description: 'Old bugs.', search: () => 'old', read: () => 'old' },
+      },
+    }],
+  `);
+  const { model, prompts } = script([
+    { tool: 'search_tickets', input: { query: 'client' } },
+    { tool: 'read_tickets', input: { target: 'T-42' } },
+    { tool: 'read_tickets', input: { target: 'T-1' } },
+    { tool: 'read_wiki', input: { target: 'a' } },
+    'Nothing to do.',
+  ]);
+  await run(await prepare(task), { model: Object.assign(model, { provider: 'gateway' }) });
+  expect(prompts[1]).toContain(JSON.stringify('{"query":"client","ids":["T-42"]}'));
+  expect(prompts[2]).toContain(JSON.stringify('{"title":"Rename the client"}'));
+  expect(prompts[3]).toContain('it answered with the status 404');
+  expect(prompts[4]).toContain('[10000 characters left out]');
+  const names: string[] = [];
+  for (const { name } of model.doStreamCalls[0].tools!) names.push(name);
+  // the list is without the web, and the wiki has nothing to search
+  expect(names).toEqual([
+    ...['bash', 'read', 'edit', 'write'],
+    ...['read_wiki', 'search_tickets', 'read_tickets', delegate.name],
+  ]);
+});
+
+test('a source needs a name that providers accept', async () => {
+  const { task } = await setup(`knowledge: { 'my tickets': { description: '', read: () => '' } },`);
+  await expect(run(await prepare(task), { model: script([]).model })).rejects.toThrow(
+    "`my tickets` can't be the name of a knowledge source",
+  );
+});
+
+test('a model of AI Gateway can search the web', async () => {
+  const { task } = await setup(
+    `agent: (settings) => ({ ...settings, model: 'acme/other', providerOptions: { gateway: { only: ['acme'] } } })`,
+  );
+  const query = 'Which Node.js versions does pnpm 12 support?';
+  const id = { toolCallId: '1', toolName: webSearch.name };
+  const found = { results: [{ url: 'https://pnpm.io', excerpts: ['Node.js 22'] }] };
+  const asked = {
+    type: 'tool-call',
+    ...id,
+    input: JSON.stringify({ objective: query }),
+    providerExecuted: true,
+  };
+  const searches = [
+    [asked, { type: 'tool-result', ...id, result: found }],
+    [asked, { type: 'tool-result', ...id, result: { error: 'rate_limit' }, isError: true }],
+  ];
+  const { type: _, ...end } = finish('stop', 10, '0.1');
+  const answers = [
+    [call('1', webSearch.name, { query }), call('2', webSearch.name, { query })],
+    [
+      { type: 'text-start', id: '1' },
+      { type: 'text-delta', id: '1', delta: 'Nothing to do.' },
+    ],
+  ];
+  const prompts: unknown[] = [];
+  const hosts: unknown[] = [];
+  const models: unknown[] = [];
+  const server = createServer(async (request, response) => {
+    const { prompt, providerOptions } = (await json(request)) as {
+      prompt: unknown[];
+      providerOptions: unknown;
+    };
+    hosts.push(providerOptions);
+    models.push(request.headers['ai-language-model-id']);
+    if (request.headers['ai-language-model-streaming'] !== 'true') {
+      expect(JSON.stringify(prompt)).toContain(query);
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ ...end, content: searches.shift(), warnings: [] }));
+      return;
+    }
+    prompts.push(prompt.at(-1));
+    response.setHeader('content-type', 'text/event-stream');
+    for (const part of [...answers.shift()!, finish('stop', 10, '0.1')])
+      response.write(`data: ${JSON.stringify(part)}\n\n`);
+    response.end();
+  }).listen(0, '127.0.0.1');
+  onTestFinished(() => {
+    server.close();
+    vi.unstubAllEnvs();
+    delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+  });
+  await once(server, 'listening');
+  vi.stubEnv('AI_GATEWAY_API_KEY', 'test');
+  vi.stubEnv('AI_GATEWAY_BASE_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  const { summary, tokens } = await run(await prepare(task), { model: 'acme/model' });
+  expect(summary).toBe('Nothing to do.');
+  expect(prompts[1]).toMatchObject({
+    content: [
+      { output: { type: 'text', value: JSON.stringify(found.results) } },
+      { output: { type: 'error-text', value: 'Error: the search failed' } },
+    ],
+  });
+  // two answers and two searches
+  expect(tokens.input).toBe(40);
+  expect(models).toEqual(Array(4).fill('acme/other'));
+  // the searches go to the same hosts
+  expect(hosts).toEqual(Array(4).fill({ gateway: { only: ['acme'] } }));
+});
+
 test('the limits hold for an agent of the config', async () => {
   const { repo, task } = await setup();
   await repo.write({
@@ -479,7 +665,7 @@ ${config(`limits: { spend: 0.5, steps: undefined },
   agent: (settings) => ({ ...settings, stopWhen: isStepCount(200) })`)}`,
   });
   const prepared = await prepare(task);
-  expect(prepared.limits).toEqual({ steps: 500, minutes: 60, spend: 0.5 });
+  expect(prepared.limits).toEqual({ steps: 2000, minutes: 60, spend: 0.5 });
   const answers = [
     edit('client.mdx', 'Call', 'Now call'),
     bash('true'),
@@ -641,22 +827,23 @@ async function setupPull(change: Record<string, string>) {
   const pull = await openPull(repo, 'changes', change, `${head}~1`);
   // the project wants a ticket in each message
   await fs.writeFile('../.git/hooks/commit-msg', '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-  const { model } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
   const prepared = await prepare({ ...task, pull });
   const { files } = await run(prepared, { model });
   expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
-  return { repo, pull, head, task: prepared };
+  return { repo, pull, head, task: prepared, prompt: prompts[0] };
 }
 
 test('continues a pull request', async () => {
   workspaceBuild('echo "export {};" >> built.ts');
-  const { repo, pull, head } = await setupPull({
+  const { repo, pull, head, prompt } = await setupPull({
     'site/content/index.mdx': page('Home', 'From a reviewer.'),
     'site/factory.config.ts': `import './built';\n${config('')}`,
   });
   expect(await repo.read('site/built.ts')).toBe('export {};\n');
   expect(await repo.read('site/content/index.mdx')).toContain('From a reviewer.');
   expect(await repo.git('log', '-1', '--format=%P')).toBe(`${pull.head} ${head}\n`);
+  expect(prompt).toContain(`\`git diff ${head}...${pull.head}\` shows its edits`);
 });
 
 test('rebuilds a different base after installation, but not the host checkout', async () => {
@@ -676,9 +863,12 @@ test('rebuilds a different base after installation, but not the host checkout', 
 });
 
 test('starts over from the base when the pull request conflicts', async () => {
-  const { repo, head, task } = await setupPull({ 'src/client.ts': 'export const other = 1;\n' });
+  const { repo, head, task, prompt } = await setupPull({
+    'src/client.ts': 'export const other = 1;\n',
+  });
   expect(await repo.git('rev-parse', 'HEAD')).toBe(`${head}\n`);
   expect(task.pull).toBeUndefined();
+  expect(prompt).not.toContain('Your pull request');
 });
 
 test('a fork gets suggestions about its files, from an agent that reads the base', async () => {
@@ -691,12 +881,12 @@ test('a fork gets suggestions about its files, from an agent that reads the base
   await repo.git('checkout', '-q', 'main');
   const prepared = await prepare({ ...task, id: 'pr-3', fork: 3, range: { from: head, to } });
   expect(prepared).toMatchObject({ files: [], base: head });
-  const { model, prompts } = script([
+  const { model, prompts, instructions } = script([
     bash(`git show ${to}:src/client.ts && cat site/content/client.mdx`),
     'In client.mdx, add: `retries` is 3 by default.',
   ]);
   const { files, summary } = await run(prepared, { model });
-  expect(prompts[0]).toContain(`\`git show ${to}:<path>\``);
+  expect(instructions()).toContain(`\`git show ${to}:<path>\``);
   expect(prompts[1]).toContain('retries = 3');
   expect(prompts[1]).toContain('createClient()');
   expect(files).toEqual([]);
@@ -1272,7 +1462,7 @@ ${config(`tools: () => ({ screenshot: tool({
     [call('3', 'bash', { command: 'cat big.txt' }), call('4', 'bash', { command: 'cat big.txt' })],
   ];
   const model = createModel({
-    tokens: () => 80_000,
+    tokens: () => 140_000,
     answer(prompt) {
       if (prompt.length > 2 && prompt.at(-1)!.role === 'user') {
         notes.push(answers.length);
@@ -1293,7 +1483,7 @@ test('a model that calls a tool instead of writing notes', async () => {
   ];
   const requests: string[] = [];
   const model = createModel({
-    tokens: () => 120_000,
+    tokens: () => 180_000,
     answer(prompt) {
       const last = prompt.at(-1)!;
       requests.push(JSON.stringify(prompt));
@@ -1323,7 +1513,7 @@ test('notes count for the limits', async () => {
   const { task } = await setup('limits: { steps: 3 }');
   let requests = 0;
   const model = createModel({
-    tokens: () => 120_000,
+    tokens: () => 180_000,
     answer: () => [call(String(++requests), 'bash', { command: 'true' })],
   });
   await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
@@ -1343,7 +1533,7 @@ test('notes for a service that calls the model itself', () => {
       { role: 'assistant', content: 'b' },
       { role: 'user', content: 'c' },
     ],
-    100_000,
+    160_000,
   )!;
   expect(notes.request[0]).toBe(system);
   expect(notes.compact('notes', 'openai/gpt-6')[0]).toEqual(system);
@@ -1361,14 +1551,17 @@ test('the code can be in other repositories', async () => {
   const sdk = { repository: 'acme/sdk', dir, range: { from: before, to: after } };
   const cli = { repository: 'acme/cli', dir: '/code/acme/cli' };
   const asked: Task = { id: 'changes', title: 'Update the docs', code: [sdk, cli] };
-  const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const { model, prompts, instructions } = script([
+    edit('client.mdx', 'createClient', 'openClient'),
+    'A\n\nB',
+  ]);
   const { files } = await run(await prepare(asked), { model });
   expect(prompts[0]).toContain('## Commits of acme/sdk\n');
   expect(prompts[0]).toContain('+export function openClient');
   expect(prompts[0]).toContain(
     `\`git -C ${dir} diff ${before} ${after} -- <file>\`:\n\n- big.ts\n`,
   );
-  expect(prompts[0]).toContain(`- acme/sdk: \`${dir}\`\n- acme/cli: \`/code/acme/cli\`\n`);
+  expect(instructions()).toContain(`- acme/sdk: \`${dir}\`\n- acme/cli: \`/code/acme/cli\`\n`);
   expect(prompts[0]).not.toContain('client.test');
   expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
 
@@ -1556,6 +1749,166 @@ export default { plugins: [fumadocsMdx(), nav] };
   expect(checks).toEqual([{ name: check }]);
 });
 
+test('a setup writes the config of docs without a framework that Factory knows', async () => {
+  const { repo } = await setup();
+  await repo.write({
+    'site/package.json': null,
+    'site/factory.config.ts': null,
+    'site/factory.vite.ts': null,
+  });
+  await repo.commit('chore: no Node.js');
+  const write = (include: string) => ({
+    tool: 'write',
+    input: {
+      file_path: 'site/factory.config.ts',
+      content: `export default { include: ['${include}'], checks: ['test -f content/index.mdx'] };\n`,
+    },
+  });
+  const { model, prompts } = script([
+    write('content'),
+    'A\n\nB',
+    write('site/content'),
+    'A\n\nB',
+    edit('client.mdx', 'createClient', 'openClient'),
+    'A\n\nB',
+  ]);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const { files, checks } = await run(task, { model });
+  expect(prompts[0]).not.toContain('Fumadocs `loader()`');
+  expect(prompts[2]).toContain('`include` matches no file');
+  expect(files.map((file) => file.path)).toEqual(['site/factory.config.ts']);
+  expect(checks).toEqual([{ name: check }, { name: 'test -f content/index.mdx' }]);
+
+  // then it works like any other site, without upgrades
+  await repo.commit('docs: set up Factory');
+  const asked = await prepare({ id: 'request', title: 'Edit', request: 'Edit' });
+  expect((await run(asked, { model })).files.map((file) => file.path)).toEqual([
+    'site/content/client.mdx',
+  ]);
+  expect(prompts[4]).not.toContain('getPages()');
+  const upgrade = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
+  expect(await run(upgrade, { model })).toMatchObject({
+    summary: 'Everything is up to date.',
+    files: [],
+  });
+});
+
+test('a config of a setup that never loads ends with the time of the run', async () => {
+  await setup();
+  const content = 'await new Promise(() => {});\nexport default { include: [] };\n';
+  const { model } = script([
+    { tool: 'write', input: { file_path: 'site/factory.config.ts', content } },
+    'A\n\nB',
+  ]);
+  const task = await prepare({ id: 'setup', title: 'Set up', kind: 'init' });
+  const limits = { ...task.limits, minutes: 0.05 };
+  expect(await run({ ...task, limits }, { model })).toMatchObject({
+    incomplete: true,
+    checks: [{ name: check, output: 'The run reached `limits.minutes`.' }],
+  });
+});
+
+test.each([
+  [{ 'fumadocs-core': '17.0.0' }, 'the output of Fumadocs `loader()`'],
+  [{ 'fumadocs-mdx': '16.0.0' }, 'the output of Fumadocs `loader()`'],
+  [{ 'fumadocs-core': '17.0.0', fumapress: '2.2.1' }, 'pressSource(press)'],
+  [{ vitepress: '2.0.0', '@fumadocs/factory': '1.0.0' }, 'Find the docs of this project'],
+])('a setup with %j has the steps of its framework', async (dependencies, steps) => {
+  const { repo } = await setup();
+  await repo.write({ 'site/package.json': JSON.stringify({ type: 'module', dependencies }) });
+  await repo.commit('chore: add packages');
+  const { model, prompts } = script(['Nothing to do.']);
+  await run(await prepare({ id: 'setup', title: 'Set up', kind: 'init' }), { model });
+  expect(prompts[0]).toContain(steps);
+});
+
+/** a site as the CLI created it, in a repository without docs */
+async function createSite() {
+  const { repo } = await setup();
+  const template: Record<string, string | null> = {
+    'site/.gitignore': '!*\nnode_modules\nbuilt\n',
+    'site/package.json': JSON.stringify({
+      type: 'module',
+      scripts: { build: 'touch built && ! grep -r broken content' },
+      dependencies: { 'fumadocs-core': '17.0.0' },
+    }),
+  };
+  for (const name of ['factory.config.ts', 'factory.vite.ts', 'source.ts'])
+    template[`site/${name}`] = await repo.read(`site/${name}`);
+  await repo.git('rm', '-rqf', 'site');
+  await repo.commit('chore: no docs');
+  await repo.write(template);
+  process.chdir(`${repo.git.root}/site`);
+  return repo;
+}
+
+const newPage = (name: string, text: string): Answer => ({
+  tool: 'write',
+  input: { file_path: `site/content/${name}.mdx`, content: page('Page', text) },
+});
+
+test('creates the pages of a new site', async () => {
+  await createSite();
+  const { model, prompts } = script([
+    newPage('index', 'broken'),
+    { tool: 'write', input: { file_path: 'src/client.ts', content: '' } },
+    'A\n\nB',
+    newPage('index', 'Fine.'),
+    bash('git checkout -q src'),
+    'A\n\nB',
+  ]);
+  const task = await prepare({
+    id: 'setup',
+    title: 'Create the docs site',
+    kind: 'create',
+    request: 'It is for sailors.',
+  });
+  const { files, checks, leftOut } = await run(task, { model });
+  expect(prompts[0]).toContain('The owner says: It is for sailors.');
+  expect(prompts[3]).toContain('Revert these files');
+  expect(prompts[3]).toContain('`npm run build` fails');
+  expect(files.map((file) => file.path)).toEqual([
+    'site/.gitignore',
+    'site/content/index.mdx',
+    'site/factory.config.ts',
+    'site/factory.vite.ts',
+    'site/package.json',
+    'site/source.ts',
+  ]);
+  expect(leftOut).toEqual([]);
+  expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+});
+
+test('goes on with a new site that an earlier run left in its pull request', async () => {
+  const repo = await createSite();
+  const pull = await openPull(repo, 'setup', {
+    'site/package-lock.json': '{}\n',
+    'site/content/index.mdx': page('Home'),
+  });
+  // only the pull request has the site
+  await fs.mkdir(`${repo.git.root}/site`, { recursive: true });
+  process.chdir(`${repo.git.root}/site`);
+  await writeNpm(repo, '[ "$1" != ci ] || mkdir node_modules');
+  const { model, prompts } = script(['Nothing to do.', newPage('guide', 'Fine.'), 'A\n\nB']);
+  const task = { id: 'setup', title: 'Create the docs site', kind: 'create' as const, pull };
+  const prepared = await prepare(task);
+  expect(prepared.pull).toEqual(pull);
+  expect((await run(prepared, { model })).files).toEqual([]);
+  expect(prompts[0]).toContain('You opened #3 in an earlier run');
+  const { files, checks } = await run(await prepare(task), { model });
+  expect(files.map((file) => file.path)).toEqual(['site/content/guide.mdx']);
+  expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+  expect(await fs.readdir('.')).toContain('node_modules');
+});
+
+test('a new site needs a page', async () => {
+  await createSite();
+  const { model, prompts } = script(['I have a question.']);
+  const task = await prepare({ id: 'setup', title: 'Create the docs site', kind: 'create' });
+  await expect(run(task, { model })).rejects.toThrow('I have a question.');
+  expect(prompts[0]).not.toContain('The owner says');
+});
+
 test('writes the conventions where `AGENTS.md` links to', async () => {
   const { repo } = await setup();
   await repo.write({ 'site/CLAUDE.md': 'Rules of the site.\n' });
@@ -1616,9 +1969,10 @@ ${config(`checks: ['exit 1'], tools: () => ({ ticket: tool({
     { role: 'system', content: state.instructions },
     { role: 'user', content: [{ type: 'text', text: state.prompt }] },
   ]);
+  // the service adds `delegate` itself
   expect(
     Object.entries(state.tools).map(([name, tool]) => ({ type: 'function', name, ...tool })),
-  ).toEqual(first.tools);
+  ).toEqual(first.tools!.filter(({ name }) => name !== delegate.name));
 
   const parsed = calls.map(({ input, ...call }) => ({ ...call, input: JSON.parse(input) }));
   const outputs = await callTools(state.ownTools, parsed);

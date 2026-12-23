@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/cli",
-  "version": "1.10.7",
+  "version": "1.11.0",
   "description": "The CLI tool for Fumadocs",
   "keywords": [
     "Docs",
@@ -33,6 +33,7 @@
     "./features/llms": "./dist/features/llms.js",
     "./features/mcp": "./dist/features/mcp.js",
     "./features/og": "./dist/features/og.js",
+    "./features/screenshots": "./dist/features/screenshots.js",
     "./features/search": "./dist/features/search.js",
     "./features/twoslash": "./dist/features/twoslash.js",
     "./features/type-table": "./dist/features/type-table.js",

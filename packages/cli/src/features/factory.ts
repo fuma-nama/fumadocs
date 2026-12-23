@@ -1,13 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { ResolvedCommand } from 'package-manager-detector';
 import { resolveCommand } from 'package-manager-detector/commands';
 import { xSync } from 'tinyexec';
 import type { Feature } from '@/features';
 import type { PackageManager, Project } from '@/project';
 import { getAgent } from '@/project/package-manager';
 import { ignoreMissing } from '@/utils/fs';
-import { findSource, posix } from './utils';
+import { findSource, formatCommand, posix } from './utils';
 
 // a type, not an interface: only types are assignable to the `Record` of `AnyFeature`
 type Options = {
@@ -74,8 +73,6 @@ const managers: Partial<Record<PackageManager, string>> = {
   bun: 'npm install -g bun && ',
   deno: 'npm install -g deno && ',
 };
-
-const line = ({ command, args }: ResolvedCommand) => [command, ...args].join(' ');
 
 // the same for each docs site, the workflow finds them
 const workflow = (install: string, branch: string) => `name: Fumadocs Factory
@@ -192,7 +189,7 @@ export const factory = {
           path.posix.join(dir, folder),
         ),
         model,
-        check && line(resolveCommand(agent, 'run', [check])!),
+        check && formatCommand(resolveCommand(agent, 'run', [check])!),
       ),
     );
     await ctx.write('factory.vite.ts', viteConfig(ctx.project, sourceFile));
@@ -208,7 +205,7 @@ export const factory = {
     );
     if (!withWorkflow) return;
     const branch = defaultBranch(cwd);
-    const install = managers[packageManager] + line(resolveCommand(agent, 'frozen', [])!);
+    const install = managers[packageManager] + formatCommand(resolveCommand(agent, 'frozen', [])!);
     await ctx.write(
       path.join(git(cwd, 'rev-parse', '--show-cdup'), '.github/workflows/docs-factory.yml'),
       workflow(install, branch),

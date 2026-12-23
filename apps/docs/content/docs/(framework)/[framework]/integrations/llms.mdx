@@ -64,7 +64,8 @@ export const docsLlms = llms(source, {
 
 Page actions let readers copy the Markdown of a page, or open it in AI apps.
 
-![AI Page Actions](/docs/ai-page-actions.png)
+<div className="dark:hidden">![AI Page Actions](/docs/ai-page-actions-light.webp)</div>
+<div className="hidden dark:block">![AI Page Actions](/docs/ai-page-actions-dark.webp)</div>
 
 <show when={props.framework === 'next'}>
 
@@ -379,7 +380,8 @@ Render the generated `WebMCP` component inside `<RootProvider />`.
 
 ## Ask AI
 
-![AI Search](/docs/ai-search.png)
+<div className="dark:hidden">![AI Search](/docs/ai-search-light.webp)</div>
+<div className="hidden dark:block">![AI Search](/docs/ai-search-dark.webp)</div>
 
 Add an AI chat to your docs layout:
 

@@ -7,7 +7,7 @@ description: Run Factory on your GitHub repositories without managing API keys o
 
 ## Setup
 
-Your repository needs Fumadocs 16.18 or later, and a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the GitHub account can add docs sites and change settings.
+Your docs can use Fumadocs 16.18 or later, or any other framework. If they have a `package.json`, your repository needs a lockfile of npm, pnpm, Yarn, or Bun. Only owners of the GitHub account can add docs sites and change settings.
 
 ### Install the GitHub App [step]
 
@@ -15,7 +15,7 @@ Your repository needs Fumadocs 16.18 or later, and a lockfile of npm, pnpm, Yarn
 
 ### Add a Docs Site [step]
 
-Choose the repository of your docs, and select **Set up**. To change the detected root directory, select **Edit**.
+Choose the repository of your docs, and check the **Root directory** that Factory detected. Then select **Set up**.
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![Choosing the repository and the root directory of a docs site](/docs/factory/setup-light.webp)
@@ -26,15 +26,17 @@ Choose the repository of your docs, and select **Set up**. To change the detecte
 
 Factory then starts a setup run to create the config, unless the site already has a `factory.config.ts`.
 
+If your repository has no docs, Factory can [make a docs site](#new-docs-sites).
+
 <Callout title="If the setup run fails">
 
-Your docs may need [environment variables](#environment-variables), access to [websites](#websites), or a [build command](#build-command). Add them in **Settings**, then open the run and select **Run again**.
+Your docs may need [environment variables](#environment-variables), access to [websites](#knowledge), or a [build command](#build-command). Add them in **Settings**, then open the run and select **Run again**.
 
 </Callout>
 
 ### Merge the Setup Pull Request [step]
 
-The setup run opens a pull request with these files:
+The setup run opens a pull request. For a Fumadocs site, it has these files:
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -60,6 +62,24 @@ Merge it to activate Factory. The site page links to the pull request until then
 Run Factory in one place per repository. If all docs sites can run on Factory Cloud, delete `.github/workflows/docs-factory.yml` before you add them. Otherwise, stay on GitHub Actions. Your `factory.config.ts` files work without a setup pull request.
 
 </Callout>
+
+## New Docs Sites
+
+Choose a repository without docs, describe your product if you like, and select **Make docs site**:
+
+<div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
+  ![Describing the product for a new docs site](/docs/factory/new-docs-light.webp)
+</div>
+<div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
+  ![Describing the product for a new docs site](/docs/factory/new-docs-dark.webp)
+</div>
+
+Factory opens a draft pull request with a new folder, `docs`:
+
+- A landing page with the name, the logo, and the colors of your product.
+- A quick start, guides for the most common tasks, and a reference.
+
+It is a Next.js site with its own lockfile, so your other packages don't change. Review the pages, merge the pull request, then deploy the folder to your host. To add or change pages later, [ask Factory](/docs/cli/factory#usage) in an issue.
 
 ## Running Factory
 
@@ -89,7 +109,7 @@ Select **Add docs site** in the dashboard, and choose the **Root directory** of 
 
 ### Chat Apps
 
-An owner adds the apps under **Chat** in the account settings. You can then request docs changes from them:
+An owner adds the apps under **Connections** in the account settings. You can then request docs changes from them:
 
 | App     | Requesting a change                                       |
 | ------- | --------------------------------------------------------- |
@@ -102,6 +122,12 @@ An owner adds the apps under **Chat** in the account settings. You can then requ
 ```
 
 You need write access to the repository. On your first request, Factory asks you to connect your chat account.
+
+A request can also refer to another conversation, if its channel or team is in the [knowledge](#knowledge) of the docs site:
+
+```md title="Slack"
+@Factory add what we discussed in #cli last month to the docs
+```
 
 <Callout type="warn">
 
@@ -161,6 +187,17 @@ Each docs site has its own **Settings** in the dashboard:
   ![The settings of a docs site](/docs/factory/settings-dark.webp)
 </div>
 
+### Docs Updates
+
+Factory opens a pull request for you to review. To publish docs without a review, select **Push to the default branch**.
+
+Factory still opens a pull request in these cases:
+
+- The run upgrades Fumadocs.
+- A check failed, or the run ended early.
+- Someone changed the same files during the run.
+- The rules of the branch refuse the push.
+
 ### Build Command
 
 If your docs import workspace packages that need a build, set the **Build command**. It runs in the docs directory after the packages are installed:
@@ -181,9 +218,24 @@ Anyone with push access to the docs repository can start a run that reads the wa
 
 </Callout>
 
-### Websites
+### Knowledge
 
-To let runs access an external site, like a headless CMS or the docs of a dependency, add its domain under **Websites**.
+Under **Knowledge**, select **Add a source** to choose what Factory can read next to your code and its issues:
+
+| Source  | What Factory can read                                |
+| ------- | ---------------------------------------------------- |
+| Slack   | Public channels that Factory was added to            |
+| Linear  | Issues and documents of public teams                 |
+| Discord | Channels that everyone in the server can read        |
+| Website | Pages of a domain, like a headless CMS or other docs |
+
+For an app, you can allow all channels or teams, or only the ones you choose. Factory reads a private channel or team only when you ask there.
+
+<Callout type="warn">
+
+Details from these conversations can end up in the docs, pull requests and replies. If the repository is public, anyone can read them, so Factory only looks there when a maintainer asks for something.
+
+</Callout>
 
 ### Environment Variables
 
@@ -209,12 +261,12 @@ Use a read-only token. Anyone with push access can start a run, and a registry t
 
 ### Configuration Differences
 
-Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the version of `@fumadocs/factory` in your repository, with these differences:
+Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the version of `@fumadocs/factory` in your repository, or the latest version if it isn't installed there. These things are different:
 
 - `model` and `agent` are ignored, because Factory Cloud chooses the model.
 - A push with only Markdown, tests, `package.json`, or hidden files doesn't start a run. The next run includes its changes.
 - When several runs in a row fail, pushes stop starting runs for a while. **Run again** and `@fumadocs` still work.
-- `tools` can't keep state in memory between calls.
+- `knowledge` and `tools` can't keep state in memory between calls.
 
 ## Credits
 
@@ -233,9 +285,10 @@ To spend less, exclude paths with [`ignore`](/docs/cli/factory/config#files) or 
 
 ## Security & Privacy
 
-Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service opens the pull requests, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service publishes the edits, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
-- **Network**: runs can only send `GET` and `HEAD` requests to package registries, `fumadocs.dev`, public GitHub files, and your **Websites**.
+- **Network**: runs can only send `GET` and `HEAD` requests to package registries, `fumadocs.dev`, public GitHub files, and the websites in your **Knowledge**.
+- **Web search**: the agent can search the web for facts about other tools. [Parallel](https://parallel.ai) gets its queries through Vercel AI Gateway, and doesn't store them.
 - **Code**: checkouts and agent transcripts are deleted after each run. Model providers don't store your code or train on it.
 - **Stored data**: registry tokens are encrypted, and run summaries are kept until you uninstall the GitHub App. See the [privacy policy](https://factory.fumadocs.dev/privacy).
 
@@ -253,16 +306,14 @@ Preview deployments and CI can run the code of the agent before you review it, s
 If it uses SAML SSO, authorize at `https://github.com/orgs/<org>/sso`, then sign in to the dashboard again.
 
 </Accordion>
-<Accordion title="Root directory doesn't list your docs folder">
+<Accordion title="Factory doesn't detect your docs folder">
 
-**Edit** lists folders with a Fumadocs package and a framework, like `next`, in the `dependencies` of `package.json`. It skips folders like `examples` and `tests`.
-
-To add another folder, run `npx @fumadocs/cli feature factory --no-workflow` in it and push to the default branch.
+Enter its path under **Root directory**, like `website`. Factory doesn't look in folders like `examples` and `tests`, or for every framework.
 
 </Accordion>
 <Accordion title="The config can't be loaded">
 
-Run `npx --no @fumadocs/factory check` locally, and fix the errors it reports. If it passes, your site may need [environment variables](#environment-variables), [websites](#websites), or a [build command](#build-command).
+Run `npx --no @fumadocs/factory check` locally, and fix the errors it reports. If it passes, your site may need [environment variables](#environment-variables), [websites](#knowledge), or a [build command](#build-command).
 
 </Accordion>
 </Accordions>

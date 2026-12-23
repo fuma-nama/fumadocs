@@ -8,7 +8,9 @@ preview: 'files'
 
 ## 使い方 [#usage]
 
-ファイルコンポーネントを `Files` で囲みます。MDX コンテンツ内でも、通常の React.js コンポーネントとしても使用できます。
+> Astro では、ページ内でインポートするのではなく、`src/components/mdx.tsx` に[コンポーネントを追加](/docs/astro/markdown#components)してください。
+
+ファイルコンポーネントは `Files` で囲みます。MDX コンテンツ内でも、通常の React.js コンポーネントとしても使用できます。
 
 ```mdx title="content.mdx"
 import { File, Folder, Files } from 'fumadocs-ui/components/files';
@@ -38,7 +40,7 @@ import { File, Folder, Files } from 'fumadocs-ui/components/files';
 
 ## Remark プラグイン [#remark-plugin]
 
-[`remark-mdx-files`](/docs/headless/mdx/remark-mdx-files) は、機能や構文を拡張する remark プラグインです。
+[`remark-mdx-files`](/docs/headless/mdx/remark-mdx-files) は、追加の機能や構文を提供する remark プラグインです。
 
 ```ts tab="unified" title="source.config.ts"
 import { remarkMdxFiles } from 'fumadocs-core/mdx-plugins/remark-mdx-files';
@@ -64,9 +66,9 @@ export default defineConfig({
 });
 ```
 
-### CodeBlock 構文 [#codeblock-syntax]
+### コードブロック構文 [#codeblock-syntax]
 
-次のように、`files` コードブロックを `<Files />` コンポーネントに変換します。
+`files` コードブロックを、次のように `<Files />` コンポーネントに変換します。
 
 ````md title="content.md"
 ```files

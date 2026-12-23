@@ -1,0 +1,63 @@
+---
+title: Upgrading
+description: Update Fumadocs packages to their latest versions.
+---
+
+import { CircleArrowUp } from 'lucide-static';
+
+export const frontmatter = { icon: CircleArrowUp };
+
+Upgrade all Fumadocs packages together. Fumadocs UI has a peer dependency on the exact `fumadocs-core` version it was released with.
+
+These commands upgrade every `fumadocs-*` and `@fumadocs/*` package, and keep the `fumadocs-ui` alias of the [Radix UI version](/docs/ui/component-library#radix-ui):
+
+```bash tab="npm"
+npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && npm install
+```
+
+```bash tab="pnpm"
+pnpm update --latest "fumadocs-*" "@fumadocs/*"
+```
+
+```bash tab="yarn"
+npx npm-check-updates -u "fumadocs-*" "@fumadocs/*" && yarn install
+```
+
+```bash tab="bun"
+bun update --latest "fumadocs-*" "@fumadocs/*"
+```
+
+The Yarn command uses npm-check-updates, because `yarn up` replaces the alias with the Base UI version of `fumadocs-ui`.
+
+## Major Versions
+
+If you upgrade across multiple major versions, follow their guides from the oldest to the newest:
+
+- [Fumadocs 17](/docs/upgrade/v17): Fumadocs UI on Base UI, Highlights for code blocks, and deprecated APIs removed.
+- [Fumadocs 16](/docs/upgrade/v16): moved imports, a new docs layout, and React 19.2.
+- [Fumadocs 15](/blog/v15): Tailwind CSS v4.
+
+<show when={props.framework !== 'astro'}>
+
+- [Fumadocs MDX 16](/docs/upgrade/mdx): collections in your app, and page content loaded on demand. The guide also covers upgrades from version 12 or later.
+
+</show>
+
+### Customized Sites
+
+A type check finds removed imports and props, but not renamed selectors and CSS variables. Search your code for `data-[state`, `--radix-`, `#nd-`, and `--fd-`, then look up each match in the guides.
+
+After the upgrade, compare your site with the old version in light and dark mode, and on a small screen. Check your customized parts, the sidebar, search, and code blocks.
+
+Components that you installed with the CLI are your own code, so update only their imports.
+
+### Using AI Agents
+
+Each guide has a Markdown version for AI agents:
+
+```md
+Upgrade Fumadocs, and keep my customizations.
+Follow https://fumadocs.dev/docs/upgrade.md
+```
+
+To upgrade your packages every week, set up [Factory](/docs/cli/factory).

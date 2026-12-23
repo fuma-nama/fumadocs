@@ -1,0 +1,87 @@
+---
+title: Screenshots
+description: Take the screenshots in your docs from your running app.
+---
+
+## Setup
+
+The CLI sets up [Playwright](https://playwright.dev), which opens your app in a browser and captures it in light and dark mode.
+
+```package-install
+npx @fumadocs/cli feature screenshots
+```
+
+Take the screenshots, and commit them with your docs:
+
+```npm
+npm run screenshots
+```
+
+The example captures the search dialog of your docs, as `search-light.webp` and `search-dark.webp` in `public/screenshots`. Run the command again after your UI changes. It only rewrites the images that look different.
+
+### Capturing Your Product
+
+To capture another app, change `url` and the command that starts it:
+
+```ts twoslash title="screenshots.config.ts"
+import { defineConfig } from '@playwright/test';
+// ---cut---
+// the app to capture
+const url = 'http://localhost:4000';
+
+export default defineConfig({
+  // ...
+  // remove `webServer` if the app is already deployed
+  webServer: { command: 'npm run dev', cwd: '../app', url, reuseExistingServer: true },
+});
+```
+
+## Adding Screenshots
+
+Open a page, interact with it, then capture an element or the whole `page`:
+
+```ts twoslash title="screenshots.ts"
+import { expect, test } from '@playwright/test';
+
+test('new project', async ({ page }) => {
+  await page.goto('/projects', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'New Project' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveScreenshot('new-project.webp');
+});
+```
+
+To hide an element from every screenshot, like a chat widget, set `display: none` for it in `screenshots.css`.
+
+### Light & Dark Mode
+
+Show the image that matches the theme of your docs:
+
+```mdx
+<div className="dark:hidden">![New project](/screenshots/new-project-light.webp)</div>
+<div className="hidden dark:block">![New project](/screenshots/new-project-dark.webp)</div>
+```
+
+The app has to follow the color scheme of the system. If it only has one theme, remove the other one from `projects` in `screenshots.config.ts`.
+
+### Signing In
+
+Sign in once in the browser that this command opens, then close it to save your session:
+
+```npm
+npx playwright codegen --channel=chrome --save-storage=auth.json http://localhost:4000
+```
+
+Add `auth.json` to `.gitignore`, and use it in the config:
+
+```ts twoslash title="screenshots.config.ts"
+import { defineConfig } from '@playwright/test';
+const url = '';
+// ---cut---
+export default defineConfig({
+  // ...
+  use: { baseURL: url, deviceScaleFactor: 2, storageState: 'auth.json' },
+});
+```

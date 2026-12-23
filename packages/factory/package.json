@@ -1,6 +1,6 @@
 {
   "name": "@fumadocs/factory",
-  "version": "0.0.6",
+  "version": "0.1.0",
   "description": "An AI agent that updates your docs when the code changes",
   "keywords": [
     "AI",
@@ -68,7 +68,6 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "fumadocs-core": "^16.18.0 || ^17.0.1",
     "vite": "7.x.x || 8.x.x"
   },
   "engines": {

@@ -1,0 +1,518 @@
+---
+title: Fumadocs 17
+description: 從 Fumadocs 16 遷移至 17。
+---
+
+[Fumadocs 17](/blog/v17) 將 Fumadocs UI 改為採用 Base UI，語法突顯從 Shiki 改用 Highlights，並移除 v16 中已棄用的 API。
+
+## 行為變更 [#behavior-changes]
+
+型別檢查與建置都不會回報這些變更。
+
+### 根資料夾的索引頁面 [#index-page-of-root-folders]
+
+設定 `"root": true` 的資料夾預設不再擁有索引頁面。如果 `pages` 沒有列出 `index`，或您的程式碼會讀取 `folder.index` (例如自訂側邊欄) ，請手動加入索引頁面：
+
+```json title="content/docs/ui/meta.json"
+{
+  "title": "Fumadocs UI",
+  "root": true,
+  "pagesIndex": "index" // [!code ++]
+}
+```
+
+「上一頁」與「下一頁」連結現在會包含此頁面。若要排除此頁面，請篩選 `findNeighbour()` 的結果。
+
+### 主題快捷鍵 [#theme-hotkey]
+
+按下 `d` 鍵即可切換淺色與深色模式。若要停用此功能：
+
+```tsx title="layout.tsx"
+<RootProvider
+  theme={{
+    hotKey: false, // [!code ++]
+  }}
+/>
+```
+
+### 內容安全政策 (Content Security Policy)  [#content-security-policy]
+
+`<DynamicCodeBlock />` 與 API 頁面會在瀏覽器中編譯 WebAssembly 來對程式碼進行語法突顯。若您採用嚴格的 CSP，請允許此行為，否則這些頁面會無法正常運作而當掉：
+
+```diff
+- script-src 'self'
++ script-src 'self' 'wasm-unsafe-eval'
+```
+
+## Base UI [#base-ui]
+
+如果您先前使用的是 `@fumadocs/base-ui`，請改回 `fumadocs-ui`。
+
+### 從 Radix UI 遷移 [#moving-from-radix-ui]
+
+請更新沿用自 Radix UI 的樣式與 props。舊的 `data-state` 選擇器會直接失效，而且不會出現任何錯誤：
+
+| Radix UI                           | Base UI                    |
+| ---------------------------------- | -------------------------- |
+| 頁籤上的 `data-state="active"`         | `data-active`              |
+| 手風琴觸發器上的 `data-state="open"`       | `data-panel-open`          |
+| 內容上的 `data-state="open"`           | `data-open`                |
+| `--radix-accordion-content-height` | `--accordion-panel-height` |
+| `--radix-popover-trigger-width`    | `--anchor-width`           |
+| `asChild`                          | `render`                   |
+| 頁籤上的 `forceMount`                  | `keepMounted`              |
+| `<Accordions type="multiple">`     | `<Accordions multiple>`    |
+
+例如，使用自訂按鈕的 popover：
+
+```tsx
+// [!code --:3]
+<PopoverTrigger asChild className="data-[state=open]:bg-fd-accent">
+  <Button>Open</Button>
+</PopoverTrigger>
+// [!code ++:3]
+<PopoverTrigger render={<Button />} className="data-popup-open:bg-fd-accent">
+  Open
+</PopoverTrigger>
+```
+
+其他的觸發元件與內容元件也是同樣的運作方式：
+
+```tsx
+// [!code --:3]
+<CollapsibleTrigger className="group data-[state=open]:font-medium">
+  <ChevronDown className="group-data-[state=open]:rotate-180" />
+</CollapsibleTrigger>
+// [!code ++:3]
+<CollapsibleTrigger className="group data-panel-open:font-medium">
+  <ChevronDown className="group-data-panel-open:rotate-180" />
+</CollapsibleTrigger>
+
+<PopoverContent
+  className="data-[state=closed]:opacity-0" // [!code --]
+  className="data-closed:opacity-0" // [!code ++]
+  onOpenAutoFocus={(e) => e.preventDefault()} // [!code --]
+  initialFocus={false} // [!code ++]
+/>
+
+<Accordions type="single" collapsible /> // [!code --]
+<Accordions /> // [!code ++]
+```
+
+動畫改用 transition，而不是像 `animate-fd-collapsible-down` 這類的 keyframes：
+
+```tsx
+<CollapsibleContent
+  className="data-[state=open]:animate-fd-collapsible-down" // [!code --]
+  // [!code ++:4]
+  className={cn(
+    'h-(--collapsible-panel-height) transition-[height]',
+    'data-starting-style:h-0 data-ending-style:h-0',
+  )}
+/>
+```
+
+元件的 `className` 也可以是函式，因此請在您的包裝元件中同時處理這兩種情況：
+
+```tsx title="components/my-tabs.tsx"
+import type { ComponentProps } from 'react';
+import { TabsTrigger } from 'fumadocs-ui/components/tabs';
+import { cn } from '@/lib/cn';
+
+export function MyTabsTrigger({ className, ...props }: ComponentProps<typeof TabsTrigger>) {
+  return (
+    <TabsTrigger
+      className={cn('my-class', className)} // [!code --]
+      // [!code ++:3]
+      className={(state) =>
+        cn('my-class', typeof className === 'function' ? className(state) : className)
+      }
+      {...props}
+    />
+  );
+}
+```
+
+如果您是透過 CLI 安裝版面配置，請在 `cli.json` 中將 `uiLibrary` 設為 `base-ui`，然後重新安裝這些版面配置。
+
+### 繼續使用 Radix UI [#staying-on-radix-ui]
+
+Radix UI 版本已移至 `@fumadocs/radix-ui`。若要繼續使用 Radix UI，請在 `package.json` 中為它設定別名：
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui"
+  }
+}
+```
+
+`@fumadocs/radix-ui` 會持續與 `fumadocs-core` 保持相容，但不會加入新功能，也不提供 Spacious 版面配置。只要您的 `package.json` 中有 `@radix-ui/*` 套件，您自己的元件也可以繼續使用 Radix UI。
+
+## 版面配置 [#layouts]
+
+### 頁面元件 [#page-components]
+
+請從您的版面配置匯入頁面元件：
+
+```tsx title="page.tsx"
+import { DocsPage, DocsBody } from 'fumadocs-ui/page'; // [!code --]
+import { DocsPage, DocsBody } from 'fumadocs-ui/layouts/docs/page'; // [!code ++]
+```
+
+### Slots [#slots]
+
+請使用 `slots` 覆寫版面配置，並直接在版面配置上傳入 `tabs` / `tabMode`。slot 接收的是元件，而不是元素：
+
+```tsx title="layout.tsx"
+<DocsLayout
+  nav={{ component: <MyHeader /> }} // [!code --]
+  themeSwitch={{ component: <MyThemeSwitch /> }} // [!code --]
+  searchToggle={{ components: { sm: <MySearchIcon />, lg: <MySearchBar /> } }} // [!code --]
+  sidebar={{ tabs, tabMode: 'navbar' }} // [!code --]
+  // [!code ++:7]
+  slots={{
+    header: MyHeader,
+    themeSwitch: MyThemeSwitch,
+    searchTrigger: { sm: MySearchIcon, full: MySearchBar },
+  }}
+  tabs={tabs}
+  tabMode="top"
+/>
+```
+
+頁面也是如此：
+
+```tsx title="page.tsx"
+import { TOCPopover, TOCProvider } from 'fumadocs-ui/layouts/docs/page/slots/toc'; // [!code ++]
+
+<DocsPage
+  footer={{ component: <MyFooter /> }} // [!code --]
+  breadcrumb={{ component: <MyBreadcrumb /> }} // [!code --]
+  tableOfContent={{ component: <MyTOC /> }} // [!code --]
+  // [!code ++:5]
+  slots={{
+    footer: MyFooter,
+    breadcrumb: MyBreadcrumb,
+    toc: { provider: TOCProvider, main: MyTOC, popover: TOCPopover },
+  }}
+/>;
+```
+
+在伺服器元件中，請從含有 `'use client'` 的檔案匯入每個 slot。slot 不會收到您自己傳入的 props，因此請透過 hook 讀取資料，或改在用戶端元件中算繪版面配置。
+
+若要保留系統主題的按鈕，請設定 `themeSwitch={{ mode: 'light-dark-system' }}`。
+
+### 自訂頁首 [#custom-header]
+
+請將您的頁首放在 grid 區域 `header` 中，並將 `--fd-header-height` 設為頁首的高度：
+
+```tsx title="components/my-header.tsx"
+'use client';
+import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
+import { cn } from '@/lib/cn';
+
+export function MyHeader() {
+  const { open, setOpen } = useSidebar();
+
+  return (
+    <header
+      id="nd-subnav"
+      className={cn(
+        'sticky top-(--fd-docs-row-1) z-30 h-14 border-b',
+        '[grid-area:header] layout:[--fd-header-height:--spacing(14)]', // [!code highlight]
+      )}
+    >
+      {/* 您的導覽列 */}
+      <button className="md:hidden" onClick={() => setOpen(!open)}>
+        Menu
+      </button>
+    </header>
+  );
+}
+```
+
+若頁首只在行動裝置上顯示 (例如預設的頁首) ，請使用 `max-md:layout:[--fd-header-height:--spacing(14)]`。
+
+### 自訂側邊欄 [#custom-sidebar]
+
+若只想自訂項目，請繼續使用 `sidebar.components`。若要完全替換，原本 `components/layout/sidebar` 中的元件現已改為無樣式版本，並移至 `components/sidebar/base`：
+
+```tsx title="layout.tsx"
+import { sidebar } from '@/components/my-sidebar'; // [!code ++]
+
+<DocsLayout
+  sidebar={{ component: <MySidebar /> }} // [!code --]
+  sidebar={{ collapsible: false }} // [!code ++]
+  slots={{ sidebar }} // [!code ++]
+/>;
+```
+
+```tsx title="components/my-sidebar.tsx"
+'use client';
+import { Sidebar, SidebarPageTree } from 'fumadocs-ui/components/layout/sidebar'; // [!code --]
+// [!code ++:3]
+import * as Base from 'fumadocs-ui/components/sidebar/base';
+import { createPageTreeRenderer } from 'fumadocs-ui/components/sidebar/page-tree';
+import type { DocsSlots } from 'fumadocs-ui/layouts/docs';
+import { cn } from '@/lib/cn';
+
+// 傳入您自己的 `SidebarItem` 或 `SidebarFolder` 即可自訂其樣式
+const SidebarPageTree = createPageTreeRenderer(Base);
+
+function MySidebar() {
+  const content = (
+    <>
+      <div className="p-4">My Docs</div>
+      <Base.SidebarViewport>
+        <SidebarPageTree />
+      </Base.SidebarViewport>
+    </>
+  );
+
+  return (
+    <>
+      {/* 桌面版 */}
+      <Base.SidebarContent>
+        {({ collapsed: _, ...props }) => (
+          <aside
+            id="nd-sidebar"
+            className={cn(
+              '[grid-area:sidebar] md:layout:[--fd-sidebar-width:268px]',
+              'sticky top-(--fd-docs-row-1) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))]',
+              'z-20 flex w-(--fd-sidebar-width) flex-col justify-self-end border-e max-md:hidden',
+            )}
+            {...props}
+          >
+            {content}
+          </aside>
+        )}
+      </Base.SidebarContent>
+      {/* 行動版，於動畫結束時關閉 */}
+      <Base.SidebarDrawerOverlay
+        className={cn(
+          'fixed inset-0 z-40 backdrop-blur-xs',
+          'data-[state=open]:animate-fd-fade-in data-[state=closed]:animate-fd-fade-out',
+        )}
+      />
+      <Base.SidebarDrawerContent
+        className={cn(
+          'fixed inset-y-0 end-0 z-40 flex w-[85%] max-w-[380px] flex-col border-s bg-fd-background',
+          'data-[state=open]:animate-fd-sidebar-in data-[state=closed]:animate-fd-sidebar-out',
+        )}
+      >
+        {content}
+      </Base.SidebarDrawerContent>
+    </>
+  );
+}
+
+export const sidebar: DocsSlots['sidebar'] = {
+  provider: Base.SidebarProvider,
+  root: MySidebar,
+  trigger: Base.SidebarTrigger,
+  useSidebar: Base.useSidebar,
+};
+```
+
+若要建立可收合的側邊欄，請省略 `collapsible: false`，並在 `collapsed` 為 true 時隱藏 `<aside>`。您可以透過 `fumadocs-ui/layouts/docs` 的 `useDocsLayout()` 讀取版面配置的連結。
+
+若您自行算繪這些項目，由於它們不再讀取 URL，請將 `active` 傳入：
+
+```tsx
+<SidebarItem href="/docs" /> // [!code --]
+<SidebarItem href="/docs" active={pathname === '/docs'} /> // [!code ++]
+```
+
+### 翻譯 [#translations]
+
+`useI18n()` 不再回傳 `text`。[翻譯](/docs/ui/translations)的鍵現在改用英文標籤。請安裝 `@fuma-translate/react`，即可在您的元件中使用這些翻譯：
+
+```tsx
+import { useI18n } from 'fumadocs-ui/contexts/i18n'; // [!code --]
+import { useTranslations } from '@fuma-translate/react'; // [!code ++]
+
+function MyTOC() {
+  const { text } = useI18n(); // [!code --]
+  const t = useTranslations(); // [!code ++]
+
+  return (
+    <div>
+      <p>{text.toc}</p> {/* [!code --] */}
+      <p>{t('On this page')}</p> {/* [!code ++] */}
+    </div>
+  );
+}
+```
+
+如果您的網站只有一種語言，也可以直接在元件中寫入標籤文字。
+
+### 已移除的 API [#removed-apis]
+
+| 已移除                                                   | 替代方案                                              |
+| ----------------------------------------------------- | ------------------------------------------------- |
+| 版面配置的 `i18n` 選項                                       | 多語系網站會自動顯示                                        |
+| 預設搜尋對話方塊的 `type: 'static'`                            | [`useStaticSearch()`](/docs/search/orama)         |
+| `isLayoutTabActive(tab, pathname)`                    | `isLayoutTabActive(tab, useTreePath(), pathname)` |
+| `@fumadocs/radix-ui` `legacy/*` &amp; `tabs.unstyled` | 標準元件與 `preset.css`                                |
+
+以下匯入路徑也已變更：
+
+```ts
+import { getSidebarTabs } from 'fumadocs-ui/utils/get-sidebar-tabs'; // [!code --]
+import { getLayoutTabs } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { isTabActive } from 'fumadocs-ui/utils/is-active'; // [!code --]
+import { isLayoutTabActive } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import * as Menu from 'fumadocs-ui/components/ui/navigation-menu'; // [!code --]
+import { NavigationMenu } from '@base-ui/react/navigation-menu'; // [!code ++]
+```
+
+Fumadocs UI 不再隨附安裝 `lucide-react`。若您有匯入它，請自行將其加入 `package.json`。此外，請移除 `<ImageZoom />` 的 `rmiz` 選項。
+
+## 搜尋 [#search]
+
+請改用各供應商專屬的搜尋 hook，不要再使用 `useDocsSearch()` 與搜尋用戶端工廠函式：
+
+```tsx title="components/search.tsx"
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
+
+export default function CustomSearchDialog(props: SharedProps) {
+  const { search, setSearch, query } = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+
+  return (
+    <SearchDialog
+      search={search} // [!code --]
+      onSearchChange={setSearch} // [!code --]
+      isLoading={query.isLoading} // [!code --]
+      {...search} // [!code ++]
+      {...props}
+    >
+      {/* ... */}
+      <SearchDialogList items={query.data !== 'empty' ? query.data : null} /> {/* [!code --] */}
+      <SearchDialogList /> {/* [!code ++] */}
+    </SearchDialog>
+  );
+}
+```
+
+其他提供者也各有專屬的 hook：
+
+```ts
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useAlgoliaSearch, useStaticSearch } from 'fumadocs-core/search/client'; // [!code ++]
+
+useDocsSearch({ type: 'static' }); // [!code --]
+useStaticSearch(); // [!code ++]
+
+useDocsSearch({ type: 'algolia', client, indexName }); // [!code --]
+useAlgoliaSearch({ client, indexName }); // [!code ++]
+```
+
+搜尋結果不再包含 `<mark>`。請改用 CSS 為比對到的文字設定樣式：
+
+```css title="global.css"
+/* [!code --:3] */
+mark {
+  color: red;
+}
+/* [!code ++:3] */
+::highlight(fd-search) {
+  color: red;
+}
+```
+
+若您使用 Orama 進行搜尋，請移除 `localeMap` 選項。
+
+## 程式碼區塊 [#code-blocks]
+
+### MDX 設定 [#mdx-config]
+
+請從您的 MDX 設定中移除 Shiki 專用的選項：
+
+```ts title="source.config.ts"
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      langs: ['ts', 'tsx'], // [!code --]
+      lazy: false, // [!code --]
+      engine: 'oniguruma', // [!code --]
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
+});
+```
+
+### 自訂語法突顯器 [#custom-highlighters]
+
+請改用 [`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock) 或 [`createHighlights()`](/docs/headless/utils/shiki) 取代 `useShiki()` 與 `fumadocs-core/highlight/client`。您為 `.shiki`、`--shiki-light` 和 `--shiki-dark` 撰寫的樣式仍可正常運作。
+
+若要繼續使用 Shiki 處理 TextMate 語法或主題，請安裝 `shiki`，並將您自己的實例傳入 [`createShikiHighlighter()`](/docs/headless/utils/shiki#shiki)：
+
+```ts title="lib/highlighter.ts"
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
+import { createHighlighter } from 'shiki'; // [!code ++]
+
+export const highlighter = createShikiHighlighter(
+  () => defaultShikiFactory.getOrInit(), // [!code --]
+  () => createHighlighter({ themes: [], langs: [] }), // [!code ++]
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+  },
+);
+```
+
+`dynamic-codeblock.core` 中的 `<DynamicCodeBlock />` 現在可直接接收 `highlighter` 與 `components`：
+
+```tsx
+<DynamicCodeBlock
+  highlighter={() => myShikiFactory.getOrInit()} // [!code --]
+  options={{ themes, components }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+  components={components} // [!code ++]
+  lang="ts"
+  code={code}
+/>
+```
+
+## Fumadocs Core [#fumadocs-core]
+
+| 已移除                                                   | 替代方案                                                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `Source`、`configure`、`multiple()`                     | `StaticSource`、`configureDynamic`、[來源 Record](/docs/headless/source-api/source#multiple-sources) |
+| `fumadocs-core/source/plugins/slugs`                  | `loader()` 中的 `slugs` 與 `baseSlugs`                                                              |
+| `remarkAdmonition`                                    | `remarkDirectiveAdmonition`                                                                      |
+| `remarkFeedbackBlock`                                 | `remarkBlockId` (`addDataAttribute: 'feedback'`)                                                 |
+| `createRehypeCode`                                    | `rehypeCodeFromHighlighter()` + `createHighlights()`                                             |
+| `mdxAsPlaceholder`、`remark-llms.runtime`              | `output: 'function'` + `asMarkdown()`                                                            |
+| 舊版 Shiki (`highlight/shiki/full`、`highlight/client`)  | `createHighlights()` 或 `createShikiHighlighter()`                                                |
+| `search/client/mixedbread`                            | `createMixedbreadSearchAPI()` + `useFetchSearch()`                                               |
+| `HighlightedText`、`createContentHighlighter()`        | `useHighlightQuery()`                                                                            |
+| `initOrama`                                           | `initDB`                                                                                         |
+
+## 整合 [#integrations]
+
+| 套件                       | 已移除                                                                | 替代方案                                        |
+| ------------------------ | ------------------------------------------------------------------ | ------------------------------------------- |
+| OpenAPI、AsyncAPI、GraphQL | 獨立外掛、`shiki`、`shikiOptions`                                        | `loaderPlugin()`、`highlighter`              |
+| OpenAPI 互動測試區            | `writeOnly`、`readOnly`、`FormValues`                                | `usePlayground().stf`                       |
+| TypeScript               | `shiki`                                                            | `highlighter`                               |
+| Sätteri                  | `remarkAdmonition`、`remarkFeedbackBlock`、`HighlightCompileOptions` | `remarkDirectiveAdmonition`、`remarkBlockId` |
+
+`fumadocs-python` 現在預設使用 Highlights，且需要搭配 `fumadocs-core` 17。
+
+## Docgen [#docgen]
+
+`fumadocs-docgen` 已停止維護，因為 Fumadocs Core 已涵蓋其功能。請將它從您的相依套件中移除：
+
+| 已移除                              | 替代方案                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `fumadocs-docgen/remark-ts2js`   | [`fumadocs-core/mdx-plugins/remark-ts2js`](/docs/headless/mdx/remark-ts2js) 搭配 `@fumari/oxc-wasm` |
+| `remarkDocGen`、`fileGenerator()` | [`<include>`](/docs/mdx/include)                                                                  |
+| `remarkInstall`                  | [`remarkNpm`](/docs/headless/mdx/remark-npm)                                                      |
+| `remarkShow`                     | [`<show when>`](/docs/headless/mdx/remark-show)                                                   |

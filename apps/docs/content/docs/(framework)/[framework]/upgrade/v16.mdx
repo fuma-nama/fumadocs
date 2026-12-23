@@ -1,0 +1,357 @@
+---
+title: Fumadocs 16
+description: Migrate from Fumadocs 15 to 16.
+---
+
+[Fumadocs 16](/blog/v16) removes the APIs deprecated since v15.2, moves the exports of `fumadocs-core/server`, and changes the docs layout to a CSS grid.
+
+If you upgrade to Fumadocs 17 directly, prefer the replacements of [Fumadocs 17](/docs/upgrade/v17) where both guides have one.
+
+## Requirements
+
+Fumadocs 16 requires React 19.2 and Tailwind CSS 4.
+
+<show when={props.framework === 'next'}>
+
+It also requires Next.js 16, see its [upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16). Docs sites are often affected by these changes:
+
+```json title="package.json"
+{
+  "scripts": {
+    "lint": "next lint", // [!code --]
+    "lint": "eslint" // [!code ++]
+  }
+}
+```
+
+```ts title="proxy.ts (was middleware.ts)"
+export function middleware(request: NextRequest) {} // [!code --]
+export function proxy(request: NextRequest) {} // [!code ++]
+```
+
+```tsx title="opengraph-image.tsx"
+// [!code --:3]
+export default function Image({ params }: { params: { slug: string[] } }) {
+  const { slug } = params;
+}
+// [!code ++:3]
+export default async function Image({ params }: { params: Promise<{ slug: string[] }> }) {
+  const { slug } = await params;
+}
+```
+
+```js title="next.config.mjs"
+const config = {
+  images: {
+    domains: ['github.com'], // [!code --]
+    remotePatterns: [{ protocol: 'https', hostname: 'github.com' }], // [!code ++]
+  },
+};
+```
+
+`next build` uses Turbopack. If you have a custom `webpack` config, run `next build --webpack`.
+
+</show>
+
+## Fumadocs UI
+
+### Providers
+
+Import the root provider of your framework, and the contexts from their own modules:
+
+```tsx
+import { RootProvider } from 'fumadocs-ui/provider'; // [!code --]
+import { RootProvider } from 'fumadocs-ui/provider/next'; // [!code ++]
+
+// [!code --:7]
+import {
+  useI18n,
+  useSearchContext,
+  useSidebar,
+  useTreeContext,
+  useTreePath,
+} from 'fumadocs-ui/provider';
+// [!code ++:4]
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
+import { useSearchContext } from 'fumadocs-ui/contexts/search';
+import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
+import { useTreeContext, useTreePath } from 'fumadocs-ui/contexts/tree';
+```
+
+In place of `useNav()`, use the hook of your layout:
+
+```tsx
+import { useNav } from 'fumadocs-ui/contexts/layout'; // [!code --]
+import { useDocsLayout } from 'fumadocs-ui/layouts/docs'; // [!code ++]
+
+const { isTransparent } = useNav(); // [!code --]
+const { isNavTransparent } = useDocsLayout(); // [!code ++]
+```
+
+### Page
+
+```tsx title="page.tsx"
+<DocsPage
+  breadcrumb={{ full: true }} // [!code --]
+  breadcrumb={{ includePage: true, includeSeparator: true }} // [!code ++]
+  editOnGithub={{ owner, repo, path }} // [!code --]
+  lastUpdate={lastUpdate} // [!code --]
+>
+  <DocsBody>
+    <MDX />
+  </DocsBody>
+  <EditOnGitHub href={githubUrl} /> {/* [!code ++] */}
+  <PageLastUpdate date={lastUpdate} /> {/* [!code ++] */}
+</DocsPage>
+```
+
+`usePageStyles()` and `<StylesProvider />` are removed, use `className` on the page and the layout.
+
+Removed `<DocsCategory />`, use `getPageTreePeers()` instead:
+
+```tsx title="page.tsx"
+import { getPageTreePeers } from 'fumadocs-core/page-tree';
+import { source } from '@/lib/source';
+
+<Cards>
+  {getPageTreePeers(source.getPageTree(), '/docs/my-page').map((peer) => (
+    <Card key={peer.url} title={peer.name} href={peer.url}>
+      {peer.description}
+    </Card>
+  ))}
+</Cards>;
+```
+
+### Links
+
+```tsx
+import type { LinkItemType } from 'fumadocs-ui/layouts/links'; // [!code --]
+import type { LinkItemType } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { BaseLinkItem } from 'fumadocs-ui/layouts/links'; // [!code --]
+import { LinkItem } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { getLinks } from 'fumadocs-ui/layouts/shared'; // [!code --]
+import { resolveLinkItems } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+getLinks(links, githubUrl); // [!code --]
+resolveLinkItems({ links, githubUrl }); // [!code ++]
+```
+
+### Layout Styles
+
+The docs layout is a CSS grid. Give your own elements a grid area, otherwise they move the page:
+
+```tsx
+// [!code --]
+<div className="sticky top-(--fd-nav-height) h-[calc(100dvh-var(--fd-nav-height))]" />
+// [!code ++:6]
+<div
+  className={cn(
+    '[grid-area:sidebar] sticky top-(--fd-docs-row-1)',
+    'h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))]',
+  )}
+/>
+```
+
+The areas are `header`, `sidebar`, `main`, `toc`, and `toc-popover`.
+
+`#nd-page` is now the `<article>` itself, and the table of contents on mobile has a new selector:
+
+```css title="global.css"
+/* [!code --:2] */
+#nd-page article > h2 {
+}
+/* [!code ++:2] */
+#nd-page > h2 {
+}
+
+/* [!code --:2] */
+#nd-tocnav {
+}
+/* [!code ++:2] */
+[data-toc-popover] {
+}
+```
+
+`--fd-docs-row-1` also replaces `--fd-sidebar-top`. These CSS variables have no replacement: `--fd-sidebar-offset`, `--fd-layout-offset`, `--fd-page-width`, `--fd-tocnav-height`, and `--spacing-fd-container`.
+
+The layout has a maximum width by default. You can override it if needed:
+
+```css
+:root {
+  --fd-layout-width: 100vw;
+}
+```
+
+### Internal Utilities
+
+Copy the ones that you use into your project:
+
+```ts tab="lib/is-active.ts"
+const normalize = (url: string) => (url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url);
+
+export function isActive(url: string, pathname: string, nested = true): boolean {
+  const a = normalize(url);
+  const b = normalize(pathname);
+  return a === b || (nested && b.startsWith(`${a}/`));
+}
+```
+
+```ts tab="lib/merge-refs.ts"
+import type { Ref, RefCallback } from 'react';
+
+export function mergeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
+  return (value) => {
+    for (const ref of refs) {
+      if (typeof ref === 'function') ref(value);
+      else if (ref) ref.current = value;
+    }
+  };
+}
+```
+
+```ts tab="lib/cn.ts"
+export { twMerge as cn } from 'tailwind-merge';
+```
+
+Others have a replacement:
+
+```tsx
+import { ScrollArea } from 'fumadocs-ui/components/ui/scroll-area'; // [!code --]
+import { ScrollArea } from '@base-ui/react/scroll-area'; // [!code ++]
+
+import { ChevronDown } from 'fumadocs-ui/internal/icons'; // [!code --]
+import { ChevronDown } from 'lucide-react'; // [!code ++]
+
+<HideIfEmpty as="div">{children}</HideIfEmpty>; // [!code --]
+<div className="empty:hidden">{children}</div>; // [!code ++]
+```
+
+For `components/layout/*`, like `theme-toggle`, use [slots](/docs/upgrade/v17#slots), or install the source with `npx @fumadocs/cli add`.
+
+## Fumadocs Core
+
+### Server Exports
+
+```ts
+// [!code --:9]
+import {
+  createMetadataImage,
+  findNeighbour,
+  getGithubLastEdit,
+  getTableOfContents,
+  type PageTree,
+  type SortedResult,
+  type TOCItemType,
+} from 'fumadocs-core/server';
+// [!code ++:6]
+import type * as PageTree from 'fumadocs-core/page-tree';
+import { findNeighbour } from 'fumadocs-core/page-tree';
+import { getGithubLastEdit } from 'fumadocs-core/content/github';
+import { getTableOfContents } from 'fumadocs-core/content/toc';
+import type { TOCItemType } from 'fumadocs-core/toc';
+import type { SortedResult } from 'fumadocs-core/search';
+```
+
+The other utilities for page trees, like `flattenTree` and `getPageTreePeers`, also moved to `fumadocs-core/page-tree`. In place of `createMetadataImage()`, use the Metadata API of Next.js.
+
+### Source
+
+```ts
+page.file.path; // [!code --]
+page.path; // [!code ++]
+
+page.file.dirname; // [!code --]
+path.dirname(page.path); // [!code ++]
+```
+
+In place of `FileInfo` and `parseFilePath`, use `PathUtils` from `fumadocs-core/source`.
+
+Removed the `transformers` and `pageTree.attach*` options in `loader()`, use `pageTree.transformers` or a [loader plugin](/docs/headless/source-api/plugins) instead:
+
+```tsx title="lib/source.tsx"
+export const source = loader({
+  baseUrl: '/docs',
+  source: docs.toFumadocsSource(),
+  pageTree: {
+    // [!code --:4]
+    attachFile(node, file) {
+      if (file?.data.new) node.name = <NewBadge>{node.name}</NewBadge>;
+      return node;
+    },
+    // [!code ++:10]
+    transformers: [
+      {
+        file(node, filePath) {
+          const file = filePath ? this.storage.read(filePath) : undefined;
+          if (file?.format === 'page' && file.data.new)
+            node.name = <NewBadge>{node.name}</NewBadge>;
+          return node;
+        },
+      },
+    ],
+  },
+});
+```
+
+### Internationalization
+
+```ts title="proxy.ts"
+import { createI18nMiddleware } from 'fumadocs-core/i18n'; // [!code --]
+import { createI18nMiddleware } from 'fumadocs-core/i18n/middleware'; // [!code ++]
+```
+
+### Algolia
+
+```ts
+sync(client, {
+  document: 'document', // [!code --]
+  indexName: 'document', // [!code ++]
+  documents: records,
+});
+```
+
+### Orama Cloud
+
+The `@orama/core` package replaces the prior client. Update your synchronization code as follows:
+
+```ts
+import { sync } from 'fumadocs-core/search/orama-cloud';
+import { OramaCloud } from '@orama/core';
+
+// [!code highlight:4]
+const orama = new OramaCloud({
+  projectId: '<project id>',
+  apiKey: '<private api key>',
+});
+
+await sync(orama, {
+  index: '<data source id>',
+  documents: records,
+});
+```
+
+You can also continue to use the legacy Orama Cloud client:
+
+```ts
+// [!code --]
+import { oramaCloudClient } from 'fumadocs-core/search/client/orama-cloud';
+// [!code ++]
+import { oramaCloudLegacyClient } from 'fumadocs-core/search/client/orama-cloud-legacy';
+
+useSearch({
+  // [!code --]
+  client: oramaCloudClient(...),
+  // [!code ++]
+  client: oramaCloudLegacyClient(...),
+})
+```
+
+### Shiki
+
+`useShiki()` no longer has the `loading` and `withPrerenderScript` options, use `<Suspense>` instead. `rehype-code` uses the JavaScript engine by default.
+
+### Sidebar
+
+`fumadocs-core/sidebar` is removed. Use `fumadocs-ui/components/sidebar/base`, or a pre-built solution from Shadcn UI.

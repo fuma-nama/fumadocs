@@ -1,10 +1,10 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import { Home } from '@/components/home';
-import { docsRoute } from '@/lib/shared';
+import { appName, docsRoute } from '@/lib/shared';
 ---
 
-<Layout title="Fumadocs on Astro" description="The truly flexible docs framework on React.js.">
+<Layout title={appName}>
   <Home client:load pathname={Astro.url.pathname} params={Astro.params}>
     <div class="p-4 flex flex-col items-center justify-center text-center flex-1">
       <h1 class="text-xl font-bold mb-2">Fumadocs on Astro.</h1>

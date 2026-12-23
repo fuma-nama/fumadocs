@@ -28,6 +28,8 @@ const config = {
 
 `transformerTwoslash` is a Shiki transformer. Add it to the `transformers` of [Rehype Code](/docs/headless/mdx/rehype-code#transformers):
 
+<show when={props.framework !== 'astro'}>
+
 ```ts tab="unified" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
 import { transformerTwoslash } from 'fumadocs-twoslash';
@@ -55,6 +57,30 @@ export default defineConfig({
   },
 });
 ```
+
+</show>
+
+<show when={props.framework === 'astro'}>
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import fumadocs from '@fumadocs/astro';
+import { transformerTwoslash } from 'fumadocs-twoslash';
+import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+
+export default defineConfig({
+  integrations: [
+    fumadocs({
+      components: './src/components/mdx.tsx',
+      rehypeCodeOptions: {
+        transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+      },
+    }),
+  ],
+});
+```
+
+</show>
 
 Add styles. Tailwind CSS v4 is required.
 
@@ -99,6 +125,8 @@ transformerTwoslash({
   typesCache: createFileSystemTypesCache(),
 });
 ```
+
+The cache only notices changes in the code block. Delete it when the types of an imported file or package change.
 
 ### Example
 

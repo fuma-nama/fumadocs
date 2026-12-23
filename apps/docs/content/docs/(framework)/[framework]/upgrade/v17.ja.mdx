@@ -1,0 +1,518 @@
+---
+title: Fumadocs 17
+description: Fumadocs 16 から 17 への移行ガイドです。
+---
+
+[Fumadocs 17](/blog/v17) では、Fumadocs UI の基盤が Base UI に移行し、シンタックスハイライトが Shiki から Highlights に切り替わりました。また、非推奨となっていた v16 の API は削除されています。
+
+## 動作の変更 [#behavior-changes]
+
+これらの変更は、型チェックやビルドでは検出されません。
+
+### ルートフォルダーのインデックスページ [#index-page-of-root-folders]
+
+`"root": true` を指定したフォルダーには、デフォルトでインデックスページが含まれなくなりました。`pages` に `index` が含まれていない場合や、カスタムサイドバーのようにコード内で `folder.index` を参照している場合は、インデックスページを追加してください。
+
+```json title="content/docs/ui/meta.json"
+{
+  "title": "Fumadocs UI",
+  "root": true,
+  "pagesIndex": "index" // [!code ++]
+}
+```
+
+前後のページへのリンクにこのページが含まれるようになりました。除外する場合は、`findNeighbour()` の結果をフィルタリングしてください。
+
+### テーマ切り替えのショートカットキー [#theme-hotkey]
+
+`d` キーを押すと、ライトモードとダークモードが切り替わります。この機能を無効にするには、次のように設定します。
+
+```tsx title="layout.tsx"
+<RootProvider
+  theme={{
+    hotKey: false, // [!code ++]
+  }}
+/>
+```
+
+### Content Security Policy [#content-security-policy]
+
+`<DynamicCodeBlock />` と API ページでは、コードをハイライトするためにブラウザ内で WebAssembly をコンパイルします。厳格な CSP を設定している場合はこれを許可してください。許可しないと、これらのページがクラッシュします。
+
+```diff
+- script-src 'self'
++ script-src 'self' 'wasm-unsafe-eval'
+```
+
+## Base UI [#base-ui]
+
+`@fumadocs/base-ui` を使用していた場合は、`fumadocs-ui` に戻してください。
+
+### Radix UI からの移行 [#moving-from-radix-ui]
+
+Radix UI 由来のスタイルと props を更新してください。古い `data-state` セレクターはエラーを出すことなく、マッチしなくなります。
+
+| Radix UI                           | Base UI                    |
+| ---------------------------------- | -------------------------- |
+| タブの `data-state="active"`          | `data-active`              |
+| アコーディオンのトリガーの `data-state="open"`  | `data-panel-open`          |
+| コンテンツの `data-state="open"`         | `data-open`                |
+| `--radix-accordion-content-height` | `--accordion-panel-height` |
+| `--radix-popover-trigger-width`    | `--anchor-width`           |
+| `asChild`                          | `render`                   |
+| タブの `forceMount`                   | `keepMounted`              |
+| `<Accordions type="multiple">`     | `<Accordions multiple>`    |
+
+たとえば、カスタムボタンを使ったポップオーバーは次のようになります。
+
+```tsx
+// [!code --:3]
+<PopoverTrigger asChild className="data-[state=open]:bg-fd-accent">
+  <Button>Open</Button>
+</PopoverTrigger>
+// [!code ++:3]
+<PopoverTrigger render={<Button />} className="data-popup-open:bg-fd-accent">
+  Open
+</PopoverTrigger>
+```
+
+その他のトリガーやコンテンツも同様に動作します：
+
+```tsx
+// [!code --:3]
+<CollapsibleTrigger className="group data-[state=open]:font-medium">
+  <ChevronDown className="group-data-[state=open]:rotate-180" />
+</CollapsibleTrigger>
+// [!code ++:3]
+<CollapsibleTrigger className="group data-panel-open:font-medium">
+  <ChevronDown className="group-data-panel-open:rotate-180" />
+</CollapsibleTrigger>
+
+<PopoverContent
+  className="data-[state=closed]:opacity-0" // [!code --]
+  className="data-closed:opacity-0" // [!code ++]
+  onOpenAutoFocus={(e) => e.preventDefault()} // [!code --]
+  initialFocus={false} // [!code ++]
+/>
+
+<Accordions type="single" collapsible /> // [!code --]
+<Accordions /> // [!code ++]
+```
+
+アニメーションには、`animate-fd-collapsible-down` のようなキーフレームではなく、トランジションを使用します。
+
+```tsx
+<CollapsibleContent
+  className="data-[state=open]:animate-fd-collapsible-down" // [!code --]
+  // [!code ++:4]
+  className={cn(
+    'h-(--collapsible-panel-height) transition-[height]',
+    'data-starting-style:h-0 data-ending-style:h-0',
+  )}
+/>
+```
+
+コンポーネントの `className` には関数も指定できます。ラッパーでは、どちらの場合にも対応するようにしてください。
+
+```tsx title="components/my-tabs.tsx"
+import type { ComponentProps } from 'react';
+import { TabsTrigger } from 'fumadocs-ui/components/tabs';
+import { cn } from '@/lib/cn';
+
+export function MyTabsTrigger({ className, ...props }: ComponentProps<typeof TabsTrigger>) {
+  return (
+    <TabsTrigger
+      className={cn('my-class', className)} // [!code --]
+      // [!code ++:3]
+      className={(state) =>
+        cn('my-class', typeof className === 'function' ? className(state) : className)
+      }
+      {...props}
+    />
+  );
+}
+```
+
+CLI でレイアウトをインストールした場合は、`cli.json` の `uiLibrary` を `base-ui` に設定し、レイアウトを再インストールしてください。
+
+### Radix UI を使い続ける場合 [#staying-on-radix-ui]
+
+Radix UI 版は `@fumadocs/radix-ui` に移行しました。引き続き Radix UI を使用するには、`package.json` でエイリアスを設定してください。
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-ui": "npm:@fumadocs/radix-ui"
+  }
+}
+```
+
+`@fumadocs/radix-ui` は引き続き `fumadocs-core` との互換性を維持しますが、新機能や Spacious レイアウトは提供されません。`@radix-ui/*` パッケージが `package.json` に含まれていれば、独自のコンポーネントでも引き続き Radix UI を使用できます。
+
+## レイアウト [#layouts]
+
+### ページコンポーネント [#page-components]
+
+ページコンポーネントは、使用しているレイアウトからインポートします。
+
+```tsx title="page.tsx"
+import { DocsPage, DocsBody } from 'fumadocs-ui/page'; // [!code --]
+import { DocsPage, DocsBody } from 'fumadocs-ui/layouts/docs/page'; // [!code ++]
+```
+
+### スロット [#slots]
+
+レイアウトのオーバーライドには `slots` を使用し、`tabs` / `tabMode` はレイアウトに直接渡してください。スロットには要素ではなくコンポーネントを渡します：
+
+```tsx title="layout.tsx"
+<DocsLayout
+  nav={{ component: <MyHeader /> }} // [!code --]
+  themeSwitch={{ component: <MyThemeSwitch /> }} // [!code --]
+  searchToggle={{ components: { sm: <MySearchIcon />, lg: <MySearchBar /> } }} // [!code --]
+  sidebar={{ tabs, tabMode: 'navbar' }} // [!code --]
+  // [!code ++:7]
+  slots={{
+    header: MyHeader,
+    themeSwitch: MyThemeSwitch,
+    searchTrigger: { sm: MySearchIcon, full: MySearchBar },
+  }}
+  tabs={tabs}
+  tabMode="top"
+/>
+```
+
+ページについても同様です。
+
+```tsx title="page.tsx"
+import { TOCPopover, TOCProvider } from 'fumadocs-ui/layouts/docs/page/slots/toc'; // [!code ++]
+
+<DocsPage
+  footer={{ component: <MyFooter /> }} // [!code --]
+  breadcrumb={{ component: <MyBreadcrumb /> }} // [!code --]
+  tableOfContent={{ component: <MyTOC /> }} // [!code --]
+  // [!code ++:5]
+  slots={{
+    footer: MyFooter,
+    breadcrumb: MyBreadcrumb,
+    toc: { provider: TOCProvider, main: MyTOC, popover: TOCPopover },
+  }}
+/>;
+```
+
+サーバーコンポーネントでは、各スロットを `'use client'` を記述したファイルからインポートしてください。スロットには独自の props が渡されないため、フックでデータを取得するか、クライアントコンポーネント内でレイアウトをレンダリングしてください。
+
+システムテーマ用のボタンを残すには、`themeSwitch={{ mode: 'light-dark-system' }}` を設定します。
+
+### カスタムヘッダー [#custom-header]
+
+ヘッダーをグリッドエリア `header` に配置し、`--fd-header-height` にその高さを設定してください。
+
+```tsx title="components/my-header.tsx"
+'use client';
+import { useSidebar } from 'fumadocs-ui/components/sidebar/base';
+import { cn } from '@/lib/cn';
+
+export function MyHeader() {
+  const { open, setOpen } = useSidebar();
+
+  return (
+    <header
+      id="nd-subnav"
+      className={cn(
+        'sticky top-(--fd-docs-row-1) z-30 h-14 border-b',
+        '[grid-area:header] layout:[--fd-header-height:--spacing(14)]', // [!code highlight]
+      )}
+    >
+      {/* ナビゲーションバーをここに配置 */}
+      <button className="md:hidden" onClick={() => setOpen(!open)}>
+        Menu
+      </button>
+    </header>
+  );
+}
+```
+
+デフォルトのヘッダーのようにモバイルでのみ表示される場合は、`max-md:layout:[--fd-header-height:--spacing(14)]` を使用してください。
+
+### カスタムサイドバー [#custom-sidebar]
+
+項目のみをカスタマイズする場合は、引き続き `sidebar.components` を使用してください。サイドバーを完全に置き換える場合は、`components/layout/sidebar` のコンポーネントを使用できます。これらはスタイルなしのコンポーネントとして `components/sidebar/base` に移動しました。
+
+```tsx title="layout.tsx"
+import { sidebar } from '@/components/my-sidebar'; // [!code ++]
+
+<DocsLayout
+  sidebar={{ component: <MySidebar /> }} // [!code --]
+  sidebar={{ collapsible: false }} // [!code ++]
+  slots={{ sidebar }} // [!code ++]
+/>;
+```
+
+```tsx title="components/my-sidebar.tsx"
+'use client';
+import { Sidebar, SidebarPageTree } from 'fumadocs-ui/components/layout/sidebar'; // [!code --]
+// [!code ++:3]
+import * as Base from 'fumadocs-ui/components/sidebar/base';
+import { createPageTreeRenderer } from 'fumadocs-ui/components/sidebar/page-tree';
+import type { DocsSlots } from 'fumadocs-ui/layouts/docs';
+import { cn } from '@/lib/cn';
+
+// スタイルを指定するには、独自の `SidebarItem` や `SidebarFolder` を渡します
+const SidebarPageTree = createPageTreeRenderer(Base);
+
+function MySidebar() {
+  const content = (
+    <>
+      <div className="p-4">My Docs</div>
+      <Base.SidebarViewport>
+        <SidebarPageTree />
+      </Base.SidebarViewport>
+    </>
+  );
+
+  return (
+    <>
+      {/* デスクトップ */}
+      <Base.SidebarContent>
+        {({ collapsed: _, ...props }) => (
+          <aside
+            id="nd-sidebar"
+            className={cn(
+              '[grid-area:sidebar] md:layout:[--fd-sidebar-width:268px]',
+              'sticky top-(--fd-docs-row-1) h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))]',
+              'z-20 flex w-(--fd-sidebar-width) flex-col justify-self-end border-e max-md:hidden',
+            )}
+            {...props}
+          >
+            {content}
+          </aside>
+        )}
+      </Base.SidebarContent>
+      {/* モバイル(アニメーション終了時に閉じます) */}
+      <Base.SidebarDrawerOverlay
+        className={cn(
+          'fixed inset-0 z-40 backdrop-blur-xs',
+          'data-[state=open]:animate-fd-fade-in data-[state=closed]:animate-fd-fade-out',
+        )}
+      />
+      <Base.SidebarDrawerContent
+        className={cn(
+          'fixed inset-y-0 end-0 z-40 flex w-[85%] max-w-[380px] flex-col border-s bg-fd-background',
+          'data-[state=open]:animate-fd-sidebar-in data-[state=closed]:animate-fd-sidebar-out',
+        )}
+      >
+        {content}
+      </Base.SidebarDrawerContent>
+    </>
+  );
+}
+
+export const sidebar: DocsSlots['sidebar'] = {
+  provider: Base.SidebarProvider,
+  root: MySidebar,
+  trigger: Base.SidebarTrigger,
+  useSidebar: Base.useSidebar,
+};
+```
+
+サイドバーを折りたたみ可能にするには、`collapsible: false` を指定せず、`collapsed` が true の間は `<aside>` を非表示にしてください。レイアウトのリンクは、`fumadocs-ui/layouts/docs` の `useDocsLayout()` で取得できます。
+
+アイテムを独自にレンダリングする場合、アイテムは URL を読み取らなくなるため、`active` を渡してください：
+
+```tsx
+<SidebarItem href="/docs" /> // [!code --]
+<SidebarItem href="/docs" active={pathname === '/docs'} /> // [!code ++]
+```
+
+### 翻訳 [#translations]
+
+`useI18n()` は `text` を返さなくなりました。[翻訳](/docs/ui/translations)のキーは、英語のラベルそのものになりました。コンポーネントで翻訳を使用するには、`@fuma-translate/react` をインストールしてください。
+
+```tsx
+import { useI18n } from 'fumadocs-ui/contexts/i18n'; // [!code --]
+import { useTranslations } from '@fuma-translate/react'; // [!code ++]
+
+function MyTOC() {
+  const { text } = useI18n(); // [!code --]
+  const t = useTranslations(); // [!code ++]
+
+  return (
+    <div>
+      <p>{text.toc}</p> {/* [!code --] */}
+      <p>{t('On this page')}</p> {/* [!code ++] */}
+    </div>
+  );
+}
+```
+
+サイトが単一言語の場合は、ラベルをコンポーネント内に直接記述することもできます。
+
+### 削除された API [#removed-apis]
+
+| 削除                                                  | 代替                                                |
+| --------------------------------------------------- | ------------------------------------------------- |
+| レイアウトの `i18n` オプション                                 | 複数ロケールのサイトでは自動的に表示されます                            |
+| デフォルトの検索ダイアログの `type: 'static'`                     | [`useStaticSearch()`](/docs/search/orama)         |
+| `isLayoutTabActive(tab, pathname)`                  | `isLayoutTabActive(tab, useTreePath(), pathname)` |
+| `@fumadocs/radix-ui` の `legacy/*` と `tabs.unstyled` | 標準コンポーネントと `preset.css`                           |
+
+以下のインポートも移動しました：
+
+```ts
+import { getSidebarTabs } from 'fumadocs-ui/utils/get-sidebar-tabs'; // [!code --]
+import { getLayoutTabs } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import { isTabActive } from 'fumadocs-ui/utils/is-active'; // [!code --]
+import { isLayoutTabActive } from 'fumadocs-ui/layouts/shared'; // [!code ++]
+
+import * as Menu from 'fumadocs-ui/components/ui/navigation-menu'; // [!code --]
+import { NavigationMenu } from '@base-ui/react/navigation-menu'; // [!code ++]
+```
+
+`lucide-react` は Fumadocs UI と一緒にインストールされなくなりました。インポートしている場合は、`package.json` に追加してください。また、`<ImageZoom />` の `rmiz` オプションも削除してください。
+
+## 検索 [#search]
+
+`useDocsSearch()` や検索クライアントのファクトリーではなく、プロバイダーごとの検索フックを使用してください。
+
+```tsx title="components/search.tsx"
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useFetchSearch } from 'fumadocs-core/search/client'; // [!code ++]
+
+export default function CustomSearchDialog(props: SharedProps) {
+  const { search, setSearch, query } = useDocsSearch({ type: 'fetch' }); // [!code --]
+  const search = useFetchSearch(); // [!code ++]
+
+  return (
+    <SearchDialog
+      search={search} // [!code --]
+      onSearchChange={setSearch} // [!code --]
+      isLoading={query.isLoading} // [!code --]
+      {...search} // [!code ++]
+      {...props}
+    >
+      {/* ... */}
+      <SearchDialogList items={query.data !== 'empty' ? query.data : null} /> {/* [!code --] */}
+      <SearchDialogList /> {/* [!code ++] */}
+    </SearchDialog>
+  );
+}
+```
+
+他のプロバイダーにも、それぞれ専用のフックがあります：
+
+```ts
+import { useDocsSearch } from 'fumadocs-core/search/client'; // [!code --]
+import { useAlgoliaSearch, useStaticSearch } from 'fumadocs-core/search/client'; // [!code ++]
+
+useDocsSearch({ type: 'static' }); // [!code --]
+useStaticSearch(); // [!code ++]
+
+useDocsSearch({ type: 'algolia', client, indexName }); // [!code --]
+useAlgoliaSearch({ client, indexName }); // [!code ++]
+```
+
+検索結果には `<mark>` が含まれなくなりました。一致箇所のスタイルは CSS で指定してください。
+
+```css title="global.css"
+/* [!code --:3] */
+mark {
+  color: red;
+}
+/* [!code ++:3] */
+::highlight(fd-search) {
+  color: red;
+}
+```
+
+Orama で検索する場合は、`localeMap` オプションを削除してください。
+
+## コードブロック [#code-blocks]
+
+### MDX の設定 [#mdx-config]
+
+MDX の設定から、Shiki 専用のオプションを削除してください。
+
+```ts title="source.config.ts"
+export default defineConfig({
+  mdxOptions: {
+    rehypeCodeOptions: {
+      langs: ['ts', 'tsx'], // [!code --]
+      lazy: false, // [!code --]
+      engine: 'oniguruma', // [!code --]
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
+});
+```
+
+### カスタムハイライター [#custom-highlighters]
+
+`useShiki()` や `fumadocs-core/highlight/client` の代わりに、[`<DynamicCodeBlock />`](/docs/ui/components/dynamic-codeblock) または [`createHighlights()`](/docs/headless/utils/shiki) を使用してください。`.shiki`、`--shiki-light`、`--shiki-dark` に対して定義したスタイルはそのまま機能します。
+
+TextMate 文法やテーマを利用するために Shiki を引き続き使用したい場合は、`shiki` をインストールし、独自のインスタンスを [`createShikiHighlighter()`](/docs/headless/utils/shiki#shiki) に渡してください。
+
+```ts title="lib/highlighter.ts"
+import { createShikiHighlighter } from 'fumadocs-core/highlight/shiki';
+import { defaultShikiFactory } from 'fumadocs-core/highlight/shiki/full'; // [!code --]
+import { createHighlighter } from 'shiki'; // [!code ++]
+
+export const highlighter = createShikiHighlighter(
+  () => defaultShikiFactory.getOrInit(), // [!code --]
+  () => createHighlighter({ themes: [], langs: [] }), // [!code ++]
+  {
+    themes: { light: 'github-light', dark: 'github-dark' },
+    defaultColor: false,
+  },
+);
+```
+
+`dynamic-codeblock.core` の `<DynamicCodeBlock />` で、`highlighter` と `components` を直接渡せるようになりました：
+
+```tsx
+<DynamicCodeBlock
+  highlighter={() => myShikiFactory.getOrInit()} // [!code --]
+  options={{ themes, components }} // [!code --]
+  highlighter={highlighter} // [!code ++]
+  components={components} // [!code ++]
+  lang="ts"
+  code={code}
+/>
+```
+
+## Fumadocs Core [#fumadocs-core]
+
+| 削除された API                                              | 移行先                                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `Source`、`configure`、`multiple()`                      | `StaticSource`、`configureDynamic`、[ソースレコード](/docs/headless/source-api/source#multiple-sources) |
+| `fumadocs-core/source/plugins/slugs`                   | `loader()` の `slugs` と `baseSlugs`                                                             |
+| `remarkAdmonition`                                     | `remarkDirectiveAdmonition`                                                                    |
+| `remarkFeedbackBlock`                                  | `remarkBlockId` (`addDataAttribute: 'feedback'`)                                               |
+| `createRehypeCode`                                     | `rehypeCodeFromHighlighter()` + `createHighlights()`                                           |
+| `mdxAsPlaceholder`、`remark-llms.runtime`               | `output: 'function'` + `asMarkdown()`                                                          |
+| 従来の Shiki (`highlight/shiki/full`、`highlight/client`)  | `createHighlights()` または `createShikiHighlighter()`                                            |
+| `search/client/mixedbread`                             | `createMixedbreadSearchAPI()` + `useFetchSearch()`                                             |
+| `HighlightedText`、`createContentHighlighter()`         | `useHighlightQuery()`                                                                          |
+| `initOrama`                                            | `initDB`                                                                                       |
+
+## インテグレーション [#integrations]
+
+| パッケージ                    | 削除                                                                 | 代替                                          |
+| ------------------------ | ------------------------------------------------------------------ | ------------------------------------------- |
+| OpenAPI、AsyncAPI、GraphQL | スタンドアロンのプラグイン、`shiki`、`shikiOptions`                               | `loaderPlugin()`、`highlighter`              |
+| OpenAPI プレイグラウンド         | `writeOnly`、`readOnly`、`FormValues`                                | `usePlayground().stf`                       |
+| TypeScript               | `shiki`                                                            | `highlighter`                               |
+| Sätteri                  | `remarkAdmonition`、`remarkFeedbackBlock`、`HighlightCompileOptions` | `remarkDirectiveAdmonition`、`remarkBlockId` |
+
+`fumadocs-python` はデフォルトで Highlights を使用するようになり、`fumadocs-core` 17 が必要になりました。
+
+## Docgen [#docgen]
+
+`fumadocs-docgen` の機能は Fumadocs Core でカバーされるようになったため、提供を終了しました。依存関係から削除してください。
+
+| 削除されたもの                           | 代替                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `fumadocs-docgen/remark-ts2js`    | [`fumadocs-core/mdx-plugins/remark-ts2js`](/docs/headless/mdx/remark-ts2js) と `@fumari/oxc-wasm` |
+| `remarkDocGen`, `fileGenerator()` | [`<include>`](/docs/mdx/include)                                                                 |
+| `remarkInstall`                   | [`remarkNpm`](/docs/headless/mdx/remark-npm)                                                     |
+| `remarkShow`                      | [`<show when>`](/docs/headless/mdx/remark-show)                                                  |
