@@ -75,9 +75,8 @@ function connect(model: LanguageModel): LanguageModel {
 /** what the model used in all rounds and conversations, with their notes */
 function createUsage(limits: PreparedTask['limits']) {
   let spent = 0;
+  let steps = 0;
   const usage = {
-    /** counted when they start, because helpers work at the same time */
-    steps: 0,
     tokens: { input: 0, cached: 0, output: 0 },
     count({ usage: step, providerMetadata }: StepResult<ToolSet>) {
       const { cost, marketCost = cost } = providerMetadata?.gateway ?? {};
@@ -86,10 +85,15 @@ function createUsage(limits: PreparedTask['limits']) {
       usage.tokens.cached += step.inputTokenDetails?.cacheReadTokens ?? 0;
       usage.tokens.output += step.outputTokens ?? 0;
     },
-    /** the limit that ends an agent, if this share of one is reached. Its signal ends it at `minutes`. */
-    limit(share: number): 'steps' | 'spend' | undefined {
-      if (usage.steps >= limits.steps * share) return 'steps';
+    /**
+     * Counts a request before it is sent, because helpers work at the same time. Its price is only known after the answer.
+     *
+     * @returns the limit that forbids the request, if this share of one is reached. The signal of an agent ends it at `minutes`.
+     */
+    start(share: number): 'steps' | 'spend' | undefined {
+      if (steps >= Math.floor(limits.steps * share)) return 'steps';
       if (spent >= limits.spend * share) return 'spend';
+      steps++;
     },
   };
   return usage;
@@ -121,9 +125,8 @@ function createAgent(
     async prepareStep({ steps: done, messages, model, instructions }) {
       const notes = notesFor(messages, done.at(-1)?.usage.totalTokens ?? 0);
       // the run ends now
-      if (!notes || usage.limit(share)) return;
+      if (!notes || usage.start(share)) return;
       log('write notes, the context is full');
-      usage.steps++;
       // another request than the one of the steps misses the cache, and Claude can refuse it
       const write = (toolChoice?: 'none') =>
         readAnswer(
@@ -143,7 +146,7 @@ function createAgent(
         );
       let answer = await write();
       // it called a tool
-      if (answer.incomplete && !usage.limit(share)) answer = await write('none');
+      if (answer.incomplete && !usage.start(share)) answer = await write('none');
       if (answer.incomplete) return;
       return {
         messages: notes.compact(answer.text, typeof model === 'string' ? model : model.modelId),
@@ -161,12 +164,13 @@ function createAgent(
   };
   const own = config.agent?.(settings) ?? settings;
   // the config can choose another model, and which hosts get the data
+  own.model = connect(own.model);
   if (isOfGateway(own.model))
     own.tools = {
       [webSearch.name]: tool({
         ...webSearch,
         execute({ query }) {
-          const limit = usage.limit(share);
+          const limit = usage.start(share);
           if (limit) throw new Error(reached(limit));
           return searchWeb(query, {
             model: own.model,
@@ -186,14 +190,14 @@ function createAgent(
   // a stream, because Node.js gives up on an answer that takes 5 minutes to start
   const send = async (): Promise<Answer> => {
     try {
+      signal.throwIfAborted();
       const stream = await agent.stream({
         messages,
         abortSignal: signal,
         onStepStart(step) {
           messages = step.messages;
-          const limit = usage.limit(share);
+          const limit = usage.start(share);
           if (limit) calls.abort(new Error(reached(limit)));
-          else usage.steps++;
         },
         onStepEnd(step) {
           usage.count(step);

@@ -536,6 +536,8 @@ test('delegates parts of the work to other agents, within the limits of the run'
 test.each([
   // both could start their last step at the same time
   ['steps', 6, 'true'],
+  // the part is less than a step
+  ['steps', 4, 'true'],
   // a helper that waits for a tool
   ['minutes', 0.1, 'sleep 20'],
 ] as const)('helpers leave the agent a part of `limits.%s`', async (name, limit, command) => {
@@ -558,6 +560,40 @@ test.each([
     incomplete: false,
   });
   expect(JSON.stringify(prompts.at(-1)!.at(-1))).toContain(`The run reached \`limits.${name}\`.`);
+});
+
+test('a helper asked after its time sends no request', async () => {
+  const { task } = await setup();
+  const prompts: Prompt[] = [];
+  onTestFinished(() => void vi.restoreAllMocks());
+  const model = createModel({
+    answer(prompt) {
+      prompts.push(prompt);
+      if (prompts.length > 1) return [{ type: 'text', text: 'Nothing to do.' }];
+      const now = Date.now() + 50 * 60_000;
+      vi.spyOn(Date, 'now').mockReturnValue(now);
+      return [call('1', delegate.name, { tasks: ['a'] })];
+    },
+  });
+  expect(await run(await prepare(task), { model })).toMatchObject({ summary: 'Nothing to do.' });
+  expect(prompts).toHaveLength(2);
+  expect(JSON.stringify(prompts[1].at(-1))).toContain('The run reached `limits.minutes`.');
+});
+
+test('searches count for the limits', async () => {
+  const { task } = await setup('limits: { steps: 3 }');
+  const { type: _, ...end } = finish('stop', 10, '0');
+  const search = vi.fn(async () => ({ ...end, content: [], warnings: [] }));
+  const answer = vi.fn(() => [
+    call('1', webSearch.name, { query: 'a' }),
+    call('2', webSearch.name, { query: 'b' }),
+    call('3', webSearch.name, { query: 'c' }),
+  ]);
+  const model = createModel({ answer });
+  Object.assign(model, { provider: 'gateway', doGenerate: search });
+  await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
+  expect(answer).toHaveBeenCalledTimes(1);
+  expect(search).toHaveBeenCalledTimes(2);
 });
 
 test('an agent whose config chooses another provider has no search of AI Gateway', async () => {
@@ -585,7 +621,7 @@ test('an agent whose config chooses another provider has no search of AI Gateway
 
 test('a model of AI Gateway can search the web', async () => {
   const { task } = await setup(
-    `agent: (settings) => ({ ...settings, providerOptions: { gateway: { only: ['acme'] } } })`,
+    `agent: (settings) => ({ ...settings, model: 'acme/other', providerOptions: { gateway: { only: ['acme'] } } })`,
   );
   const query = 'Which Node.js versions does pnpm 12 support?';
   const id = { toolCallId: '1', toolName: webSearch.name };
@@ -610,12 +646,14 @@ test('a model of AI Gateway can search the web', async () => {
   ];
   const prompts: unknown[] = [];
   const hosts: unknown[] = [];
+  const models: unknown[] = [];
   const server = createServer(async (request, response) => {
     const { prompt, providerOptions } = (await json(request)) as {
       prompt: unknown[];
       providerOptions: unknown;
     };
     hosts.push(providerOptions);
+    models.push(request.headers['ai-language-model-id']);
     if (request.headers['ai-language-model-streaming'] !== 'true') {
       expect(JSON.stringify(prompt)).toContain(query);
       response.setHeader('content-type', 'application/json');
@@ -645,6 +683,7 @@ test('a model of AI Gateway can search the web', async () => {
   });
   // two answers and two searches
   expect(tokens.input).toBe(40);
+  expect(models).toEqual(Array(4).fill('acme/other'));
   // the searches go to the same hosts
   expect(hosts).toEqual(Array(4).fill({ gateway: { only: ['acme'] } }));
 });
@@ -1502,8 +1541,8 @@ test('a model that calls a tool instead of writing notes', async () => {
   ]);
 });
 
-test('notes count for the limits', async () => {
-  const { task } = await setup('limits: { steps: 3 }');
+test.each([3, 4])('notes and their second try count for a limit of %i steps', async (steps) => {
+  const { task } = await setup(`limits: { steps: ${steps} }`);
   let requests = 0;
   const model = createModel({
     tokens: () => 180_000,
@@ -1511,7 +1550,7 @@ test('notes count for the limits', async () => {
   });
   await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
   // two steps, and notes that called a tool
-  expect(requests).toBe(3);
+  expect(requests).toBe(steps);
 });
 
 test('notes for a service that calls the model itself', () => {
