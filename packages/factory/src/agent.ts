@@ -104,7 +104,8 @@ export async function delegateTasks(
     if (settled.status === 'rejected') throw settled.reason;
     const answer = settled.value;
     out += `# Task ${i + 1}\n\n`;
-    if ('stopped' in answer) out += `It ended early: ${answer.stopped} What is left of the limits is for you, so finish the work yourself and delegate nothing more.`;
+    if ('stopped' in answer)
+      out += `It ended early: ${answer.stopped} What is left of the limits is for you, so finish the work yourself and delegate nothing more.`;
     else if ('failed' in answer) out += `It failed: ${answer.failed}`;
     else out += answer.text || 'It ended without a report.';
     out += '\n\n';
