@@ -1,3 +1,10 @@
+## fumadocs-typescript@6.0.2
+
+### Report types that can't be resolved
+
+- A type whose import can't be found is an error instead of an empty table.
+- The error for a missing type says that the file has no export with its name.
+
 ## fumadocs-typescript@6.0.1
 
 ### TypeScript 7.1

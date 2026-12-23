@@ -1,6 +1,6 @@
 {
   "name": "create-fumadocs-versions",
-  "version": "16.3.32",
+  "version": "16.3.33",
   "private": true,
   "description": "Used to track dependency versions in create-fumadocs-app",
   "dependencies": {
