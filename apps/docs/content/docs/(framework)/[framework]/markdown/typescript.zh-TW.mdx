@@ -15,52 +15,56 @@ fumadocs-typescript
 
 ### MDX 整合 [#mdx-integration]
 
-`remarkAutoTypeTable` 是一個 remark 外掛，請將它加入您的設定：
+`remarkAutoTypeTable` 是一個 remark 外掛。請將它加入您的設定：
 
-```ts title="source.config.ts" tab="unified"
-import {
-  remarkAutoTypeTable,
-  createGenerator,
-  createFileSystemGeneratorCache,
-} from 'fumadocs-typescript';
-import { defineConfig } from 'fumadocs-mdx/config';
+<show when={props.framework !== 'astro'}>
+  ```ts title="source.config.ts" tab="unified"
+  import { remarkAutoTypeTable } from 'fumadocs-typescript';
+  import { defineConfig } from 'fumadocs-mdx/config';
 
-const generator = createGenerator({
-  // 建議：指定快取目錄
-  cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
+  export default defineConfig({
+    mdxOptions: {
+      remarkPlugins: [remarkAutoTypeTable],
+    },
+  });
+  ```
 
-export default defineConfig({
-  mdxOptions: {
-    remarkPlugins: [[remarkAutoTypeTable, { generator }]],
-  },
-});
-```
+  ```ts title="source.config.ts" tab="Sätteri"
+  import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
+  import { defineConfig } from 'fumadocs-mdx/config';
 
-```ts title="source.config.ts" tab="Sätteri"
-import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
-import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
-import { defineConfig } from 'fumadocs-mdx/config';
+  export default defineConfig({
+    satteriOptions: {
+      mdastPlugins: [remarkAutoTypeTable()],
+    },
+  });
+  ```
+</show>
 
-const generator = createGenerator({
-  // 建議：指定快取目錄
-  cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-});
+<show when={props.framework === 'astro'}>
+  ```js title="astro.config.mjs"
+  import { defineConfig } from 'astro/config';
+  import fumadocs from '@fumadocs/astro';
+  import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
 
-export default defineConfig({
-  satteriOptions: {
-    mdastPlugins: [remarkAutoTypeTable({ generator })],
-  },
-});
-```
+  export default defineConfig({
+    integrations: [
+      fumadocs({
+        components: './src/components/mdx.tsx',
+        mdastPlugins: [remarkAutoTypeTable()],
+      }),
+    ],
+  });
+  ```
+</show>
 
 它會提供一個 `auto-type-table` 元件。
 
-您可以像使用 [Auto Type Table](/docs/ui/components/auto-type-table) 一樣使用它，但需遵守以下額外規則：
+您可以比照 [Auto Type Table](/docs/ui/components/auto-type-table) 的方式使用它，但需遵守以下額外規則：
 
 * 屬性值必須是字串。
 * `path` 接受相對於該 MDX 檔案本身的路徑。
-* 您還需要將 [`TypeTable`](/docs/ui/components/type-table) 加入 MDX 元件中。
+* 您也需要將 [`TypeTable`](/docs/ui/components/type-table) 加入 MDX 元件中。
 
 ```ts title="path/to/file.ts"
 export interface MyInterface {
@@ -78,9 +82,23 @@ export interface MyInterface {
 
 ## 註解 [#annotations]
 
+### 描述與預設值 [#description-and-default]
+
+欄位的描述即為其 TSDoc 註解，預設值則取自 `@default` 標記。程式碼中實際設定的預設值不會被讀取。
+
+```ts
+interface MyInterface {
+  /**
+   * 請求失敗時重新傳送的次數。
+   * @default 3
+   */
+  retries?: number;
+}
+```
+
 ### 隱藏 [#hide]
 
-在欄位加上 `@internal` TSDoc 標籤即可將其隱藏。
+加上 `@internal` TSDoc 標記，即可隱藏欄位。
 
 ```ts
 interface MyInterface {
@@ -93,7 +111,7 @@ interface MyInterface {
 
 ### 簡化型別 [#simplified-type]
 
-您可以使用 TSDoc 的 `@remarks` 標籤來指定型別的簡化名稱。
+您可以使用 TSDoc 的 `@remarks` 標記來指定型別的簡化名稱。
 
 ```ts
 interface MyInterface {
@@ -104,7 +122,7 @@ interface MyInterface {
 }
 ```
 
-這會讓 `time` 屬性的型別顯示為 `timestamp`。
+這樣一來，`time` 屬性的型別就會顯示為 `timestamp`。
 
 ### 完整型別 [#full-type]
 
@@ -121,9 +139,9 @@ interface MyInterface {
 
 ### 型別 Href [#type-href]
 
-搭配型別表格使用時，可將屬性連結到其他位置。
+搭配型別表格使用時，可將屬性連結至其他位置。
 
-型別表格會自動產生錨點 ID，您可以利用它連結到其他型別表格。
+型別表格會自動產生錨點 ID，您可以透過它連結至另一個型別表格。
 
 ```ts
 interface MyInterface {
@@ -133,3 +151,21 @@ interface MyInterface {
   client: MyClient;
 }
 ```
+
+## 快取 [#cache]
+
+表格只需數毫秒即可產生，因此大多數網站都不需要快取。`createFileSystemGeneratorCache()` 會將表格儲存在目錄中：
+
+```ts
+import { createFileSystemGeneratorCache, createGenerator } from 'fumadocs-typescript';
+
+const generator = createGenerator({
+  cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
+});
+```
+
+請將 `generator` 傳入 `remarkAutoTypeTable` 或 `AutoTypeTable`。
+
+<Callout type="warn">
+  快取只會偵測 `path` 所指檔案的變更。若匯入的檔案或套件中的型別有所變動，請刪除快取。
+</Callout>

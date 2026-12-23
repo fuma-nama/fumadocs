@@ -6,14 +6,14 @@ description: 在您的文件中使用 TypeScript Twoslash
 ## 使用方式 [#usage]
 
 `fumadocs-twoslash` 透過 transformer 為程式碼區塊加入 [Twoslash](https://twoslash.netlify.app)。
-型別資訊由原生 TypeScript 7 編譯器以您專案的工作目錄為基準進行解析。
+型別資訊會由原生的 TypeScript 7 編譯器，從您專案的工作目錄進行解析。
 
 ```package-install
 fumadocs-twoslash
 ```
 
 <show when={props.framework === 'next'}>
-  將 `typescript` 從伺服器 bundle 中排除，改為外部套件：
+  將 `typescript` 從伺服器 bundle 中排除 (設為外部套件) ：
 
   ```js title="next.config.mjs"
   const config = {
@@ -26,35 +26,57 @@ fumadocs-twoslash
 
 `transformerTwoslash` 是一個 Shiki transformer。請將它加入 [Rehype Code](/docs/headless/mdx/rehype-code#transformers) 的 `transformers` 中：
 
-```ts tab="unified" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import { transformerTwoslash } from 'fumadocs-twoslash';
-import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+<show when={props.framework !== 'astro'}>
+  ```ts tab="unified" title="source.config.ts"
+  import { defineConfig } from 'fumadocs-mdx/config';
+  import { transformerTwoslash } from 'fumadocs-twoslash';
+  import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 
-export default defineConfig({
-  mdxOptions: {
-    rehypeCodeOptions: {
-      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+  export default defineConfig({
+    mdxOptions: {
+      rehypeCodeOptions: {
+        transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+      },
     },
-  },
-});
-```
+  });
+  ```
 
-```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import { transformerTwoslash } from 'fumadocs-twoslash';
-import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+  ```ts tab="Sätteri" title="source.config.ts"
+  import { defineConfig } from 'fumadocs-mdx/config';
+  import { transformerTwoslash } from 'fumadocs-twoslash';
+  import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 
-export default defineConfig({
-  satteriOptions: {
-    rehypeCodeOptions: {
-      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+  export default defineConfig({
+    satteriOptions: {
+      rehypeCodeOptions: {
+        transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+      },
     },
-  },
-});
-```
+  });
+  ```
+</show>
 
-加入樣式。此功能需要 Tailwind CSS v4。
+<show when={props.framework === 'astro'}>
+  ```js title="astro.config.mjs"
+  import { defineConfig } from 'astro/config';
+  import fumadocs from '@fumadocs/astro';
+  import { transformerTwoslash } from 'fumadocs-twoslash';
+  import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+
+  export default defineConfig({
+    integrations: [
+      fumadocs({
+        components: './src/components/mdx.tsx',
+        rehypeCodeOptions: {
+          transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+        },
+      }),
+    ],
+  });
+  ```
+</show>
+
+接著加入樣式。此步驟需要使用 Tailwind CSS v4。
 
 ```css title="Tailwind CSS"
 @import 'fumadocs-twoslash/twoslash.css';
@@ -87,7 +109,7 @@ console.log('Hello World');
 
 ### 快取 [#cache]
 
-您也可以透過 `typesCache` 選項啟用檔案系統快取 (選用) ：
+您可以視需要透過 `typesCache` 選項啟用檔案系統快取：
 
 ```ts twoslash title="source.config.ts"
 import { transformerTwoslash } from 'fumadocs-twoslash';
@@ -97,6 +119,8 @@ transformerTwoslash({
   typesCache: createFileSystemTypesCache(),
 });
 ```
+
+快取只會偵測程式碼區塊本身的變更。若匯入的檔案或套件的型別有所變動，請刪除快取。
 
 ### 範例 [#example]
 
