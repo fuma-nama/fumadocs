@@ -50,7 +50,7 @@ export async function publish(
   };
   if (!task.pull) {
     const next =
-      task.kind === 'init'
+      task.kind === 'init' || task.kind === 'create'
         ? 'You can push to this branch, or merge it to start maintaining your docs.'
         : 'You can push to this branch, or comment with `@fumadocs` and what to change.';
     const body = `${reason}\n\n${defuse(report)}\n\n${next}`;

@@ -69,9 +69,11 @@ export async function start(
   const ownTools = done ? {} : await within(time.signal, Promise.resolve(config.tools()));
   const tools = { ...createTools(git.root), ...ownTools };
   const prepared = await snapshot(git);
-  // the files that `fumadocs feature factory` wrote are part of the result of a setup
-  const before =
-    task.kind === 'init' && !isMerge ? (await git('rev-parse', 'HEAD^{tree}')).trim() : prepared;
+  // the files that were written before the agent are part of the result of a setup
+  const isSetup = task.kind === 'init' || task.kind === 'create';
+  const before = isSetup && !isMerge ? (await git('rev-parse', 'HEAD^{tree}')).trim() : prepared;
+  const checks = [check, ...config.checks];
+  if (task.kind === 'create') checks.push('npm run build');
   const touched: string[] = [];
   for (const { path } of await changedFiles(git, before, prepared)) touched.push(path);
   const state: RunState = {
@@ -83,7 +85,7 @@ export async function start(
     tree: prepared,
     touched,
     pending,
-    checks: [check, ...config.checks],
+    checks,
     instructions: await describeInstructions(git, task, config),
     tools: await describeTools(tools),
     ownTools: Object.keys(ownTools),
@@ -113,6 +115,11 @@ async function requestOf(
   if (kind === 'init') {
     const { setup } = await integration();
     return { request: initRequest(path.posix.join(site, 'AGENTS.md'), setup) };
+  }
+  if (kind === 'create') {
+    const { create } = await integration();
+    if (!create) throw new Error('Factory can only create docs sites with Fumadocs.');
+    return { request: create(site, request) };
   }
   if (kind !== 'upgrade' || request) return { request };
   if (config.upgrade === false)
@@ -185,6 +192,9 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
 
   if (unresolved.length > 0)
     throw new Error(`merge conflicts were not resolved in: ${unresolved.join(', ')}`);
+  // the template alone is no docs, its sample pages are gone before the agent starts
+  if (task.kind === 'create' && !edits.keys().some((file) => file.endsWith('.mdx')))
+    throw new Error(formatResult(result));
   result.files = await collectFiles(git, state, edits, tree);
   if (result.files.length === 0) {
     // a later run has to do it, only who waits for an answer gets one

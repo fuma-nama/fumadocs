@@ -68,7 +68,8 @@ Sending Messages
 
 - Stop once the reader can do the task. Most wrong statements are details that nobody needs: rare cases, how two options combine, or words like "always", "only" and "every". Leave them out, unless the task depends on them and you ran exactly that case.
 - Say what an option does in one short sentence, from the code that reads it. Its name, its comment, the `--help` text and the README are often incomplete or outdated.
-- Take samples from the examples and tests of the product, and never merge two of them into one. Run each as the whole file that the page shows, in an empty project with only what the page tells the reader to install.
+- Take samples from the examples and tests of the product, and never merge two of them into one. Run each as the whole file that the page shows, in an empty project with only what the page tells the reader to install. Do the same with a sample of the README before you copy it.
+- Names, folders and values of your own test runs don't belong in an output, like `/tmp/test`. Delete the files that you made to try something.
 
 ## Writing for the Reader
 

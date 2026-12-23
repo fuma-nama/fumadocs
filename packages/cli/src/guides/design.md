@@ -37,6 +37,10 @@ npx @fumadocs/cli@latest feature home --yes --template <template>
 
 The command prints what is left to connect under "What is Next?". Then change only the `content` object at the top of `components/home-page.tsx`, and add the demo and the pictures it shows. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
 
+- Show the real thing: a demo that the product already has as a component, copied with its stylesheet, a current screenshot from its repository or website, or code with the output that it printed.
+- Write no other components and styles, and no jokes or slogans that the product doesn't use itself.
+- Delete what is left of the template, like its texts, links and icon, and pictures that no page uses.
+
 When the product already has a website, redirect the home page to the docs and link the website in the navbar. The style still sets the typefaces of the docs.
 
 ## Colors

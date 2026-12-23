@@ -26,6 +26,8 @@ Choose the repository of your docs, and check the **Root directory** that Factor
 
 Factory then starts a setup run to create the config, unless the site already has a `factory.config.ts`.
 
+If your repository has no docs, Factory can [make a docs site](#new-docs-sites).
+
 <Callout title="If the setup run fails">
 
 Your docs may need [environment variables](#environment-variables), access to [websites](#knowledge), or a [build command](#build-command). Add them in **Settings**, then open the run and select **Run again**.
@@ -60,6 +62,15 @@ Merge it to activate Factory. The site page links to the pull request until then
 Run Factory in one place per repository. If all docs sites can run on Factory Cloud, delete `.github/workflows/docs-factory.yml` before you add them. Otherwise, stay on GitHub Actions. Your `factory.config.ts` files work without a setup pull request.
 
 </Callout>
+
+## New Docs Sites
+
+Choose a repository without docs, describe your product if you like, and select **Make docs site**. Factory opens a draft pull request with a new folder, `docs`:
+
+- A landing page with the name, the logo, and the colors of your product.
+- A quick start, guides for the most common tasks, and a reference.
+
+It is a Next.js site with its own lockfile, so your other packages don't change. Review the pages, merge the pull request, then deploy the folder to your host. To add or change pages later, [ask Factory](/docs/cli/factory#usage) in an issue.
 
 ## Running Factory
 

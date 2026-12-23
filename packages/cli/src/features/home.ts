@@ -1,9 +1,8 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Feature } from '@/features';
+import type { Feature, FeatureContext } from '@/features';
 import { exists } from '@/utils/fs';
 import { docs } from './docs';
-import { findCssEntry } from './utils';
+import { addCssImport, findSource, posix } from './utils';
 import minimal from '@/templates/home/minimal.tsx?raw';
 import minimalTheme from '@/templates/home/minimal.css?raw';
 import y2k from '@/templates/home/y2k.tsx?raw';
@@ -91,34 +90,71 @@ export const home: Feature<{ template: keyof typeof templates }> = {
     for (const [, name] of css.matchAll(/@import '((?:@[^/']+\/)?[^/']+)/g))
       ctx.addDependencies({ [name]: null });
 
-    if (!rendered)
-      ctx.note(
-        framework === 'astro'
-          ? `Replace the content of your home page with \`<HomePage />\` from \`${file}\`, inside the React island of your home layout.`
-          : `Replace the content of your home page with \`<HomePage />\` from \`${file}\`.`,
-      );
-    ctx.note(
-      `Set the title and description of the home page from the \`content\` that \`${file}\` exports, search engines and link previews show them${
-        framework === 'next'
-          ? `:
-
-export const metadata = {
-  title: { absolute: \`\${content.name}: \${content.title}\` },
-  description: content.description,
-};`
-          : '.'
-      }`,
-    );
-    const entry = await findCssEntry(ctx.project);
-    const imported =
-      entry &&
-      (await fs.readFile(path.join(cwd, entry), 'utf-8').catch(() => '')).includes('theme.css');
-    if (!imported)
-      ctx.note(
-        `Import \`${theme}\` in your global CSS file, after its other imports. It sets the typefaces of the site, so remove the fonts your root layout loads.`,
-      );
+    const styled = await addCssImport(ctx, theme);
+    if (!styled) ctx.note(`Import \`${theme}\` in your global CSS file, after its other imports.`);
+    // someone who only changes the style connected it before
+    if (!rendered) {
+      if (framework !== 'next' || !(await connectNext(ctx, file))) {
+        ctx.note(
+          framework === 'astro'
+            ? `Replace the content of your home page with \`<HomePage />\` from \`${file}\`, inside the React island of your home layout.`
+            : `Replace the content of your home page with \`<HomePage />\` from \`${file}\`.`,
+        );
+        ctx.note(
+          `Set the title and description of the home page from the \`content\` that \`${file}\` exports, search engines and link previews show them${
+            framework === 'next' ? `:\n\n${metadata}` : '.'
+          }`,
+        );
+      }
+      if (framework !== 'next' || !(await removeFont(ctx)))
+        ctx.note(
+          `\`${theme}\` sets the typefaces of the site, so remove the fonts your root layout loads.`,
+        );
+    }
     ctx.note(
       `Set the \`content\` at the top of \`${file}\`, its comments say what each field takes.`,
     );
   },
 };
+
+const metadata = `export const metadata = {
+  title: { absolute: \`\${content.name}: \${content.title}\` },
+  description: content.description,
+};`;
+
+/** show the page in place of the one of `create-fumadocs-app`, `false` if someone changed that already */
+async function connectNext(ctx: FeatureContext, file: string): Promise<boolean> {
+  const { cwd, baseDir } = ctx.project;
+  const page = await findSource(cwd, path.join(baseDir, 'app'), '>Hello World</h1>');
+  if (!page) return false;
+  const from = `@/${posix(path.relative(baseDir, file)).replace(/\.tsx$/, '')}`;
+  await ctx.write(
+    page,
+    `import { content, HomePage } from '${from}';
+
+${metadata}
+
+export default function Page() {
+  return <HomePage />;
+}
+`,
+  );
+  return true;
+}
+
+/** the font of `create-fumadocs-app`: the theme sets the typefaces, and Google Fonts can be out of reach of a build */
+const font = [
+  "import { Inter } from 'next/font/google';\n",
+  "const inter = Inter({\n  subsets: ['latin'],\n});\n\n",
+  ' className={inter.className}',
+];
+
+async function removeFont(ctx: FeatureContext): Promise<boolean> {
+  const { baseDir, info } = ctx.project;
+  let removed = false;
+  await ctx.source(path.join(baseDir, info.rootFile), ({ code, s }) => {
+    removed = font.every((part) => code.includes(part));
+    if (removed) for (const part of font) s.replace(part, '');
+  });
+  return removed;
+}

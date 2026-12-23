@@ -1822,6 +1822,71 @@ test.each([
   expect(prompts[0]).toContain(steps);
 });
 
+/** a site as the CLI created it, in a repository without docs */
+async function createSite() {
+  const { repo } = await setup();
+  const template: Record<string, string | null> = {
+    'site/.gitignore': '!*\nnode_modules\nbuilt\n',
+    'site/package.json': JSON.stringify({
+      type: 'module',
+      scripts: { build: 'touch built && ! grep -r broken content' },
+      dependencies: { 'fumadocs-core': '17.0.0' },
+    }),
+  };
+  for (const name of ['factory.config.ts', 'factory.vite.ts', 'source.ts'])
+    template[`site/${name}`] = await repo.read(`site/${name}`);
+  await repo.git('rm', '-rqf', 'site');
+  await repo.commit('chore: no docs');
+  await repo.write(template);
+  process.chdir(`${repo.git.root}/site`);
+}
+
+const newPage = (name: string, text: string): Answer => ({
+  tool: 'write',
+  input: { file_path: `site/content/${name}.mdx`, content: page('Page', text) },
+});
+
+test('creates the pages of a new site', async () => {
+  await createSite();
+  const { model, prompts } = script([
+    newPage('index', 'broken'),
+    { tool: 'write', input: { file_path: 'src/client.ts', content: '' } },
+    'A\n\nB',
+    newPage('index', 'Fine.'),
+    bash('git checkout -q src'),
+    'A\n\nB',
+  ]);
+  const task = await prepare({
+    id: 'setup',
+    title: 'Create the docs site',
+    kind: 'create',
+    request: 'It is for sailors.',
+  });
+  expect(task.limits.minutes).toBe(15);
+  const { files, checks, leftOut } = await run(task, { model });
+  expect(prompts[0]).toContain('The owner says: It is for sailors.');
+  expect(prompts[3]).toContain('Revert these files');
+  expect(prompts[3]).toContain('`npm run build` fails');
+  expect(files.map((file) => file.path)).toEqual([
+    'site/.gitignore',
+    'site/content/index.mdx',
+    'site/factory.config.ts',
+    'site/factory.vite.ts',
+    'site/package.json',
+    'site/source.ts',
+  ]);
+  expect(leftOut).toEqual([]);
+  expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+});
+
+test('a new site needs a page', async () => {
+  await createSite();
+  const { model, prompts } = script(['I have a question.']);
+  const task = await prepare({ id: 'setup', title: 'Create the docs site', kind: 'create' });
+  await expect(run(task, { model })).rejects.toThrow('I have a question.');
+  expect(prompts[0]).not.toContain('The owner says');
+});
+
 test('writes the conventions where `AGENTS.md` links to', async () => {
   const { repo } = await setup();
   await repo.write({ 'site/CLAUDE.md': 'Rules of the site.\n' });

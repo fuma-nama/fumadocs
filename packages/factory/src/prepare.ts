@@ -88,7 +88,8 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     // none in a detached checkout
     target: task.target ?? ((await git('branch', '--show-current')).trim() || undefined),
     draft: config.draft ?? true,
-    limits: config.limits ?? {},
+    // people wait for a new site
+    limits: kind === 'create' ? { minutes: 15 } : (config.limits ?? {}),
   });
 }
 
@@ -138,6 +139,8 @@ function filesOf(site: string, kind: Task['kind'], include: string[], ignore: st
       files.push(path.posix.join(site, name));
     return [...files, ...hostFiles];
   }
+  // all of the new folder
+  if (kind === 'create') return [site, ...hostFiles, path.posix.join(site, '.gitignore')];
   // globs leave out hidden files
   const files = kind === 'upgrade' ? [path.posix.join(site, '**')] : [...include];
   for (const file of ignore) files.push(`!${file}`);

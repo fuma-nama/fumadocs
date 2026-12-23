@@ -33,8 +33,8 @@ export const taskSchema = z.object({
   /** A fork PR can receive suggestions, never a commit to the base repository. */
   fork: z.number().int().positive().optional(),
   code: z.array(codeSchema).optional(),
-  /** `upgrade` updates the Fumadocs packages and migrates the site, `init` makes the site load, and reviews the config */
-  kind: z.enum(['upgrade', 'init']).optional(),
+  /** `upgrade` updates the Fumadocs packages and migrates the site, `init` makes the site load, and reviews the config, `create` writes the pages of a new site, and `request` is what its owner says about it */
+  kind: z.enum(['upgrade', 'init', 'create']).optional(),
   /** the open pull request to continue on */
   pull: z
     .object({
@@ -151,9 +151,9 @@ export function matches(file: string, files: string[]): boolean {
   return matched;
 }
 
-// Hosts can run CI before anyone reviews an edit.
+// Hosts can run CI before anyone reviews an edit, a `.gitignore` can't.
 export const canEdit = (file: string, files: string[]) =>
-  !/(?:^|\/)\.git[^/]*(?:\/|$)/i.test(file) && matches(file, files);
+  !/(?:^|\/)\.git(?!ignore$)[^/]*(?:\/|$)/i.test(file) && matches(file, files);
 
 /** the outcome of a run, from a machine that nothing trusts */
 export const resultSchema = z.object({
