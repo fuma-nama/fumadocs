@@ -1,3 +1,11 @@
+## @fumadocs/cli@1.11.1
+
+### Render inline code in the headings of the `studio` home page
+
+- Headings and link titles show code in backticks as code, like descriptions.
+- Long code wraps on small screens.
+- The design guide for agents keeps logos with gradients visible in the docs layout.
+
 ## @fumadocs/cli@1.11.0
 
 ### Upgrade across major versions with a guide
