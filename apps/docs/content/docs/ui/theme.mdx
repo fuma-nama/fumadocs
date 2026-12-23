@@ -197,18 +197,6 @@ The design system was inspired by [Shadcn UI](https://ui.shadcn.com), you can al
 }
 ```
 
-Set the colors of callouts in `@theme static`, because Tailwind CSS removes unused colors from a plain `@theme`:
-
-```css title="global.css"
-@theme static {
-  --color-fd-info: oklch(62.3% 0.214 259.815);
-  --color-fd-warning: oklch(76.9% 0.188 70.08);
-  --color-fd-error: oklch(63.7% 0.237 25.331);
-  --color-fd-success: oklch(72.3% 0.219 149.579);
-  --color-fd-idea: oklch(70.5% 0.209 60.849);
-}
-```
-
 ### Typography
 
 We have a built-in plugin forked from [Tailwind CSS Typography](https://tailwindcss.com/docs/typography-plugin).
