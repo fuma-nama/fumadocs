@@ -5,10 +5,20 @@ import {
   type ModelMessage,
   type StepResult,
   streamText,
+  tool,
   ToolLoopAgent,
   type ToolSet,
 } from 'ai';
-import { type Answer, brokeOff, callSettings, notesFor, reached, readAnswer } from './agent';
+import {
+  type Answer,
+  brokeOff,
+  callSettings,
+  delegate,
+  delegateTasks,
+  notesFor,
+  reached,
+  readAnswer,
+} from './agent';
 import type { AgentSettings } from './config';
 import { finish, type Log, start, until, within } from './round';
 import type { PreparedTask, Result } from './task';
@@ -32,12 +42,20 @@ export async function run(
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
   using time = until(state.end);
   const usage = createUsage(task.limits);
-  const ask = createAgent(started, model, usage, time.signal, log);
+  const { tools } = started;
+  const create = (tools: ToolSet) => createAgent(started, tools, model, usage, time.signal, log);
+  const ask = create({
+    ...tools,
+    [delegate.name]: tool({
+      ...delegate,
+      execute: ({ tasks }) => delegateTasks(tasks, (prompt) => create(tools)(prompt)),
+    }),
+  });
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
   return { ...state.result, tokens: usage.tokens };
 }
 
-/** what the model used in all rounds, with its notes */
+/** what the model used in all rounds and conversations, with their notes */
 function createUsage(limits: PreparedTask['limits']) {
   let spent = 0;
   const usage = {
@@ -62,7 +80,8 @@ function createUsage(limits: PreparedTask['limits']) {
 
 /** an agent that keeps its conversation between the prompts, and ends at the limits */
 function createAgent(
-  { state, config, tools }: Awaited<ReturnType<typeof start>>,
+  { state, config }: Awaited<ReturnType<typeof start>>,
+  tools: ToolSet,
   model: LanguageModel,
   usage: ReturnType<typeof createUsage>,
   time: AbortSignal,

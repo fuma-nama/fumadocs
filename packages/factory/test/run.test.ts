@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import type { ModelMessage } from 'ai';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { notesFor } from '@/agent';
+import { delegate, notesFor } from '@/agent';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, type RunState, start } from '@/round';
@@ -469,6 +469,49 @@ test.each(['steps: 2', 'spend: 0.4'])(
     });
   },
 );
+
+test('delegates parts of the work to other agents, within the limits of the run', async () => {
+  const { repo, task } = await setup(`limits: { spend: 0.7 }`);
+  const files = ['client.mdx', 'server.mdx'];
+  const prompts: Prompt[] = [];
+  const model = createModel({
+    cost: '0.1',
+    answer(prompt) {
+      prompts.push(prompt);
+      const [, first, ...rest] = prompt;
+      const [{ text }] = first.content as { text: string }[];
+      const file = files.find((file) => text.endsWith(`\n\n${file}`));
+      if (rest.length > 0) return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
+      if (!file) return [call('1', delegate.name, { tasks: files })];
+      return [call('1', 'write', { file_path: `site/content/${file}`, content: page(file) })];
+    },
+  });
+  const prepared = await prepare(task);
+  const result = await run(prepared, { model });
+  expect(result).toMatchObject({ title: 'Fix both', incomplete: false });
+  expect(result.files.map(({ path }) => path)).toEqual(files.map((file) => `site/content/${file}`));
+  expect(prompts.at(-1)!.at(-1)).toMatchObject({
+    content: [
+      {
+        output: {
+          value: '# Task 1\n\nFix client.mdx\n\nDone.\n\n# Task 2\n\nFix server.mdx\n\nDone.',
+        },
+      },
+    ],
+  });
+  // the others can't delegate
+  const offered: boolean[] = [];
+  for (const { tools } of model.doStreamCalls)
+    offered.push(tools!.some(({ name }) => name === delegate.name));
+  expect(offered).toEqual([true, false, false, false, false, true]);
+
+  await repo.git('checkout', '--', '.');
+  const spend = { ...prepared, limits: { ...prepared.limits, spend: 0.2 } };
+  expect(await run(spend, { model })).toMatchObject({
+    incomplete: true,
+    summary: 'The run reached `limits.spend`.',
+  });
+});
 
 test('the limits hold for an agent of the config', async () => {
   const { repo, task } = await setup();
@@ -1693,9 +1736,10 @@ ${config(`checks: ['exit 1'], tools: () => ({ ticket: tool({
     { role: 'system', content: state.instructions },
     { role: 'user', content: [{ type: 'text', text: state.prompt }] },
   ]);
+  // the service adds `delegate` itself
   expect(
     Object.entries(state.tools).map(([name, tool]) => ({ type: 'function', name, ...tool })),
-  ).toEqual(first.tools);
+  ).toEqual(first.tools!.filter(({ name }) => name !== delegate.name));
 
   const parsed = calls.map(({ input, ...call }) => ({ ...call, input: JSON.parse(input) }));
   const outputs = await callTools(state.ownTools, parsed);

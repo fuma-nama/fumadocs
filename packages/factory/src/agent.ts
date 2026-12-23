@@ -64,6 +64,45 @@ export const toolOutputsSchema = z
   )
   .default({});
 
+/** Lets the agent of a run hand parts of its work to others. Whoever calls the model adds it to the tools of a round, and answers it with `delegateTasks()`. */
+export const delegate = {
+  name: 'delegate',
+  description: `Let other agents do parts of your work. They work at the same time in the same checkout, with your tools except this one, and you get the report of each.
+
+- They start with an empty context and see nothing of your work. Tell each one its goal, its files, what you settled already with the file that proves it, and what to report.
+- No two of them edit the same file.
+- They help with work that would fill your context, like one page of many for each, and with a look from outside, like checking what a page claims. Do small work yourself.`,
+  inputSchema: z.object({ tasks: z.array(z.string().min(1)).min(1).max(5) }),
+};
+
+/**
+ * Does the tasks of a `delegate` call at the same time.
+ *
+ * @param ask - starts a conversation with the instructions, limits and tools of the run, without `delegate`
+ * @returns the reports, for the agent that delegated
+ */
+export async function delegateTasks(
+  tasks: string[],
+  ask: (prompt: string) => Promise<Answer>,
+): Promise<string> {
+  const answers: Promise<Answer>[] = [];
+  for (const task of tasks)
+    answers.push(
+      ask(
+        `Another agent does the task of this run, and you do one part of it. Do only this part, and leave the other changes of the checkout alone. End with a report for that agent instead of a title and a summary: what you did or found, the file or command that proves it, and what you couldn't settle.\n\n${task}`,
+      ),
+    );
+  let out = '';
+  for (const [i, answer] of (await Promise.all(answers)).entries()) {
+    out += `# Task ${i + 1}\n\n`;
+    if ('stopped' in answer) out += `It ended early: ${answer.stopped}`;
+    else if ('failed' in answer) out += `It failed: ${answer.failed}`;
+    else out += answer.text || 'It ended without a report.';
+    out += '\n\n';
+  }
+  return out.trimEnd();
+}
+
 const warned = new Set<string>();
 
 export const callSettings = {

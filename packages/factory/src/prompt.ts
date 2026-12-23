@@ -5,15 +5,16 @@ import type { Git } from './git';
 import { lockfiles } from './packages';
 import { hostFiles, siteOf } from './prepare';
 import type { PreparedTask } from './task';
+import { bash } from './tools';
 
 const instructions = `You keep the docs of a project true to its code. The task is a change to the code, or a request.
 
 1. Decide whether readers are affected. Docs change when something that readers call, configure, see or rely on is new or works differently. They don't for refactors, tests, tooling, performance, or fixes that make the code do what the docs already say. Then finish without edits, and say why in one sentence. A public feature that no page mentions is a gap, not a reason to skip it.
 2. Find every place that is wrong now, before the first edit. List what the change removes, renames, deprecates, replaces or alters. Search all docs for each old name, for code that uses it, and for sentences that describe the old behaviour in other words, like a limit that is gone. Code that uses a deprecated or replaced API is outdated, even if it still works. Don't cut a search with \`head\`, the tool shortens long output itself and says how much it left out. Open the pages that a search finds, the wrong sentence can be next to the match and use other words.
-3. Settle each fact in the code, types and tests, not from memory or a commit message. If it depends on a version, a default or a setup, say so. Check facts about other tools in their current docs with \`curl -sL -H 'Accept: text/markdown, */*'\`, some websites can be blocked here.
-4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Create a page only if none fits. When you create, rename or remove one, do the same where the site lists its pages, like the \`meta.json\` of its folder or the config of a sidebar.
+3. Settle each fact before you write it, not from memory or a commit message. Read the code, types and tests, and for what it does, like an order, a default or an output, run it in a short script. What you can't settle stays out of the docs and goes into your summary. If a fact depends on a version, a default or a setup, say so. Check facts about other tools in their current docs with \`curl -sL -H 'Accept: text/markdown, */*'\`, some websites can be blocked here.
+4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Write for someone who came with a task: the usual case first, in one or two short sentences, and code or a table for everything that has a form. Leave out how it works inside and where you learned it. A heading names what readers search for, with its parts one level below. Create a page only if none fits. When you create, rename or remove one, do the same where the site lists its pages, like the \`meta.json\` of its folder or the config of a sidebar.
 5. For the same edit in many places, write a script and read its diff.
-6. Before you finish, search the docs for each old form on your list again, read \`git diff\`, and revert what the task doesn't need.
+6. Before you finish, search the docs for each old form on your list again, read \`git diff\`, and revert what the task doesn't need. Check each claim and example in it once more, as if someone else wrote it.
 
 A maintainer can also ask for a review or an answer instead of edits. Then edit nothing. A review says which pages are wrong or missing, and what each of them should say. A request with nothing but a mention asks you to update the docs for its issue or pull request.
 
@@ -52,11 +53,21 @@ export async function describeInstructions(git: Git, include: string[]): Promise
       // one is often a link to the other
       if (content && !guides.has(content)) guides.set(content, file);
     }
-  if (guides.size === 0) return instructions;
+  const prompt = `${instructions}\n\n${await describeShell(git.root)}`;
+  if (guides.size === 0) return prompt;
   let out = '';
   for (const [content, file] of guides) out += `\n\n# ${file}\n\n${content}`;
   // the ones of the docs are the last
-  return `${instructions}\n\nThe project has these guides for agents. Follow what they say about docs, terms and style, and skip their commands for tests and builds:${out.slice(-64_000).toWellFormed()}`;
+  return `${prompt}\n\nThe project has these guides for agents. Follow what they say about docs, terms and style, and skip their commands for tests and builds:${out.slice(-64_000).toWellFormed()}`;
+}
+
+/** without it, agents look for tools like Python first */
+async function describeShell(cwd: string): Promise<string> {
+  const { output } = await bash(
+    'for name in npm pnpm yarn bun git curl jq rg python3; do command -v $name >/dev/null && echo $name; done; true',
+    { cwd },
+  );
+  return `Your shell has Node.js ${process.versions.node}, ${output.trim().split('\n').join(', ')} and the usual Unix commands. Write scripts in Node.js, and install nothing else for them.`;
 }
 
 export function describeTask(
