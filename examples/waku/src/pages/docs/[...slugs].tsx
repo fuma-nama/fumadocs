@@ -11,7 +11,7 @@ import {
 } from 'fumadocs-ui/layouts/docs/page';
 import { unstable_notFound } from 'waku/router/server';
 import { getMDXComponents } from '@/components/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { appName, getPageImageUrl, gitConfig } from '@/lib/shared';
 
 export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
   const page = source.getPage(slugs);
@@ -21,6 +21,8 @@ export default async function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
   const markdownUrl = `/llms.mdx${page.url}.md`;
   return (
     <DocsPage toc={toc}>
+      <title>{`${page.data.title} | ${appName}`}</title>
+      <meta name="description" content={page.data.description} />
       <meta property="og:image" content={getPageImageUrl(page).url} />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
