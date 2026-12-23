@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import type { LanguageModel, OutputInterface, ToolLoopAgentSettings, ToolSet } from 'ai';
 import { integration } from './integrations';
+import { type Knowledge, toolsOf } from './knowledge';
 import { importModule } from './site';
 import type { SourceInput } from './source';
 import { isSiteConfig, type PreparedTask, type Task } from './task';
@@ -35,6 +36,8 @@ export interface FactoryConfig {
   plugins?: FactoryPlugin[];
   /** Shell commands that have to pass, like a type check. The agent fixes what its edits break, files that only a check writes are no edits. */
   checks?: string[];
+  /** What the agent can look things up in, next to the repository, by name. It can search the web with models of AI Gateway, unless `web` is `false`. */
+  knowledge?: Knowledge;
   /** More tools for the agent, next to its shell. Called once, when the agent starts. */
   tools?: () => Awaitable<ToolSet>;
   /** Changes the settings of the agent, like its `reasoning`. */
@@ -67,7 +70,7 @@ export interface FactoryConfig {
  * Like the config, it runs in the checkout: in GitHub Actions and on a laptop. It is never next to a token that can write to the repository, what needs one is a `Platform`.
  */
 export interface FactoryPlugin extends Partial<
-  Pick<FactoryConfig, 'include' | 'ignore' | 'checks' | 'tools'>
+  Pick<FactoryConfig, 'include' | 'ignore' | 'checks' | 'knowledge' | 'tools'>
 > {
   /** Instructions for the agent in every run, in Markdown. */
   instructions?: string;
@@ -108,8 +111,9 @@ async function merge({ plugins = [], ...own }: FactoryConfig): Promise<LoadedCon
     include: [],
     ignore: [],
     checks: [],
+    knowledge: {},
     async tools() {
-      const tools: ToolSet = {};
+      const tools = toolsOf(loaded.knowledge);
       for (const part of parts) Object.assign(tools, await part.tools?.());
       return tools;
     },
@@ -120,11 +124,12 @@ async function merge({ plugins = [], ...own }: FactoryConfig): Promise<LoadedCon
       return request;
     },
   };
-  for (const { include = [], ignore = [], checks = [], instructions } of parts) {
+  for (const { include = [], ignore = [], checks = [], knowledge, instructions } of parts) {
     if (instructions) loaded.instructions += `${loaded.instructions && '\n\n'}${instructions}`;
     loaded.include.push(...include);
     loaded.ignore.push(...ignore);
     loaded.checks.push(...checks);
+    Object.assign(loaded.knowledge, knowledge);
   }
   return loaded;
 }

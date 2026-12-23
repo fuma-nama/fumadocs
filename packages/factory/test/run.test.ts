@@ -540,6 +540,52 @@ test('only models of AI Gateway search the web, unless the config takes it away'
   expect(await hasSearch('gateway')).toBe(false);
 });
 
+test('looks things up in the sources of the config and its plugins', async () => {
+  const { task } = await setup(`
+    knowledge: {
+      web: false,
+      tickets: {
+        description: 'Bugs, like \`T-42\`.',
+        tickets: { 'T-42': { title: 'Rename the client' } },
+        search(query) { return Response.json({ query, ids: Object.keys(this.tickets) }); },
+        read(id) { return this.tickets[id] ?? new Response('', { status: 404 }); },
+      },
+    },
+    plugins: [{
+      knowledge: {
+        wiki: { description: 'Decisions.', read: () => 'a'.repeat(40_000) },
+        tickets: { description: 'Old bugs.', search: () => 'old', read: () => 'old' },
+      },
+    }],
+  `);
+  const { model, prompts } = script([
+    { tool: 'search_tickets', input: { query: 'client' } },
+    { tool: 'read_tickets', input: { target: 'T-42' } },
+    { tool: 'read_tickets', input: { target: 'T-1' } },
+    { tool: 'read_wiki', input: { target: 'a' } },
+    'Nothing to do.',
+  ]);
+  await run(await prepare(task), { model: Object.assign(model, { provider: 'gateway' }) });
+  expect(prompts[1]).toContain(JSON.stringify('{"query":"client","ids":["T-42"]}'));
+  expect(prompts[2]).toContain(JSON.stringify('{"title":"Rename the client"}'));
+  expect(prompts[3]).toContain('it answered with the status 404');
+  expect(prompts[4]).toContain('[10000 characters left out]');
+  const names: string[] = [];
+  for (const { name } of model.doStreamCalls[0].tools!) names.push(name);
+  // the list is without the web, and the wiki has nothing to search
+  expect(names).toEqual([
+    ...['bash', 'read', 'edit', 'write'],
+    ...['read_wiki', 'search_tickets', 'read_tickets', delegate.name],
+  ]);
+});
+
+test('a source needs a name that providers accept', async () => {
+  const { task } = await setup(`knowledge: { 'my tickets': { description: '', read: () => '' } },`);
+  await expect(run(await prepare(task), { model: script([]).model })).rejects.toThrow(
+    "`my tickets` can't be the name of a knowledge source",
+  );
+});
+
 test('a model of AI Gateway can search the web', async () => {
   const { task } = await setup(
     `agent: (settings) => ({ ...settings, model: 'acme/other', providerOptions: { gateway: { only: ['acme'] } } })`,
