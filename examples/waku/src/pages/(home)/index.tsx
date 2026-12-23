@@ -1,8 +1,10 @@
 import { Link } from 'waku';
+import { appName } from '@/lib/shared';
 
 export default function Home() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center">
+      <title>{appName}</title>
       <h1 className="font-medium text-xl mb-4">Fumadocs on Waku.</h1>
       <Link
         to="/docs"
