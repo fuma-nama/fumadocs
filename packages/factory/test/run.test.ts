@@ -529,7 +529,7 @@ test('delegates parts of the work to other agents, within the limits of the run'
   prompts.length = 0;
   expect(await run(early, { model })).toMatchObject({ title: 'Fix both', incomplete: false });
   expect(JSON.stringify(prompts.at(-1)!.at(-1))).toContain(
-    'It ended early: The run reached `limits.spend`.',
+    'It ended early: The run reached `limits.spend`. What is left of the limits is for you, so finish the work yourself and delegate nothing more.',
   );
 });
 

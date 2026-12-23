@@ -74,7 +74,7 @@ export const delegate = {
 - They start with an empty context and see nothing of your work. Tell each one its goal, its files, what you settled already with the file that proves it, and what to report.
 - No two of them edit the same file.
 - They help with work that would fill your context, like one page of many for each, and with a look from outside, like checking what a page claims. Do small work yourself.
-- They use up the limits of this run. Give each a small task, and say when it is done.`,
+- They use up the limits of this run. Give each a small task, and say what makes it done.`,
   inputSchema: z.object({ tasks: z.array(z.string().min(1)).min(1).max(5) }),
 };
 
@@ -104,7 +104,7 @@ export async function delegateTasks(
     if (settled.status === 'rejected') throw settled.reason;
     const answer = settled.value;
     out += `# Task ${i + 1}\n\n`;
-    if ('stopped' in answer) out += `It ended early: ${answer.stopped}`;
+    if ('stopped' in answer) out += `It ended early: ${answer.stopped} What is left of the limits is for you, so finish the work yourself and delegate nothing more.`;
     else if ('failed' in answer) out += `It failed: ${answer.failed}`;
     else out += answer.text || 'It ended without a report.';
     out += '\n\n';

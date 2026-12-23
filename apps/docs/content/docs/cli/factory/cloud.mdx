@@ -213,7 +213,7 @@ For an app, you can allow all channels or teams, or only the ones you choose. Fa
 
 <Callout type="warn">
 
-Details from these conversations can end up in the docs, pull requests and replies. If the repository is public, anyone can read them.
+Details from these conversations can end up in the docs, pull requests and replies. If the repository is public, anyone can read them, so Factory only looks there when a maintainer asks for something.
 
 </Callout>
 
@@ -241,7 +241,7 @@ Use a read-only token. Anyone with push access can start a run, and a registry t
 
 ### Configuration Differences
 
-Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the version of `@fumadocs/factory` in your repository, with these differences:
+Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the version of `@fumadocs/factory` in your repository, or the latest version if it isn't installed there. These things are different:
 
 - `model` and `agent` are ignored, because Factory Cloud chooses the model.
 - A push with only Markdown, tests, `package.json`, or hidden files doesn't start a run. The next run includes its changes.
