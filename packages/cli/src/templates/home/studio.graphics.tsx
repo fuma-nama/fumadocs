@@ -39,7 +39,7 @@ export type Graphic =
   | Product
   /** a benchmark that the product publishes: its own bar first, then what readers compare it with */
   | { kind: 'chart'; caption: string; bars: { label: string; value: number; display: string }[] }
-  /** three to nine names that a reader looks for, like the platforms it runs on. For one section at most */
+  /** six names that a reader looks for, like the platforms it runs on, with two to four words each. For one section at most */
   | { kind: 'parts'; parts: { title: string; description?: string }[] };
 
 const beam = '-inset-y-[30%] -left-[6%] right-[2%] rotate-9 skew-x-[-26deg]';
@@ -145,7 +145,7 @@ export function Hero({
   // the text on a wall as wide as the page, and the product in front of its lower edge
   if (layout === 'wide')
     return (
-      <section className="relative isolate grid gap-x-16 gap-y-7 px-(--gutter) pt-12 [--brand:var(--color-fd-primary)] [--ink:var(--color-fd-primary-foreground)] *:min-w-0 lg:grid-cols-[7fr_5fr] lg:pt-20">
+      <section className="relative isolate grid gap-y-7 px-(--gutter) pt-12 [--brand:var(--color-fd-primary)] [--ink:var(--color-fd-primary-foreground)] *:min-w-0 lg:pt-20">
         <Wall
           brand
           light={2}
@@ -155,7 +155,7 @@ export function Hero({
         <div className="contents text-(--ink) not-dark:[--color-fd-primary-foreground:var(--brand)] not-dark:[--color-fd-primary:var(--ink)] dark:text-fd-foreground">
           {children}
         </div>
-        <div className="col-span-full mt-5 lg:mt-9">
+        <div className="mt-5 lg:mt-9">
           <Draw {...product} />
         </div>
       </section>
@@ -303,7 +303,7 @@ function Parts({ parts }: Extract<Graphic, { kind: 'parts' }>) {
             {part.title}
           </span>
           {part.description && (
-            <span className="mt-0.5 block text-[0.8125rem] leading-snug opacity-80">
+            <span className="mt-0.5 block text-[0.8125rem] leading-snug opacity-80 *:wrap-anywhere *:whitespace-normal">
               <Text>{part.description}</Text>
             </span>
           )}
@@ -317,8 +317,7 @@ function Parts({ parts }: Extract<Graphic, { kind: 'parts' }>) {
 export function Text({ children }: { children: string }) {
   return children.split('`').map((part, i) =>
     i % 2 ? (
-      // it moves to the next line as one word
-      <code key={i} className="inline-block max-w-full text-[0.9em] wrap-anywhere">
+      <code key={i} className="text-[0.9em] whitespace-nowrap">
         {part}
       </code>
     ) : (

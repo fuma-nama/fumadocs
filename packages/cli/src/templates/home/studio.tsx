@@ -20,7 +20,7 @@ interface Content {
 
 // The text of the home page. Change it for your product, the design works as it is.
 // Take every claim and number from its README or docs, in their tone: no jokes or slogans of your own. A description is
-// one or two short sentences on what the reader gains. In `sections` and `links`, code goes in backticks, like `--watch`
+// up to 25 words on what the reader gains. In `sections` and `links`, code goes in backticks, like `--watch`, once at most
 export const content: Content = {
   // the product's name as people write it, set in letters as large as the product. A mark that is text fits too, like ⌘K
   name: 'Product',
@@ -34,13 +34,15 @@ export const content: Content = {
   // 1. `{ kind: 'demo', demo: <Demo /> }` when it renders something in a browser, like a UI library: the visitor uses
   //    it right here. Install the product, copy the best demo of its website or examples to `components/demo.tsx` with
   //    its stylesheet and icons, start that file with `'use client'` and import it here. It shows what a user would
-  //    build, so don't write one with items like "a" and "b". Its popups go in a portal. It must not take the focus or
-  //    scroll the page on load, like a list that selects an item and scrolls to it
+  //    build, so don't write one with items like "a" and "b". The page draws the frame, so take its own width, border,
+  //    corners and shadow away. Its popups go in a portal. It must not take the focus or scroll the page on load, like
+  //    a list that selects an item and scrolls to it
   // 2. `{ kind: 'image', src, dark, alt, width, height }` for an app, and for a CLI with a picture of its terminal.
   //    Look in the README and the website of the product. Crop the file to the app or the terminal itself, like with
   //    `sharp(file).extract({ left, top, width, height })`: no browser, margin or shadow around it, the page draws its
-  //    own. All four corners of the file are the app, never transparent, and `width` and `height` are of the cropped
-  //    file. One of 1600px or more takes the width of the page
+  //    own. Pictures in a README often have a window on a plain background, so cut inside the border of that window. All
+  //    four corners of the file are the app, never transparent, and `width` and `height` are of the cropped file. One
+  //    of 1600px or more takes the width of the page
   // 3. `code` when it has neither: the shortest example that shows what the product does
   product: {
     kind: 'code',
@@ -52,7 +54,7 @@ export const content: Content = {
   // two to four reasons to use the product, the strongest first. `title` is a claim, like "Update a whole monorepo in one
   // run.", not a label like "Monorepo support". `graphic` lets the visitor see that it is true before a click: another
   // demo or picture of the product if there is one, else code, for at most two sections in a row. The other kinds are
-  // described at `Graphic` in `home-graphics.tsx`
+  // described at `Graphic` in `home-graphics.tsx`. `link.title` says what the reader does next, like "Connect an agent"
   sections: [
     {
       title: 'Say why the product is good in one claim.',
@@ -136,7 +138,7 @@ export function HomePage() {
     <div className="@container flex flex-1 flex-col gap-24 overflow-x-clip pb-24 [--gutter:max(1rem,calc(50cqw-var(--fd-layout-width,1400px)/2+1rem))] lg:gap-32 lg:pb-32">
       <Hero layout={layout} name={name} product={product}>
         <h1 className={`${voice} ${sizes[layout]}`}>{title}</h1>
-        <div className="grid gap-7 self-end">
+        <div className="grid gap-7">
           <p className={body}>{description}</p>
           {actions}
         </div>
@@ -147,7 +149,7 @@ export function HomePage() {
           key={section.title}
           className={`grid items-start gap-x-16 gap-y-10 px-(--gutter) *:min-w-0 ${i % 2 ? 'lg:grid-cols-[5fr_7fr]' : 'lg:grid-cols-[7fr_5fr] lg:*:first:order-1'}`}
         >
-          <div className="grid gap-6 border-t-[1.5px] border-current pt-8 lg:sticky lg:top-24 lg:pt-10">
+          <div className="grid gap-6 lg:sticky lg:top-24">
             <h2 className={`${voice} text-4xl`}>{section.title}</h2>
             <p className={body}>
               <Text>{section.description}</Text>
