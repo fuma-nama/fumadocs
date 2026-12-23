@@ -187,7 +187,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       tree,
       touched: [...touched],
       result,
-      prompt: `${feedback.join('\n\n')}\n\nFix what your edits caused, and leave the rest. Then end with the title and the summary of all your edits again.`,
+      prompt: `${feedback.join('\n\n')}\n\nFix what your edits caused, and leave the rest. Then end with the title and the summary of all your edits again, for a reviewer who never saw this failure.`,
     };
 
   if (unresolved.length > 0)
