@@ -9,7 +9,7 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { appName, getPageImageUrl, gitConfig } from '@/lib/shared';
 import { Suspense, use } from 'react';
 import { useMDXComponents } from '@/components/mdx';
 
@@ -22,7 +22,13 @@ export const Route = createFileRoute('/docs/$')({
     return data;
   },
   head: ({ loaderData }) => ({
-    meta: loaderData ? [{ property: 'og:image', content: loaderData.imageUrl }] : [],
+    meta: loaderData
+      ? [
+          { title: `${loaderData.title} | ${appName}` },
+          { name: 'description', content: loaderData.description },
+          { property: 'og:image', content: loaderData.imageUrl },
+        ]
+      : [],
   }),
 });
 

@@ -13,7 +13,7 @@ import { baseOptions } from '@/lib/layout.shared';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { useMDXComponents } from '@/components/mdx';
 import { use } from 'react';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { appName, getPageImageUrl, gitConfig } from '@/lib/shared';
 
 export async function loader({ params }: Route.LoaderArgs) {
   const slugs = params['*'].split('/').filter((v) => v.length > 0);
@@ -52,7 +52,7 @@ function Content({
 
   return (
     <DocsPage toc={toc}>
-      <title>{title}</title>
+      <title>{`${title} | ${appName}`}</title>
       <meta name="description" content={description} />
       <meta property="og:image" content={imagePath} />
       <DocsTitle>{title}</DocsTitle>
