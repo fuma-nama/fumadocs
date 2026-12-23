@@ -7,6 +7,7 @@ import {
   type Graphic,
   Hero,
   type Image,
+  type Layout,
   Stage,
   Wall,
 } from './home-graphics';
@@ -31,7 +32,7 @@ interface Content {
 
 // The text of the home page. Change it for your product, the design works as it is.
 export const content: Content = {
-  // the product's name as people write it: it stands large behind the first picture
+  // the product's name as people write it: it stands large on the first screen, except above a wide screenshot
   name: 'Product',
   // what the product is for, in one line
   title: 'Say what your product is for in one line.',
@@ -99,8 +100,37 @@ export const content: Content = {
   ],
 };
 
+// the product decides how the first screen is composed: a demo or a tall screenshot stands beside the text, a wide
+// screenshot under it, and code under the name
+const layout: Layout =
+  content.demo || (content.image && content.image.width < content.image.height)
+    ? 'split'
+    : content.image
+      ? 'wide'
+      : 'poster';
+
+const serif = 'font-(family-name:--font-display) leading-[1.05] font-semibold tracking-[-0.012em]';
+// what follows from the first screen, so that two sites don't look alike below it either: the side and the light
+// that the sections `start` with, the rows of links, the voice of the titles and the color of the walls
+const looks = {
+  split: { start: 0, row: 'py-1.5', title: `${serif} [--title:3rem]`, page: '' },
+  wide: {
+    start: 2,
+    row: 'border-t border-fd-foreground/20 py-2.5',
+    title: `${serif} [--title:4.75rem]`,
+    page: '',
+  },
+  poster: {
+    start: 1,
+    row: 'border-t border-fd-foreground/20 py-2.5',
+    title: 'leading-[1.08] font-bold tracking-[-0.03em] [--title:2.5rem]',
+    page: '[--color-wall:color-mix(in_oklab,var(--color-fd-primary)_42%,var(--color-fd-background))] dark:[--color-wall:color-mix(in_oklab,var(--color-fd-primary)_20%,var(--color-fd-background))]',
+  },
+};
+
 export function HomePage() {
   const { name, title, description, install, image, demo, links, examples, sections } = content;
+  const { start, page, row } = looks[layout];
   const [first] = links;
   const actions = (
     <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
@@ -132,7 +162,7 @@ export function HomePage() {
         <Link
           key={link.title}
           href={link.href}
-          className="group col-span-full grid grid-cols-subgrid py-1.5 focus-visible:outline-2 focus-visible:outline-fd-primary"
+          className={`group col-span-full grid grid-cols-subgrid ${row} focus-visible:outline-2 focus-visible:outline-fd-primary`}
         >
           <span className="font-medium underline-offset-4 group-hover:underline">{link.title}</span>
           <span className="text-fd-muted-foreground text-pretty">{link.description}</span>
@@ -142,20 +172,22 @@ export function HomePage() {
   );
 
   return (
-    <div className="@container flex flex-1 flex-col overflow-x-clip pb-24 [--gutter:max(1rem,calc(50cqw-var(--fd-layout-width,1400px)/2+1rem))]">
-      {/* the text, and the first picture printed to the edge of the page */}
-      <section className="grid [--stage:max(32rem,min(calc(100svh-3.5rem),60rem))] lg:min-h-(--stage) lg:grid-cols-[calc(var(--gutter)+25rem)_minmax(0,1fr)] xl:grid-cols-[calc(var(--gutter)+30rem)_minmax(0,1fr)]">
-        <div className="grid grid-cols-[minmax(0,1fr)] content-center gap-7 px-(--gutter) py-10 lg:pe-10 xl:pe-14">
+    <div
+      className={`${page} @container flex flex-1 flex-col overflow-x-clip pb-24 [--stage:max(32rem,min(calc(100svh-3.5rem),60rem))] [--gutter:max(1rem,calc(50cqw-var(--fd-layout-width,1400px)/2+1rem))]`}
+    >
+      <Hero layout={layout} name={name} image={image} demo={demo} examples={examples}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-7">
           <Heading as="h1" title={title} />
-          <p className="text-[1.0625rem] leading-normal text-pretty">{description}</p>
+          <p className="max-w-xl text-[1.0625rem] leading-normal text-pretty">{description}</p>
           {actions}
           <Tear />
-          {pages}
+          {layout !== 'wide' && pages}
         </div>
-        <Hero name={name} image={image} demo={demo} examples={examples} />
-      </section>
+        {layout === 'wide' && <div className="self-end">{pages}</div>}
+      </Hero>
 
-      {sections.map((section, i) => {
+      {sections.map((section, n) => {
+        const i = n + start;
         // steps run along a line, so their picture takes the width of the page
         const wide = section.graphic?.kind === 'steps';
         return (
@@ -205,7 +237,11 @@ export function HomePage() {
           {actions}
         </div>
         {(image || demo) && examples.length > 0 ? (
-          <Wall brand className="px-4 py-12 max-sm:-mx-(--gutter) sm:rounded-3xl sm:px-12">
+          <Wall
+            brand
+            light={start}
+            className="px-4 py-12 max-sm:-mx-(--gutter) sm:rounded-3xl sm:px-12"
+          >
             <div className="relative">
               <Examples examples={examples} />
             </div>
@@ -229,15 +265,16 @@ function Heading({ as: Tag, title }: { as: 'h1' | 'h2'; title: string }) {
     if (leading.test(title.slice(title.lastIndexOf(' ', i - 1) + 1, i))) continue;
     if (Math.abs(title.length - 2 * i) < Math.abs(title.length - 2 * at)) at = i;
   }
+  const span = layout === 'split' ? 'block' : '';
   return (
     <div className="@container">
       <Tag
         style={{ '--columns': Math.max(at, title.length - at) } as CSSProperties}
         // the longer line sets the size, a character is about half an em wide
-        className={`font-(family-name:--font-display) text-[clamp(2.125rem,calc(100cqi/var(--columns)/0.52),var(--size))] leading-[1.05] font-semibold tracking-[-0.012em] text-balance wrap-anywhere ${Tag === 'h1' ? '[--size:3rem]' : '[--size:3.25rem]'}`}
+        className={`text-[clamp(2.125rem,calc(100cqi/var(--columns)/0.52),var(--size))] text-balance wrap-anywhere ${looks[layout].title} ${Tag === 'h1' ? '[--size:var(--title)]' : '[--size:3.25rem]'}`}
       >
-        <span className="block">{title.slice(0, at)}</span>{' '}
-        <span className="block italic">{title.slice(at + 1)}</span>
+        <span className={span}>{title.slice(0, at)}</span>{' '}
+        <span className={span && 'block italic'}>{title.slice(at + 1)}</span>
       </Tag>
     </div>
   );
@@ -245,6 +282,7 @@ function Heading({ as: Tag, title }: { as: 'h1' | 'h2'; title: string }) {
 
 /** the perforation between a text and what follows it, with chevrons toward the picture */
 function Tear({ back = false }: { back?: boolean }) {
+  if (layout !== 'split') return null;
   return (
     <div
       aria-hidden
@@ -273,7 +311,9 @@ function Go({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       className="group w-fit rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-fd-primary"
     >
-      <span className="flex h-8 items-center rounded-s-[2px] bg-fd-primary ps-3 pe-7 text-sm text-fd-primary-foreground [clip-path:polygon(0_0,calc(100%-1rem)_0,100%_50%,calc(100%-1rem)_100%,0_100%)] group-hover:bg-fd-primary/85 rtl:[clip-path:polygon(1rem_0,100%_0,100%_100%,1rem_100%,0_50%)]">
+      <span
+        className={`flex h-8 items-center rounded-[2px] bg-fd-primary px-3 text-sm text-fd-primary-foreground group-hover:bg-fd-primary/85 ${layout === 'split' ? 'pe-7 [clip-path:polygon(0_0,calc(100%-1rem)_0,100%_50%,calc(100%-1rem)_100%,0_100%)] rtl:[clip-path:polygon(1rem_0,100%_0,100%_100%,1rem_100%,0_50%)]' : ''}`}
+      >
         {children}
       </span>
     </Link>
