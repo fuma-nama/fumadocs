@@ -1,6 +1,6 @@
 # Design the site
 
-A few precise changes make the site look like its product: the name, the logo, an art style, one color and the layout. Don't restyle the components.
+Choose from what Fumadocs has designed and tested: an art style, a color scheme and a layout that suit the product. With its name, logo and brand color, they make the site look like its product. Don't restyle the components, or build your own for the sidebar, the navbar or the search.
 
 ## Find the Brand
 
@@ -25,7 +25,7 @@ Links in the navbar and other layout options: https://fumadocs.dev/docs/ui/layou
 
 ## Art Style
 
-An art style is a designed home page, `components/home-page.tsx`, and the typefaces of the site, `theme.css`. `studio` also writes `components/home-graphics.tsx`. Pick the one that suits the brand:
+An art style is a designed home page, `components/home-page.tsx`, and the typefaces of the site, `theme.css`. `studio` also writes `components/home-graphics.tsx`, and shows the product itself on the first screen: a live demo, a picture or its code. Pick the one that suits the brand:
 
 ```bash
 npx @fumadocs/cli@latest feature home --yes --template <template>
@@ -35,13 +35,25 @@ npx @fumadocs/cli@latest feature home --yes --template <template>
 | ---------------- | ----- |
 | {home-templates} |
 
-The command prints what is left to connect under "What is Next?". Then change only the `content` object at the top of `components/home-page.tsx`. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
+The command prints what is left to connect under "What is Next?". Then change only the `content` object at the top of `components/home-page.tsx`, and add the demo and the pictures it shows. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
 
 When the product already has a website, redirect the home page to the docs and link the website in the navbar. The style still sets the typefaces of the docs.
 
 ## Colors
 
-Keep the gray preset that the global CSS file imports, `fumadocs-ui/css/neutral.css`. Set the primary color to the brand color after the imports, where it also replaces the color an art style sets in `theme.css`. It colors the active sidebar item, buttons and highlighted lines of code:
+The global CSS file imports a color scheme, `fumadocs-ui/css/neutral.css`. Change the import to pick another one:
+
+| Color scheme         | Look                                                        |
+| -------------------- | ----------------------------------------------------------- |
+| `neutral`, `black`   | Gray, so that the brand color stands out                    |
+| `vitepress`          | White, with indigo links                                    |
+| `solar`              | Gray, with a muted blue, and almost black in the dark theme |
+| `ocean`, `ruby`      | Light gray, and deep blue or wine red in the dark theme     |
+| `emerald`, `purple`  | Tinted with mint or lavender                                |
+| `aspen`              | Tinted with olive green                                     |
+| `dusk`, `catppuccin` | Soft, bluish grays, with rose or violet                     |
+
+Set the primary color to the brand color after the imports, where it also replaces the color an art style sets in `theme.css`. It colors the active sidebar item, buttons and highlighted lines of code:
 
 ```css
 @theme {
@@ -55,7 +67,7 @@ Keep the gray preset that the global CSS file imports, `fumadocs-ui/css/neutral.
 }
 ```
 
-Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. Other presets and all variables: https://fumadocs.dev/docs/ui/theme.md
+Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. All variables: https://fumadocs.dev/docs/ui/theme.md
 
 Open Graph images have their own color. In the file that imports `fumadocs-ui/og`, pass a translucent tint of the brand color as `primaryColor`, like `rgba(37, 99, 235, 0.3)`, and the logo as `icon`.
 

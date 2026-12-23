@@ -431,25 +431,19 @@ export const docs = defineDocs({ dir: 'content/docs', docs: { compiler: 'satteri
   await run(twoslash, {}, app);
   expect(await read(app, 'source.config.ts')).toMatchInlineSnapshot(`
     "import { defineDocs, defineConfig } from 'fumadocs-mdx/config';
-    import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
     import { remarkAutoTypeTable } from '@fumadocs/satteri/remark-auto-type-table';
     import { transformerTwoslash } from 'fumadocs-twoslash';
-    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
     import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 
     export const docs = defineDocs({ dir: 'content/docs', docs: { compiler: 'satteri' } });
 
-    const generator = createGenerator({
-      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-    });
-
     export default defineConfig({
       satteriOptions: {
-        mdastPlugins: [remarkAutoTypeTable({ generator })],
+        mdastPlugins: [remarkAutoTypeTable()],
         rehypeCodeOptions: {
           transformers: [
             ...(rehypeCodeDefaultOptions.transformers ?? []),
-            transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) }),
+            transformerTwoslash(),
           ],
         },
       },
@@ -482,22 +476,17 @@ export default defineConfig({
   expect(await read(app, 'source.config.ts')).toMatchInlineSnapshot(`
     "import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
     import remarkMath from 'remark-math';
-    import { remarkAutoTypeTable, createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
+    import { remarkAutoTypeTable } from 'fumadocs-typescript';
     import { transformerTwoslash } from 'fumadocs-twoslash';
-    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
 
     export const docs = defineDocs({ dir: 'content/docs' });
 
-    const generator = createGenerator({
-      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-    });
-
     export default defineConfig({
       mdxOptions: {
-        remarkPlugins: [remarkMath, [remarkAutoTypeTable, { generator }]],
+        remarkPlugins: [remarkMath, remarkAutoTypeTable],
         rehypeCodeOptions: {
           themes: { light: 'github-light', dark: 'github-dark' },
-          transformers: [transformerA(), transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })],
+          transformers: [transformerA(), transformerTwoslash()],
         },
       },
     });
@@ -516,17 +505,12 @@ export default defineConfig({
   const { notes } = await run(typeTable, {}, app);
   expect(await read(app, 'source.config.ts')).toBe(config);
   expect(notes[0]).toMatchInlineSnapshot(`
-    "Add \`[remarkAutoTypeTable, { generator }]\` to \`mdxOptions.remarkPlugins\` of \`defineConfig()\` in source.config.ts:
-    import { remarkAutoTypeTable, createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typescript';
-
-    const generator = createGenerator({
-      cache: createFileSystemGeneratorCache('.cache/fumadocs-typescript'),
-    });"
+    "Add \`remarkAutoTypeTable\` to \`mdxOptions.remarkPlugins\` of \`defineConfig()\` in source.config.ts:
+    import { remarkAutoTypeTable } from 'fumadocs-typescript';"
   `);
   expect((await run(twoslash, {}, app)).notes[0]).toMatchInlineSnapshot(`
-    "Add \`transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })\` to \`mdxOptions.rehypeCodeOptions.transformers\` of \`defineConfig()\` in source.config.ts, after \`...(rehypeCodeDefaultOptions.transformers ?? [])\`:
+    "Add \`transformerTwoslash()\` to \`mdxOptions.rehypeCodeOptions.transformers\` of \`defineConfig()\` in source.config.ts, after \`...(rehypeCodeDefaultOptions.transformers ?? [])\`:
     import { transformerTwoslash } from 'fumadocs-twoslash';
-    import { createFileSystemTypesCache } from 'fumadocs-twoslash/cache-fs';
     import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';"
   `);
 

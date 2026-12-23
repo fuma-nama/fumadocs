@@ -27,7 +27,7 @@ interface Template {
 const templates = {
   minimal: {
     label: 'Minimal',
-    hint: 'calm and exact, fits most products: the initial of the name as one large flat form',
+    hint: 'one short screen, for a product with little to show: the initial of the name as one large flat form',
     page: minimal,
     theme: minimalTheme,
   },
@@ -45,7 +45,7 @@ const templates = {
   },
   studio: {
     label: 'Studio',
-    hint: 'a full landing page, for a product with a screenshot, a demo or code to show and several reasons to use it: the product large on the first screen, whose layout follows from what it shows, then sections that each prove one reason with a graphic drawn from data',
+    hint: 'a full landing page, fits most products: the product large on the first screen, whose layout follows from what it shows, then sections that each show one reason with a demo, a picture or code',
     page: studio,
     graphics: studioGraphics,
     theme: studioTheme,
@@ -97,6 +97,18 @@ export const home: Feature<{ template: keyof typeof templates }> = {
           ? `Replace the content of your home page with \`<HomePage />\` from \`${file}\`, inside the React island of your home layout.`
           : `Replace the content of your home page with \`<HomePage />\` from \`${file}\`.`,
       );
+    ctx.note(
+      `Set the title and description of the home page from the \`content\` that \`${file}\` exports, search engines and link previews show them${
+        framework === 'next'
+          ? `:
+
+export const metadata = {
+  title: { absolute: \`\${content.name}: \${content.title}\` },
+  description: content.description,
+};`
+          : '.'
+      }`,
+    );
     const entry = await findCssEntry(ctx.project);
     const imported =
       entry &&

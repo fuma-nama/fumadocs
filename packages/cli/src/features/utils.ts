@@ -226,8 +226,6 @@ export async function mdxOptionsInclude(project: Project, code: string) {
 export interface MdxPlugin extends ConfigItem {
   /** imports of the added code, unused ones are skipped */
   imports: ImportSpec[];
-  /** a declaration before the config that the plugin uses */
-  declaration?: string;
 }
 
 /**
@@ -259,15 +257,13 @@ export async function addMdxPlugin(ctx: FeatureContext, key: string[], plugin: M
         framework === 'astro' ? getAstroIntegrationOptions(file) : getConfigObject(file);
       if (!object || !addVitePlugin(file, plugin, target, object)) return false;
       if (!file.s.hasChanged()) return;
-      if (plugin.declaration)
-        file.s.prependLeft(getDefaultExport(file)!.start!, `${plugin.declaration}\n\n`);
       const code = file.s.toString();
       for (const spec of plugin.imports) {
         const names = [spec.default, spec.namespace, ...(spec.named ?? [])];
         if (names.some((name) => name && code.includes(name))) addImport(file, spec);
       }
     },
-    `Add \`${plugin.call}\` to \`${target.join('.')}\` of ${options.owner} in ${options.file}${plugin.init ? `, after \`${plugin.init}\`` : ''}:\n${setup}${plugin.declaration ? `\n\n${plugin.declaration}` : ''}`,
+    `Add \`${plugin.call}\` to \`${target.join('.')}\` of ${options.owner} in ${options.file}${plugin.init ? `, after \`${plugin.init}\`` : ''}:\n${setup}`,
   );
 }
 

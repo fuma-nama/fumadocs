@@ -27,11 +27,10 @@ export const twoslash: Feature = {
     ctx.addDependencies({ 'fumadocs-twoslash': null });
     await addMdxPlugin(ctx, ['rehypeCodeOptions', 'transformers'], {
       name: 'transformerTwoslash',
-      call: "transformerTwoslash({ typesCache: createFileSystemTypesCache({ dir: '.cache/twoslash' }) })",
+      call: 'transformerTwoslash()',
       init: '...(rehypeCodeDefaultOptions.transformers ?? [])',
       imports: [
         { from: 'fumadocs-twoslash', named: ['transformerTwoslash'] },
-        { from: 'fumadocs-twoslash/cache-fs', named: ['createFileSystemTypesCache'] },
         { from: 'fumadocs-core/mdx-plugins', named: ['rehypeCodeDefaultOptions'] },
       ],
     });
@@ -63,7 +62,6 @@ export const twoslash: Feature = {
           ]),
         "Add `'typescript'` to `serverExternalPackages` of your Next.js config.",
       );
-    await ctx.append('.gitignore', ['.cache']);
     ctx.note('Show the types of a TypeScript code block on hover with ```ts twoslash.');
   },
 };

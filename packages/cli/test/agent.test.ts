@@ -89,9 +89,19 @@ test('agent: features of the project', async () => {
 
 test('agent: design guide lists the art styles', async () => {
   const { output } = await run({ ...app, 'pnpm-lock.yaml': '' }, 'design');
-  expect(output).toContain('| ----- |\n| `minimal` | calm and exact');
+  expect(output).toContain('| ----- |\n| `minimal` | one short screen');
   expect(output).toContain('pnpm run build\n');
   expect(output).not.toMatch(/\{[a-z-]+\}/);
+});
+
+test('agent: write guide has the Markdown page of the docs', async () => {
+  const { output } = await run(app, 'write');
+  expect(output).toContain('# Markdown Syntax');
+  expect(output).toContain('<auto-type-table path=');
+  // the framework of the site only, while code blocks stay as they are
+  expect(output).toContain('title="source.config.ts"');
+  expect(output).not.toContain('astro.config.mjs');
+  expect(output).toContain("<show when={props.framework === 'astro'}>\n\n### Add an Adapter");
 });
 
 test('agent: unknown guide', async () => {

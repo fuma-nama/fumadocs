@@ -14,6 +14,7 @@ import plan from '@/guides/plan.md?raw';
 import write from '@/guides/write.md?raw';
 import design from '@/guides/design.md?raw';
 import configure from '@/guides/features.md?raw';
+import markdown from '../../../../apps/docs/content/docs/(framework)/[framework]/markdown/index.mdx?raw';
 import { NoFrameworkError } from './shared';
 
 const guides: Record<string, string> = { plan, write, design, features: configure };
@@ -50,11 +51,25 @@ export async function agent(guide?: string, configFile = './cli.json') {
       ),
   ];
   if (guide === 'features') out.push(await listFeatures(project));
+  if (guide === 'write') out.push(syntax(project.framework));
   out.push(describe(project));
   const hints = await findHints(project);
   if (hints.length > 0) out.push(`## Hints\n\n${hints.map((hint) => `- ${hint}`).join('\n')}`);
 
   console.log(out.join('\n\n'));
+}
+
+/** the page of the docs on Markdown, as a reader of the framework sees it */
+function syntax(framework: Project['framework']) {
+  const page = markdown
+    .replace(/^---\n[\s\S]*?\n---\n+(import .*\n+)*/, '')
+    // resolve `<show>`, except in code blocks
+    .replace(
+      /^(`{3,})[\s\S]*?^\1$|^<show when=\{props\.framework ([!=])== '([\w-]+)'\}>\n([\s\S]*?)^<\/show>\n\n?/gm,
+      (match, fence, operator, name, content) =>
+        fence ? match : (framework === name) === (operator === '=') ? content.trim() + '\n\n' : '',
+    );
+  return `# Markdown Syntax\n\nLinks are relative to https://fumadocs.dev, and \`.md\` at the end of a page gives its Markdown.\n\n${page.trim()}`;
 }
 
 const favicons: Record<Project['framework'], string> = {
