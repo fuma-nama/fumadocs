@@ -87,6 +87,7 @@ export async function start(
     instructions: await describeInstructions(git, task, config),
     tools: await describeTools(tools),
     ownTools: Object.keys(ownTools),
+    web: config.knowledge.web === undefined,
     prompt: done ? undefined : describeTask({ ...task, request }, config, site),
     result: {
       title: task.title,

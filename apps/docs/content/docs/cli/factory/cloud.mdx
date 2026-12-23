@@ -246,7 +246,7 @@ Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the v
 - `model` and `agent` are ignored, because Factory Cloud chooses the model.
 - A push with only Markdown, tests, `package.json`, or hidden files doesn't start a run. The next run includes its changes.
 - When several runs in a row fail, pushes stop starting runs for a while. **Run again** and `@fumadocs` still work.
-- `tools` can't keep state in memory between calls.
+- `knowledge` and `tools` can't keep state in memory between calls.
 
 ## Credits
 

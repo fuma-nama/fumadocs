@@ -28,6 +28,8 @@ export const roundSchema = z.object({
       inputSchema: z.record(z.string(), z.unknown()),
     }),
   ),
+  /** whether the config lets the agent search the web, for `webSearch` */
+  web: z.boolean().default(true),
   /** the next message for the agent, the run is done without one */
   prompt: z.string().optional(),
   result: resultSchema,

@@ -111,7 +111,7 @@ function createAgent(
     ...callSettings,
     model,
     instructions: state.instructions,
-    tools: isOfGateway(model) ? { [webSearch.name]: search, ...tools } : tools,
+    tools: state.web && isOfGateway(model) ? { [webSearch.name]: search, ...tools } : tools,
     toolCallConcurrency: 1,
     // it ends at the limits below
     stopWhen: isLoopFinished(),
