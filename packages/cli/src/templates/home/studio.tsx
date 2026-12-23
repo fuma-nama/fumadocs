@@ -150,7 +150,9 @@ export function HomePage() {
           className={`grid items-start gap-x-16 gap-y-10 px-(--gutter) *:min-w-0 ${i % 2 ? 'lg:grid-cols-[5fr_7fr]' : 'lg:grid-cols-[7fr_5fr] lg:*:first:order-1'}`}
         >
           <div className="grid gap-6 lg:sticky lg:top-24">
-            <h2 className={`${voice} text-4xl`}>{section.title}</h2>
+            <h2 className={`${voice} text-4xl`}>
+              <Text>{section.title}</Text>
+            </h2>
             <p className={body}>
               <Text>{section.description}</Text>
             </p>
@@ -159,7 +161,7 @@ export function HomePage() {
                 href={section.link.href}
                 className={`w-fit text-sm font-medium underline decoration-fd-primary decoration-2 underline-offset-6 hover:text-fd-primary ${focus}`}
               >
-                {section.link.title}
+                <Text>{section.link.title}</Text>
               </Link>
             )}
           </div>
@@ -180,7 +182,7 @@ export function HomePage() {
               className={`group grid gap-x-6 gap-y-1 py-5 sm:grid-cols-[2fr_3fr] ${focus}`}
             >
               <span className="font-medium underline-offset-4 group-hover:underline">
-                {link.title}
+                <Text>{link.title}</Text>
               </span>
               <span className="text-pretty text-fd-muted-foreground">
                 <Text>{link.description}</Text>

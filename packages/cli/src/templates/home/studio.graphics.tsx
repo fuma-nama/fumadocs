@@ -319,7 +319,7 @@ function Parts({ parts }: Extract<Graphic, { kind: 'parts' }>) {
 export function Text({ children }: { children: string }) {
   return children.split('`').map((part, i) =>
     i % 2 ? (
-      <code key={i} className="text-[0.9em] whitespace-nowrap">
+      <code key={i} className="text-[0.9em] wrap-anywhere">
         {part}
       </code>
     ) : (
