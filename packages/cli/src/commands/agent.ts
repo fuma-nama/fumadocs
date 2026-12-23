@@ -68,7 +68,8 @@ function syntax(framework: Project['framework']) {
       /^(`{3,})[\s\S]*?^\1$|^<show when=\{props\.framework ([!=])== '([\w-]+)'\}>\n([\s\S]*?)^<\/show>\n\n?/gm,
       (match, fence, operator, name, content) =>
         fence ? match : (framework === name) === (operator === '=') ? content.trim() + '\n\n' : '',
-    );
+    )
+    .replaceAll('](/docs/markdown/', `](/docs/${framework}/markdown/`);
   return `# Markdown Syntax\n\nLinks are relative to https://fumadocs.dev, and \`.md\` at the end of a page gives its Markdown.\n\n${page.trim()}`;
 }
 

@@ -271,6 +271,8 @@ function Sheet({ title, lang, code, mark }: Snippet & { mark?: string }) {
 /** bars that lie on the set, with their labels printed on it */
 function Chart({ caption, bars }: Extract<Graphic, { kind: 'chart' }>) {
   const max = Math.max(...bars.map((bar) => bar.value));
+  // the same room for each number, so that the bars stay in proportion
+  const digits = Math.max(...bars.map((bar) => bar.display.length));
   return (
     <figure>
       <dl className="grid gap-5">
@@ -280,8 +282,8 @@ function Chart({ caption, bars }: Extract<Graphic, { kind: 'chart' }>) {
             <dd className="flex items-center gap-4 text-2xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
               <span
                 aria-hidden
-                style={{ width: `${(bar.value / max) * 75}%` }}
-                className={`h-12 min-w-2 rounded-[3px] shadow-slab ${i === 0 ? 'bg-fd-primary' : 'bg-slab'}`}
+                style={{ width: `calc((100% - ${digits}ch - 1rem) * ${bar.value / max})` }}
+                className={`h-12 min-w-2 shrink-0 rounded-[3px] shadow-slab ${i === 0 ? 'bg-fd-primary' : 'bg-slab'}`}
               />
               {bar.display}
             </dd>
