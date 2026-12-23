@@ -129,20 +129,25 @@ function draw(graphic: Graphic) {
   }
 }
 
-/**
- * The first picture of the page: the product's name printed on a wall in the brand's color, and in
- * front of it the product itself, a screen of it, or its code.
- */
+/** How the first screen is composed: where the text is, what the wall is and how the product stands on it. */
+export type Layout = 'split' | 'wide' | 'poster';
+
+/** The first screen: the text beside the product itself, a screen of it, or its code. */
 export function Hero({
+  layout,
   name,
   image,
   demo,
   examples,
+  children,
 }: {
+  layout: Layout;
   name: string;
   image?: Image;
   demo?: ReactNode;
   examples: Example[];
+  /** the text */
+  children: ReactNode;
 }) {
   // the name at a font size of 100, estimated here and set exactly by `textLength`
   let width = 0;
@@ -153,52 +158,104 @@ export function Hero({
     else if (/[A-Z]/.test(char)) width += 62;
     else width += char > '\u2e80' ? 100 : 51;
   }
+  // Chinese characters fill the whole height of a line, so they are set smaller
+  const size = /[\u2e80-\uffff]/.test(name) ? 80 : 100;
+  width *= size / 100;
+  const lettering = name && (
+    <svg
+      aria-hidden
+      direction="ltr"
+      viewBox={`0 0 ${width} 70`}
+      className={`h-(--name) w-auto justify-self-start overflow-visible ${layout === 'split' ? 'fill-fd-primary-foreground/88 dark:fill-fd-primary/88' : 'col-span-full fill-fd-primary'}`}
+    >
+      <text
+        // a letter that begins with a stem stands further from its left edge
+        x={/^[BDEFHIKLMNPRUbhiklmnpru]/.test(name) ? -5.5 : -1.5}
+        y="70"
+        textLength={width}
+        lengthAdjust="spacingAndGlyphs"
+        fontSize={size}
+        className="font-sans font-extrabold"
+      >
+        {name}
+      </text>
+    </svg>
+  );
+  const product = demo ? (
+    <div className="mx-auto max-w-3xl rounded-2xl bg-slab p-2 shadow-slab">
+      <div className="overflow-hidden rounded-lg bg-fd-background">{demo}</div>
+    </div>
+  ) : image ? (
+    <Screen
+      {...image}
+      className={
+        layout === 'split'
+          ? 'lg:w-[min(100%,calc((var(--stage)-2*var(--pad)-var(--name)*0.86)*var(--ratio)))]'
+          : ''
+      }
+    />
+  ) : (
+    <Examples examples={examples} />
+  );
+  const style = {
+    '--name-ratio': width / 70,
+    '--ratio': image && image.width / image.height,
+    // how far letters like g and Chinese characters reach below the line
+    '--foot': /[gjpqy\u2e80-\uffff]/.test(name) ? 0.3 : 0,
+  } as CSSProperties;
+
+  // the text on a wall as wide as the page, and the product in front of its lower edge
+  if (layout === 'wide')
+    return (
+      <section className="relative isolate grid gap-x-16 gap-y-12 px-(--gutter) pt-12 [--brand:var(--color-fd-primary)] [--ink:var(--color-fd-primary-foreground)] lg:grid-cols-[minmax(0,1fr)_25rem] lg:pt-20">
+        <div className="absolute inset-0 -z-10 grid">
+          <Wall
+            brand
+            light={3}
+            className="bg-none! dark:bg-[color-mix(in_oklab,var(--color-fd-primary)_20%,var(--color-fd-background))]! *:first:opacity-25 *:first:mask-[linear-gradient(transparent_40%,black_75%)]"
+          />
+        </div>
+        <div className="contents text-fd-foreground not-dark:[--color-fd-foreground:var(--ink)] [--color-fd-muted-foreground:var(--color-fd-foreground)] not-dark:[--color-fd-primary-foreground:var(--brand)] not-dark:[--color-fd-primary:var(--ink)]">
+          {children}
+        </div>
+        <div className="relative col-span-full min-w-0 before:absolute before:-inset-x-(--gutter) before:bottom-0 before:-z-10 before:h-[min(35%,10rem)] before:bg-fd-background">
+          {product}
+        </div>
+      </section>
+    );
+
+  // the name across the page, over the text and the product
+  if (layout === 'poster')
+    return (
+      <section
+        style={style}
+        className="relative isolate grid content-start gap-x-16 px-(--gutter) pt-8 [--name:min(calc((100cqi-2*var(--gutter))/var(--name-ratio)),27svh,20rem)] lg:min-h-(--stage) lg:grid-cols-[28rem_minmax(0,1fr)]"
+      >
+        <div className="absolute inset-0 -z-10 grid mask-b-from-40% [--color-wall:color-mix(in_oklab,var(--color-fd-foreground)_12%,var(--color-fd-background))]">
+          <Wall light={2} />
+        </div>
+        {lettering}
+        <div className="pt-[calc(var(--name)*var(--foot)+2.5rem)] pb-10 [--color-fd-muted-foreground:var(--color-fd-foreground)]">
+          {children}
+        </div>
+        <div className="min-w-0 lg:-mt-[calc(var(--name)*0.14)]">{product}</div>
+      </section>
+    );
 
   return (
-    <Wall
-      brand
-      style={
-        {
-          '--name-ratio': width / 70,
-          '--ratio': image && image.width / image.height,
-        } as CSSProperties
-      }
-      className="@container grid content-center [--pad:clamp(1rem,5cqi,4rem)]"
-    >
-      <div className="grid px-(--pad) py-[max(2.5rem,var(--pad))] [--name:min(calc((100cqi-2*var(--pad))/var(--name-ratio)),24svh,14rem)]">
-        {name && (
-          <svg
-            aria-hidden
-            direction="ltr"
-            viewBox={`0 0 ${width} 70`}
-            className="h-(--name) w-auto justify-self-start overflow-visible"
-          >
-            <text
-              y="70"
-              textLength={width}
-              lengthAdjust="spacingAndGlyphs"
-              className="fill-fd-primary-foreground/88 font-sans text-[100px] font-extrabold dark:fill-fd-primary/88"
-            >
-              {name}
-            </text>
-          </svg>
-        )}
-        <div className="relative -mt-[calc(var(--name)*0.14)] min-w-0">
-          {demo ? (
-            <div className="mx-auto max-w-3xl rounded-2xl bg-slab p-2 shadow-slab">
-              <div className="overflow-hidden rounded-lg bg-fd-background">{demo}</div>
-            </div>
-          ) : image ? (
-            <Screen
-              {...image}
-              className="mx-auto lg:w-[min(100%,calc((var(--stage)-2*var(--pad)-var(--name)*0.86)*var(--ratio)))]"
-            />
-          ) : (
-            <Examples examples={examples} />
-          )}
+    <section className="grid lg:min-h-(--stage) lg:grid-cols-[calc(var(--gutter)+25rem)_minmax(0,1fr)] xl:grid-cols-[calc(var(--gutter)+30rem)_minmax(0,1fr)]">
+      <div className="grid content-center px-(--gutter) py-10 lg:pe-10 xl:pe-14">{children}</div>
+      <Wall
+        brand
+        style={style}
+        className="@container grid content-center [--pad:clamp(1rem,5cqi,4rem)]"
+      >
+        <div className="grid px-(--pad) py-[max(2.5rem,var(--pad))] [--name:min(calc((100cqi-2*var(--pad))/var(--name-ratio)),24svh,14rem)]">
+          {lettering}
+          <div className="relative -mt-[calc(var(--name)*0.14)] min-w-0">{product}</div>
         </div>
-      </div>
-    </Wall>
+      </Wall>
+    </section>
   );
 }
 
@@ -207,7 +264,7 @@ function Screen({ src, dark, alt, width, height, className = '' }: Image & { cla
   return (
     <div
       // a tall image, like the screen of a phone, keeps to the height of a wide one
-      style={{ maxWidth: `${Math.round((width / height) * 44)}rem` }}
+      style={{ maxWidth: width < height ? `${Math.round((width / height) * 44)}rem` : undefined }}
       className={`mx-auto rounded-2xl bg-slab p-2 shadow-slab ${className}`}
     >
       <img

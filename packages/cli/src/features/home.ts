@@ -45,7 +45,7 @@ const templates = {
   },
   studio: {
     label: 'Studio',
-    hint: "a full landing page, for a product with a screenshot or code to show and several reasons to use it: its image large on the brand's color, then sections that each prove one reason with a graphic drawn from data",
+    hint: 'a full landing page, for a product with a screenshot, a demo or code to show and several reasons to use it: the product large on the first screen, whose layout follows from what it shows, then sections that each prove one reason with a graphic drawn from data',
     page: studio,
     graphics: studioGraphics,
     theme: studioTheme,
