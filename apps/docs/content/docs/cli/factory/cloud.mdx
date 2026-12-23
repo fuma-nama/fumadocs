@@ -28,7 +28,7 @@ Factory then starts a setup run to create the config, unless the site already ha
 
 <Callout title="If the setup run fails">
 
-Your docs may need [environment variables](#environment-variables), access to [websites](#websites), or a [build command](#build-command). Add them in **Settings**, then open the run and select **Run again**.
+Your docs may need [environment variables](#environment-variables), access to [websites](#knowledge), or a [build command](#build-command). Add them in **Settings**, then open the run and select **Run again**.
 
 </Callout>
 
@@ -89,7 +89,7 @@ Select **Add docs site** in the dashboard, and choose the **Root directory** of 
 
 ### Chat Apps
 
-An owner adds the apps under **Chat** in the account settings. You can then request docs changes from them:
+An owner adds the apps under **Connections** in the account settings. You can then request docs changes from them:
 
 | App     | Requesting a change                                       |
 | ------- | --------------------------------------------------------- |
@@ -101,19 +101,13 @@ An owner adds the apps under **Chat** in the account settings. You can then requ
 @Factory document the new `retries` option in acme/docs
 ```
 
-A request can also refer to another conversation:
+You need write access to the repository. On your first request, Factory asks you to connect your chat account.
+
+A request can also refer to another conversation, if its channel or team is in the [knowledge](#knowledge) of the docs site:
 
 ```md title="Slack"
 @Factory add what we discussed in #cli last month to the docs
 ```
-
-Factory can look up conversations in:
-
-- **Slack**: public channels that both you and Factory are in.
-- **Linear**: public teams.
-- **Discord**: channels that everyone in the server can read.
-
-You need write access to the repository. On your first request, Factory asks you to connect your chat account.
 
 <Callout type="warn">
 
@@ -204,9 +198,24 @@ Anyone with push access to the docs repository can start a run that reads the wa
 
 </Callout>
 
-### Websites
+### Knowledge
 
-To let runs access an external site, like a headless CMS or the docs of a dependency, add its domain under **Websites**.
+Under **Knowledge**, select **Add a source** to choose what Factory can read next to your code and its issues:
+
+| Source  | What Factory can read                                |
+| ------- | ---------------------------------------------------- |
+| Slack   | Public channels that Factory was added to            |
+| Linear  | Issues and documents of public teams                 |
+| Discord | Channels that everyone in the server can read        |
+| Website | Pages of a domain, like a headless CMS or other docs |
+
+For an app, you can allow all channels or teams, or only the ones you choose. Factory reads a private channel or team only when you ask there.
+
+<Callout type="warn">
+
+Details from these conversations can end up in the docs, pull requests and replies. If the repository is public, anyone can read them, so Factory only looks there when a maintainer asks for something.
+
+</Callout>
 
 ### Environment Variables
 
@@ -232,7 +241,7 @@ Use a read-only token. Anyone with push access can start a run, and a registry t
 
 ### Configuration Differences
 
-Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the version of `@fumadocs/factory` in your repository, with these differences:
+Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the version of `@fumadocs/factory` in your repository, or the latest version if it isn't installed there. These things are different:
 
 - `model` and `agent` are ignored, because Factory Cloud chooses the model.
 - A push with only Markdown, tests, `package.json`, or hidden files doesn't start a run. The next run includes its changes.
@@ -258,7 +267,8 @@ To spend less, exclude paths with [`ignore`](/docs/cli/factory/config#files) or 
 
 Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service publishes the edits, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
-- **Network**: runs can only send `GET` and `HEAD` requests to package registries, `fumadocs.dev`, public GitHub files, and your **Websites**.
+- **Network**: runs can only send `GET` and `HEAD` requests to package registries, `fumadocs.dev`, public GitHub files, and the websites in your **Knowledge**.
+- **Web search**: the agent can search the web for facts about other tools. [Parallel](https://parallel.ai) gets its queries through Vercel AI Gateway, and doesn't store them.
 - **Code**: checkouts and agent transcripts are deleted after each run. Model providers don't store your code or train on it.
 - **Stored data**: registry tokens are encrypted, and run summaries are kept until you uninstall the GitHub App. See the [privacy policy](https://factory.fumadocs.dev/privacy).
 
@@ -283,7 +293,7 @@ Enter its path under **Root directory**, like `website`. Factory doesn't look in
 </Accordion>
 <Accordion title="The config can't be loaded">
 
-Run `npx --no @fumadocs/factory check` locally, and fix the errors it reports. If it passes, your site may need [environment variables](#environment-variables), [websites](#websites), or a [build command](#build-command).
+Run `npx --no @fumadocs/factory check` locally, and fix the errors it reports. If it passes, your site may need [environment variables](#environment-variables), [websites](#knowledge), or a [build command](#build-command).
 
 </Accordion>
 </Accordions>

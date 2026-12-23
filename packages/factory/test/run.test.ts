@@ -1,8 +1,12 @@
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { json } from 'node:stream/consumers';
 import type { ModelMessage } from 'ai';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { notesFor } from '@/agent';
+import { delegate, notesFor, webSearch } from '@/agent';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, type RunState, start } from '@/round';
@@ -107,7 +111,9 @@ function script(answers: Answer[], cost?: string) {
       return [call(String(prompts.length), answer.tool, answer.input)];
     },
   });
-  return { model, prompts };
+  /** the system prompt, helpers get it too */
+  const instructions = () => model.doStreamCalls[0].prompt[0].content;
+  return { model, prompts, instructions };
 }
 
 /** the first check of every run */
@@ -312,14 +318,14 @@ test('ignored files start no run, and are never edited', async () => {
   const task: Task = { id: 'changes', title: 'Update the docs', range: { from: head } };
   expect(await prepare(task)).toBeUndefined();
 
-  const { model, prompts } = script([
+  const { model, instructions } = script([
     bash('for f in src/api.ts src/client.ts site/content/server.mdx; do echo a >> $f; done'),
     'A\n\nB',
     'A\n\nB',
   ]);
   const asked = await prepare({ id: 'request', title: 'Update', request: 'Do it' });
   const { files, leftOut } = await run(asked, { model });
-  expect(prompts[0]).toContain('- src/**\n- !src/api.ts\n- !**/server.mdx\n');
+  expect(instructions()).toContain('- src/**\n- !src/api.ts\n- !**/server.mdx\n');
   expect(files.map((file) => file.path)).toEqual(['src/client.ts']);
   expect(leftOut).toEqual(['site/content/server.mdx', 'src/api.ts']);
 
@@ -469,6 +475,140 @@ test.each(['steps: 2', 'spend: 0.4'])(
     });
   },
 );
+
+test('delegates parts of the work to other agents, within the limits of the run', async () => {
+  const { repo, task } = await setup();
+  const files = ['client.mdx', 'server.mdx'];
+  const prompts: Prompt[] = [];
+  const model = createModel({
+    cost: '0.1',
+    answer(prompt) {
+      prompts.push(prompt);
+      const [, first, ...rest] = prompt;
+      const [{ text }] = first.content as { text: string }[];
+      const file = files.find((file) => text.endsWith(`\n\n${file}`));
+      if (rest.length > 0) return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
+      if (!file) return [call('1', delegate.name, { tasks: files })];
+      return [call('1', 'write', { file_path: `site/content/${file}`, content: page(file) })];
+    },
+  });
+  const prepared = await prepare(task);
+  const result = await run(prepared, { model });
+  expect(result).toMatchObject({ title: 'Fix both', incomplete: false });
+  expect(result.files.map(({ path }) => path)).toEqual(files.map((file) => `site/content/${file}`));
+  expect(prompts.at(-1)!.at(-1)).toMatchObject({
+    content: [
+      {
+        output: {
+          value: '# Task 1\n\nFix client.mdx\n\nDone.\n\n# Task 2\n\nFix server.mdx\n\nDone.',
+        },
+      },
+    ],
+  });
+  // the others know the files too, but can't delegate
+  for (const [system] of prompts) expect(system.content).toContain('- site/content/**');
+  const offered: boolean[] = [];
+  for (const { tools } of model.doStreamCalls)
+    offered.push(tools!.some(({ name }) => name === delegate.name));
+  expect(offered).toEqual([true, false, false, false, false, true]);
+
+  await repo.git('checkout', '--', '.');
+  const spend = { ...prepared, limits: { ...prepared.limits, spend: 0.2 } };
+  expect(await run(spend, { model })).toMatchObject({
+    incomplete: true,
+    summary: 'The run reached `limits.spend`.',
+  });
+});
+
+test('only models of AI Gateway search the web, unless the config takes it away', async () => {
+  const { task } = await setup(`
+    agent(settings) {
+      const { web_search, ...tools } = settings.tools;
+      return process.env.TEST_NO_SEARCH ? { ...settings, tools } : settings;
+    },
+  `);
+  const prepared = await prepare(task);
+  onTestFinished(() => void vi.unstubAllEnvs());
+  const hasSearch = async (provider: string) => {
+    const { model } = script(['Nothing to do.']);
+    await run(prepared, { model: Object.assign(model, { provider }) });
+    return !!model.doStreamCalls[0].tools!.find(({ name }) => name === webSearch.name);
+  };
+  expect(await hasSearch('acme')).toBe(false);
+  expect(await hasSearch('gateway')).toBe(true);
+  vi.stubEnv('TEST_NO_SEARCH', 'true');
+  expect(await hasSearch('gateway')).toBe(false);
+});
+
+test('a model of AI Gateway can search the web', async () => {
+  const { task } = await setup(
+    `agent: (settings) => ({ ...settings, model: 'acme/other', providerOptions: { gateway: { only: ['acme'] } } })`,
+  );
+  const query = 'Which Node.js versions does pnpm 12 support?';
+  const id = { toolCallId: '1', toolName: webSearch.name };
+  const found = { results: [{ url: 'https://pnpm.io', excerpts: ['Node.js 22'] }] };
+  const asked = {
+    type: 'tool-call',
+    ...id,
+    input: JSON.stringify({ objective: query }),
+    providerExecuted: true,
+  };
+  const searches = [
+    [asked, { type: 'tool-result', ...id, result: found }],
+    [asked, { type: 'tool-result', ...id, result: { error: 'rate_limit' }, isError: true }],
+  ];
+  const { type: _, ...end } = finish('stop', 10, '0.1');
+  const answers = [
+    [call('1', webSearch.name, { query }), call('2', webSearch.name, { query })],
+    [
+      { type: 'text-start', id: '1' },
+      { type: 'text-delta', id: '1', delta: 'Nothing to do.' },
+    ],
+  ];
+  const prompts: unknown[] = [];
+  const hosts: unknown[] = [];
+  const models: unknown[] = [];
+  const server = createServer(async (request, response) => {
+    const { prompt, providerOptions } = (await json(request)) as {
+      prompt: unknown[];
+      providerOptions: unknown;
+    };
+    hosts.push(providerOptions);
+    models.push(request.headers['ai-language-model-id']);
+    if (request.headers['ai-language-model-streaming'] !== 'true') {
+      expect(JSON.stringify(prompt)).toContain(query);
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ ...end, content: searches.shift(), warnings: [] }));
+      return;
+    }
+    prompts.push(prompt.at(-1));
+    response.setHeader('content-type', 'text/event-stream');
+    for (const part of [...answers.shift()!, finish('stop', 10, '0.1')])
+      response.write(`data: ${JSON.stringify(part)}\n\n`);
+    response.end();
+  }).listen(0, '127.0.0.1');
+  onTestFinished(() => {
+    server.close();
+    vi.unstubAllEnvs();
+    delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+  });
+  await once(server, 'listening');
+  vi.stubEnv('AI_GATEWAY_API_KEY', 'test');
+  vi.stubEnv('AI_GATEWAY_BASE_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  const { summary, tokens } = await run(await prepare(task), { model: 'acme/model' });
+  expect(summary).toBe('Nothing to do.');
+  expect(prompts[1]).toMatchObject({
+    content: [
+      { output: { type: 'text', value: JSON.stringify(found.results) } },
+      { output: { type: 'error-text', value: 'Error: the search failed' } },
+    ],
+  });
+  // two answers and two searches
+  expect(tokens.input).toBe(40);
+  expect(models).toEqual(Array(4).fill('acme/other'));
+  // the searches go to the same hosts
+  expect(hosts).toEqual(Array(4).fill({ gateway: { only: ['acme'] } }));
+});
 
 test('the limits hold for an agent of the config', async () => {
   const { repo, task } = await setup();
@@ -695,12 +835,12 @@ test('a fork gets suggestions about its files, from an agent that reads the base
   await repo.git('checkout', '-q', 'main');
   const prepared = await prepare({ ...task, id: 'pr-3', fork: 3, range: { from: head, to } });
   expect(prepared).toMatchObject({ files: [], base: head });
-  const { model, prompts } = script([
+  const { model, prompts, instructions } = script([
     bash(`git show ${to}:src/client.ts && cat site/content/client.mdx`),
     'In client.mdx, add: `retries` is 3 by default.',
   ]);
   const { files, summary } = await run(prepared, { model });
-  expect(prompts[0]).toContain(`\`git show ${to}:<path>\``);
+  expect(instructions()).toContain(`\`git show ${to}:<path>\``);
   expect(prompts[1]).toContain('retries = 3');
   expect(prompts[1]).toContain('createClient()');
   expect(files).toEqual([]);
@@ -1365,14 +1505,17 @@ test('the code can be in other repositories', async () => {
   const sdk = { repository: 'acme/sdk', dir, range: { from: before, to: after } };
   const cli = { repository: 'acme/cli', dir: '/code/acme/cli' };
   const asked: Task = { id: 'changes', title: 'Update the docs', code: [sdk, cli] };
-  const { model, prompts } = script([edit('client.mdx', 'createClient', 'openClient'), 'A\n\nB']);
+  const { model, prompts, instructions } = script([
+    edit('client.mdx', 'createClient', 'openClient'),
+    'A\n\nB',
+  ]);
   const { files } = await run(await prepare(asked), { model });
   expect(prompts[0]).toContain('## Commits of acme/sdk\n');
   expect(prompts[0]).toContain('+export function openClient');
   expect(prompts[0]).toContain(
     `\`git -C ${dir} diff ${before} ${after} -- <file>\`:\n\n- big.ts\n`,
   );
-  expect(prompts[0]).toContain(`- acme/sdk: \`${dir}\`\n- acme/cli: \`/code/acme/cli\`\n`);
+  expect(instructions()).toContain(`- acme/sdk: \`${dir}\`\n- acme/cli: \`/code/acme/cli\`\n`);
   expect(prompts[0]).not.toContain('client.test');
   expect(files.map((file) => file.path)).toEqual(['site/content/client.mdx']);
 
@@ -1693,9 +1836,10 @@ ${config(`checks: ['exit 1'], tools: () => ({ ticket: tool({
     { role: 'system', content: state.instructions },
     { role: 'user', content: [{ type: 'text', text: state.prompt }] },
   ]);
+  // the service adds `delegate` itself
   expect(
     Object.entries(state.tools).map(([name, tool]) => ({ type: 'function', name, ...tool })),
-  ).toEqual(first.tools);
+  ).toEqual(first.tools!.filter(({ name }) => name !== delegate.name));
 
   const parsed = calls.map(({ input, ...call }) => ({ ...call, input: JSON.parse(input) }));
   const outputs = await callTools(state.ownTools, parsed);

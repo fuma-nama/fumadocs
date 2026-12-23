@@ -5,10 +5,22 @@ import {
   type ModelMessage,
   type StepResult,
   streamText,
+  tool,
   ToolLoopAgent,
   type ToolSet,
 } from 'ai';
-import { type Answer, brokeOff, callSettings, notesFor, reached, readAnswer } from './agent';
+import {
+  type Answer,
+  brokeOff,
+  callSettings,
+  delegate,
+  delegateTasks,
+  notesFor,
+  reached,
+  readAnswer,
+  searchWeb,
+  webSearch,
+} from './agent';
 import type { AgentSettings } from './config';
 import { finish, type Log, start, until, within } from './round';
 import type { PreparedTask, Result } from './task';
@@ -30,14 +42,25 @@ export async function run(
 
   const model = override ?? started.config.model;
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
+  // a proxy that keeps the key, AI Gateway doesn't read this variable itself
+  const baseURL = process.env.AI_GATEWAY_BASE_URL;
+  if (baseURL) globalThis.AI_SDK_DEFAULT_PROVIDER ??= createGateway({ baseURL });
   using time = until(state.end);
   const usage = createUsage(task.limits);
-  const ask = createAgent(started, model, usage, time.signal, log);
+  const create = (tools: ToolSet) =>
+    createAgent({ ...started, tools }, model, usage, time.signal, log);
+  const ask = create({
+    ...started.tools,
+    [delegate.name]: tool({
+      ...delegate,
+      execute: ({ tasks }) => delegateTasks(tasks, (prompt) => create(started.tools)(prompt)),
+    }),
+  });
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
   return { ...state.result, tokens: usage.tokens };
 }
 
-/** what the model used in all rounds, with its notes */
+/** what the model used in all rounds and conversations, with their notes and searches */
 function createUsage(limits: PreparedTask['limits']) {
   let spent = 0;
   const usage = {
@@ -60,6 +83,9 @@ function createUsage(limits: PreparedTask['limits']) {
   return usage;
 }
 
+const isOfGateway = (model: LanguageModel) =>
+  typeof model === 'string' || model.provider === 'gateway';
+
 /** an agent that keeps its conversation between the prompts, and ends at the limits */
 function createAgent(
   { state, config, tools }: Awaited<ReturnType<typeof start>>,
@@ -70,13 +96,22 @@ function createAgent(
 ) {
   const calls = new AbortController();
   const signal = AbortSignal.any([time, calls.signal]);
-  // a proxy that keeps the key, the provider doesn't read this variable itself
-  const baseURL = process.env.AI_GATEWAY_BASE_URL;
+  const search = tool({
+    ...webSearch,
+    // the config can choose which hosts get the data
+    execute: ({ query }) =>
+      searchWeb(query, {
+        model: own.model,
+        providerOptions: { gateway: own.providerOptions?.gateway ?? {} },
+        abortSignal: signal,
+        onStepEnd: usage.count,
+      }),
+  });
   const settings: AgentSettings = {
     ...callSettings,
-    model: typeof model === 'string' && baseURL ? createGateway({ baseURL })(model) : model,
+    model,
     instructions: state.instructions,
-    tools,
+    tools: isOfGateway(model) ? { [webSearch.name]: search, ...tools } : tools,
     toolCallConcurrency: 1,
     // it ends at the limits below
     stopWhen: isLoopFinished(),
@@ -124,8 +159,8 @@ function createAgent(
   const agent = new ToolLoopAgent(own);
 
   let messages: ModelMessage[] = [];
-  /** the last step that was asked for twice */
-  let failed = -1;
+  /** whether the current step was asked for twice */
+  let failed = false;
   // a stream, because Node.js gives up on an answer that takes 5 minutes to start
   const send = async (): Promise<Answer> => {
     try {
@@ -139,14 +174,16 @@ function createAgent(
         },
         onStepEnd(step) {
           usage.count(step);
-          if (!brokeOff(step.finishReason)) messages = [...messages, ...step.response.messages];
+          if (brokeOff(step.finishReason)) return;
+          failed = false;
+          messages = [...messages, ...step.response.messages];
         },
       });
       return await readAnswer(stream);
     } catch (error) {
       // the AI SDK only asks again for an answer that didn't start
-      if (signal.aborted || failed === usage.steps) throw error;
-      failed = usage.steps;
+      if (signal.aborted || failed) throw error;
+      failed = true;
       return send();
     }
   };
