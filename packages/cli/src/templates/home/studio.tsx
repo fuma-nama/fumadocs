@@ -17,6 +17,7 @@ interface Content {
   description: string;
   install?: string;
   image?: Image;
+  demo?: ReactNode;
   examples: Example[];
   links: { title: string; description: string; href: string }[];
   sections: {
@@ -41,8 +42,10 @@ export const content: Content = {
   // the first picture. A product with an interface takes a real screenshot of its main screen, 1600px wide or
   // more, with `{ src, dark, alt, width, height }`. Leave it out for a library, a CLI or an API: `examples` stands there
   image: undefined,
+  // the product itself in place of the image, when it runs in a browser: a component like `<Demo />`, which gets a frame
+  demo: undefined,
   // the product at work in code: one short example per tab, with its real output. It is the first picture without an
-  // `image`, and closes the page with one. Leave it empty when the product has no code
+  // `image` or a `demo`, and closes the page with one. Leave it empty when the product has no code
   examples: [
     {
       title: 'example.ts',
@@ -97,7 +100,7 @@ export const content: Content = {
 };
 
 export function HomePage() {
-  const { name, title, description, install, image, links, examples, sections } = content;
+  const { name, title, description, install, image, demo, links, examples, sections } = content;
   const [first] = links;
   const actions = (
     <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
@@ -149,7 +152,7 @@ export function HomePage() {
           <Tear />
           {pages}
         </div>
-        <Hero name={name} image={image} examples={examples} />
+        <Hero name={name} image={image} demo={demo} examples={examples} />
       </section>
 
       {sections.map((section, i) => {
@@ -195,13 +198,13 @@ export function HomePage() {
         );
       })}
 
-      {/* the way in once more, beside the code if the first picture was an image */}
+      {/* the way in once more, beside the code if the first picture was another one */}
       <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-16 gap-y-10 px-(--gutter) pt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-32">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-7">
           <Tear />
           {actions}
         </div>
-        {image && examples.length > 0 ? (
+        {(image || demo) && examples.length > 0 ? (
           <Wall brand className="px-4 py-12 max-sm:-mx-(--gutter) sm:rounded-3xl sm:px-12">
             <div className="relative">
               <Examples examples={examples} />

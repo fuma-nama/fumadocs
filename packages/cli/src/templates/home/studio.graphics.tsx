@@ -5,7 +5,7 @@ import {
   CodeBlockTabsTrigger,
 } from 'fumadocs-ui/components/codeblock';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
-import type { ComponentProps, CSSProperties } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 export interface Image {
   /** a path in `public/`, or a URL */
@@ -131,15 +131,17 @@ function draw(graphic: Graphic) {
 
 /**
  * The first picture of the page: the product's name printed on a wall in the brand's color, and in
- * front of it a screen of the product, or its code.
+ * front of it the product itself, a screen of it, or its code.
  */
 export function Hero({
   name,
   image,
+  demo,
   examples,
 }: {
   name: string;
   image?: Image;
+  demo?: ReactNode;
   examples: Example[];
 }) {
   // the name at a font size of 100, estimated here and set exactly by `textLength`
@@ -182,7 +184,11 @@ export function Hero({
           </svg>
         )}
         <div className="relative -mt-[calc(var(--name)*0.14)] min-w-0">
-          {image ? (
+          {demo ? (
+            <div className="mx-auto max-w-3xl rounded-2xl bg-slab p-2 shadow-slab">
+              <div className="overflow-hidden rounded-lg bg-fd-background">{demo}</div>
+            </div>
+          ) : image ? (
             <Screen
               {...image}
               className="mx-auto lg:w-[min(100%,calc((var(--stage)-2*var(--pad)-var(--name)*0.86)*var(--ratio)))]"
