@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, Info, Lightbulb, TriangleAlert } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, CSSProperties } from 'react';
 import { cn } from '@/utils/cn';
 
 export type CalloutType = 'info' | 'warn' | 'error' | 'success' | 'warning' | 'idea';
@@ -31,15 +31,6 @@ export interface CalloutContainerProps extends ComponentProps<'div'> {
   icon?: ReactNode;
 }
 
-// complete class names, so that Tailwind CSS keeps the theme colors in the output
-const colors: Record<ReturnType<typeof resolveAlias>, string> = {
-  info: '[--callout-color:var(--color-fd-info)]',
-  warning: '[--callout-color:var(--color-fd-warning)]',
-  error: '[--callout-color:var(--color-fd-error)]',
-  success: '[--callout-color:var(--color-fd-success)]',
-  idea: '[--callout-color:var(--color-fd-idea)]',
-};
-
 function resolveAlias(type: CalloutType) {
   if (type === 'warn') return 'warning';
   if ((type as unknown) === 'tip') return 'info';
@@ -51,6 +42,7 @@ export function CalloutContainer({
   icon,
   children,
   className,
+  style,
   ...props
 }: CalloutContainerProps) {
   const type = resolveAlias(inputType);
@@ -59,9 +51,14 @@ export function CalloutContainer({
     <div
       className={cn(
         'flex gap-2 my-4 rounded-xl border bg-fd-card p-3 ps-1 text-sm text-fd-card-foreground',
-        colors[type] ?? '[--callout-color:var(--color-fd-muted)]',
         className,
       )}
+      style={
+        {
+          '--callout-color': `var(--color-fd-${type}, var(--color-fd-muted))`,
+          ...style,
+        } as CSSProperties
+      }
       {...props}
     >
       <div role="none" className="w-0.5 bg-(--callout-color)/50 rounded-sm" />

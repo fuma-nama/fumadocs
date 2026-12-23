@@ -11,14 +11,6 @@ interface CalloutProps extends ComponentProps<'div'> {
 
 const iconClass = 'size-5 -me-0.5 fill-(--callout-color) text-fd-card';
 
-// complete class names, so that Tailwind CSS keeps the theme colors in the output
-const colors: Partial<Record<string, string>> = {
-  info: '[--callout-color:var(--color-fd-info)]',
-  warning: '[--callout-color:var(--color-fd-warning)]',
-  error: '[--callout-color:var(--color-fd-error)]',
-  success: '[--callout-color:var(--color-fd-success)]',
-};
-
 export function ObsidianCallout({ className, type = 'info', ...props }: CalloutProps) {
   if (type === 'warn') type = 'warning';
   if ((type as unknown) === 'tip') type = 'info';
@@ -27,10 +19,15 @@ export function ObsidianCallout({ className, type = 'info', ...props }: CalloutP
     <div
       className={cn(
         'flex gap-2 my-4 rounded-xl border bg-fd-card p-3 ps-1 text-sm text-fd-card-foreground shadow-md',
-        colors[type] ?? '[--callout-color:var(--color-fd-muted)]',
         className,
       )}
       {...props}
+      style={
+        {
+          '--callout-color': `var(--color-fd-${type}, var(--color-fd-muted))`,
+          ...props.style,
+        } as object
+      }
     >
       <div role="none" className="w-0.5 bg-(--callout-color)/50 rounded-sm" />
       {
