@@ -6,24 +6,24 @@ Pages are MDX files in the content directory. Their syntax is at the end of this
 
 More than one row can apply: a TypeScript file has `twoslash` and a `title`.
 
-| To show                                                                 | Use                                                                                                                    |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Options, props or config with a TypeScript type                         | `<auto-type-table>`, set up by `npx @fumadocs/cli@latest feature type-table`. Never write that table by hand           |
-| Options without a type, like CLI flags or the parameters of an endpoint | A Markdown table. Put a backslash before a pipe in a cell, also in inline code                                         |
-| An install command                                                      | An `npm` code block, never tabs for package managers                                                                   |
-| A TypeScript sample                                                     | `ts twoslash` as the language, set up by `npx @fumadocs/cli@latest feature twoslash`: the build type-checks it         |
-| A file that the reader creates or edits                                 | A code block with its path as the `title`. A snippet for the reader's own code has no title: never make up a file name |
-| The result of a command or a request                                    | A code block titled `Output` or `Response`, right after it                                                             |
-| A code file of this repository, like a tested example                   | `<include>`                                                                                                            |
-| Alternatives of one step in code only, like languages                   | Code blocks with a `tab`, never a section for each                                                                     |
-| Alternatives of one step with text or images, like operating systems    | `<Tabs>`                                                                                                               |
-| A procedure whose order matters                                         | `<Steps>`, whose headings are imperatives like `Install the CLI`                                                       |
-| Files and folders                                                       | `<Files>`                                                                                                              |
-| Questions and answers, like troubleshooting                             | `<Accordions>`                                                                                                         |
-| The one thing a reader must not miss                                    | `<Callout>`                                                                                                            |
-| Pages that a reader picks from, like on `index`                         | `<Cards>`. The footer of a page already links the next one                                                             |
-| A flow or an architecture                                               | Mermaid: https://fumadocs.dev/docs/{framework}/markdown/mermaid.md                                                     |
-| A formula                                                               | Math: https://fumadocs.dev/docs/{framework}/markdown/math.md                                                           |
+| To show                                                                 | Use                                                                                                                             |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Options, props or config with a TypeScript type                         | `<auto-type-table>`, set up by `npx @fumadocs/cli@latest feature type-table`. Never write it by hand, also not as `<TypeTable>` |
+| Options without a type, like CLI flags or the parameters of an endpoint | A Markdown table. Put a backslash before a pipe in a cell, also in inline code                                                  |
+| An install command                                                      | An `npm` code block, never tabs for package managers                                                                            |
+| A TypeScript sample                                                     | `ts twoslash` as the language, set up by `npx @fumadocs/cli@latest feature twoslash`: the build type-checks it                  |
+| A file that the reader creates or edits                                 | A code block with its path as the `title`. A snippet for the reader's own code has no title: never make up a file name          |
+| The result of a command or a request                                    | A code block titled `Output` or `Response`, right after it                                                                      |
+| A code file of this repository, like a tested example                   | `<include>`                                                                                                                     |
+| Alternatives of one step in code only, like languages                   | Code blocks with a `tab`, never a section for each                                                                              |
+| Alternatives of one step with text or images, like operating systems    | `<Tabs>`                                                                                                                        |
+| A procedure whose order matters                                         | `<Steps>`, whose headings are imperatives like `Install the CLI`                                                                |
+| Files and folders                                                       | `<Files>`                                                                                                                       |
+| Questions and answers, like troubleshooting                             | `<Accordions>`                                                                                                                  |
+| The one thing a reader must not miss                                    | `<Callout>`                                                                                                                     |
+| Pages that a reader picks from, like on `index`                         | `<Cards>`. The footer of a page already links the next one                                                                      |
+| A flow or an architecture                                               | Mermaid: https://fumadocs.dev/docs/{framework}/markdown/mermaid.md                                                              |
+| A formula                                                               | Math: https://fumadocs.dev/docs/{framework}/markdown/math.md                                                                    |
 
 The descriptions and defaults of a generated table are the comments of the code. Check them: a comment that is wrong or missing is corrected in the code, or below the table when the product is not in this repository.
 

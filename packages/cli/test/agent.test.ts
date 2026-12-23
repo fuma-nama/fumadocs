@@ -139,7 +139,8 @@ test('agent: hints', async () => {
       '---\ntitle: Auth\n---\n\n| Option | Type | Default |\n| --- | --- | --- |\n| `key` | `string` | |\n',
     'content/docs/guides/meta.json': JSON.stringify({ pages: ['index', '---Label---', '...'] }),
     'content/docs/api/meta.json': JSON.stringify({ root: true, pages: ['index', '!internal'] }),
-    'content/docs/api/index.mdx': '---\ntitle: API\n---\n',
+    'content/docs/api/index.mdx':
+      '---\ntitle: API\n---\n\n<TypeTable type={{ key: { type: "string" } }} />\n',
     'content/docs/[language]/index.mdx': '---\ntitle: SDK\n---\n' + '\n## Install\n'.repeat(8),
     'content/docs/api/internal.mdx': '---\ntitle: Internal\n---\n',
   });
@@ -156,7 +157,7 @@ test('agent: hints', async () => {
     - Still a sample page of the template: \`content/docs/index.mdx\`.
     - Starts with a \`# \` heading, while a page already renders its \`title\`: \`content/docs/install.mdx\`.
     - Tells the reader where a fact comes from, like "the schema says": \`content/docs/usage.mdx\`. State the fact itself, and leave out what the sources don't say.
-    - Has a hand-written table with a column of types: \`content/docs/guides/auth.mdx\`. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`npx @fumadocs/cli@latest feature type-table\`.
+    - Has a hand-written table of types: \`content/docs/guides/auth.mdx\`, \`content/docs/api/index.mdx\`. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`npx @fumadocs/cli@latest feature type-table\`.
     - Has a heading with a name from the code in plain text, like \`## beforeRequest\`: \`content/docs/usage.mdx\`. Write the name as inline code: \`\`## \`beforeRequest\` \`\`.
     - Is a flat list of 8 or more \`##\` sections: \`content/docs/[language]/index.mdx\`. Group the parts of a topic under its \`##\` heading with \`###\`, like the options of a reference page.
     - Has a paragraph of over 40 words: \`content/docs/usage.mdx\`. Keep the point the reader needs there, and move or delete the rest.

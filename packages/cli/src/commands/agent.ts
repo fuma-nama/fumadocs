@@ -150,9 +150,10 @@ const pageChecks: { test: (content: string) => boolean; hint: (pages: string) =>
       `Tells the reader where a fact comes from, like "the schema says": ${pages}. State the fact itself, and leave out what the sources don't say.`,
   },
   {
-    test: (content) => /^\|(.*\|)?\s*Type\s*\|.*\n\|[ :|-]+\|\s*$/m.test(content),
+    test: (content) =>
+      /^\|(.*\|)?\s*Type\s*\|.*\n\|[ :|-]+\|\s*$|^<TypeTable\b/m.test(prose(content)),
     hint: (pages) =>
-      `Has a hand-written table with a column of types: ${pages}. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`${cli} feature type-table\`.`,
+      `Has a hand-written table of types: ${pages}. When its rows are the fields of a TypeScript type, generate the table with \`<auto-type-table>\`, set up by \`${cli} feature type-table\`.`,
   },
   {
     // a word that reads as code, unlike `GitHub` or `Node.js`, and that the page uses as a name:
