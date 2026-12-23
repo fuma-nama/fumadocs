@@ -79,7 +79,7 @@ test('`prepare` writes the task of a push', async () => {
     branch: expect.stringMatching(/^docs-factory\/changes\.\w+$/),
     target: 'main',
     draft: true,
-    limits: { steps: 500, minutes: 60, spend: 5 },
+    limits: { steps: 2000, minutes: 60, spend: 5 },
   });
 
   await write({ 'site/content/index.mdx': page('Home', 'Shorter.') });

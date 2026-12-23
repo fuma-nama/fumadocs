@@ -47,7 +47,7 @@ export interface FactoryConfig {
    *
    * `steps` are the answers of the model, and `spend` is in USD. Only AI Gateway reports the price of a call, with other providers set `steps`.
    *
-   * @defaultValue `{ steps: 500, minutes: 60, spend: 5 }`
+   * @defaultValue `{ steps: 2000, minutes: 60, spend: 5 }`
    */
   limits?: Partial<PreparedTask['limits']>;
   /**
@@ -136,6 +136,7 @@ async function merge({ plugins = [], ...own }: FactoryConfig): Promise<LoadedCon
 
 /** the config for a task, a setup has to make it load first */
 export async function configFor(kind: Task['kind']): Promise<LoadedConfig> {
-  if (kind !== 'init') return loadConfig();
+  // a new site is only in its pull request until the merge
+  if (kind !== 'init' && kind !== 'create') return loadConfig();
   return loadConfig().catch(() => merge({ include: [] }));
 }

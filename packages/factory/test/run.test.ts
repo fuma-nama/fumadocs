@@ -190,7 +190,7 @@ test('edits the docs', async () => {
     change: expect.stringContaining('+export function openClient'),
     target: 'main',
     draft: true,
-    limits: { steps: 500, minutes: 60, spend: 5 },
+    limits: { steps: 2000, minutes: 60, spend: 5 },
   });
   const result = await run(prepared, { model });
 
@@ -665,7 +665,7 @@ ${config(`limits: { spend: 0.5, steps: undefined },
   agent: (settings) => ({ ...settings, stopWhen: isStepCount(200) })`)}`,
   });
   const prepared = await prepare(task);
-  expect(prepared.limits).toEqual({ steps: 500, minutes: 60, spend: 0.5 });
+  expect(prepared.limits).toEqual({ steps: 2000, minutes: 60, spend: 0.5 });
   const answers = [
     edit('client.mdx', 'Call', 'Now call'),
     bash('true'),
@@ -1839,6 +1839,7 @@ async function createSite() {
   await repo.commit('chore: no docs');
   await repo.write(template);
   process.chdir(`${repo.git.root}/site`);
+  return repo;
 }
 
 const newPage = (name: string, text: string): Answer => ({
@@ -1862,7 +1863,6 @@ test('creates the pages of a new site', async () => {
     kind: 'create',
     request: 'It is for sailors.',
   });
-  expect(task.limits.minutes).toBe(15);
   const { files, checks, leftOut } = await run(task, { model });
   expect(prompts[0]).toContain('The owner says: It is for sailors.');
   expect(prompts[3]).toContain('Revert these files');
@@ -1877,6 +1877,28 @@ test('creates the pages of a new site', async () => {
   ]);
   expect(leftOut).toEqual([]);
   expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+});
+
+test('goes on with a new site that an earlier run left in its pull request', async () => {
+  const repo = await createSite();
+  const pull = await openPull(repo, 'setup', {
+    'site/package-lock.json': '{}\n',
+    'site/content/index.mdx': page('Home'),
+  });
+  // only the pull request has the site
+  await fs.mkdir(`${repo.git.root}/site`, { recursive: true });
+  process.chdir(`${repo.git.root}/site`);
+  await writeNpm(repo, '[ "$1" != ci ] || mkdir node_modules');
+  const { model, prompts } = script(['Nothing to do.', newPage('guide', 'Fine.'), 'A\n\nB']);
+  const task = { id: 'setup', title: 'Create the docs site', kind: 'create' as const, pull };
+  const prepared = await prepare(task);
+  expect(prepared.pull).toEqual(pull);
+  expect((await run(prepared, { model })).files).toEqual([]);
+  expect(prompts[0]).toContain('You opened #3 in an earlier run');
+  const { files, checks } = await run(await prepare(task), { model });
+  expect(files.map((file) => file.path)).toEqual(['site/content/guide.mdx']);
+  expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
+  expect(await fs.readdir('.')).toContain('node_modules');
 });
 
 test('a new site needs a page', async () => {

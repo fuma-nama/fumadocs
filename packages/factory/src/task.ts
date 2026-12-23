@@ -86,7 +86,7 @@ export const preparedTaskSchema = taskSchema
     draft: z.boolean(),
     limits: z.strictObject({
       /** answers of the model, against loops */
-      steps: z.number().int().min(1).default(500),
+      steps: z.number().int().min(1).default(2000),
       /** with checks */
       minutes: z.number().positive().default(60),
       /** USD for the model, the call that reaches it is the last one. Only the AI Gateway reports the price of a call. */

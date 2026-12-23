@@ -193,7 +193,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   if (unresolved.length > 0)
     throw new Error(`merge conflicts were not resolved in: ${unresolved.join(', ')}`);
   // the template alone is no docs, its sample pages are gone before the agent starts
-  if (task.kind === 'create' && !edits.keys().some((file) => file.endsWith('.mdx')))
+  if (task.kind === 'create' && !task.pull && !edits.keys().some((file) => file.endsWith('.mdx')))
     throw new Error(formatResult(result));
   result.files = await collectFiles(git, state, edits, tree);
   if (result.files.length === 0) {

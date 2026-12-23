@@ -100,7 +100,7 @@ export function describeTask(
   let out = `# ${title}\n\n`;
   if (request) out += `${request}\n\n`;
   if (pull?.own)
-    out += `## Your pull request\n\nYou opened #${pull.number} in an earlier run. It is checked out, and \`git diff ${base}...${pull.head}\` shows its edits. Go on from there, and keep what the task doesn't change.\n\n`;
+    out += `## Your pull request\n\nYou opened #${pull.number} in an earlier run, which can have ended before it was done. It is checked out, and \`git diff ${base}...${pull.head}\` shows its edits. Go on from there, and keep what the task doesn't change.\n\n`;
   if (pull?.conflicts?.length)
     out += `## Merge conflicts\n\nThe base is being merged into this pull request, and these files conflict. Keep what still applies of both sides, and don't abort the merge. \`git status\` says how a file without markers conflicts.\n\n- ${pull.conflicts.join('\n- ')}\n\n`;
   if (change) out += `${change}\n\n`;

@@ -18,9 +18,9 @@ export const setup = `Make \`${check}\` pass. It loads \`factory.config.ts\` wit
 export const create = (
   site: string,
   introduction?: string,
-) => `Make the docs site of the product in this repository. \`${site}\` has a new Fumadocs site without pages. Type tables, Twoslash and the \`studio\` home page are set up in it. Make it a small site that the maintainers can publish today.
+) => `Make the docs site of the product in this repository. \`${site}\` has a new Fumadocs site, and you write its pages. Type tables, Twoslash and the \`studio\` home page are set up in it. Make it a small site that the maintainers can publish today.
 
-${introduction ? `The owner says: ${introduction}\n\n` : ''}It has to be ready in 10 minutes, and the run ends at 15. A few pages that are right are better than many. More pages come later.
+${introduction ? `The owner says: ${introduction}\n\n` : ''}It has to be ready in 10 minutes. A few pages that are right are better than many. More pages come later.
 
 The time goes to what you do alone, and most of that to what you write. So hand the work out within two minutes, in few words. The others study their own part.
 

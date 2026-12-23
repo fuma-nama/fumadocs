@@ -88,8 +88,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     // none in a detached checkout
     target: task.target ?? ((await git('branch', '--show-current')).trim() || undefined),
     draft: config.draft ?? true,
-    // people wait for a new site
-    limits: kind === 'create' ? { minutes: 15 } : (config.limits ?? {}),
+    limits: config.limits ?? {},
   });
 }
 
