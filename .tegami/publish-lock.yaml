@@ -1,54 +1,6 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Upgrade across major versions with a guide\n\n- Upgrades to a new major version of Fumadocs follow its [migration guide](https://fumadocs.dev/docs/upgrade) instead of the release notes.\n- The agent keeps more of what it has read during a large upgrade.\n"
-    filename: 2026-12-22-factory-upgrades.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Screenshots from your running app\n\n- Added `fumadocs feature screenshots`: take the screenshots in your docs with Playwright, in light and dark mode.\n"
-    filename: 2026-12-22-screenshots.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: minor\n---\n\n### Add a `studio` template to `feature home`\n\n- A full landing page with a large product screenshot, live demo or code example, and sections with graphics.\n- The page takes its color from the primary color of your theme.\n\n```bash\nnpx @fumadocs/cli feature home --template studio\n```\n"
-    filename: 2026-12-22-studio-home.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Structure pages with the write guide\n\n- The `agent write` guide now covers the order of sections, their hierarchy and their headings.\n- It tells agents to show options, files and commands as code instead of describing them.\n"
-    filename: 2026-12-23-guide-structure.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Print the Markdown syntax in the write guide\n\n- `agent write` ends with the Markdown page of the docs, and has a table for picking the right syntax.\n- The guides choose from the color schemes, layouts and templates of Fumadocs, and ask to confirm facts in the code.\n\n### Set up type tables and Twoslash without a cache\n\n- `feature type-table` and `feature twoslash` no longer add a cache, which kept outdated types after an imported file changed.\n\n### Describe the home page to search engines\n\n- `feature home` says how to set the title and description of the home page.\n"
-    filename: 2026-12-23-guide-syntax.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: minor\n---\n\n### Compose the first screen of the `studio` home page for the product\n\n- A live demo stands beside the text, a wide screenshot under it, and code under the large name of the product.\n- The walls behind the graphics take the brand color.\n"
-    filename: 2026-12-23-studio-layouts.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Connect the home page in `feature home`\n\n- The stylesheet of the art style is imported in your global CSS file.\n- On new Next.js sites, the command also replaces the home page and removes the default font.\n"
-    filename: 2026-12-24-home-connect.md
-    v: 0.0.0
-  - content: "---\npackages:\n  create-fumadocs-app:\n    type: patch\n---\n\n### Name the site in page titles\n\n- New sites use `appName` for the title of the home page, and add it to the title of every docs page.\n- Pages on TanStack Start and Waku now have a title and a description.\n"
-    filename: 2026-12-23-template-titles.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n---\n\n### Support any docs framework\n\n- Factory can update docs built with other frameworks, like Docusaurus, Starlight, VitePress, or MkDocs. Create the config with `npx @fumadocs/factory run --init`.\n- `source` is optional, and accepts any object that lists your pages.\n- Plugins can set `instructions` for every run, and `updates` for weekly upgrades.\n\n### Improve Fumapress support\n\n- `run --init` creates the config of Fumapress sites.\n- Weekly upgrades include the packages of Fumapress.\n"
-    filename: 2026-12-23-factory-any-docs.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n---\n\n### Improve accuracy and writing\n\n- Agents can delegate parts of large tasks to other agents, which share the limits of the run.\n- Agents run code to confirm facts, and report what they couldn't confirm in their summary.\n- Agents can search the web when their model runs on AI Gateway.\n- Agents know which tools their shell has, and prefer code and tables over long paragraphs.\n"
-    filename: 2026-12-23-factory-delegate.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Improve follow-up requests\n\n- Agents know which comments of a thread are their own.\n- Agents see the edits of their earlier runs when they continue a pull request.\n"
-    filename: 2026-12-23-factory-follow-ups.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n---\n\n### Add knowledge sources\n\n- Added `knowledge` to the config and plugins: let the agent search and read your own sources, like tickets or a wiki.\n- To turn the web search off, set `web: false` in `knowledge`.\n"
-    filename: 2026-12-23-factory-knowledge.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n---\n\n### Create docs sites\n\n- [Factory Cloud](https://factory.fumadocs.dev) can make the docs site of a repository without docs.\n- A run that something stopped can go on with a new site from its pull request.\n\n### More steps\n\n- The `steps` limit is 2,000 by default, so long runs end by their time.\n"
-    filename: 2026-12-24-factory-create.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/radix-ui\":\n    type: patch\n---\n\n### Fix the page URL of \"Open in ChatGPT\"\n\n- The AI links under \"Open\" have the URL of the current page after you navigate to it, not the one of the page before.\n"
-    filename: 2026-12-23-page-actions-url.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/radix-ui\":\n    type: patch\n---\n\n### Keep the names of `Steps` in Markdown\n\n- Imported `Steps` and `Step` components keep their names in the Markdown for agents.\n"
-    filename: 2026-12-23-steps-name.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/radix-ui\":\n    type: patch\n---\n\n### Fix callout colors and the scroll position of Flux\n\n- Callouts use `--color-fd-info` and their other colors when you set them in `@theme`.\n- Pages in the Flux layout no longer open scrolled down on small screens.\n"
-    filename: 2026-12-23-ui-callout-scroll.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-typescript:\n    type: patch\n---\n\n### Report types that can't be resolved\n\n- A type whose import can't be found is an error instead of an empty table.\n- The error for a missing type says that the file has no export with its name.\n"
-    filename: 2026-12-23-type-table-any.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Render inline code in the headings of the `studio` home page\n\n- Headings and link titles show code in backticks as code, like descriptions.\n- Long code wraps on small screens.\n- The design guide for agents keeps logos with gradients visible in the docs layout.\n"
+    filename: 2026-12-24-studio-headings.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/astro
@@ -58,53 +10,38 @@ core:packages:
   - id: npm:@fumadocs/asyncapi
     updated: false
   - id: npm:@fumadocs/base-ui
+    updated: false
+  - changelogIds:
+      - 2026-12-24-studio-headings.md
+    id: npm:@fumadocs/cli
     updated: true
   - id: npm:@fumadocs/changelog
     updated: false
-  - changelogIds:
-      - 2026-12-22-factory-upgrades.md
-      - 2026-12-22-screenshots.md
-      - 2026-12-22-studio-home.md
-      - 2026-12-23-guide-structure.md
-      - 2026-12-23-guide-syntax.md
-      - 2026-12-23-studio-layouts.md
-      - 2026-12-24-home-connect.md
-    id: npm:@fumadocs/cli
-    updated: true
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
+  - id: npm:create-fumadocs-app
+    updated: true
   - id: npm:fumadocs-core
-    updated: true
-  - changelogIds:
-      - 2026-12-23-template-titles.md
-    id: npm:create-fumadocs-app
-    updated: true
+    updated: false
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - changelogIds:
-      - 2026-12-22-factory-upgrades.md
-      - 2026-12-23-factory-any-docs.md
-      - 2026-12-23-factory-delegate.md
-      - 2026-12-23-factory-follow-ups.md
-      - 2026-12-23-factory-knowledge.md
-      - 2026-12-24-factory-create.md
-    id: npm:@fumadocs/factory
-    updated: true
+  - id: npm:@fumadocs/factory
+    updated: false
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
-    updated: false
-  - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-content
+    updated: false
+  - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
@@ -128,19 +65,15 @@ core:packages:
     updated: false
   - id: npm:fumadocs-python
     updated: false
-  - changelogIds:
-      - 2026-12-23-page-actions-url.md
-      - 2026-12-23-steps-name.md
-      - 2026-12-23-ui-callout-scroll.md
-    id: npm:@fumadocs/radix-ui
-    updated: true
+  - id: npm:@fumadocs/radix-ui
+    updated: false
   - id: npm:@fumadocs/sanity
+    updated: false
+  - id: npm:@fumari/stf
     updated: false
   - id: npm:@fumadocs/satteri
     updated: false
   - id: npm:shared-api
-    updated: false
-  - id: npm:@fumari/stf
     updated: false
   - id: npm:@fumadocs/story
     updated: false
@@ -148,16 +81,10 @@ core:packages:
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - changelogIds:
-      - 2026-12-23-type-table-any.md
-    id: npm:fumadocs-typescript
-    updated: true
-  - changelogIds:
-      - 2026-12-23-page-actions-url.md
-      - 2026-12-23-steps-name.md
-      - 2026-12-23-ui-callout-scroll.md
-    id: npm:fumadocs-ui
-    updated: true
+  - id: npm:fumadocs-typescript
+    updated: false
+  - id: npm:fumadocs-ui
+    updated: false
   - id: npm:@fumadocs/vite
     updated: false
 npm:packages:
@@ -168,8 +95,8 @@ npm:packages:
   - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/asyncapi
-  - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
+  - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
@@ -178,10 +105,10 @@ npm:packages:
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
-  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
+  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
@@ -194,43 +121,11 @@ npm:packages:
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-python
   - id: npm:@fumadocs/sanity
+  - id: npm:@fumari/stf
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
-  - id: npm:@fumari/stf
   - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:example-radix-ui
-  - id: npm:docs
-  - id: npm:example-astro
-  - id: npm:example-astro-min
-  - id: npm:example-astro-i18n
-  - id: npm:example-asyncapi
-  - id: npm:example-content-collections
-  - id: npm:example-graphql
-  - id: npm:example-marble-cms
-  - id: npm:example-i18n
-  - id: npm:example-next
-  - id: npm:example-next-local-html
-  - id: npm:example-next-local-md
-  - id: npm:example-next-min
-  - id: npm:example-next-static
-  - id: npm:example-obsidian
-  - id: npm:example-openapi
-  - id: npm:example-python
-  - id: npm:example-react-router
-  - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-min
-  - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-spa
-  - id: npm:example-tanstack-start
-  - id: npm:example-tanstack-start-i18n
-  - id: npm:example-tanstack-start-local-md
-  - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-tanstack-start-story
-  - id: npm:example-tanstack-start-spa
-  - id: npm:example-waku
-  - id: npm:example-waku-i18n
