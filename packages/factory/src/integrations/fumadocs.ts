@@ -25,7 +25,7 @@ ${introduction ? `The owner says: ${introduction}\n\n` : ''}It has to be ready i
 The time goes to what you do alone, and most of that to what you write. So hand the work out within two minutes, in few words. The others study their own part.
 
 1. **Look around** in at most three calls that each read many files: the README, the list of files, the public API or the commands, and the guide \`cd ${site} && npx @fumadocs/cli@latest agent plan\`. Don't settle details, and don't run the product yet. When it is a package on npm, add it to the site with \`pnpm add -Dw\`.
-2. **Plan three or four pages, not more,** with that guide: a first page that gets a new user to a result, the tasks that the README shows, and one reference. Each page has one task and fits on two or three screens. The reference only lists: generated tables where there is a type, and one short sentence for each command, flag or endpoint elsewhere. Create \`meta.json\`.
+2. **Plan three to five pages** with that guide, more only cost time: a first page that gets a new user to a result, the tasks that most readers come for, and one reference. Each page has one task and fits on two or three screens. The reference only lists what readers look up while they work, not every export: generated tables where there is a type, and one short sentence for each method, command, flag or endpoint elsewhere. Create \`meta.json\`.
 3. **Delegate all of it in one call**: one task for each page, and one for the look. A second call would wait for the first. Each task has at most 150 words:
    - the product in one sentence, the list of all pages, and which part is theirs
    - who reads it and what for, and which files and README parts to study
