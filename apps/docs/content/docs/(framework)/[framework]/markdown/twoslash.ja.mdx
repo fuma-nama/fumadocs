@@ -1,19 +1,19 @@
 ---
 title: Twoslash
-description: ドキュメントで TypeScript Twoslash を使う
+description: ドキュメントで TypeScript Twoslash を使用する
 ---
 
 ## 使い方 [#usage]
 
 `fumadocs-twoslash` は、トランスフォーマーを使ってコードブロックに [Twoslash](https://twoslash.netlify.app) を追加します。
-型情報は、ネイティブの TypeScript 7 コンパイラによって、プロジェクトの作業ディレクトリを基準に解決されます。
+型情報は、ネイティブの TypeScript 7 コンパイラによって、プロジェクトの作業ディレクトリを起点に解決されます。
 
 ```package-install
 fumadocs-twoslash
 ```
 
 <show when={props.framework === 'next'}>
-  サーバーバンドルから `typescript` を除外して、外部パッケージとして扱うようにします。
+  `typescript` をサーバーバンドルから除外 (外部化) します。
 
   ```js title="next.config.mjs"
   const config = {
@@ -26,35 +26,57 @@ fumadocs-twoslash
 
 `transformerTwoslash` は Shiki のトランスフォーマーです。[Rehype Code](/docs/headless/mdx/rehype-code#transformers) の `transformers` に追加してください。
 
-```ts tab="unified" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import { transformerTwoslash } from 'fumadocs-twoslash';
-import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+<show when={props.framework !== 'astro'}>
+  ```ts tab="unified" title="source.config.ts"
+  import { defineConfig } from 'fumadocs-mdx/config';
+  import { transformerTwoslash } from 'fumadocs-twoslash';
+  import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 
-export default defineConfig({
-  mdxOptions: {
-    rehypeCodeOptions: {
-      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+  export default defineConfig({
+    mdxOptions: {
+      rehypeCodeOptions: {
+        transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+      },
     },
-  },
-});
-```
+  });
+  ```
 
-```ts tab="Sätteri" title="source.config.ts"
-import { defineConfig } from 'fumadocs-mdx/config';
-import { transformerTwoslash } from 'fumadocs-twoslash';
-import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+  ```ts tab="Sätteri" title="source.config.ts"
+  import { defineConfig } from 'fumadocs-mdx/config';
+  import { transformerTwoslash } from 'fumadocs-twoslash';
+  import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
 
-export default defineConfig({
-  satteriOptions: {
-    rehypeCodeOptions: {
-      transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+  export default defineConfig({
+    satteriOptions: {
+      rehypeCodeOptions: {
+        transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+      },
     },
-  },
-});
-```
+  });
+  ```
+</show>
 
-スタイルを追加します。Tailwind CSS v4 が必要です。
+<show when={props.framework === 'astro'}>
+  ```js title="astro.config.mjs"
+  import { defineConfig } from 'astro/config';
+  import fumadocs from '@fumadocs/astro';
+  import { transformerTwoslash } from 'fumadocs-twoslash';
+  import { rehypeCodeDefaultOptions } from 'fumadocs-core/mdx-plugins';
+
+  export default defineConfig({
+    integrations: [
+      fumadocs({
+        components: './src/components/mdx.tsx',
+        rehypeCodeOptions: {
+          transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerTwoslash()],
+        },
+      }),
+    ],
+  });
+  ```
+</show>
+
+続いて、スタイルを追加します。Tailwind CSS v4 が必要です。
 
 ```css title="Tailwind CSS"
 @import 'fumadocs-twoslash/twoslash.css';
@@ -98,9 +120,11 @@ transformerTwoslash({
 });
 ```
 
+キャッシュが検知するのはコードブロック内の変更のみです。インポートしたファイルやパッケージの型が変更された場合は、キャッシュを削除してください。
+
 ### 例 [#example]
 
-詳しくは、[Twoslash のノーテーション](https://twoslash.netlify.app/refs/notations)をご覧ください。
+詳しくは [Twoslash の記法](https://twoslash.netlify.app/refs/notations)をご覧ください。
 
 ````ts twoslash tab="Output" lineNumbers
 type Player = {
