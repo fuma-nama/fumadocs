@@ -1,18 +1,14 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import type { Feature } from '@/features';
 import { addVitePlugin } from '@/codemod';
 import { docs } from './docs';
 import {
+  addCssImport,
   addMdxComponents,
   addMdxPlugin,
   editOrNote,
-  findCssEntry,
   mdxOptionsInclude,
   requiresMdxConfig,
 } from './utils';
-
-const css = `@import 'fumadocs-twoslash/twoslash.css';`;
 
 export const twoslash: Feature = {
   id: 'twoslash',
@@ -23,7 +19,7 @@ export const twoslash: Feature = {
   supports: requiresMdxConfig,
   detect: (project) => mdxOptionsInclude(project, 'transformerTwoslash'),
   async apply(ctx) {
-    const { framework, configFile, cwd } = ctx.project;
+    const { framework, configFile } = ctx.project;
     ctx.addDependencies({ 'fumadocs-twoslash': null });
     await addMdxPlugin(ctx, ['rehypeCodeOptions', 'transformers'], {
       name: 'transformerTwoslash',
@@ -39,19 +35,10 @@ export const twoslash: Feature = {
       namespace: 'Twoslash',
     });
 
-    const entry = await findCssEntry(ctx.project);
-    const styles = entry && (await fs.readFile(path.join(cwd, entry), 'utf-8').catch(() => null));
-    if (!entry || typeof styles !== 'string')
-      ctx.note(`Add the styles to your global CSS file:\n${css}`);
-    else if (!styles.includes(css)) {
-      // `@import` is only valid before the other rules
-      const last = styles.lastIndexOf('@import ');
-      const at = last === -1 ? 0 : styles.indexOf('\n', last) + 1 || styles.length;
-      await fs.writeFile(
-        path.join(cwd, entry),
-        `${styles.slice(0, at)}${css}\n${styles.slice(at)}`,
+    if (!(await addCssImport(ctx, 'fumadocs-twoslash/twoslash.css')))
+      ctx.note(
+        `Add the styles to your global CSS file:\n@import 'fumadocs-twoslash/twoslash.css';`,
       );
-    }
     if (framework === 'next')
       await editOrNote(
         ctx,

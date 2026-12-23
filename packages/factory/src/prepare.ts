@@ -138,6 +138,8 @@ function filesOf(site: string, kind: Task['kind'], include: string[], ignore: st
       files.push(path.posix.join(site, name));
     return [...files, ...hostFiles];
   }
+  // all of the new folder
+  if (kind === 'create') return [site, ...hostFiles, path.posix.join(site, '.gitignore')];
   // globs leave out hidden files
   const files = kind === 'upgrade' ? [path.posix.join(site, '**')] : [...include];
   for (const file of ignore) files.push(`!${file}`);
