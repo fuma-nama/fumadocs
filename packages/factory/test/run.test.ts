@@ -1,8 +1,12 @@
+import { once } from 'node:events';
 import fs from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { json } from 'node:stream/consumers';
 import type { ModelMessage } from 'ai';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { delegate, notesFor } from '@/agent';
+import { delegate, notesFor, webSearch } from '@/agent';
 import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, type RunState, start } from '@/round';
@@ -511,6 +515,63 @@ test('delegates parts of the work to other agents, within the limits of the run'
     incomplete: true,
     summary: 'The run reached `limits.spend`.',
   });
+});
+
+test('a model of AI Gateway can search the web', async () => {
+  const { task } = await setup();
+  const query = 'Which Node.js versions does pnpm 12 support?';
+  const id = { toolCallId: '1', toolName: webSearch.name };
+  const found = { results: [{ url: 'https://pnpm.io', excerpts: ['Node.js 22'] }] };
+  const asked = {
+    type: 'tool-call',
+    ...id,
+    input: JSON.stringify({ objective: query }),
+    providerExecuted: true,
+  };
+  const searches = [
+    [asked, { type: 'tool-result', ...id, result: found }],
+    [asked, { type: 'tool-result', ...id, result: { error: 'rate_limit' }, isError: true }],
+  ];
+  const { type: _, ...end } = finish('stop', 10, '0.1');
+  const answers = [
+    [call('1', webSearch.name, { query }), call('2', webSearch.name, { query })],
+    [
+      { type: 'text-start', id: '1' },
+      { type: 'text-delta', id: '1', delta: 'Nothing to do.' },
+    ],
+  ];
+  const prompts: unknown[] = [];
+  const server = createServer(async (request, response) => {
+    const { prompt } = (await json(request)) as { prompt: unknown[] };
+    if (request.headers['ai-language-model-streaming'] !== 'true') {
+      expect(JSON.stringify(prompt)).toContain(query);
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ ...end, content: searches.shift(), warnings: [] }));
+      return;
+    }
+    prompts.push(prompt.at(-1));
+    response.setHeader('content-type', 'text/event-stream');
+    for (const part of [...answers.shift()!, finish('stop', 10, '0.1')])
+      response.write(`data: ${JSON.stringify(part)}\n\n`);
+    response.end();
+  }).listen(0, '127.0.0.1');
+  onTestFinished(() => {
+    server.close();
+    vi.unstubAllEnvs();
+  });
+  await once(server, 'listening');
+  vi.stubEnv('AI_GATEWAY_API_KEY', 'test');
+  vi.stubEnv('AI_GATEWAY_BASE_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  const { summary, tokens } = await run(await prepare(task), { model: 'acme/model' });
+  expect(summary).toBe('Nothing to do.');
+  expect(prompts[1]).toMatchObject({
+    content: [
+      { output: { type: 'text', value: '### https://pnpm.io\n\nhttps://pnpm.io\n\nNode.js 22' } },
+      { output: { type: 'error-text', value: 'Error: the search failed: it has no results' } },
+    ],
+  });
+  // two answers and two searches
+  expect(tokens.input).toBe(40);
 });
 
 test('the limits hold for an agent of the config', async () => {

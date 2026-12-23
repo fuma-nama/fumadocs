@@ -18,6 +18,8 @@ import {
   notesFor,
   reached,
   readAnswer,
+  searchWeb,
+  webSearch,
 } from './agent';
 import type { AgentSettings } from './config';
 import { finish, type Log, start, until, within } from './round';
@@ -42,7 +44,20 @@ export async function run(
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
   using time = until(state.end);
   const usage = createUsage(task.limits);
-  const { tools } = started;
+  const tools: ToolSet = {
+    ...(typeof model === 'string' && {
+      [webSearch.name]: tool({
+        ...webSearch,
+        execute: ({ query }) =>
+          searchWeb(query, {
+            model: connect(model),
+            abortSignal: time.signal,
+            onStepEnd: usage.count,
+          }),
+      }),
+    }),
+    ...started.tools,
+  };
   const create = (tools: ToolSet) => createAgent(started, tools, model, usage, time.signal, log);
   const ask = create({
     ...tools,
@@ -53,6 +68,12 @@ export async function run(
   });
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
   return { ...state.result, tokens: usage.tokens };
+}
+
+/** a proxy that keeps the key, AI Gateway doesn't read this variable itself */
+function connect(model: LanguageModel): LanguageModel {
+  const baseURL = process.env.AI_GATEWAY_BASE_URL;
+  return typeof model === 'string' && baseURL ? createGateway({ baseURL })(model) : model;
 }
 
 /** what the model used in all rounds and conversations, with their notes */
@@ -89,11 +110,9 @@ function createAgent(
 ) {
   const calls = new AbortController();
   const signal = AbortSignal.any([time, calls.signal]);
-  // a proxy that keeps the key, the provider doesn't read this variable itself
-  const baseURL = process.env.AI_GATEWAY_BASE_URL;
   const settings: AgentSettings = {
     ...callSettings,
-    model: typeof model === 'string' && baseURL ? createGateway({ baseURL })(model) : model,
+    model: connect(model),
     instructions: state.instructions,
     tools,
     toolCallConcurrency: 1,
