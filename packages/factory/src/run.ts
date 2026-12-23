@@ -15,7 +15,6 @@ import {
   callSettings,
   delegate,
   delegateTasks,
-  helperShare,
   notesFor,
   reached,
   readAnswer,
@@ -43,57 +42,42 @@ export async function run(
 
   const model = override ?? started.config.model;
   if (!model) throw new Error('set `model` in `factory.config.ts`, or pass `--model`');
+  // a proxy that keeps the key, AI Gateway doesn't read this variable itself
+  const baseURL = process.env.AI_GATEWAY_BASE_URL;
+  if (baseURL) globalThis.AI_SDK_DEFAULT_PROVIDER ??= createGateway({ baseURL });
   using time = until(state.end);
   const usage = createUsage(task.limits);
-  const create = (tools: ToolSet, share: number, signal: AbortSignal) =>
-    createAgent(started, tools, model, usage, share, signal, log);
-  const help = async (prompt: string) => {
-    using time = until(state.end - task.limits.minutes * 60_000 * (1 - helperShare));
-    return await create(started.tools, helperShare, time.signal)(prompt);
-  };
-  const ask = create(
-    {
-      ...started.tools,
-      [delegate.name]: tool({
-        ...delegate,
-        execute: ({ tasks }) => delegateTasks(tasks, help),
-      }),
-    },
-    1,
-    time.signal,
-  );
+  const create = (tools: ToolSet) =>
+    createAgent({ ...started, tools }, model, usage, time.signal, log);
+  const ask = create({
+    ...started.tools,
+    [delegate.name]: tool({
+      ...delegate,
+      execute: ({ tasks }) => delegateTasks(tasks, (prompt) => create(started.tools)(prompt)),
+    }),
+  });
   while (state.prompt) state = await finish(state, await ask(state.prompt), log);
   return { ...state.result, tokens: usage.tokens };
 }
 
-/** a proxy that keeps the key, AI Gateway doesn't read this variable itself */
-function connect(model: LanguageModel): LanguageModel {
-  const baseURL = process.env.AI_GATEWAY_BASE_URL;
-  return typeof model === 'string' && baseURL ? createGateway({ baseURL })(model) : model;
-}
-
-/** what the model used in all rounds and conversations, with their notes */
+/** what the model used in all rounds and conversations, with their notes and searches */
 function createUsage(limits: PreparedTask['limits']) {
   let spent = 0;
-  let steps = 0;
   const usage = {
+    steps: 0,
     tokens: { input: 0, cached: 0, output: 0 },
-    count({ usage: step, providerMetadata }: StepResult<ToolSet>) {
+    count({ usage: step, providerMetadata, finishReason }: StepResult<ToolSet>) {
       const { cost, marketCost = cost } = providerMetadata?.gateway ?? {};
       spent += Number(marketCost ?? 0);
       usage.tokens.input += step.inputTokens ?? 0;
       usage.tokens.cached += step.inputTokenDetails?.cacheReadTokens ?? 0;
       usage.tokens.output += step.outputTokens ?? 0;
+      if (!brokeOff(finishReason)) usage.steps++;
     },
-    /**
-     * Counts a request before it is sent, because helpers work at the same time. Its price is only known after the answer.
-     *
-     * @returns the limit that forbids the request, if this share of one is reached. The signal of an agent ends it at `minutes`.
-     */
-    start(share: number): 'steps' | 'spend' | undefined {
-      if (steps >= Math.floor(limits.steps * share)) return 'steps';
-      if (spent >= limits.spend * share) return 'spend';
-      steps++;
+    /** the limit that ends the run, if one is reached */
+    limit(): 'steps' | 'spend' | undefined {
+      if (usage.steps >= limits.steps) return 'steps';
+      if (spent >= limits.spend) return 'spend';
     },
   };
   return usage;
@@ -104,28 +88,37 @@ const isOfGateway = (model: LanguageModel) =>
 
 /** an agent that keeps its conversation between the prompts, and ends at the limits */
 function createAgent(
-  { state, config }: Awaited<ReturnType<typeof start>>,
-  tools: ToolSet,
+  { state, config, tools }: Awaited<ReturnType<typeof start>>,
   model: LanguageModel,
   usage: ReturnType<typeof createUsage>,
-  share: number,
   time: AbortSignal,
   log: Log,
 ) {
   const calls = new AbortController();
   const signal = AbortSignal.any([time, calls.signal]);
+  const search = tool({
+    ...webSearch,
+    // the config can choose which hosts get the data
+    execute: ({ query }) =>
+      searchWeb(query, {
+        model: own.model,
+        providerOptions: { gateway: own.providerOptions?.gateway ?? {} },
+        abortSignal: signal,
+        onStepEnd: usage.count,
+      }),
+  });
   const settings: AgentSettings = {
     ...callSettings,
-    model: connect(model),
+    model,
     instructions: state.instructions,
-    tools,
+    tools: isOfGateway(model) ? { [webSearch.name]: search, ...tools } : tools,
     toolCallConcurrency: 1,
     // it ends at the limits below
     stopWhen: isLoopFinished(),
     async prepareStep({ steps: done, messages, model, instructions }) {
       const notes = notesFor(messages, done.at(-1)?.usage.totalTokens ?? 0);
       // the run ends now
-      if (!notes || usage.start(share)) return;
+      if (!notes || usage.limit()) return;
       log('write notes, the context is full');
       // another request than the one of the steps misses the cache, and Claude can refuse it
       const write = (toolChoice?: 'none') =>
@@ -146,7 +139,7 @@ function createAgent(
         );
       let answer = await write();
       // it called a tool
-      if (answer.incomplete && !usage.start(share)) answer = await write('none');
+      if (answer.incomplete && !usage.limit()) answer = await write('none');
       if (answer.incomplete) return;
       return {
         messages: notes.compact(answer.text, typeof model === 'string' ? model : model.modelId),
@@ -163,25 +156,6 @@ function createAgent(
     },
   };
   const own = config.agent?.(settings) ?? settings;
-  // the config can choose another model, and which hosts get the data
-  own.model = connect(own.model);
-  if (isOfGateway(own.model))
-    own.tools = {
-      [webSearch.name]: tool({
-        ...webSearch,
-        execute({ query }) {
-          const limit = usage.start(share);
-          if (limit) throw new Error(reached(limit));
-          return searchWeb(query, {
-            model: own.model,
-            providerOptions: { gateway: own.providerOptions?.gateway ?? {} },
-            abortSignal: signal,
-            onStepEnd: usage.count,
-          });
-        },
-      }),
-      ...own.tools,
-    };
   const agent = new ToolLoopAgent(own);
 
   let messages: ModelMessage[] = [];
@@ -190,13 +164,12 @@ function createAgent(
   // a stream, because Node.js gives up on an answer that takes 5 minutes to start
   const send = async (): Promise<Answer> => {
     try {
-      signal.throwIfAborted();
       const stream = await agent.stream({
         messages,
         abortSignal: signal,
         onStepStart(step) {
           messages = step.messages;
-          const limit = usage.start(share);
+          const limit = usage.limit();
           if (limit) calls.abort(new Error(reached(limit)));
         },
         onStepEnd(step) {

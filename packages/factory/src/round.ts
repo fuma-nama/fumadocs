@@ -293,11 +293,10 @@ function splitSummary(text: string, { title, summary }: Result): Pick<Result, 't
 /** a signal for the end of a run. It also keeps Node.js open for a tool that waits for nothing. */
 export function until(end: number): Disposable & { signal: AbortSignal } {
   const time = new AbortController();
-  const stop = () => time.abort(new Error(reached('minutes')));
-  const left = Math.max(0, end - Date.now());
-  // work would start before a timeout of 0
-  if (left === 0) stop();
-  const timeout = setTimeout(stop, left);
+  const timeout = setTimeout(
+    () => time.abort(new Error(reached('minutes'))),
+    Math.max(0, end - Date.now()),
+  );
   return { signal: time.signal, [Symbol.dispose]: () => clearTimeout(timeout) };
 }
 

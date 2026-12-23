@@ -5,7 +5,6 @@ import type { Git } from './git';
 import { lockfiles } from './packages';
 import { hostFiles, siteOf } from './prepare';
 import type { PreparedTask } from './task';
-import { bash } from './tools';
 
 const instructions = `You keep the docs of a project true to its code. The task is a change to the code, or a request.
 
@@ -15,6 +14,8 @@ const instructions = `You keep the docs of a project true to its code. The task 
 4. Finish each page that you edit, so that every example, heading and description on it agrees with the change. Leave what is still true as it is, and keep to the tone, structure and components of the page. Change other files of the site only for what a page needs, like a demo component. For a new feature, give readers what they need to use it: when, requirements, steps, an example that works. Write for someone who came with a task: the usual case first, in one or two short sentences, and code or a table for everything that has a form. Leave out how it works inside and where you learned it. A heading names what readers search for, with its parts one level below. Create a page only if none fits. When you create, rename or remove one, do the same where the site lists its pages, like the \`meta.json\` of its folder or the config of a sidebar.
 5. For the same edit in many places, write a script and read its diff.
 6. Before you finish, search the docs for each old form on your list again, read \`git diff\`, and revert what the task doesn't need. Check each claim and example in it once more, as if someone else wrote it.
+
+Your shell has Node.js ${process.versions.node}, git, curl and the usual Unix commands. Write scripts in Node.js, and install packages for them only in a temporary folder.
 
 A maintainer can also ask for a review or an answer instead of edits. Then edit nothing. A review says which pages are wrong or missing, and what each of them should say. A request with nothing but a mention asks you to update the docs for its issue or pull request.
 
@@ -57,22 +58,13 @@ export async function describeInstructions(
       // one is often a link to the other
       if (content && !guides.has(content)) guides.set(content, file);
     }
-  let prompt = `${instructions}\n\n${await describeShell(git.root)}\n\n${describeAccess(task)}`;
+  let prompt = `${instructions}\n\n${describeAccess(task)}`;
   if (own) prompt += `\n\n${own}`;
   if (guides.size === 0) return prompt;
   let out = '';
   for (const [content, file] of guides) out += `\n\n# ${file}\n\n${content}`;
   // the ones of the docs are the last
   return `${prompt}\n\nThe project has these guides for agents. Follow what they say about docs, terms and style, and skip their commands for tests and builds:${out.slice(-64_000).toWellFormed()}`;
-}
-
-/** without it, agents look for tools like Python first */
-async function describeShell(cwd: string): Promise<string> {
-  const { output } = await bash(
-    'for name in npm pnpm yarn bun git curl jq rg; do command -v $name >/dev/null && echo $name; done; true',
-    { cwd },
-  );
-  return `Your shell has Node.js ${process.versions.node}, ${output.trim().split('\n').join(', ')} and the usual Unix commands. Write scripts in Node.js, and install packages for them only in a temporary folder.`;
 }
 
 /** what the agent can read and edit */

@@ -477,9 +477,8 @@ test.each(['steps: 2', 'spend: 0.4'])(
 );
 
 test('delegates parts of the work to other agents, within the limits of the run', async () => {
-  const { repo, task } = await setup(`limits: { spend: 0.7 }`);
+  const { repo, task } = await setup();
   const files = ['client.mdx', 'server.mdx'];
-  let isEndless = false;
   const prompts: Prompt[] = [];
   const model = createModel({
     cost: '0.1',
@@ -488,8 +487,7 @@ test('delegates parts of the work to other agents, within the limits of the run'
       const [, first, ...rest] = prompt;
       const [{ text }] = first.content as { text: string }[];
       const file = files.find((file) => text.endsWith(`\n\n${file}`));
-      if (rest.length > 0 && !(file && isEndless))
-        return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
+      if (rest.length > 0) return [{ type: 'text', text: `Fix ${file ?? 'both'}\n\nDone.` }];
       if (!file) return [call('1', delegate.name, { tasks: files })];
       return [call('1', 'write', { file_path: `site/content/${file}`, content: page(file) })];
     },
@@ -520,103 +518,26 @@ test('delegates parts of the work to other agents, within the limits of the run'
     incomplete: true,
     summary: 'The run reached `limits.spend`.',
   });
-
-  // a helper stops early enough for the agent to finish
-  await repo.git('checkout', '--', '.');
-  files.pop();
-  isEndless = true;
-  const early = { ...prepared, limits: { ...prepared.limits, spend: 0.62 } };
-  prompts.length = 0;
-  expect(await run(early, { model })).toMatchObject({ title: 'Fix both', incomplete: false });
-  expect(JSON.stringify(prompts.at(-1)!.at(-1))).toContain(
-    'It ended early: The run reached `limits.spend`. What is left of the limits is for you, so finish the work yourself and delegate nothing more.',
-  );
 });
 
-test.each([
-  // both could start their last step at the same time
-  ['steps', 6, 'true'],
-  // the part is less than a step
-  ['steps', 4, 'true'],
-  // a helper that waits for a tool
-  ['minutes', 0.1, 'sleep 20'],
-] as const)('helpers leave the agent a part of `limits.%s`', async (name, limit, command) => {
-  const { task } = await setup();
-  const prompts: Prompt[] = [];
-  const model = createModel({
-    answer(prompt) {
-      prompts.push(prompt);
-      const [, first, ...rest] = prompt;
-      if (JSON.stringify(first).includes('Another agent does the task'))
-        return [call('1', 'bash', { command })];
-      if (rest.length === 0) return [call('1', delegate.name, { tasks: ['a', 'b'] })];
-      return [{ type: 'text', text: 'Nothing to do.' }];
-    },
-  });
-  const prepared = await prepare(task);
-  const limits = { ...prepared.limits, [name]: limit };
-  expect(await run({ ...prepared, limits }, { model })).toMatchObject({
-    summary: 'Nothing to do.',
-    incomplete: false,
-  });
-  expect(JSON.stringify(prompts.at(-1)!.at(-1))).toContain(`The run reached \`limits.${name}\`.`);
-});
-
-test('a helper asked after its time sends no request', async () => {
-  const { task } = await setup();
-  const prompts: Prompt[] = [];
-  onTestFinished(() => void vi.restoreAllMocks());
-  const model = createModel({
-    answer(prompt) {
-      prompts.push(prompt);
-      if (prompts.length > 1) return [{ type: 'text', text: 'Nothing to do.' }];
-      const now = Date.now() + 50 * 60_000;
-      vi.spyOn(Date, 'now').mockReturnValue(now);
-      return [call('1', delegate.name, { tasks: ['a'] })];
-    },
-  });
-  expect(await run(await prepare(task), { model })).toMatchObject({ summary: 'Nothing to do.' });
-  expect(prompts).toHaveLength(2);
-  expect(JSON.stringify(prompts[1].at(-1))).toContain('The run reached `limits.minutes`.');
-});
-
-test('searches count for the limits', async () => {
-  const { task } = await setup('limits: { steps: 3 }');
-  const { type: _, ...end } = finish('stop', 10, '0');
-  const search = vi.fn(async () => ({ ...end, content: [], warnings: [] }));
-  const answer = vi.fn(() => [
-    call('1', webSearch.name, { query: 'a' }),
-    call('2', webSearch.name, { query: 'b' }),
-    call('3', webSearch.name, { query: 'c' }),
-  ]);
-  const model = createModel({ answer });
-  Object.assign(model, { provider: 'gateway', doGenerate: search });
-  await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
-  expect(answer).toHaveBeenCalledTimes(1);
-  expect(search).toHaveBeenCalledTimes(2);
-});
-
-test('an agent whose config chooses another provider has no search of AI Gateway', async () => {
+test('only models of AI Gateway search the web, unless the config takes it away', async () => {
   const { task } = await setup(`
-    agent: (settings) => ({
-      ...settings,
-      model: {
-        specificationVersion: 'v4',
-        provider: 'acme',
-        modelId: 'model',
-        supportedUrls: {},
-        async doStream({ tools }) {
-          throw new Error(tools.map(({ name }) => name).join());
-        },
-      },
-    }),
+    agent(settings) {
+      const { web_search, ...tools } = settings.tools;
+      return process.env.TEST_NO_SEARCH ? { ...settings, tools } : settings;
+    },
   `);
-  const { message } = await run(await prepare(task), { model: 'acme/model' }).then(
-    () => new Error('it did not ask the model'),
-    (error: Error) => error,
-  );
-  expect(message).toContain(delegate.name);
-  expect(message).not.toContain(webSearch.name);
+  const prepared = await prepare(task);
+  onTestFinished(() => void vi.unstubAllEnvs());
+  const hasSearch = async (provider: string) => {
+    const { model } = script(['Nothing to do.']);
+    await run(prepared, { model: Object.assign(model, { provider }) });
+    return !!model.doStreamCalls[0].tools!.find(({ name }) => name === webSearch.name);
+  };
+  expect(await hasSearch('acme')).toBe(false);
+  expect(await hasSearch('gateway')).toBe(true);
+  vi.stubEnv('TEST_NO_SEARCH', 'true');
+  expect(await hasSearch('gateway')).toBe(false);
 });
 
 test('a model of AI Gateway can search the web', async () => {
@@ -669,6 +590,7 @@ test('a model of AI Gateway can search the web', async () => {
   onTestFinished(() => {
     server.close();
     vi.unstubAllEnvs();
+    delete globalThis.AI_SDK_DEFAULT_PROVIDER;
   });
   await once(server, 'listening');
   vi.stubEnv('AI_GATEWAY_API_KEY', 'test');
@@ -1541,8 +1463,8 @@ test('a model that calls a tool instead of writing notes', async () => {
   ]);
 });
 
-test.each([3, 4])('notes and their second try count for a limit of %i steps', async (steps) => {
-  const { task } = await setup(`limits: { steps: ${steps} }`);
+test('notes count for the limits', async () => {
+  const { task } = await setup('limits: { steps: 3 }');
   let requests = 0;
   const model = createModel({
     tokens: () => 180_000,
@@ -1550,7 +1472,7 @@ test.each([3, 4])('notes and their second try count for a limit of %i steps', as
   });
   await expect(run(await prepare(task), { model })).rejects.toThrow(/limits\.steps/);
   // two steps, and notes that called a tool
-  expect(requests).toBe(steps);
+  expect(requests).toBe(3);
 });
 
 test('notes for a service that calls the model itself', () => {

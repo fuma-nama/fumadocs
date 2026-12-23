@@ -71,20 +71,16 @@ export const delegate = {
   name: 'delegate',
   description: `Let other agents do parts of your work. The tasks of one call are done at the same time, and a second call waits for the first. The agents work in the same checkout with your tools except this one, and you get the report of each.
 
-- They start with an empty context and see nothing of your work. Tell each one its goal, its files, what you settled already with the file that proves it, and what to report.
+- They start with an empty context and see nothing of your work. Tell each one its goal, its files, what you settled already with the file that proves it, what makes it done, and what to report.
 - No two of them edit the same file.
-- They help with work that would fill your context, like one page of many for each, and with a look from outside, like checking what a page claims. Do small work yourself.
-- They use up the limits of this run. Give each a small task, and say what makes it done.`,
+- They help with work that would fill your context, like one page of many for each, and with a look from outside, like checking what a page claims. Do small work yourself.`,
   inputSchema: z.object({ tasks: z.array(z.string().min(1)).min(1).max(5) }),
 };
-
-/** The part of the limits after which only the agent that delegates goes on, so it can finish the work. */
-export const helperShare = 0.8;
 
 /**
  * Does the tasks of a `delegate` call at the same time.
  *
- * @param ask - starts a conversation with the instructions and tools of the run, without `delegate`, that ends at `helperShare` of its limits
+ * @param ask - starts a conversation with the instructions and tools of the run, without `delegate`
  * @returns the reports, for the agent that delegated
  */
 export async function delegateTasks(
@@ -104,8 +100,7 @@ export async function delegateTasks(
     if (settled.status === 'rejected') throw settled.reason;
     const answer = settled.value;
     out += `# Task ${i + 1}\n\n`;
-    if ('stopped' in answer)
-      out += `It ended early: ${answer.stopped} What is left of the limits is for you, so finish the work yourself and delegate nothing more.`;
+    if ('stopped' in answer) out += `It ended early: ${answer.stopped}`;
     else if ('failed' in answer) out += `It failed: ${answer.failed}`;
     else out += answer.text || 'It ended without a report.';
     out += '\n\n';
