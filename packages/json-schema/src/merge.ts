@@ -236,12 +236,9 @@ function hasTitle(schema: JsonSchema, title: string, visited = new Set<JsonSchem
 }
 
 function intersectArray<T>(a: readonly T[], b: readonly T[]): T[] {
-  const out = new Set<T>();
-  for (const item of a) {
-    if (b.includes(item)) out.add(item);
-  }
-  for (const item of b) {
-    if (a.includes(item)) out.add(item);
-  }
-  return Array.from(out);
+  return a.filter(
+    (item, i) =>
+      b.some((other) => deepEqual(item, other)) &&
+      a.findIndex((other) => deepEqual(item, other)) === i,
+  );
 }

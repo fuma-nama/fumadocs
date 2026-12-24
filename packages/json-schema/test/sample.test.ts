@@ -124,6 +124,14 @@ test.each([
     ],
     'stringst',
   ],
+  [
+    [
+      { type: 'array', enum: [[1], [2]] },
+      { type: 'array', enum: [[2], [3]] },
+    ],
+    [2],
+  ],
+  [[{ type: 'array', items: { type: 'string' } }, { contains: { const: 'x' } }], ['x']],
 ] as const)('sample an allOf of values with every member: %j', (allOf, expected) => {
   expect(sample({ allOf })).toEqual(expected);
   expect(sample({ type: 'object', properties: { value: { allOf } } })).toEqual({ value: expected });

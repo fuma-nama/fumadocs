@@ -261,7 +261,10 @@ function sampleArray(
   const depth = context?.depth ?? 1;
   const prefix = schema.prefixItems;
   // the schema of items after the prefix
-  const rest = schema.items ?? schema.contains;
+  const rest =
+    schema.items !== undefined && schema.contains !== undefined
+      ? { allOf: [schema.items, schema.contains] }
+      : (schema.items ?? schema.contains);
   let length = Math.min(
     schema.maxItems ?? Number.POSITIVE_INFINITY,
     schema.minItems ?? (prefix?.length || rest ? 1 : 0),
