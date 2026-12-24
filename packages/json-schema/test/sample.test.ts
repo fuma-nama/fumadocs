@@ -111,3 +111,32 @@ test('sample a $ref with a bare `%`', () => {
 
   expect(sample(doc)).toEqual({ rate: 'string' });
 });
+
+test.each([
+  [[{ type: 'integer', minimum: 5 }, { description: 'Age' }], 5],
+  [[{ type: 'string', enum: ['on', 'off'] }, { type: 'string' }], 'on'],
+  [[{ type: 'string', format: 'date' }, { description: 'Day' }], '2019-08-24'],
+  [[{ type: 'array', items: { type: 'string' } }, { description: 'Tags' }], ['string']],
+  [
+    [
+      { type: 'string', minLength: 8 },
+      { type: 'string', maxLength: 9 },
+    ],
+    'stringst',
+  ],
+] as const)('sample an allOf of values with every member: %j', (allOf, expected) => {
+  expect(sample({ allOf })).toEqual(expected);
+  expect(sample({ type: 'object', properties: { value: { allOf } } })).toEqual({ value: expected });
+});
+
+test.each([
+  [{ type: 'array', items: { $ref: '#/$defs/Node' } }, [[]]],
+  [{ type: 'object', properties: { next: { $ref: '#/$defs/Node' } } }, { next: {} }],
+] as const)('sample a recursive allOf: %j', (schema, expected) => {
+  const doc = createMagicProxy({
+    $defs: { Node: { allOf: [schema, { description: 'Node' }] } },
+    $ref: '#/$defs/Node',
+  });
+
+  expect(sample(doc)).toEqual(expected);
+});

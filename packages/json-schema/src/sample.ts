@@ -2,6 +2,7 @@
  * inspired by https://github.com/Redocly/openapi-sampler (MIT)
  */
 import type { JsonSchema } from './types';
+import { mergeAllOf } from './merge';
 import { mergeDeep, setOwn } from './utils/deep-merge';
 import { isPlainObject } from './utils/is-plain-object';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
@@ -431,10 +432,11 @@ function allOfSample(
     return { ...res, value: merged };
   }
 
-  if (res.type === 'array') {
-    if (!options.quiet) {
-      console.warn('OpenAPI Sampler: found allOf with "array" type. Result may be incorrect');
-    }
+  // a value can't be merged from samples, one member may only add a description or a bound to another
+  if (res.type) {
+    const merged = mergeAllOf({ ...into, allOf: children });
+    if (typeof merged === 'object')
+      return { ...res, value: traverse(merged, options, context).value };
   }
   const last = subSamples[subSamples.length - 1];
   return { ...res, value: last != null ? last : res.value };
@@ -519,7 +521,7 @@ function traverse(
     const referenced = (schema as { '$ref-value': JsonSchema | undefined })['$ref-value'];
 
     if (refResolving[ref]) {
-      const referencedType = inferType(referenced ?? {});
+      const referencedType = inferType(mergeAllOf(referenced ?? {}));
       popStack(context);
       return { value: getCircularPlaceholder(referencedType) };
     }
