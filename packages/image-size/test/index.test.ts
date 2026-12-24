@@ -127,11 +127,16 @@ describe('imageSize', () => {
     });
   });
 
-  test('webp (lossless)', () => {
-    const chunk = bytes('VP8L', ...uint32LE(5), 0x2f, ...uint32LE((5 - 1) | ((9 - 1) << 14)));
-    const webp = bytes('RIFF', ...uint32LE(4 + chunk.length), 'WEBP', ...chunk);
+  // the headers declare 1 MB of image data: only the first chunk is needed
+  test.each([
+    ['lossy', bytes('VP8 ', ...uint32LE(1024 * 1024), 0, 0, 0, 0x9d, 0x01, 0x2a, 128, 2, 224, 1)],
+    ['lossless', bytes('VP8L', ...uint32LE(1024 * 1024), 0x2f, ...uint32LE(639 | (479 << 14)))],
+    ['extended', bytes('VP8X', ...uint32LE(10), 0, 0, 0, 0, 127, 2, 0, 223, 1, 0)],
+  ])('webp (%s)', (_, chunk) => {
+    const webp = bytes('RIFF', ...uint32LE(1024 * 1024), 'WEBP', ...chunk);
 
-    expect(imageSize(webp)).toMatchObject({ width: 5, height: 9, type: 'webp' });
+    expect(imageSize(webp)).toMatchObject({ width: 640, height: 480, type: 'webp' });
+    expect(imageSize(webp.subarray(0, -1))).toBeNull();
   });
 
   test('ico reports the largest variant', () => {
