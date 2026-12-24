@@ -304,3 +304,46 @@ test('serializes delimited query parameters without exploding them by default', 
   expect(object('pipeDelimited')).toEqual(['R|100|G|200']);
   expect(object('form')).toEqual(['R,100,G,200']);
 });
+
+test('serializes nested parameter values as JSON', () => {
+  const url = (
+    value: unknown,
+    param: { in?: 'query' | 'path'; style?: 'deepObject'; explode?: boolean } = {},
+  ) => {
+    const { in: type = 'query', ...rest } = param;
+    const data = encodeRequestData(
+      { method: 'get', path: {}, query: {}, header: {}, cookie: {}, [type]: { filter: value } },
+      defaultAdapters,
+      [{ name: 'filter', in: type, ...rest }],
+    );
+    return decodeURIComponent(pathnameFromRequest(type === 'path' ? '/{filter}' : '/', data));
+  };
+  const items = [{ field: 'a' }, { field: 'b' }];
+  const nested = { created: { gte: 1 }, tags: ['a', 'b'] };
+
+  expect(url(items)).toBe('/?filter={"field":"a"}&filter={"field":"b"}');
+  expect(url(items, { explode: false })).toBe('/?filter={"field":"a"},{"field":"b"}');
+  expect(url(items, { in: 'path' })).toBe('/{"field":"a"},{"field":"b"}');
+  expect(url(nested)).toBe('/?created={"gte":1}&tags=a,b');
+  expect(url(nested, { style: 'deepObject' })).toBe(
+    '/?filter[created]={"gte":1}&filter[tags]=a&filter[tags]=b',
+  );
+});
+
+test('leaves out unset members of parameter values', () => {
+  const query = (value: unknown, style?: 'deepObject') =>
+    encodeRequestData(
+      { method: 'get', path: {}, query: { filter: value }, header: {}, cookie: {} },
+      defaultAdapters,
+      [{ name: 'filter', in: 'query', style }],
+    ).query;
+
+  expect(query({ a: 0, b: undefined, c: null, d: '' })).toEqual({
+    a: { values: ['0'] },
+    d: { values: [''] },
+  });
+  expect(query({ a: false, b: undefined }, 'deepObject')).toEqual({
+    'filter[a]': { values: ['false'] },
+  });
+  expect(query([1, null, 2])).toEqual({ filter: { values: [1, 2] } });
+});

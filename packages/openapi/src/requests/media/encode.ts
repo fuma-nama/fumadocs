@@ -31,8 +31,8 @@ export function encodeRequestData(
 
   for (const type of ['cookie', 'query', 'header', 'path'] as const) {
     for (const key in from[type]) {
-      const value = from[type][key];
-      if (value == null) continue;
+      const raw = from[type][key];
+      if (raw == null) continue;
 
       const field: ParameterObject = parameters.find((p) => p.name === key && p.in === type) ?? {
         name: key,
@@ -41,12 +41,13 @@ export function encodeRequestData(
 
       const encoder = getMediaEncoder(field, adapters);
       if (encoder) {
-        if (type === 'query') result[type][key] = { values: [encoder(value)] };
-        else if (type === 'path') result[type][key] = { value: encodeURIComponent(encoder(value)) };
-        else result[type][key] = { value: encoder(value) };
+        if (type === 'query') result[type][key] = { values: [encoder(raw)] };
+        else if (type === 'path') result[type][key] = { value: encodeURIComponent(encoder(raw)) };
+        else result[type][key] = { value: encoder(raw) };
         continue;
       }
 
+      const value = encodeMembers(raw);
       switch (type) {
         case 'path':
           serializePathParameter(field, encodePathMembers(value), result.path);
@@ -79,6 +80,23 @@ function getMediaEncoder(field: ParameterObject, adapters: Record<string, MediaA
       return (v: unknown) => String(adapter.encode({ body: v }));
     }
   }
+}
+
+/**
+ * Styles only define one level of values, nested objects are JSON like in Swagger UI. Unset members are left out.
+ */
+function encodeMembers(value: NonNullable<unknown>): NonNullable<unknown> {
+  if (Array.isArray(value)) return value.filter((item) => item != null).map(encodeMember);
+  if (typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([k, v]) => (v == null ? [] : [[k, encodeMember(v)]])),
+  );
+}
+
+function encodeMember(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(encodeMember);
+  return typeof value === 'object' && value !== null ? JSON.stringify(value) : value;
 }
 
 function serializeSimple(value: NonNullable<unknown>, explode: boolean): string {
