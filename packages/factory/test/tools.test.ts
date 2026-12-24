@@ -41,6 +41,22 @@ test('keeps the start and the end of a long output', async () => {
   expect(emojis.output.isWellFormed()).toBe(true);
 });
 
+test('says which hosts a command could not reach', async () => {
+  const outputOf = async (text: string) =>
+    (await bash(`cat <<'END'\n${text}\nEND`, { cwd: '.' })).output;
+  const errors = [
+    'npm error request to https://npm.acme.dev/x failed, reason: getaddrinfo EAI_AGAIN npm.acme.dev',
+    'curl: (6) Could not resolve host: cdn.acme.dev',
+    'There was an issue establishing a connection while requesting https://fonts.acme.dev/css2?family=Geist.',
+  ];
+  // the same one twice
+  const output = await outputOf([...errors, errors[1]].join('\n'));
+  expect(output).toContain(errors[2]);
+  expect(output).toContain("can't reach npm.acme.dev, cdn.acme.dev, fonts.acme.dev, and");
+  const others = 'getaddrinfo ENOTFOUND a.acme.dev\nSee https://acme.dev/docs\nerrno: EAI_AGAIN\n';
+  expect(await outputOf(others.trimEnd())).toBe(others);
+});
+
 test('ends everything that a command started', async () => {
   await setup();
   const { output } = await bash('sleep 60 & echo $!', { cwd: '.' });

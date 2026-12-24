@@ -287,7 +287,7 @@ To spend less, exclude paths with [`ignore`](/docs/cli/factory/config#files) or 
 
 Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service publishes the edits, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
-- **Network**: runs can only send `GET` and `HEAD` requests to package registries, `fumadocs.dev`, public GitHub files, and the websites in your **Knowledge**.
+- **Network**: runs can only send `GET` and `HEAD` requests to the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), like npm, public GitHub files, and Google Fonts, and to the websites in your **Knowledge**.
 - **Web search**: the agent can search the web for facts about other tools. [Parallel](https://parallel.ai) gets its queries through Vercel AI Gateway, and doesn't store them.
 - **Code**: checkouts and agent transcripts are deleted after each run. Model providers don't store your code or train on it.
 - **Stored data**: registry tokens are encrypted, and run summaries are kept until you uninstall the GitHub App. See the [privacy policy](https://factory.fumadocs.dev/privacy).
