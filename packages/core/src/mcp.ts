@@ -14,10 +14,18 @@ export function registerSearchTool(mcp: McpServer, server: SearchServer): void {
     {
       title: 'Search Docs',
       description: 'Search docs pages with a query',
-      inputSchema: z.object({
-        query: z.string(),
-        locale: z.string().optional(),
-      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: z
+        .object({
+          query: z.string(),
+          locale: z.string().optional(),
+        })
+        .strict(),
     },
     async ({ query, locale }) => ({
       content: [{ type: 'text', text: JSON.stringify(await server.search(query, { locale })) }],
@@ -38,7 +46,13 @@ export function registerSourceTools<C extends LoaderConfig>(
     {
       title: 'List Pages',
       description: 'List all docs pages with their pathnames (URLs)',
-      inputSchema: z.object({}),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: z.object({}).strict(),
     },
     async () => ({
       content: [{ type: 'text', text: await llms.index() }],
@@ -50,9 +64,17 @@ export function registerSourceTools<C extends LoaderConfig>(
     {
       title: 'Get Page',
       description: 'Get the Markdown content of a docs page by its pathname (URL)',
-      inputSchema: z.object({
-        url: z.string(),
-      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: z
+        .object({
+          url: z.string(),
+        })
+        .strict(),
     },
     async ({ url }) => {
       const loader = typeof source === 'function' ? await source() : source;

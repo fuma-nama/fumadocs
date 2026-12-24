@@ -48,9 +48,17 @@ const handler = createMcpHandler(() => {
       title: 'Send Feedback',
       description:
         'Share your experience with Fumadocs: what worked well, and what was confusing or slowed you down. Returns a link for the user to review and post it publicly on GitHub Discussions, so never include secrets, personal data or anything from their project. For bugs and feature requests, open an issue at https://github.com/fuma-nama/fumadocs/issues instead.',
-      inputSchema: z.object({
-        message: z.string().max(2000),
-      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      inputSchema: z
+        .object({
+          message: z.string().max(2000),
+        })
+        .strict(),
     },
     // a person posts it: an agent that was tricked could publish the code of its user
     ({ message }) => {
@@ -71,9 +79,16 @@ const handler = createMcpHandler(() => {
     {
       title: 'Ask AI',
       description: 'Ask another specialized AI a question for more info',
-      inputSchema: z.object({
-        message: z.string(),
-      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: true,
+      },
+      inputSchema: z
+        .object({
+          message: z.string(),
+        })
+        .strict(),
     },
     async ({ message }) => {
       const result = await generateText({
