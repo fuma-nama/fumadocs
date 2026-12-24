@@ -1,11 +1,14 @@
 import type { Parser } from '../types';
 
+/**
+ * A comment, `<?` declaration or element tag. Comments and declarations can contain tags, attribute values can contain `>`.
+ *
+ * Every alternative matches unclosed input too, so nothing is scanned twice on `<`-riddled non-XML input.
+ */
+const MARKUP_RE = /<!--[^]*?(?:-->|$)|<\?[^]*?(?:\?>|$)|<[-\w.:](?:[^"'<>]+|"[^"]*"|'[^']*')*>?/g;
 // the root element must be the SVG itself, so SVG embedded in HTML is skipped
-const SVG_TAG_RE = /^<([-_.:a-zA-Z0-9]+:)?svg\s/;
-// the leading `\s` keeps `stroke-width` and `data-width` from matching
-const SVG_WIDTH_RE = /\swidth=(["'])([^%"']+)\1/;
-const SVG_HEIGHT_RE = /\sheight=(["'])([^%"']+)\1/;
-const SVG_VIEWBOX_RE = /\sview[bB]ox=(["'])([^"']+)\1/;
+const SVG_TAG_RE = /^<(?:[-\w.:]+:)?svg\s[^]*>$/;
+const ATTRIBUTE_RE = /\s([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const SVG_UNITS_RE = /in$|mm$|cm$|pt$|pc$|px$|em$|ex$/;
 
 /**
@@ -29,33 +32,10 @@ function isWhiteSpace(chr: number): boolean {
   return chr === 0x20 || chr === 0x09 || chr === 0x0d || chr === 0x0a;
 }
 
-/** matches the `[-_.:a-zA-Z0-9]` element name class */
-function isNameStart(chr: number): boolean {
-  return (
-    (chr >= 0x61 && chr <= 0x7a) || // a-z
-    (chr >= 0x41 && chr <= 0x5a) || // A-Z
-    (chr >= 0x30 && chr <= 0x39) || // 0-9
-    chr === 0x2d || // -
-    chr === 0x5f || // _
-    chr === 0x2e || // .
-    chr === 0x3a // :
-  );
-}
-
-/**
- * The first element-like tag, skipping `<?` declarations and `<!` directives.
- *
- * A single forward scan — the obvious regex (`/<[name][^>]*>/`) backtracks over
- * `[^>]*` at every candidate and turns quadratic on `<`-riddled non-XML input.
- */
+/** The first element tag, without its `>` when more data is needed. */
 function rootTag(str: string): string | undefined {
-  for (let lt = str.indexOf('<'); lt !== -1; lt = str.indexOf('<', lt + 1)) {
-    if (!isNameStart(str.charCodeAt(lt + 1))) continue;
-
-    const gt = str.indexOf('>', lt);
-    // an unclosed tag can't be judged yet, wait for more data
-    if (gt === -1) return;
-    return str.slice(lt, gt + 1);
+  for (const [markup] of str.matchAll(MARKUP_RE)) {
+    if (markup[1] !== '!' && markup[1] !== '?') return markup;
   }
 }
 
@@ -95,8 +75,13 @@ export const svg: Parser = (data) => {
   const svgTag = rootTag(str);
   if (!svgTag || !SVG_TAG_RE.test(svgTag)) return;
 
-  const rawWidth = svgTag.match(SVG_WIDTH_RE)?.[2];
-  const rawHeight = svgTag.match(SVG_HEIGHT_RE)?.[2];
+  const attributes = new Map<string, string>();
+  for (const [, name, double, value = double] of svgTag.matchAll(ATTRIBUTE_RE)) {
+    // a percentage depends on the container, it isn't a size
+    if (!value.includes('%')) attributes.set(name, value);
+  }
+  const rawWidth = attributes.get('width');
+  const rawHeight = attributes.get('height');
 
   const width = toPixels(rawWidth);
   const height = toPixels(rawHeight);
@@ -108,7 +93,8 @@ export const svg: Parser = (data) => {
   }
 
   // otherwise derive the missing one from the viewBox ratio
-  const parts = svgTag.match(SVG_VIEWBOX_RE)?.[2].match(/[^\s,]+/g) ?? [];
+  const viewBox = attributes.get('viewBox') ?? attributes.get('viewbox');
+  const parts = viewBox?.match(/[^\s,]+/g) ?? [];
   const vbWidth = Number.parseFloat(parts[2]);
   const vbHeight = Number.parseFloat(parts[3]);
 

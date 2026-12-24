@@ -213,6 +213,23 @@ describe('imageSize: svg', () => {
     expect(imageSize(utf8(tag))).toMatchObject({ width: 100, height: 50 });
   });
 
+  test.each([
+    `<!-- <svg width="1" height="1"> --><svg width="100" height="50"/>`,
+    `<?example <!-- <svg> ?><svg width="100" height="50"/>`,
+    `<svg aria-label='"a" > b' width="100" height="50"/>`,
+    `<svg aria-label=' width="1" height="2"' width = "100" height\n=\n"50"/>`,
+  ])('reads the root tag like XML (%j)', (source) => {
+    expect(imageSize(utf8(source))).toMatchObject({ width: 100, height: 50 });
+  });
+
+  test.each([
+    `<!-- <svg width="1" height="1"/>`,
+    `<svg width="1" height="1"`,
+    `<svg width="1" height="1" aria-label="a > b`,
+  ])('waits for the end of the markup (%j)', (source) => {
+    expect(imageSize(utf8(source))).toBeNull();
+  });
+
   test('derives the missing dimension from the viewBox ratio', () => {
     expect(imageSize(utf8('<svg width="200" viewBox="0 0 100 50"/>'))).toMatchObject({
       width: 200,
@@ -241,12 +258,11 @@ describe('imageSize: svg', () => {
   test('handles pathological `<` input in linear time', () => {
     // every other position opens a tag candidate and no `>` ever closes one —
     // scanning this with a `/<[name][^>]*>/` regex backtracks quadratically
-    // (about a minute at this size); the manual scan is a few milliseconds
-    const hostile = utf8(`>${'<a'.repeat(256 * 1024)}`);
-
+    // (about a minute at this size)
     const start = performance.now();
-    expect(imageSize(hostile)).toBeNull();
-    expect(performance.now() - start).toBeLessThan(250);
+    for (const pattern of ['<a', '<!--', '<?', `<a"<a'`, '<!'])
+      expect(imageSize(utf8(`<!>${pattern.repeat(256 * 1024)}`))).toBeNull();
+    expect(performance.now() - start).toBeLessThan(500);
   });
 });
 
