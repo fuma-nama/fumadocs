@@ -1,9 +1,11 @@
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/server';
+import type { McpServer, ToolAnnotations } from '@modelcontextprotocol/server';
 import type { SearchServer } from '@/search/server';
 import type { LLMsWithPages } from '@/source/llms';
 import type { LoaderConfig, LoaderOutput } from '@/source/loader';
 import type { Awaitable } from '@/types';
+
+const annotations: ToolAnnotations = { readOnlyHint: true, openWorldHint: false };
 
 /**
  * Register a `search` tool, backed by a search server from `fumadocs-core/search/server`.
@@ -14,6 +16,7 @@ export function registerSearchTool(mcp: McpServer, server: SearchServer): void {
     {
       title: 'Search Docs',
       description: 'Search docs pages with a query',
+      annotations,
       inputSchema: z.object({
         query: z.string(),
         locale: z.string().optional(),
@@ -38,6 +41,7 @@ export function registerSourceTools<C extends LoaderConfig>(
     {
       title: 'List Pages',
       description: 'List all docs pages with their pathnames (URLs)',
+      annotations,
       inputSchema: z.object({}),
     },
     async () => ({
@@ -50,6 +54,7 @@ export function registerSourceTools<C extends LoaderConfig>(
     {
       title: 'Get Page',
       description: 'Get the Markdown content of a docs page by its pathname (URL)',
+      annotations,
       inputSchema: z.object({
         url: z.string(),
       }),
