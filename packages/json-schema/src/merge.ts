@@ -168,6 +168,14 @@ function fold(list: Schema[]): Record<string, unknown> | false {
         case 'not':
           add(nested, key, value as JsonSchema);
           break;
+        case 'prefixItems': {
+          const a = (result[key] ?? []) as JsonSchema[];
+          const b = value as JsonSchema[];
+          result[key] = Array.from({ length: Math.max(a.length, b.length) }, (_, i) =>
+            combine([a[i] ?? true, b[i] ?? true]),
+          );
+          break;
+        }
         default:
           // the later schema wins, e.g. the composed schema over its members
           result[key] = value;

@@ -261,10 +261,7 @@ function sampleArray(
   const depth = context?.depth ?? 1;
   const prefix = schema.prefixItems;
   // the schema of items after the prefix
-  const rest =
-    schema.items !== undefined && schema.contains !== undefined
-      ? { allOf: [schema.items, schema.contains] }
-      : (schema.items ?? schema.contains);
+  const rest = schema.items ?? schema.contains;
   let length = Math.min(
     schema.maxItems ?? Number.POSITIVE_INFINITY,
     schema.minItems ?? (prefix?.length || rest ? 1 : 0),
@@ -273,7 +270,10 @@ function sampleArray(
 
   const res: unknown[] = [];
   for (let i = 0; i < length; i++) {
-    const item = prefix?.[i] ?? rest;
+    let item = prefix?.[i] ?? rest;
+    // one item is enough for `contains`
+    if (i === 0 && !prefix && schema.items !== undefined && schema.contains !== undefined)
+      item = mergeAllOf({ allOf: [schema.items, schema.contains] });
     // any values are allowed, indexes are distinct from each other
     if (item === undefined) res.push(i);
     else

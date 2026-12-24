@@ -102,6 +102,13 @@ test('sample the items after the prefix of a tuple', () => {
   expect(sample({ type: 'array' })).toEqual([]);
 });
 
+test('sample one item for `contains`', () => {
+  const items = { type: 'string', enum: ['x', 'y'] } as const;
+  const contains = { type: 'string', enum: ['z', 'y'] } as const;
+
+  expect(sample({ type: 'array', items, contains, minItems: 2 })).toEqual(['y', 'x']);
+});
+
 test('sample a $ref with a bare `%`', () => {
   const doc = createMagicProxy({
     $defs: { '100%': { type: 'string' } },
@@ -132,6 +139,13 @@ test.each([
     [2],
   ],
   [[{ type: 'array', items: { type: 'string' } }, { contains: { const: 'x' } }], ['x']],
+  [
+    [
+      { type: 'array', prefixItems: [{ const: 'x' }] },
+      { type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }] },
+    ],
+    ['x', 0],
+  ],
 ] as const)('sample an allOf of values with every member: %j', (allOf, expected) => {
   expect(sample({ allOf })).toEqual(expected);
   expect(sample({ type: 'object', properties: { value: { allOf } } })).toEqual({ value: expected });

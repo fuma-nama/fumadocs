@@ -32,7 +32,7 @@ export function deepEqual(a: unknown, b: unknown): boolean {
       return false;
     }
 
-    return keysA.every((key) => key in b && deepEqual(a[key], b[key]));
+    return keysA.every((key) => Object.hasOwn(b, key) && deepEqual(a[key], b[key]));
   }
 
   return false;
