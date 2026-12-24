@@ -3,6 +3,7 @@ packages:
   '@fumari/image-size': patch
 ---
 
-### Read SVG `viewBox` values with any separator
+### Read the size of more SVG images
 
-- An SVG sized only by a `viewBox` like `0,0,100,50`, or with several spaces or line breaks between the values, now reports its size instead of none.
+- A `viewBox` can separate its values with commas, several spaces or line breaks, like `0,0,100,50`.
+- Attributes like `data-height` or `data-viewBox` are no longer read as the size, and an empty `width` or `height` falls back to the `viewBox`.
