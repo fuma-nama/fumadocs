@@ -47,21 +47,22 @@ export function encodeRequestData(
         continue;
       }
 
+      const encoded = encodeNested(value);
       switch (type) {
         case 'path':
-          serializePathParameter(field, encodePathMembers(value), result.path);
+          serializePathParameter(field, encodePathMembers(encoded), result.path);
           break;
         case 'query':
-          serializeQueryParameter(field, value, result.query);
+          serializeQueryParameter(field, encoded, result.query);
           break;
         case 'header': {
           result.header[key] = {
-            value: serializeSimple(value, field.explode ?? false),
+            value: serializeSimple(encoded, field.explode ?? false),
           };
           break;
         }
         case 'cookie':
-          serializeCookieParameter(field, value, result.cookie);
+          serializeCookieParameter(field, encoded, result.cookie);
           break;
       }
     }
@@ -79,6 +80,26 @@ function getMediaEncoder(field: ParameterObject, adapters: Record<string, MediaA
       return (v: unknown) => String(adapter.encode({ body: v }));
     }
   }
+}
+
+/** styles only define one level of members: objects in them are JSON like in Swagger UI, unset ones are left out */
+function encodeNested(value: NonNullable<unknown>, isMember = false): NonNullable<unknown> {
+  if (typeof value !== 'object') return value;
+
+  if (Array.isArray(value)) {
+    const items: unknown[] = [];
+    for (const item of value) {
+      if (item != null) items.push(encodeNested(item, true));
+    }
+    return items;
+  }
+
+  if (isMember) return JSON.stringify(value);
+  const members: [string, unknown][] = [];
+  for (const [k, v] of Object.entries(value)) {
+    if (v != null) members.push([k, encodeNested(v, true)]);
+  }
+  return Object.fromEntries(members);
 }
 
 function serializeSimple(value: NonNullable<unknown>, explode: boolean): string {

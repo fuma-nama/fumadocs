@@ -90,6 +90,24 @@ describe('Code Sample Generators', () => {
     }
   });
 
+  test.each([
+    ['hello', "-F 'note=hello'"],
+    ['@mars.jpg;type=image/jpeg', "-F 'note=@mars.jpg;type=image/jpeg'"],
+    ['first\nsecond; third', "--form-string 'note=first\nsecond; third'"],
+    ['<p>Hi</p>', "--form-string 'note=<p>Hi</p>'"],
+    ['"quoted" text', `--form-string 'note="quoted" text'`],
+  ])('cURL sends the form value %j as is, except files', (note, expected) => {
+    const sample = curl.generate({ ...multipart, body: { note } }, context);
+
+    expect(sample.endsWith(`\n  ${expected}`)).toBe(true);
+  });
+
+  test('cURL does not read a file for a body that starts with `@`', () => {
+    expect(curl.generate({ ...text, body: '@team hello' }, context)).toContain(
+      "--data-raw '@team hello'",
+    );
+  });
+
   test('cURL sends HEAD requests with `--head`', () => {
     const sample = curl.generate({ ...data, method: 'head', body: undefined }, context);
 
