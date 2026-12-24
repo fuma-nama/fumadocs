@@ -1,3 +1,10 @@
+## @fumadocs/factory@0.1.1
+
+### Improve network access during runs
+
+- Allow Google Fonts, jsDelivr, unpkg, and the docs of Node.js and popular frameworks by default.
+- Name the domains that a command couldn't reach, for the agent and in failed checks.
+
 ## @fumadocs/factory@0.1.0
 
 ### Upgrade across major versions with a guide

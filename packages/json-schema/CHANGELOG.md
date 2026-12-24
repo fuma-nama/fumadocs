@@ -1,3 +1,9 @@
+## @fumadocs/json-schema@0.3.13
+
+### Sample `$ref`s with a bare `%`
+
+- Keep a `$ref` like `#/$defs/100%` as written instead of throwing a `URIError` while generating examples.
+
 ## @fumadocs/json-schema@0.3.12
 
 ### Customize the data of Schema UI
