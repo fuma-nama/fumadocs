@@ -101,3 +101,13 @@ test('sample the items after the prefix of a tuple', () => {
   ).toEqual([0, 'string', 'string']);
   expect(sample({ type: 'array' })).toEqual([]);
 });
+
+test('sample a $ref with a bare `%`', () => {
+  const doc = createMagicProxy({
+    $defs: { '100%': { type: 'string' } },
+    type: 'object',
+    properties: { rate: { $ref: '#/$defs/100%' } },
+  });
+
+  expect(sample(doc)).toEqual({ rate: 'string' });
+});
