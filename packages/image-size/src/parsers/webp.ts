@@ -41,13 +41,11 @@ export const webp: Parser = (data) => {
   // /^RIFF....WEBPVP8([ LX])$/
   if (!sliceEq(data, 0, SIG_RIFF) || !sliceEq(data, 8, SIG_WEBP)) return;
 
-  const fileLength = readUInt32LE(data, 4) + 8;
-  if (fileLength > data.length) return;
-
+  // the size chunk comes first, so a partial file is enough
+  const end = Math.min(readUInt32LE(data, 4) + 8, data.length);
   let offset = 12;
-  let result: ImageSizeResult | undefined;
 
-  while (offset + 8 < fileLength) {
+  while (offset + 8 < end) {
     if (data[offset] === 0) {
       // chunks of odd size are followed by a padding byte
       offset++;
@@ -56,17 +54,19 @@ export const webp: Parser = (data) => {
 
     const header = ascii(data, offset, offset + 4);
     const length = readUInt32LE(data, offset + 4);
+    const start = offset + 8;
+    const available = Math.min(length, end - start);
+    let result: ImageSizeResult | undefined;
 
-    if (header === 'VP8 ' && length >= 10) {
-      result ??= parseVP8(data, offset + 8);
-    } else if (header === 'VP8L' && length >= 5) {
-      result ??= parseVP8L(data, offset + 8);
-    } else if (header === 'VP8X' && length >= 10) {
-      result ??= parseVP8X(data, offset + 8);
+    if (header === 'VP8 ' && available >= 10) {
+      result = parseVP8(data, start);
+    } else if (header === 'VP8L' && available >= 5) {
+      result = parseVP8L(data, start);
+    } else if (header === 'VP8X' && available >= 10) {
+      result = parseVP8X(data, start);
     }
 
-    offset += 8 + length;
+    if (result) return result;
+    offset = start + length;
   }
-
-  return result;
 };

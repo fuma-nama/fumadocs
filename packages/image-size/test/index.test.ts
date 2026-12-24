@@ -134,6 +134,28 @@ describe('imageSize', () => {
     expect(imageSize(webp)).toMatchObject({ width: 5, height: 9, type: 'webp' });
   });
 
+  test('webp needs its first chunk only, not the whole file', () => {
+    // a lossy 640x480 frame, its header claims 1 MB of image data
+    const webp = bytes(
+      'RIFF',
+      ...uint32LE(1024 * 1024),
+      'WEBPVP8 ',
+      ...uint32LE(1024 * 1024 - 12),
+      0,
+      0,
+      0, // frame tag
+      0x9d,
+      0x01,
+      0x2a, // start code
+      ...uint16LE(640),
+      ...uint16LE(480),
+    );
+
+    expect(imageSize(webp)).toMatchObject({ width: 640, height: 480, type: 'webp' });
+    // without the dimensions, it can be retried with more bytes
+    expect(imageSize(webp.subarray(0, webp.length - 1))).toBeNull();
+  });
+
   test('ico reports the largest variant', () => {
     const ico = bytes(
       ...uint16LE(0),
@@ -259,6 +281,22 @@ describe('probe', () => {
 
     try {
       await expect(probe(file)).resolves.toMatchObject({ width: 12, height: 34 });
+    } finally {
+      await rm(file, { force: true });
+    }
+  });
+
+  test('reads a webp larger than the scan limit', async () => {
+    const webp = new Uint8Array(700 * 1024);
+    webp.set(bytes('RIFF', ...uint32LE(webp.length - 8), 'WEBP'));
+    webp.set(bytes('VP8L', ...uint32LE(webp.length - 20), 0x2f), 12);
+    webp.set(uint32LE((1600 - 1) | ((1200 - 1) << 14)), 21);
+    const file = path.join(fixtures, 'large.webp');
+    const { writeFile, rm } = await import('node:fs/promises');
+    await writeFile(file, webp);
+
+    try {
+      await expect(probe(file)).resolves.toMatchObject({ width: 1600, height: 1200 });
     } finally {
       await rm(file, { force: true });
     }
