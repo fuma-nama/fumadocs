@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   createGetUrl,
+  FileSystem,
   getSlugs,
   getFolderParams,
   getStaticParams,
@@ -1417,4 +1418,26 @@ test('Resolve relative links of the dir parser', () => {
   expect(result.resolveHref('./b.mdx', result.getPage(['guide', 'a'], 'cn')!)).toBe(
     '/cn/docs/guide/b',
   );
+});
+
+test('Storage: delete files and folders', () => {
+  const storage = new FileSystem<string>();
+  for (const path of ['index.mdx', 'guide.mdx', 'drafts/one.mdx', 'drafts/nested/two.mdx'])
+    storage.write(path, path);
+
+  expect(storage.delete('drafts')).toBe(false);
+  expect(storage.delete('drafts', true)).toBe(true);
+  expect(storage.getFiles()).toEqual(['index.mdx', 'guide.mdx']);
+  expect(storage.readDir('')).toEqual(['index.mdx', 'guide.mdx']);
+  expect(storage.readDir('drafts/nested')).toBeUndefined();
+
+  // listed once when written again
+  storage.delete('index.mdx');
+  storage.write('index.mdx', 'new');
+  expect(storage.readDir('')).toEqual(['guide.mdx', 'index.mdx']);
+
+  storage.delete('', true);
+  expect(storage.getFiles()).toEqual([]);
+  storage.write('drafts/one.mdx', 'new');
+  expect(storage.readDir('')).toEqual(['drafts']);
 });

@@ -5,17 +5,17 @@ import { dirname } from '../path';
  */
 export class FileSystem<File> {
   files: Map<string, File>;
-  folders = new Map<string, string[]>();
+  folders = new Map<string, Set<string>>();
 
   constructor(inherit?: FileSystem<File>) {
     this.files = new Map(inherit?.files);
     if (inherit) {
       for (const [k, v] of inherit.folders) {
-        // copy: `write`/`makeDir` mutate these arrays, which must not leak into `inherit`
-        this.folders.set(k, [...v]);
+        // copy: `write`/`makeDir`/`delete` mutate these sets, which must not leak into `inherit`
+        this.folders.set(k, new Set(v));
       }
     } else {
-      this.folders.set('', []);
+      this.folders.set('', new Set());
     }
   }
 
@@ -27,14 +27,15 @@ export class FileSystem<File> {
    * get the direct children of folder (in virtual file path)
    */
   readDir(path: string): string[] | undefined {
-    return this.folders.get(path);
+    const children = this.folders.get(path);
+    return children && Array.from(children);
   }
 
   write(path: string, file: File): void {
     if (!this.files.has(path)) {
       const dir = dirname(path);
       this.makeDir(dir);
-      this.readDir(dir)?.push(path);
+      this.folders.get(dir)!.add(path);
     }
 
     this.files.set(path, file);
@@ -47,20 +48,17 @@ export class FileSystem<File> {
    * @param [recursive=false] - if set to `true`, it will also delete directories.
    */
   delete(path: string, recursive = false): boolean {
-    if (this.files.delete(path)) return true;
+    if (!this.files.delete(path)) {
+      const children = recursive ? this.folders.get(path) : undefined;
+      if (!children) return false;
 
-    if (recursive) {
-      const folder = this.folders.get(path);
-      if (!folder) return false;
-
-      this.folders.delete(path);
-      for (const child of folder) {
-        this.delete(child);
-      }
-      return true;
+      for (const child of children) this.delete(child, true);
+      // the root always exists
+      if (path !== '') this.folders.delete(path);
     }
 
-    return false;
+    this.folders.get(dirname(path))?.delete(path);
+    return true;
   }
 
   getFiles(): string[] {
@@ -77,8 +75,8 @@ export class FileSystem<File> {
       const curPath = cur.join('/');
 
       if (!this.folders.has(curPath)) {
-        this.folders.set(curPath, []);
-        this.folders.get(parentPath)!.push(curPath);
+        this.folders.set(curPath, new Set());
+        this.folders.get(parentPath)!.add(curPath);
       }
 
       parentPath = curPath;
