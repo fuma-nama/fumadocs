@@ -5,7 +5,7 @@ const SVG_TAG_RE = /^<([-_.:a-zA-Z0-9]+:)?svg\s/;
 // the leading `[^-]` keeps `stroke-width` from matching
 const SVG_WIDTH_RE = /[^-]\bwidth="([^%]+?)"|[^-]\bwidth='([^%]+?)'/;
 const SVG_HEIGHT_RE = /\bheight="([^%]+?)"|\bheight='([^%]+?)'/;
-const SVG_VIEWBOX_RE = /\bview[bB]ox="(.+?)"|\bview[bB]ox='(.+?)'/;
+const SVG_VIEWBOX_RE = /\bview[bB]ox="([^"]+)"|\bview[bB]ox='([^']+)'/;
 const SVG_UNITS_RE = /in$|mm$|cm$|pt$|pc$|px$|em$|ex$/;
 
 /**
@@ -113,7 +113,8 @@ export const svg: Parser = (data) => {
   }
 
   // otherwise derive the missing one from the viewBox ratio
-  const parts = (rawViewBox || '').split(' ');
+  // the values can be separated by commas, and by any run of whitespace
+  const parts = (rawViewBox || '').trim().split(/[\s,]+/);
   const vbWidth = Number.parseFloat(parts[2]);
   const vbHeight = Number.parseFloat(parts[3]);
 

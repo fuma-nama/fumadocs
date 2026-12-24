@@ -202,6 +202,15 @@ describe('imageSize: svg', () => {
     });
   });
 
+  test('reads a viewBox separated by commas or several spaces', () => {
+    for (const viewBox of ['0,0,100,50', '0, 0, 100, 50', ' 0  0\n100\t50 ']) {
+      expect(imageSize(utf8(`<svg viewBox="${viewBox}"/>`))).toMatchObject({
+        width: 100,
+        height: 50,
+      });
+    }
+  });
+
   test('derives the missing dimension from the viewBox ratio', () => {
     expect(imageSize(utf8('<svg width="200" viewBox="0 0 100 50"/>'))).toMatchObject({
       width: 200,
