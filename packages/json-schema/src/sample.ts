@@ -521,7 +521,7 @@ function traverse(
     const referenced = (schema as { '$ref-value': JsonSchema | undefined })['$ref-value'];
 
     if (refResolving[ref]) {
-      const referencedType = inferType(mergeAllOf(referenced ?? {}));
+      const referencedType = inferType(referenced ?? {}) ?? inferType(mergeAllOf(referenced ?? {}));
       popStack(context);
       return { value: getCircularPlaceholder(referencedType) };
     }

@@ -140,3 +140,17 @@ test.each([
 
   expect(sample(doc)).toEqual(expected);
 });
+
+test('sample a recursive schema with its own type next to unions', () => {
+  const Node = {
+    type: 'object',
+    allOf: [
+      { properties: { next: { $ref: '#/$defs/Node' } } },
+      { anyOf: [{ description: 'A' }, { description: 'B' }] },
+    ],
+  };
+
+  expect(sample(createMagicProxy({ $defs: { Node }, $ref: '#/$defs/Node' }))).toEqual({
+    next: {},
+  });
+});
