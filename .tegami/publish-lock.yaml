@@ -1,47 +1,52 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Render inline code in the headings of the `studio` home page\n\n- Headings and link titles show code in backticks as code, like descriptions.\n- Long code wraps on small screens.\n- The design guide for agents keeps logos with gradients visible in the docs layout.\n"
-    filename: 2026-12-24-studio-headings.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Improve network access during runs\n\n- Allow Google Fonts, jsDelivr, unpkg, and the docs of Node.js and popular frameworks by default.\n- Name the domains that a command couldn't reach, for the agent and in failed checks.\n"
+    filename: 2026-12-24-factory-network.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Sample `$ref`s with a bare `%`\n\n- Keep a `$ref` like `#/$defs/100%` as written instead of throwing a `URIError` while generating examples.\n"
+    filename: 2026-12-24-json-schema-ref-percent.md
     v: 0.0.0
 core:packages:
-  - id: npm:@fumadocs/astro
-    updated: false
   - id: npm:@fumadocs/ai-chat
+    updated: false
+  - id: npm:@fumadocs/astro
     updated: false
   - id: npm:@fumadocs/asyncapi
     updated: false
   - id: npm:@fumadocs/base-ui
     updated: false
-  - changelogIds:
-      - 2026-12-24-studio-headings.md
-    id: npm:@fumadocs/cli
-    updated: true
   - id: npm:@fumadocs/changelog
+    updated: false
+  - id: npm:@fumadocs/cli
     updated: false
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:create-fumadocs-app
-    updated: true
   - id: npm:fumadocs-core
     updated: false
+  - id: npm:create-fumadocs-app
+    updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - id: npm:@fumadocs/factory
-    updated: false
+  - changelogIds:
+      - 2026-12-24-factory-network.md
+    id: npm:@fumadocs/factory
+    updated: true
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
     updated: false
+  - changelogIds:
+      - 2026-12-24-json-schema-ref-percent.md
+    id: npm:@fumadocs/json-schema
+    updated: true
   - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-content
-    updated: false
-  - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
@@ -55,25 +60,25 @@ core:packages:
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
-  - id: npm:fumadocs-openapi
-    updated: false
   - id: npm:@fumadocs/openapi-standalone
+    updated: false
+  - id: npm:fumadocs-openapi
     updated: false
   - id: npm:fumadocs-preview
     updated: false
-  - id: npm:@fumari/oxc-wasm
-    updated: false
   - id: npm:fumadocs-python
+    updated: false
+  - id: npm:@fumari/oxc-wasm
     updated: false
   - id: npm:@fumadocs/radix-ui
     updated: false
   - id: npm:@fumadocs/sanity
     updated: false
-  - id: npm:@fumari/stf
-    updated: false
   - id: npm:@fumadocs/satteri
     updated: false
   - id: npm:shared-api
+    updated: true
+  - id: npm:@fumari/stf
     updated: false
   - id: npm:@fumadocs/story
     updated: false
@@ -92,11 +97,11 @@ npm:packages:
   - id: npm:fumadocs-core
   - id: npm:@fumadocs/radix-ui
   - id: npm:fumadocs-ui
-  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/ai-chat
+  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/asyncapi
-  - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/changelog
+  - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
@@ -105,27 +110,28 @@ npm:packages:
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
-  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/local-html
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
-  - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
+  - id: npm:fumadocs-openapi
   - id: npm:fumadocs-preview
-  - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-python
+  - id: npm:@fumari/oxc-wasm
   - id: npm:@fumadocs/sanity
-  - id: npm:@fumari/stf
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
+  - id: npm:@fumari/stf
   - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
+  - id: npm:docs
