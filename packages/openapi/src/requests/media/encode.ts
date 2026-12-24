@@ -86,7 +86,7 @@ function getMediaEncoder(field: ParameterObject, adapters: Record<string, MediaA
  * Styles only define one level of values, nested objects are JSON like in Swagger UI. Unset members are left out.
  */
 function encodeMembers(value: NonNullable<unknown>): NonNullable<unknown> {
-  if (Array.isArray(value)) return value.filter((item) => item != null).map(encodeMember);
+  if (Array.isArray(value)) return encodeItems(value);
   if (typeof value !== 'object') return value;
 
   return Object.fromEntries(
@@ -94,8 +94,12 @@ function encodeMembers(value: NonNullable<unknown>): NonNullable<unknown> {
   );
 }
 
+function encodeItems(items: unknown[]): unknown[] {
+  return items.filter((item) => item != null).map(encodeMember);
+}
+
 function encodeMember(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(encodeMember);
+  if (Array.isArray(value)) return encodeItems(value);
   return typeof value === 'object' && value !== null ? JSON.stringify(value) : value;
 }
 

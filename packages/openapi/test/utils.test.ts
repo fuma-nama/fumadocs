@@ -346,4 +346,7 @@ test('leaves out unset members of parameter values', () => {
     'filter[a]': { values: ['false'] },
   });
   expect(query([1, null, 2])).toEqual({ filter: { values: [1, 2] } });
+  expect(query({ tags: ['a', null] }, 'deepObject')).toEqual({
+    'filter[tags]': { values: ['a'] },
+  });
 });
