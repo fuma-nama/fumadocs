@@ -5,6 +5,8 @@
       "registry.yarnpkg.com",
       "repo.yarnpkg.com",
       "raw.githubusercontent.com",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com",
       "fumadocs.dev",
       "www.fumadocs.dev"
     ]
