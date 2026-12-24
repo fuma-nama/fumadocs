@@ -2,6 +2,8 @@
  * inspired by https://github.com/Redocly/openapi-sampler (MIT)
  */
 import type { JsonSchema } from './types';
+import { dereference } from './dereference';
+import { mergeAllOf } from './merge';
 import { mergeDeep, setOwn } from './utils/deep-merge';
 import { isPlainObject } from './utils/is-plain-object';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
@@ -36,8 +38,10 @@ function popStack(context: TraverseContext | undefined): void {
   if (context) seenObjectStack.pop();
 }
 
-function inferType(schema: JsonSchema): TypeName | undefined {
-  if (typeof schema === 'boolean') return;
+function inferType(schema: JsonSchema, visited = new Set<JsonSchema>()): TypeName | undefined {
+  schema = dereference(schema);
+  if (typeof schema === 'boolean' || visited.has(schema)) return;
+  visited.add(schema);
   if (schema.type !== undefined) {
     const t = schema.type;
     if (Array.isArray(t)) return t[0];
@@ -69,6 +73,12 @@ function inferType(schema: JsonSchema): TypeName | undefined {
 
   for (const [kw, ty] of Object.entries(keywordTypes)) {
     if (schema[kw as keyof typeof keywordTypes] !== undefined) return ty;
+  }
+
+  // unions are sampled from their first member
+  for (const member of schema.allOf ?? (schema.oneOf ?? schema.anyOf)?.slice(0, 1) ?? []) {
+    const type = inferType(member, visited);
+    if (type) return type;
   }
 }
 
@@ -431,11 +441,6 @@ function allOfSample(
     return { ...res, value: merged };
   }
 
-  if (res.type === 'array') {
-    if (!options.quiet) {
-      console.warn('OpenAPI Sampler: found allOf with "array" type. Result may be incorrect');
-    }
-  }
   const last = subSamples[subSamples.length - 1];
   return { ...res, value: last != null ? last : res.value };
 }
@@ -548,11 +553,17 @@ function traverse(
   }
 
   if (schema.allOf !== undefined) {
+    let result = tryInferExample(schema);
+    if (!result) {
+      const type = inferType(schema);
+      // samples of objects can be merged, other values must be sampled from all members at once
+      const merged = type !== undefined && type !== 'object' && mergeAllOf(schema);
+      result = merged
+        ? traverse(merged, options, context)
+        : allOfSample({ ...schema, allOf: undefined }, schema.allOf, options, context);
+    }
     popStack(context);
-    return (
-      tryInferExample(schema) ??
-      allOfSample({ ...schema, allOf: undefined }, schema.allOf, options, context)
-    );
+    return result;
   }
 
   if (Array.isArray(schema.oneOf) && schema.oneOf.length > 0) {
