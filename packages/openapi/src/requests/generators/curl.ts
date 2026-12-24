@@ -23,11 +23,15 @@ export const curl: CodeUsageGenerator = {
     const type = data.bodyMediaType && resolveMediaType(data.bodyMediaType, mediaAdapters);
     if (data.body && type === 'multipart/form-data') {
       for (const [key, value] of formFields(data.body)) {
-        s.push(`-F ${shellQuote(`${key}=${value}`)}`);
+        // `-F` uploads a file for `@`, but also reads one for `<`, unquotes `"` and cuts the value at `;`
+        const flag = /^[<"]|^(?!@).*;/s.test(value) ? '--form-string' : '-F';
+        s.push(`${flag} ${shellQuote(`${key}=${value}`)}`);
       }
     } else if (type && type !== 'multipart/form-data' && data.body !== undefined) {
       s.push(`-H 'Content-Type: ${data.bodyMediaType}'`);
-      s.push(`-d ${shellQuote(inputToString(data.body, type))}`);
+      const body = inputToString(data.body, type);
+      // `-d` reads a file for `@`
+      s.push(`${body.startsWith('@') ? '--data-raw' : '-d'} ${shellQuote(body)}`);
     }
 
     return s.join(' \\\n  ');
