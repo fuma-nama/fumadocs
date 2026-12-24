@@ -509,7 +509,12 @@ function traverse(
   }
 
   if (typeof schema.$ref === 'string') {
-    const ref = decodeURIComponent(schema.$ref);
+    let ref = schema.$ref;
+    try {
+      ref = decodeURIComponent(ref);
+    } catch {
+      // a `%` that encodes nothing is literal, keep the ref as written
+    }
     // `$ref-value` is the resolved value of `$ref` on magic proxies of `@scalar/json-magic`
     const referenced = (schema as { '$ref-value': JsonSchema | undefined })['$ref-value'];
 
