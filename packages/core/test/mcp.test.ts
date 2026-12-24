@@ -26,7 +26,7 @@ describe('fumadocs-core MCP tool registrations', () => {
         idempotentHint: true,
         openWorldHint: false,
       });
-      const jsonSchema = z.toJSONSchema(tool.config.inputSchema) as Record<string, unknown>;
+      const jsonSchema = z.toJSONSchema(tool.config.inputSchema, { io: 'input' }) as Record<string, unknown>;
       expect(jsonSchema.type).toBe('object');
       expect(jsonSchema.additionalProperties).toBe(false);
     }
