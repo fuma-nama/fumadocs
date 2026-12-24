@@ -173,10 +173,12 @@ The agent can write anything from a source into your docs and pull requests. Onl
 
 ### Network Access
 
-Your sources and tools need access to their domains and tokens:
+Runs can only reach the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), and an error names each domain that was blocked. Your sources, tools and checks may need access to more domains, and to tokens:
 
 - **GitHub Actions**: [allowlist the domains](/docs/cli/factory/hosting#github-workflow), and [pass the tokens](/docs/cli/factory/hosting#custom-jobs) to the agent.
 - **Factory Cloud**: add the domains as [websites](/docs/cli/factory/cloud#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [environment variables](/docs/cli/factory/cloud#environment-variables).
+
+Only allow domains that you trust with your code, because a request can carry it in the URL.
 
 ## Tools
 
