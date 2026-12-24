@@ -219,6 +219,9 @@ describe('imageSize: svg', () => {
     `<svg aria-label='"a" > b' width="100" height="50"/>`,
     `<svg width = "100" height\n=\n"50"/>`,
     `<svg viewBox = "0 0 100 50"/>`,
+    `<svg aria-label='example width = "1" height = "2"' width="100" height="50"/>`,
+    `<svg aria-label='example viewBox = "0 0 1 2"' viewBox="0 0 100 50"/>`,
+    `<?example <!-- ?><svg width="100" height="50"/>`,
   ])('reads the root tag like XML (%j)', (source) => {
     expect(imageSize(utf8(source))).toMatchObject({ width: 100, height: 50 });
   });

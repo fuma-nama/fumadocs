@@ -2,10 +2,8 @@ import type { Parser } from '../types';
 
 // the root element must be the SVG itself, so SVG embedded in HTML is skipped
 const SVG_TAG_RE = /^<([-_.:a-zA-Z0-9]+:)?svg\s/;
-// the leading `\s` keeps `stroke-width` and `data-width` from matching
-const SVG_WIDTH_RE = /\swidth\s*=\s*(["'])([^%"']+)\1/;
-const SVG_HEIGHT_RE = /\sheight\s*=\s*(["'])([^%"']+)\1/;
-const SVG_VIEWBOX_RE = /\sview[bB]ox\s*=\s*(["'])([^"']+)\1/;
+// matches whole attributes, so names in the value of another one are skipped
+const ATTRIBUTE_RE = /\s([^\s=<>"'/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const SVG_UNITS_RE = /in$|mm$|cm$|pt$|pc$|px$|em$|ex$/;
 
 /**
@@ -56,6 +54,12 @@ function rootTag(str: string): string | undefined {
       if (lt === -1) return;
       continue;
     }
+    // neither are the contents of `<?` declarations
+    if (str[lt + 1] === '?') {
+      lt = str.indexOf('?>', lt + 2);
+      if (lt === -1) return;
+      continue;
+    }
     if (!isNameStart(str.charCodeAt(lt + 1))) continue;
 
     const gt = tagEnd(str, lt);
@@ -80,6 +84,19 @@ function tagEnd(str: string, start: number): number {
   }
 
   return -1;
+}
+
+function getAttributes(tag: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [, name, double, single] of tag.matchAll(ATTRIBUTE_RE)) {
+    out.set(name, double ?? single);
+  }
+  return out;
+}
+
+/** a percentage depends on the container, so it's the same as no length */
+function getLength(value: string | undefined): string | undefined {
+  return value?.includes('%') ? undefined : value;
 }
 
 function canBeSvg(data: Uint8Array): boolean {
@@ -118,8 +135,9 @@ export const svg: Parser = (data) => {
   const svgTag = rootTag(str);
   if (!svgTag || !SVG_TAG_RE.test(svgTag)) return;
 
-  const rawWidth = svgTag.match(SVG_WIDTH_RE)?.[2];
-  const rawHeight = svgTag.match(SVG_HEIGHT_RE)?.[2];
+  const attributes = getAttributes(svgTag);
+  const rawWidth = getLength(attributes.get('width'));
+  const rawHeight = getLength(attributes.get('height'));
 
   const width = toPixels(rawWidth);
   const height = toPixels(rawHeight);
@@ -131,7 +149,8 @@ export const svg: Parser = (data) => {
   }
 
   // otherwise derive the missing one from the viewBox ratio
-  const parts = svgTag.match(SVG_VIEWBOX_RE)?.[2].match(/[^\s,]+/g) ?? [];
+  const viewBox = attributes.get('viewBox') ?? attributes.get('viewbox');
+  const parts = viewBox?.match(/[^\s,]+/g) ?? [];
   const vbWidth = Number.parseFloat(parts[2]);
   const vbHeight = Number.parseFloat(parts[3]);
 
