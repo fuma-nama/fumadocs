@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   createGetUrl,
+  FileSystem,
   getSlugs,
   getFolderParams,
   getStaticParams,
@@ -1419,42 +1420,24 @@ test('Resolve relative links of the dir parser', () => {
   );
 });
 
-test('Storage: delete a folder with its nested folders', () => {
-  const page = (path: string) => ({ type: 'page' as const, path, data: { title: path } });
-  const source = loader({
-    baseUrl: '/',
-    source: {
-      files: ['index.mdx', 'drafts/one.mdx', 'drafts/nested/two.mdx'].map(page),
-    },
-    plugins: [
-      {
-        transformStorage({ storage }) {
-          expect(storage.delete('drafts', true)).toBe(true);
-          expect(storage.readDir('')).toEqual(['index.mdx']);
-          expect(storage.readDir('drafts/nested')).toBeUndefined();
-        },
-      },
-    ],
-  });
+test('Storage: delete files and folders', () => {
+  const storage = new FileSystem<string>();
+  for (const path of ['index.mdx', 'guide.mdx', 'drafts/one.mdx', 'drafts/nested/two.mdx'])
+    storage.write(path, path);
 
-  expect(source.getPages().map((page) => page.url)).toEqual(['/']);
-  expect(source.getPageTree().fallback).toBeUndefined();
-});
+  expect(storage.delete('drafts')).toBe(false);
+  expect(storage.delete('drafts', true)).toBe(true);
+  expect(storage.getFiles()).toEqual(['index.mdx', 'guide.mdx']);
+  expect(storage.readDir('')).toEqual(['index.mdx', 'guide.mdx']);
+  expect(storage.readDir('drafts/nested')).toBeUndefined();
 
-test('Storage: a page deleted and written again is listed once', () => {
-  const source = loader({
-    baseUrl: '/',
-    source: { files: [{ type: 'page', path: 'guide.mdx', data: { title: 'Guide' } }] },
-    plugins: [
-      {
-        transformStorage({ storage }) {
-          const file = storage.read('guide.mdx')!;
-          storage.delete('guide.mdx');
-          storage.write('guide.mdx', file);
-        },
-      },
-    ],
-  });
+  // listed once when written again
+  storage.delete('index.mdx');
+  storage.write('index.mdx', 'new');
+  expect(storage.readDir('')).toEqual(['guide.mdx', 'index.mdx']);
 
-  expect(source.getPageTree().children).toHaveLength(1);
+  storage.delete('', true);
+  expect(storage.getFiles()).toEqual([]);
+  storage.write('drafts/one.mdx', 'new');
+  expect(storage.readDir('')).toEqual(['drafts']);
 });
