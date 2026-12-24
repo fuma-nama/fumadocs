@@ -1418,3 +1418,43 @@ test('Resolve relative links of the dir parser', () => {
     '/cn/docs/guide/b',
   );
 });
+
+test('Storage: delete a folder with its nested folders', () => {
+  const page = (path: string) => ({ type: 'page' as const, path, data: { title: path } });
+  const source = loader({
+    baseUrl: '/',
+    source: {
+      files: ['index.mdx', 'drafts/one.mdx', 'drafts/nested/two.mdx'].map(page),
+    },
+    plugins: [
+      {
+        transformStorage({ storage }) {
+          expect(storage.delete('drafts', true)).toBe(true);
+          expect(storage.readDir('')).toEqual(['index.mdx']);
+          expect(storage.readDir('drafts/nested')).toBeUndefined();
+        },
+      },
+    ],
+  });
+
+  expect(source.getPages().map((page) => page.url)).toEqual(['/']);
+  expect(source.getPageTree().fallback).toBeUndefined();
+});
+
+test('Storage: a page deleted and written again is listed once', () => {
+  const source = loader({
+    baseUrl: '/',
+    source: { files: [{ type: 'page', path: 'guide.mdx', data: { title: 'Guide' } }] },
+    plugins: [
+      {
+        transformStorage({ storage }) {
+          const file = storage.read('guide.mdx')!;
+          storage.delete('guide.mdx');
+          storage.write('guide.mdx', file);
+        },
+      },
+    ],
+  });
+
+  expect(source.getPageTree().children).toHaveLength(1);
+});

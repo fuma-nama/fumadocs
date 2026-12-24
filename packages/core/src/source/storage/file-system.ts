@@ -47,20 +47,35 @@ export class FileSystem<File> {
    * @param [recursive=false] - if set to `true`, it will also delete directories.
    */
   delete(path: string, recursive = false): boolean {
-    if (this.files.delete(path)) return true;
+    if (this.files.delete(path)) {
+      this.unlink(path);
+      return true;
+    }
 
     if (recursive) {
       const folder = this.folders.get(path);
       if (!folder) return false;
 
-      this.folders.delete(path);
-      for (const child of folder) {
-        this.delete(child);
+      // copy: deleting a child removes it from the folder
+      for (const child of [...folder]) {
+        this.delete(child, true);
+      }
+      // the root folder always exists
+      if (path !== '') {
+        this.folders.delete(path);
+        this.unlink(path);
       }
       return true;
     }
 
     return false;
+  }
+
+  /** remove a path from its parent folder */
+  private unlink(path: string): void {
+    const siblings = this.folders.get(dirname(path));
+    const idx = siblings?.indexOf(path) ?? -1;
+    if (idx !== -1) siblings!.splice(idx, 1);
   }
 
   getFiles(): string[] {
