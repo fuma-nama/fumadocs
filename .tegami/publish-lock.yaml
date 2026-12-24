@@ -1,18 +1,18 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Improve network access during runs\n\n- Allow Google Fonts, jsDelivr, unpkg, and the docs of Node.js and popular frameworks by default.\n- Name the domains that a command couldn't reach, for the agent and in failed checks.\n"
-    filename: 2026-12-24-factory-network.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Delete folders and files of the loader storage completely\n\n- Deleting a folder with `recursive` also deletes its nested folders.\n- A page that is deleted and written again is listed once in the page tree.\n"
+    filename: 2026-12-24-storage-delete.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Sample `$ref`s with a bare `%`\n\n- Keep a `$ref` like `#/$defs/100%` as written instead of throwing a `URIError` while generating examples.\n"
-    filename: 2026-12-24-json-schema-ref-percent.md
+  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Read the size of large WebP images\n\n- Images over 512 KB no longer fail with `unrecognized file format`.\n"
+    filename: 2026-12-24-image-size-large-webp.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - id: npm:@fumadocs/asyncapi
-    updated: false
   - id: npm:@fumadocs/base-ui
+    updated: true
+  - id: npm:@fumadocs/asyncapi
     updated: false
   - id: npm:@fumadocs/changelog
     updated: false
@@ -22,25 +22,25 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:fumadocs-core
-    updated: false
   - id: npm:create-fumadocs-app
+    updated: true
+  - changelogIds:
+      - 2026-12-24-storage-delete.md
+    id: npm:fumadocs-core
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - changelogIds:
-      - 2026-12-24-factory-network.md
-    id: npm:@fumadocs/factory
-    updated: true
+  - id: npm:@fumadocs/factory
+    updated: false
   - id: npm:@fumadocs/graphql
     updated: false
-  - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/json-schema
     updated: false
   - changelogIds:
-      - 2026-12-24-json-schema-ref-percent.md
-    id: npm:@fumadocs/json-schema
+      - 2026-12-24-image-size-large-webp.md
+    id: npm:@fumari/image-size
     updated: true
   - id: npm:@fumadocs/language
     updated: false
@@ -60,36 +60,36 @@ core:packages:
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
-  - id: npm:@fumadocs/openapi-standalone
-    updated: false
   - id: npm:fumadocs-openapi
     updated: false
-  - id: npm:fumadocs-preview
-    updated: false
-  - id: npm:fumadocs-python
+  - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:@fumari/oxc-wasm
     updated: false
-  - id: npm:@fumadocs/radix-ui
+  - id: npm:fumadocs-preview
     updated: false
-  - id: npm:@fumadocs/sanity
+  - id: npm:@fumadocs/radix-ui
+    updated: true
+  - id: npm:fumadocs-python
     updated: false
   - id: npm:@fumadocs/satteri
     updated: false
+  - id: npm:@fumadocs/sanity
+    updated: false
   - id: npm:shared-api
-    updated: true
+    updated: false
   - id: npm:@fumari/stf
     updated: false
-  - id: npm:@fumadocs/story
-    updated: false
   - id: npm:@fumadocs/tailwind
+    updated: false
+  - id: npm:@fumadocs/story
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
   - id: npm:fumadocs-ui
-    updated: false
+    updated: true
   - id: npm:@fumadocs/vite
     updated: false
 npm:packages:
@@ -109,8 +109,8 @@ npm:packages:
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
-  - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
+  - id: npm:@fumari/image-size
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
@@ -120,18 +120,49 @@ npm:packages:
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
-  - id: npm:@fumadocs/openapi-standalone
   - id: npm:fumadocs-openapi
+  - id: npm:@fumadocs/openapi-standalone
+  - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
-  - id: npm:@fumari/oxc-wasm
-  - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
+  - id: npm:@fumadocs/sanity
   - id: npm:shared-api
   - id: npm:@fumari/stf
-  - id: npm:@fumadocs/story
   - id: npm:@fumadocs/tailwind
+  - id: npm:@fumadocs/story
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
   - id: npm:docs
+  - id: npm:example-astro
+  - id: npm:example-astro-i18n
+  - id: npm:example-astro-min
+  - id: npm:example-asyncapi
+  - id: npm:example-content-collections
+  - id: npm:example-graphql
+  - id: npm:example-i18n
+  - id: npm:example-marble-cms
+  - id: npm:example-next
+  - id: npm:example-next-local-html
+  - id: npm:example-next-local-md
+  - id: npm:example-next-min
+  - id: npm:example-next-static
+  - id: npm:example-obsidian
+  - id: npm:example-openapi
+  - id: npm:example-python
+  - id: npm:example-react-router
+  - id: npm:example-react-router-i18n
+  - id: npm:example-react-router-min
+  - id: npm:example-react-router-rsc
+  - id: npm:example-react-router-spa
+  - id: npm:example-tanstack-start
+  - id: npm:example-tanstack-start-local-md
+  - id: npm:example-tanstack-start-i18n
+  - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-openapi
+  - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-story
+  - id: npm:example-waku-i18n
+  - id: npm:example-waku
+  - id: npm:example-radix-ui

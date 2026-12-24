@@ -1,3 +1,10 @@
+## fumadocs-core@17.0.6
+
+### Delete folders and files of the loader storage completely
+
+- Deleting a folder with `recursive` also deletes its nested folders.
+- A page that is deleted and written again is listed once in the page tree.
+
 ## fumadocs-core@17.0.4
 
 ### Fix images with `%` in their URLs

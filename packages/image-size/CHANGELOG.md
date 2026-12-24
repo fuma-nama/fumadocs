@@ -1,3 +1,9 @@
+## @fumari/image-size@0.1.2
+
+### Read the size of large WebP images
+
+- Images over 512 KB no longer fail with `unrecognized file format`.
+
 ## @fumari/image-size@0.1.1
 
 ### Mark packages side-effect free
