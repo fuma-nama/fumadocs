@@ -213,6 +213,20 @@ describe('imageSize: svg', () => {
     expect(imageSize(utf8(tag))).toMatchObject({ width: 100, height: 50 });
   });
 
+  test.each([
+    `<!-- <svg width="1" height="1"> --><svg width="100" height="50"/>`,
+    `<svg aria-label="a > b" width="100" height="50"/>`,
+    `<svg aria-label='"a" > b' width="100" height="50"/>`,
+    `<svg width = "100" height\n=\n"50"/>`,
+    `<svg viewBox = "0 0 100 50"/>`,
+  ])('reads the root tag like XML (%j)', (source) => {
+    expect(imageSize(utf8(source))).toMatchObject({ width: 100, height: 50 });
+  });
+
+  test('waits for the end of a comment before the root element', () => {
+    expect(imageSize(utf8('<!-- <svg width="1" height="1"/>'))).toBeNull();
+  });
+
   test('derives the missing dimension from the viewBox ratio', () => {
     expect(imageSize(utf8('<svg width="200" viewBox="0 0 100 50"/>'))).toMatchObject({
       width: 200,

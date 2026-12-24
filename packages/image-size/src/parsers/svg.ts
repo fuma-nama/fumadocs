@@ -3,9 +3,9 @@ import type { Parser } from '../types';
 // the root element must be the SVG itself, so SVG embedded in HTML is skipped
 const SVG_TAG_RE = /^<([-_.:a-zA-Z0-9]+:)?svg\s/;
 // the leading `\s` keeps `stroke-width` and `data-width` from matching
-const SVG_WIDTH_RE = /\swidth=(["'])([^%"']+)\1/;
-const SVG_HEIGHT_RE = /\sheight=(["'])([^%"']+)\1/;
-const SVG_VIEWBOX_RE = /\sview[bB]ox=(["'])([^"']+)\1/;
+const SVG_WIDTH_RE = /\swidth\s*=\s*(["'])([^%"']+)\1/;
+const SVG_HEIGHT_RE = /\sheight\s*=\s*(["'])([^%"']+)\1/;
+const SVG_VIEWBOX_RE = /\sview[bB]ox\s*=\s*(["'])([^"']+)\1/;
 const SVG_UNITS_RE = /in$|mm$|cm$|pt$|pc$|px$|em$|ex$/;
 
 /**
@@ -43,20 +43,43 @@ function isNameStart(chr: number): boolean {
 }
 
 /**
- * The first element-like tag, skipping `<?` declarations and `<!` directives.
+ * The first element-like tag, skipping comments, `<?` declarations and `<!` directives.
  *
  * A single forward scan — the obvious regex (`/<[name][^>]*>/`) backtracks over
  * `[^>]*` at every candidate and turns quadratic on `<`-riddled non-XML input.
  */
 function rootTag(str: string): string | undefined {
   for (let lt = str.indexOf('<'); lt !== -1; lt = str.indexOf('<', lt + 1)) {
+    // tags in comments aren't elements
+    if (str.startsWith('<!--', lt)) {
+      lt = str.indexOf('-->', lt + 4);
+      if (lt === -1) return;
+      continue;
+    }
     if (!isNameStart(str.charCodeAt(lt + 1))) continue;
 
-    const gt = str.indexOf('>', lt);
+    const gt = tagEnd(str, lt);
     // an unclosed tag can't be judged yet, wait for more data
     if (gt === -1) return;
     return str.slice(lt, gt + 1);
   }
+}
+
+/** The `>` that closes the tag at `start`, attribute values can have `>` too. */
+function tagEnd(str: string, start: number): number {
+  let quote = '';
+  for (let i = start; i < str.length; i++) {
+    const chr = str[i];
+    if (quote) {
+      if (chr === quote) quote = '';
+    } else if (chr === '"' || chr === "'") {
+      quote = chr;
+    } else if (chr === '>') {
+      return i;
+    }
+  }
+
+  return -1;
 }
 
 function canBeSvg(data: Uint8Array): boolean {
