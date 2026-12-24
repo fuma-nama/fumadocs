@@ -195,11 +195,22 @@ describe('imageSize: svg', () => {
     });
   });
 
-  test('falls back to the viewBox', () => {
-    expect(imageSize(utf8('<svg viewBox="0 0 100 50"/>'))).toMatchObject({
-      width: 100,
-      height: 50,
-    });
+  test.each(['0 0 100 50', '0,0,100,50', '0, 0, 100, 50', ' 0  0\n100\t50 '])(
+    'falls back to the viewBox (%j)',
+    (viewBox) => {
+      expect(imageSize(utf8(`<svg viewBox="${viewBox}"/>`))).toMatchObject({
+        width: 100,
+        height: 50,
+      });
+    },
+  );
+
+  test.each([
+    `<svg data-viewBox="0 0\n1 1" viewBox="0 0 100 50"/>`,
+    `<svg data-width="1" data-height="1" width='100' height='50'/>`,
+    `<svg width="" height="" viewBox='0 0 100 50'/>`,
+  ])('reads only the actual attributes (%j)', (tag) => {
+    expect(imageSize(utf8(tag))).toMatchObject({ width: 100, height: 50 });
   });
 
   test('derives the missing dimension from the viewBox ratio', () => {

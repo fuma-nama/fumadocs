@@ -2,10 +2,10 @@ import type { Parser } from '../types';
 
 // the root element must be the SVG itself, so SVG embedded in HTML is skipped
 const SVG_TAG_RE = /^<([-_.:a-zA-Z0-9]+:)?svg\s/;
-// the leading `[^-]` keeps `stroke-width` from matching
-const SVG_WIDTH_RE = /[^-]\bwidth="([^%]+?)"|[^-]\bwidth='([^%]+?)'/;
-const SVG_HEIGHT_RE = /\bheight="([^%]+?)"|\bheight='([^%]+?)'/;
-const SVG_VIEWBOX_RE = /\bview[bB]ox="(.+?)"|\bview[bB]ox='(.+?)'/;
+// the leading `\s` keeps `stroke-width` and `data-width` from matching
+const SVG_WIDTH_RE = /\swidth=(["'])([^%"']+)\1/;
+const SVG_HEIGHT_RE = /\sheight=(["'])([^%"']+)\1/;
+const SVG_VIEWBOX_RE = /\sview[bB]ox=(["'])([^"']+)\1/;
 const SVG_UNITS_RE = /in$|mm$|cm$|pt$|pc$|px$|em$|ex$/;
 
 /**
@@ -95,13 +95,8 @@ export const svg: Parser = (data) => {
   const svgTag = rootTag(str);
   if (!svgTag || !SVG_TAG_RE.test(svgTag)) return;
 
-  const widthAttr = svgTag.match(SVG_WIDTH_RE);
-  const heightAttr = svgTag.match(SVG_HEIGHT_RE);
-  const viewBoxAttr = svgTag.match(SVG_VIEWBOX_RE);
-
-  const rawWidth = widthAttr?.[1] || widthAttr?.[2];
-  const rawHeight = heightAttr?.[1] || heightAttr?.[2];
-  const rawViewBox = viewBoxAttr?.[1] || viewBoxAttr?.[2];
+  const rawWidth = svgTag.match(SVG_WIDTH_RE)?.[2];
+  const rawHeight = svgTag.match(SVG_HEIGHT_RE)?.[2];
 
   const width = toPixels(rawWidth);
   const height = toPixels(rawHeight);
@@ -113,7 +108,7 @@ export const svg: Parser = (data) => {
   }
 
   // otherwise derive the missing one from the viewBox ratio
-  const parts = (rawViewBox || '').split(' ');
+  const parts = svgTag.match(SVG_VIEWBOX_RE)?.[2].match(/[^\s,]+/g) ?? [];
   const vbWidth = Number.parseFloat(parts[2]);
   const vbHeight = Number.parseFloat(parts[3]);
 
