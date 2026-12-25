@@ -3,19 +3,19 @@ title: Cloud
 description: API キーやワークフローを管理せずに、GitHub リポジトリで Factory を実行できます。
 ---
 
-[Fumadocs Factory Cloud](https://factory.fumadocs.dev) は、GitHub リポジトリ向けに Factory をホストするサービスです。実行にはご利用のプランのクレジットが使われるため、API キーやワークフローを用意する必要はありません。
+[Fumadocs Factory Cloud](https://factory.fumadocs.dev) は、お使いの GitHub リポジトリ向けに Factory をホストするサービスです。実行にはプランのクレジットが使用されるため、API キーやワークフローを用意する必要はありません。
 
 ## セットアップ [#setup]
 
-ドキュメントには Fumadocs 16.18 以降のほか、任意のフレームワークを使用できます。`package.json` がある場合、リポジトリには npm、pnpm、Yarn、Bun のいずれかのロックファイルが必要です。ドキュメントサイトの追加や設定の変更は、GitHub アカウントのオーナーのみが行えます。
+ドキュメントには Fumadocs 16.18 以降のほか、任意のフレームワークを使用できます。`package.json` がある場合は、リポジトリに npm、pnpm、Yarn、Bun のいずれかのロックファイルが必要です。ドキュメントサイトの追加や設定の変更は、GitHub アカウントのオーナーのみが行えます。
 
 ### GitHub App をインストールする [step] [#install-the-github-app]
 
-[セットアップを開始](https://factory.fumadocs.dev/setup)して GitHub でサインインし、リポジトリを所有するアカウントにアプリをインストールしてください。Organization のオーナーでない場合は、GitHub からオーナーにインストールの承認がリクエストされます。
+[セットアップを開始](https://factory.fumadocs.dev/setup)し、GitHub でサインインしてから、リポジトリを所有するアカウントにアプリをインストールしてください。組織のオーナーでない場合は、GitHub からオーナーにインストールの承認が依頼されます。
 
 ### ドキュメントサイトを追加する [step] [#add-a-docs-site]
 
-ドキュメントのリポジトリを選び、Factory が検出した **Root directory** を確認してから、**Set up** を選択してください。
+ドキュメントのリポジトリを選択し、Factory が検出した **Root directory** を確認します。続いて **Set up** を選択します。
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10 *:max-w-[688px]">
   ![ドキュメントサイトのリポジトリとルートディレクトリの選択](/docs/factory/setup-light.webp)
@@ -25,17 +25,17 @@ description: API キーやワークフローを管理せずに、GitHub リポ�
   ![ドキュメントサイトのリポジトリとルートディレクトリの選択](/docs/factory/setup-dark.webp)
 </div>
 
-続いて Factory がセットアップを実行し、設定ファイルを作成します。ただし、サイトにすでに `factory.config.ts` がある場合は実行されません。
+その後、Factory は設定ファイルを作成するセットアップ実行を開始します。ただし、サイトにすでに `factory.config.ts` がある場合は開始されません。
 
-リポジトリにドキュメントがない場合は、Factory で[ドキュメントサイトを作成](#new-docs-sites)することもできます。
+リポジトリにドキュメントがない場合は、Factory で[ドキュメントサイトを作成](#new-docs-sites)できます。
 
-<Callout title="セットアップの実行が失敗した場合">
-  ドキュメントによっては、[環境変数](#environment-variables)、[Web サイト](#knowledge)へのアクセス、または[ビルドコマンド](#build-command)が必要です。**Settings** でこれらを追加してから、該当の実行を開いて **Run again** を選択してください。
+<Callout title="セットアップ実行が失敗した場合">
+  ドキュメントによっては、[環境変数](#environment-variables)、[Web サイト](#knowledge)へのアクセス、または[ビルドコマンド](#build-command)が必要です。**Settings** でこれらを追加してから、該当する実行を開いて **Run again** を選択してください。
 </Callout>
 
-### セットアップのプルリクエストをマージする [step] [#merge-the-setup-pull-request]
+### セットアップ用プルリクエストをマージする [step] [#merge-the-setup-pull-request]
 
-セットアップを実行すると、プルリクエストが作成されます。Fumadocs サイトの場合、このプルリクエストには次のファイルが含まれます。
+セットアップを実行すると、プルリクエストが作成されます。Fumadocs サイトの場合、次のファイルが含まれます。
 
 <Files>
   <Folder name="apps/docs" defaultOpen>
@@ -51,18 +51,18 @@ description: API キーやワークフローを管理せずに、GitHub リポ�
   <File name="pnpm-lock.yaml" />
 </Files>
 
-プルリクエストをマージすると、Factory が有効になります。マージするまでは、サイトのページにプルリクエストへのリンクが表示されます。
+このプルリクエストをマージすると Factory が有効になります。マージするまでは、サイトページにプルリクエストへのリンクが表示されます。
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![セットアップのプルリクエストのマージを促す通知](/docs/factory/setup-pull-request-light.webp)
+  ![セットアップ用プルリクエストのマージを促す通知](/docs/factory/setup-pull-request-light.webp)
 </div>
 
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![セットアップのプルリクエストのマージを促す通知](/docs/factory/setup-pull-request-dark.webp)
+  ![セットアップ用プルリクエストのマージを促す通知](/docs/factory/setup-pull-request-dark.webp)
 </div>
 
 <Callout title="GitHub Actions からの移行">
-  Factory を実行する場所は、リポジトリごとに 1 か所にしてください。すべてのドキュメントサイトを Factory Cloud で実行できる場合は、サイトを追加する前に `.github/workflows/docs-factory.yml` を削除してください。そうでない場合は、引き続き GitHub Actions を使用してください。`factory.config.ts` ファイルは、セットアップのプルリクエストがなくても動作します。
+  Factory を実行する場所は、リポジトリごとに 1 か所にしてください。すべてのドキュメントサイトを Factory Cloud で実行できる場合は、サイトを追加する前に `.github/workflows/docs-factory.yml` を削除してください。そうでない場合は、引き続き GitHub Actions を使用してください。`factory.config.ts` ファイルは、セットアップ用プルリクエストがなくても動作します。
 </Callout>
 
 ## 新しいドキュメントサイト [#new-docs-sites]
@@ -82,11 +82,11 @@ Factory は、新しいフォルダー `docs` を含むドラフトのプルリ�
 * プロダクトの名前、ロゴ、カラーを反映したランディングページ
 * クイックスタート、よくあるタスクのガイド、リファレンス
 
-これは独自のロックファイルを持つ Next.js サイトなので、他のパッケージには影響しません。ページを確認してプルリクエストをマージしたら、フォルダーをホスティング先にデプロイしてください。後からページを追加・変更したい場合は、Issue で [Factory に依頼](/docs/cli/factory#usage)してください。
+これは独自のロックファイルを持つ Next.js サイトなので、他のパッケージには影響しません。ページを確認してプルリクエストをマージしたら、フォルダーをホスティング先にデプロイしてください。後からページを追加・変更したい場合は、Issue で [Factory に依頼](/docs/cli/factory#usage)できます。
 
 ## Factory の実行 [#running-factory]
 
-GitHub Actions の場合と同じ[イベントとコメント](/docs/cli/factory#usage)で実行が開始されます。ダッシュボードで **Run now** を選択して実行することもできます。
+GitHub Actions と同じ[イベントやコメント](/docs/cli/factory#usage)によって実行が開始されます。ダッシュボードで **Run now** を選択して実行することもできます。
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![ドキュメントサイトの実行一覧](/docs/factory/runs-light.webp)
@@ -108,13 +108,13 @@ GitHub Actions の場合と同じ[イベントとコメント](/docs/cli/factory
 
 ### 複数のドキュメントサイト [#multiple-docs-sites]
 
-ダッシュボードで **Add docs site** を選択し、各サイトの **Root directory** を指定します。ドキュメントサイトごとに実行履歴、設定、プルリクエストが個別に管理されます。ただし、週次アップグレードのみ例外で、すべてのサイトで 1 つのプルリクエストを共有します。
+ダッシュボードで **Add docs site** を選択し、各サイトの **Root directory** を指定してください。ドキュメントサイトごとに実行履歴、設定、プルリクエストが個別に管理されます。ただし、週次アップグレードについては 1 つのプルリクエストにまとめられます。
 
 ## インテグレーション [#integrations]
 
 ### チャットアプリ [#chat-apps]
 
-オーナーがアカウント設定の **Connections** でアプリを追加します。追加後は、各アプリからドキュメントの変更をリクエストできます。
+オーナーがアカウント設定の **Connections** でアプリを追加すると、各アプリからドキュメントの変更をリクエストできるようになります。
 
 | アプリ     | 変更のリクエスト方法                                        |
 | ------- | ------------------------------------------------- |
@@ -123,31 +123,31 @@ GitHub Actions の場合と同じ[イベントとコメント](/docs/cli/factory
 | Discord | `/docs` コマンドを使用します。                               |
 
 ```md title="Slack"
-@Factory acme/docs に新しい `retries` オプションのドキュメントを追加して
+@Factory acme/docs に新しい `retries` オプションのドキュメントを追加してください
 ```
 
 リポジトリへの書き込み権限が必要です。最初のリクエスト時に、Factory からチャットアカウントの連携を求められます。
 
-その会話のチャンネルまたはチームがドキュメントサイトの[ナレッジ](#knowledge)に含まれていれば、リクエストから別の会話を参照することもできます。
+会話のチャンネルまたはチームがドキュメントサイトの[ナレッジ](#knowledge)に含まれていれば、リクエストで別の会話を参照することもできます：
 
 ```md title="Slack"
-@Factory 先月 #cli で話し合った内容をドキュメントに追加してください
+@Factory 先月 #cli で話し合った内容をドキュメントに追加して
 ```
 
 <Callout type="warn">
-  Slack や Linear では、返信にプライベートリポジトリの詳細が含まれることがあり、その内容はチャンネルや Issue の参加者全員が閲覧できます。
+  Slack や Linear では、返信にプライベートリポジトリの詳細情報が含まれる場合があります。その返信は、チャンネルやイシューに参加している全員が閲覧できます。
 </Callout>
 
 ### AIエージェント [#ai-agents]
 
-Factory には MCP サーバーが用意されているため、AIエージェントからドキュメントサイトの追加や実行の開始ができます。Claude Code を接続するには、次のようにします。
+FactoryはMCPサーバーを提供しているため、AIエージェントからドキュメントサイトを追加したり、実行を開始したりできます。Claude Codeを接続するには、次のようにします。
 
 ```bash
 claude mcp add --transport http factory https://factory.fumadocs.dev/api/mcp
 claude mcp login factory
 ```
 
-ブラウザで、エージェントにアクセスを許可する GitHub アカウントを選択してください。
+ブラウザで、エージェントにアクセスを許可するGitHubアカウントを選択してください。
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![接続前のAIエージェントの権限](/docs/factory/connect-light.webp)
@@ -157,13 +157,13 @@ claude mcp login factory
   ![接続前のAIエージェントの権限](/docs/factory/connect-dark.webp)
 </div>
 
-これで、エージェントに次のように依頼できるようになります。
+これで、エージェントに次のように依頼できます。
 
 ```md
-acme/docs にあるドキュメントを Factory に追加して、セットアップの実行に失敗したら教えて。
+acme/docs のドキュメントを Factory に追加して、セットアップの実行が失敗したら教えてください。
 ```
 
-[Client ID Metadata Documents](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#client-id-metadata-documents) に対応している他のエージェントでも、同じ URL を使用できます。エージェントの接続は [設定](https://factory.fumadocs.dev/settings) から解除できます。
+[Client ID Metadata Documents](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#client-id-metadata-documents) に対応している他のエージェントでも、同じ URL を使用できます。エージェントとの接続は [設定](https://factory.fumadocs.dev/settings) から解除できます。
 
 ### API [#api]
 
@@ -176,7 +176,7 @@ curl -X POST https://factory.fumadocs.dev/api/v1/runs \
 
 <Cards>
   <Card title="API リファレンス" href="/docs/cli/factory/api/runs/startRun">
-    ドキュメントサイトの実行 (run) とウェブサイトを管理します。
+    ドキュメントサイトのランとウェブサイトを管理します。
   </Card>
 </Cards>
 
@@ -196,7 +196,7 @@ curl -X POST https://factory.fumadocs.dev/api/v1/runs \
 
 Factory はレビュー用のプルリクエストを作成します。レビューを経ずにドキュメントを公開するには、**Push to the default branch** を選択してください。
 
-ただし、次の場合はこの設定を選択していても、Factory はプルリクエストを作成します。
+ただし、この設定を選択していても、次の場合は Factory がプルリクエストを作成します。
 
 * 実行によって Fumadocs がアップグレードされる場合。
 * チェックが失敗した場合、または実行が途中で終了した場合。
@@ -205,7 +205,7 @@ Factory はレビュー用のプルリクエストを作成します。レビュ
 
 ### ビルドコマンド [#build-command]
 
-ドキュメントがビルドを必要とするワークスペースパッケージをインポートしている場合は、**Build command** を設定してください。このコマンドは、パッケージのインストール後にドキュメントのディレクトリで実行されます。
+ドキュメントでビルドが必要なワークスペースパッケージをインポートしている場合は、**Build command** を設定してください。このコマンドは、パッケージのインストール後にドキュメントのディレクトリで実行されます。
 
 ```bash
 pnpm --filter @acme/sdk build
@@ -213,87 +213,87 @@ pnpm --filter @acme/sdk build
 
 ### 監視対象のリポジトリ [#watched-repositories]
 
-ドキュメントが他のリポジトリのコードを扱っている場合は、それらのリポジトリを **Watched repositories** に追加してください。追加したリポジトリにプッシュした場合も実行が開始されます。
+ドキュメントが他のリポジトリのコードを扱っている場合は、**Watched repositories** にそのリポジトリを追加してください。追加したリポジトリへのプッシュでも実行が開始されるようになります。
 
-一覧に表示されていないリポジトリを追加するには、**Manage access on GitHub** を選択してください。
+一覧にないリポジトリを追加するには、**Manage access on GitHub** を選択してください。
 
 <Callout type="warn">
   ドキュメントリポジトリへのプッシュ権限を持つユーザーであれば誰でも、監視対象のリポジトリを読み取る実行を開始できます。ドキュメントリポジトリが公開されている場合、そのプルリクエストを通じて監視対象のリポジトリのコードが外部に漏れるおそれがあります。
 </Callout>
 
-### Knowledge [#knowledge]
+### ナレッジ [#knowledge]
 
-**Knowledge** で **Add a source** を選択し、コードと Issue に加えて Factory が読み取れる情報源を選びます。
+**Knowledge** で **Add a source** を選択し、コードとその Issue に加えて Factory が読み取れる対象を選びます。
 
-| ソース     | Factory が読み取れる内容                  |
-| ------- | --------------------------------- |
-| Slack   | Factory が追加された公開チャンネル             |
-| Linear  | 公開チームの Issue とドキュメント              |
-| Discord | サーバー内の全員が閲覧できるチャンネル               |
-| Website | ドメイン内のページ(ヘッドレス CMS やほかのドキュメントなど) |
+| ソース     | Factory が読み取れる内容                |
+| ------- | ------------------------------- |
+| Slack   | Factory が追加されているパブリックチャンネル      |
+| Linear  | パブリックなチームの Issue とドキュメント        |
+| Discord | サーバー内の全員が閲覧できるチャンネル             |
+| Website | ヘッドレス CMS や他のドキュメントなど、ドメイン内のページ |
 
-アプリごとに、すべてのチャンネルやチームを許可するか、選択したものだけを許可するかを設定できます。非公開のチャンネルやチームは、その中で依頼した場合にのみ Factory が読み取ります。
+アプリごとに、すべてのチャンネルやチームを許可するか、選択したものだけを許可するかを設定できます。プライベートなチャンネルやチームは、そこで依頼した場合にのみ Factory が読み取ります。
 
 <Callout type="warn">
-  これらの会話の内容が、ドキュメント、プルリクエスト、返信に含まれる場合があります。公開リポジトリでは誰でもそれを閲覧できるため、Factory はメンテナーから依頼があった場合にのみこれらの情報源を参照します。
+  これらの会話の内容は、ドキュメント、プルリクエスト、返信に含まれる場合があります。リポジトリがパブリックの場合は誰でも閲覧できるため、Factory はメンテナーから依頼があった場合にのみ、これらのソースを参照します。
 </Callout>
 
 ### 環境変数 [#environment-variables]
 
-**Environment variables** は、1回の実行におけるすべてのコマンドに渡されます。アカウントのオーナーとエージェントは、その値を読み取ることができます。
+**Environment variables** は、実行時のすべてのコマンドに渡されます。アカウントのオーナーとエージェントは、これらの値を読み取ることができます。
 
-プライベートパッケージレジストリを使用する場合は、**Add variables** を選択し、続けて **Add a private registry token** を選択します。この `.npmrc` では、レジストリ `npm.pkg.github.com` 用に `NPM_TOKEN` という名前のトークンが必要です。
+プライベートパッケージレジストリを使用する場合は、**Add variables** を選択してから **Add a private registry token** を選択します。この `.npmrc` には、レジストリ `npm.pkg.github.com` 用の `NPM_TOKEN` という名前のトークンが必要です。
 
 ```ini title=".npmrc"
 @acme:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
 ```
 
-エージェントはレジストリトークンを読み取れません。Factory がサンドボックスの外部でトークンをリクエストに付加するためです。Basic 認証を使用するレジストリの場合は、`user:password` を入力してください。
+レジストリトークンはサンドボックスの外で Factory がリクエストに付加するため、エージェントがトークンを読み取ることはできません。Basic 認証を使用するレジストリの場合は、`user:password` を入力してください。
 
-* GitHub Packages の場合は、`read:packages` スコープを付与した classic の個人用アクセストークンを使用してください。
+* GitHub Packages の場合は、`read:packages` スコープを付与したクラシック個人用アクセストークンを使用してください。
 * プライベートネットワーク内のレジストリや、AWS CodeArtifact のように有効期間の短い認証情報を使用するレジストリの場合は、[GitHub Actions](/docs/cli/factory) を使用してください。
 
 <Callout type="warn">
-  読み取り専用のトークンを使用してください。プッシュ権限を持つユーザーなら誰でも実行を開始できるため、リクエストヘッダーをレスポンスに含めて返すレジストリでは、トークンが漏洩するおそれがあります。
+  読み取り専用のトークンを使用してください。プッシュ権限があれば誰でも実行を開始できます。また、レスポンスにリクエストヘッダーを含めて返すレジストリでは、トークンが漏洩するおそれがあります。
 </Callout>
 
 ### 設定の違い [#configuration-differences]
 
-Factory Cloud は、リポジトリ内の [`factory.config.ts`](/docs/cli/factory/config) と `@fumadocs/factory` のバージョンを使用します。リポジトリにインストールされていない場合は最新バージョンを使用します。次の点が異なります。
+Factory Cloud は、リポジトリ内の [`factory.config.ts`](/docs/cli/factory/config) と `@fumadocs/factory` のバージョンを使用します。リポジトリにインストールされていない場合は、最新バージョンが使用されます。ただし、以下の点が異なります。
 
 * モデルは Factory Cloud が選択するため、`model` と `agent` は無視されます。
 * Markdown、テスト、`package.json`、隠しファイルのみを変更したプッシュでは、実行は開始されません。これらの変更は次回の実行に含まれます。
-* 実行が複数回連続して失敗すると、しばらくの間はプッシュしても実行が開始されなくなります。その間も **Run again** と `@fumadocs` は引き続き使用できます。
-* `knowledge` と `tools` は、呼び出しをまたいでメモリ内に状態を保持できません。
+* 実行が複数回続けて失敗すると、しばらくの間、プッシュしても実行が開始されなくなります。その間も **Run again** と `@fumadocs` は使用できます。
+* `knowledge` と `tools` は、呼び出しをまたいでメモリ上に状態を保持できません。
 
 ## クレジット [#credits]
 
-クレジットは USD 建てで、変更がなかった実行も含め、すべての実行のモデルとサンドボックスの費用に充てられます。クレジットは GitHub アカウント内のすべてのリポジトリで共有されます。
+クレジットは米ドル建てで、すべての実行のモデルとサンドボックスの費用に充てられます。変更がなかった実行も対象です。クレジットは GitHub アカウント内のすべてのリポジトリで共有されます。
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![今月のリポジトリ別クレジット使用量](/docs/factory/plan-light.webp)
+  ![今月リポジトリごとに使用されたクレジット](/docs/factory/plan-light.webp)
 </div>
 
 <div className="not-prose hidden dark:flex justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
-  ![今月のリポジトリ別クレジット使用量](/docs/factory/plan-dark.webp)
+  ![今月リポジトリごとに使用されたクレジット](/docs/factory/plan-dark.webp)
 </div>
 
-[プランのクレジット](https://factory.fumadocs.dev/#pricing)は毎月更新されます。クレジットを使い切ると、Factory はそこまでの編集内容でプルリクエストを作成します。次の実行はクレジットが再び利用可能になった時点で開始され、クレジットが尽きて以降のすべてのプッシュが対象になります。
+[プランに含まれるクレジット](https://factory.fumadocs.dev/#pricing)は毎月更新されます。クレジットを使い切ると、Factory はその時点までの編集内容でプルリクエストを作成します。次の実行はクレジットが補充されると開始され、使い切った時点以降のすべてのプッシュが対象になります。
 
-費用を抑えるには、[`ignore`](/docs/cli/factory/config#files) でパスを除外するか、`factory.config.ts` で `limits.spend` を設定してください。
+支出を抑えるには、[`ignore`](/docs/cli/factory/config#files) でパスを除外するか、`factory.config.ts` で `limits.spend` を設定してください。
 
 ## セキュリティとプライバシー [#security--privacy]
 
-実行は分離された [Vercel Sandbox](https://vercel.com/docs/sandbox) 内で行われ、GitHub、モデル、レジストリのトークンにはアクセスしません。編集内容の公開は別のサービスが担当し、そのサービスが扱うのは [エージェントが編集できるファイル](/docs/cli/factory/config#files) のみです。
+実行は分離された [Vercel Sandbox](https://vercel.com/docs/sandbox) 上で行われ、GitHub、モデル、レジストリのトークンが渡されることはありません。編集内容の公開は別のサービスが担当し、その対象は[エージェントが編集できるファイル](/docs/cli/factory/config#files)のみです。
 
-* **ネットワーク**: 実行中に送信できるのは、パッケージレジストリ、`fumadocs.dev`、GitHub 上の公開ファイル、および **Knowledge** に登録された Web サイトへの `GET` と `HEAD` リクエストのみです。
-* **Web 検索**: エージェントは他のツールに関する情報を Web で検索できます。[Parallel](https://parallel.ai) は Vercel AI Gateway 経由でクエリを受け取りますが、クエリを保存することはありません。
-* **コード**: チェックアウトしたコードとエージェントのトランスクリプトは、実行のたびに削除されます。モデルプロバイダーがコードを保存したり、学習に使用したりすることはありません。
-* **保存されるデータ**: レジストリトークンは暗号化され、実行サマリーは GitHub App をアンインストールするまで保持されます。詳しくは [プライバシーポリシー](https://factory.fumadocs.dev/privacy) を参照してください。
+* **ネットワーク**: 実行時に送信できるのは `GET` および `HEAD` リクエストのみで、送信先は npm、公開されている GitHub ファイル、Google Fonts などの[デフォルトのドメイン](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)と、**Knowledge** に登録したウェブサイトに限られます。
+* **ウェブ検索**: エージェントは他のツールに関する情報をウェブで検索できます。[Parallel](https://parallel.ai) は Vercel AI Gateway 経由で検索クエリを受け取りますが、それらを保存することはありません。
+* **コード**: チェックアウトとエージェントのトランスクリプトは、実行のたびに削除されます。モデルプロバイダーがコードを保存したり、学習に使用したりすることはありません。
+* **保存されるデータ**: レジストリのトークンは暗号化され、実行のサマリーは GitHub App をアンインストールするまで保持されます。詳しくは[プライバシーポリシー](https://factory.fumadocs.dev/privacy)を参照してください。
 
 <Callout type="warn">
-  プレビューデプロイや CI では、レビュー前にエージェントのコードが実行される可能性があります。シークレットはそれらの環境に含めないでください。
+  プレビューデプロイや CI では、レビュー前にエージェントのコードが実行される可能性があるため、シークレットを含めないでください。
 </Callout>
 
 ## トラブルシューティング [#troubleshooting]
@@ -303,11 +303,11 @@ Factory Cloud は、リポジトリ内の [`factory.config.ts`](/docs/cli/factor
     組織で SAML SSO を使用している場合は、`https://github.com/orgs/<org>/sso` で認可してから、ダッシュボードに再度サインインしてください。
   </Accordion>
 
-  <Accordion title="Factory がドキュメントフォルダーを検出しない">
-    **Root directory** にフォルダーのパス (例: `website`) を入力してください。Factory は `examples` や `tests` などのフォルダーは検索しません。また、すべてのフレームワークで検出できるわけではありません。
+  <Accordion title="Factory がドキュメントのフォルダーを検出しない">
+    **Root directory** にフォルダーのパス (例: `website`) を入力してください。Factory は `examples` や `tests` などのフォルダー内は検索しません。また、すべてのフレームワークで検出できるわけではありません。
   </Accordion>
 
   <Accordion title="設定を読み込めない">
-    ローカルで `npx --no @fumadocs/factory check` を実行し、報告されたエラーを修正してください。チェックに問題がない場合は、サイトに[環境変数](#environment-variables)、[Web サイト](#knowledge)、または[ビルドコマンド](#build-command)の設定が必要な可能性があります。
+    ローカルで `npx --no @fumadocs/factory check` を実行し、報告されたエラーを修正してください。チェックが通る場合は、[環境変数](#environment-variables)、[ウェブサイト](#knowledge)、または[ビルドコマンド](#build-command)の設定が必要な可能性があります。
   </Accordion>
 </Accordions>
