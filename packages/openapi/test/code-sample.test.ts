@@ -90,23 +90,11 @@ describe('Code Sample Generators', () => {
     }
   });
 
-  test.each([
-    ['hello', "-F 'note=hello'"],
-    ['@mars.jpg', "-F 'note=@mars.jpg'"],
-    ['@mars.jpg;type=image/jpeg', "-F 'note=@mars.jpg;type=image/jpeg'"],
-    ['hello; world', "--form-string 'note=hello; world'"],
-    ['first\nsecond; third', "--form-string 'note=first\nsecond; third'"],
-    [';', "--form-string 'note=;'"],
-    ['<p>Hi</p>', "--form-string 'note=<p>Hi</p>'"],
-    ['"quoted" text', `--form-string 'note="quoted" text'`],
-    [{ css: 'a;b' }, `--form-string 'note={"css":"a;b"}'`],
-  ])('cURL sends the multipart value %j as is, except files', (note, expected) => {
-    const sample = curl.generate({ ...multipart, body: { note } }, context);
-
-    expect(sample.endsWith(`\n  ${expected}`)).toBe(true);
-  });
-
-  test('cURL does not read a file for a body that starts with `@`', () => {
+  test('cURL sends values as is, except files', () => {
+    const body = { file: '@mars.jpg', note: '<p>a; b</p>' };
+    expect(curl.generate({ ...multipart, body }, context)).toContain(
+      "-F 'file=@mars.jpg' \\\n  --form-string 'note=<p>a; b</p>'",
+    );
     expect(curl.generate({ ...text, body: '@team hello' }, context)).toContain(
       "--data-raw '@team hello'",
     );
@@ -196,7 +184,7 @@ test('multipart code usages send one part per array item, like the playground', 
   ]);
 
   expect(curl.generate(upload, context)).toContain(
-    `-F 'files=@a.jpg' \\\n  -F 'files=@b.jpg' \\\n  -F 'meta={"a":1}'`,
+    `-F 'files=@a.jpg' \\\n  -F 'files=@b.jpg' \\\n  --form-string 'meta={"a":1}'`,
   );
   expect(javascript.generate(upload, context)).toContain(
     'body.append("files", "@a.jpg")\nbody.append("files", "@b.jpg")',

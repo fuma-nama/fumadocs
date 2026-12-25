@@ -23,8 +23,8 @@ export const curl: CodeUsageGenerator = {
     const type = data.bodyMediaType && resolveMediaType(data.bodyMediaType, mediaAdapters);
     if (data.body && type === 'multipart/form-data') {
       for (const [key, value] of formFields(data.body)) {
-        // `-F` uploads a file for `@`, but also reads one for `<`, unquotes `"` and cuts the value at `;`
-        const flag = /^[<"]|^(?!@).*;/s.test(value) ? '--form-string' : '-F';
+        // only files need `-F`, it also gives `<`, `"` and `;` a meaning
+        const flag = value.startsWith('@') ? '-F' : '--form-string';
         s.push(`${flag} ${shellQuote(`${key}=${value}`)}`);
       }
     } else if (type && type !== 'multipart/form-data' && data.body !== undefined) {
