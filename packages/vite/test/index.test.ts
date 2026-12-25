@@ -93,6 +93,37 @@ test('pre-bundles CJS runtime entries only, never declaration files (#3492)', as
   expect(config.ssr.noExternal).toEqual(['fumadocs-fixture']);
 });
 
+test('serves Base UI raw for the app too, with its CommonJS dependencies pre-bundled (#4196)', async () => {
+  const baseUI = {
+    name: '@base-ui/react',
+    type: 'module',
+    exports: { './dialog': './dialog.js' },
+    dependencies: { 'cjs-lib': '*' },
+  };
+  await writePkg('base-ui-app', {
+    name: 'base-ui-app',
+    dependencies: { 'fumadocs-ui': '*', '@base-ui/react': '*' },
+  });
+  await writePkg('base-ui-app/node_modules/fumadocs-ui', {
+    name: 'fumadocs-ui',
+    type: 'module',
+    dependencies: { '@base-ui/react': '*' },
+  });
+  // the app and Fumadocs UI can resolve different versions
+  for (const dir of ['', 'fumadocs-ui/node_modules/']) {
+    const target = `base-ui-app/node_modules/${dir}@base-ui/react`;
+    await writePkg(target, baseUI);
+    await writePkg(`${target}/node_modules/cjs-lib`, { name: 'cjs-lib', main: 'index.js' });
+  }
+
+  const config = await getConfig({ root: path.join(root, 'base-ui-app'), isBuild: false });
+  expect(config.optimizeDeps).toEqual({
+    include: ['@base-ui/react > cjs-lib', 'fumadocs-ui > @base-ui/react > cjs-lib'],
+    exclude: ['@base-ui/react', 'fumadocs-ui'],
+  });
+  expect(config.ssr.noExternal).toEqual(['fumadocs-ui']);
+});
+
 test('reads each package.json once, whatever the number of chains reaching it (#3599)', async () => {
   // fresh module: an install-state file above the temp dir (e.g. `~/node_modules/.package-lock.json`)
   // lets earlier tests memoize the crawl for this root

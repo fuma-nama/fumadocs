@@ -15,7 +15,7 @@ export async function getConfig(options: { root: string; isBuild: boolean }) {
 
   return {
     optimizeDeps: { include, exclude: framework },
-    ssr: { noExternal: framework },
+    ssr: { noExternal: framework.filter((name) => name !== '@base-ui/react') },
     // `optimizeDeps` only runs the dev server's pre-bundling, builds go through Rollup and never
     // see it. Bundlers that keep a CommonJS `require('react')` intact (Nitro does, Waku doesn't)
     // hand Base UI's store shim a second React instance, whose hook dispatcher is null — so on
@@ -37,8 +37,11 @@ async function crawlCached(root: string) {
   const result = crawlFrameworkPkgs(root, (name) => {
     if (name.startsWith('@fumadocs/') || name.startsWith('fumadocs-')) return true;
 
-    // no CommonJS below these, crawling them is wasted work
     switch (name) {
+      // our packages import it raw, a pre-bundled copy for the app would have its own React contexts
+      case '@base-ui/react':
+        return true;
+      // no CommonJS below these, crawling them is wasted work
       case 'vite':
       case 'waku':
       case 'shiki':
