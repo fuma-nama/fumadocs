@@ -2,6 +2,7 @@
  * inspired by https://github.com/Redocly/openapi-sampler (MIT)
  */
 import type { JsonSchema } from './types';
+import { mergeAllOf } from './merge';
 import { mergeDeep, setOwn } from './utils/deep-merge';
 import { isPlainObject } from './utils/is-plain-object';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
@@ -72,7 +73,8 @@ function inferType(schema: JsonSchema): TypeName | undefined {
   }
 }
 
-function getCircularPlaceholder(type: TypeName | undefined): unknown {
+function getCircularPlaceholder(schema: JsonSchema): unknown {
+  const type = inferType(schema) ?? inferType(mergeAllOf(schema));
   if (type === 'object') return {};
   if (type === 'array') return [];
 }
@@ -431,11 +433,6 @@ function allOfSample(
     return { ...res, value: merged };
   }
 
-  if (res.type === 'array') {
-    if (!options.quiet) {
-      console.warn('OpenAPI Sampler: found allOf with "array" type. Result may be incorrect');
-    }
-  }
   const last = subSamples[subSamples.length - 1];
   return { ...res, value: last != null ? last : res.value };
 }
@@ -493,14 +490,14 @@ function traverse(
 ): TraverseResult {
   if (context) {
     if (seenObjectStack.includes(schema as object)) {
-      return { value: getCircularPlaceholder(inferType(schema)) };
+      return { value: getCircularPlaceholder(schema) };
     }
     seenObjectStack.push(schema as object);
   }
 
   if (context && (context.depth ?? 1) > options.maxSampleDepth) {
     popStack(context);
-    return { value: getCircularPlaceholder(inferType(schema)) };
+    return { value: getCircularPlaceholder(schema) };
   }
 
   if (!isSchemaObject(schema)) {
@@ -519,9 +516,8 @@ function traverse(
     const referenced = (schema as { '$ref-value': JsonSchema | undefined })['$ref-value'];
 
     if (refResolving[ref]) {
-      const referencedType = inferType(referenced ?? {});
       popStack(context);
-      return { value: getCircularPlaceholder(referencedType) };
+      return { value: getCircularPlaceholder(referenced ?? {}) };
     }
 
     refResolving[ref] = true;
@@ -548,6 +544,15 @@ function traverse(
   }
 
   if (schema.allOf !== undefined) {
+    const merged = mergeAllOf(schema);
+    const type = inferType(merged);
+    // the members of objects are sampled one by one, each can have its own example
+    if (type && type !== 'object') {
+      const result = traverse(merged, options, context);
+      popStack(context);
+      return result;
+    }
+
     popStack(context);
     return (
       tryInferExample(schema) ??
