@@ -168,14 +168,6 @@ function fold(list: Schema[]): Record<string, unknown> | false {
         case 'not':
           add(nested, key, value as JsonSchema);
           break;
-        case 'prefixItems': {
-          const a = (result[key] ?? []) as JsonSchema[];
-          const b = value as JsonSchema[];
-          result[key] = Array.from({ length: Math.max(a.length, b.length) }, (_, i) =>
-            combine([a[i] ?? true, b[i] ?? true]),
-          );
-          break;
-        }
         default:
           // the later schema wins, e.g. the composed schema over its members
           result[key] = value;
@@ -244,9 +236,12 @@ function hasTitle(schema: JsonSchema, title: string, visited = new Set<JsonSchem
 }
 
 function intersectArray<T>(a: readonly T[], b: readonly T[]): T[] {
-  return a.filter(
-    (item, i) =>
-      b.some((other) => deepEqual(item, other)) &&
-      a.findIndex((other) => deepEqual(item, other)) === i,
-  );
+  const out = new Set<T>();
+  for (const item of a) {
+    if (b.includes(item)) out.add(item);
+  }
+  for (const item of b) {
+    if (a.includes(item)) out.add(item);
+  }
+  return Array.from(out);
 }

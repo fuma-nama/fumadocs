@@ -73,7 +73,8 @@ function inferType(schema: JsonSchema): TypeName | undefined {
   }
 }
 
-function getCircularPlaceholder(type: TypeName | undefined): unknown {
+function getCircularPlaceholder(schema: JsonSchema): unknown {
+  const type = inferType(schema) ?? inferType(mergeAllOf(schema));
   if (type === 'object') return {};
   if (type === 'array') return [];
 }
@@ -270,10 +271,7 @@ function sampleArray(
 
   const res: unknown[] = [];
   for (let i = 0; i < length; i++) {
-    let item = prefix?.[i] ?? rest;
-    // one item is enough for `contains`
-    if (i === 0 && !prefix && schema.items !== undefined && schema.contains !== undefined)
-      item = mergeAllOf({ allOf: [schema.items, schema.contains] });
+    const item = prefix?.[i] ?? rest;
     // any values are allowed, indexes are distinct from each other
     if (item === undefined) res.push(i);
     else
@@ -435,12 +433,6 @@ function allOfSample(
     return { ...res, value: merged };
   }
 
-  // a value can't be merged from samples, one member may only add a description or a bound to another
-  if (res.type) {
-    const merged = mergeAllOf({ ...into, allOf: children });
-    if (typeof merged === 'object')
-      return { ...res, value: traverse(merged, options, context).value };
-  }
   const last = subSamples[subSamples.length - 1];
   return { ...res, value: last != null ? last : res.value };
 }
@@ -498,14 +490,14 @@ function traverse(
 ): TraverseResult {
   if (context) {
     if (seenObjectStack.includes(schema as object)) {
-      return { value: getCircularPlaceholder(inferType(schema)) };
+      return { value: getCircularPlaceholder(schema) };
     }
     seenObjectStack.push(schema as object);
   }
 
   if (context && (context.depth ?? 1) > options.maxSampleDepth) {
     popStack(context);
-    return { value: getCircularPlaceholder(inferType(schema)) };
+    return { value: getCircularPlaceholder(schema) };
   }
 
   if (!isSchemaObject(schema)) {
@@ -524,9 +516,8 @@ function traverse(
     const referenced = (schema as { '$ref-value': JsonSchema | undefined })['$ref-value'];
 
     if (refResolving[ref]) {
-      const referencedType = inferType(referenced ?? {}) ?? inferType(mergeAllOf(referenced ?? {}));
       popStack(context);
-      return { value: getCircularPlaceholder(referencedType) };
+      return { value: getCircularPlaceholder(referenced ?? {}) };
     }
 
     refResolving[ref] = true;
@@ -553,6 +544,15 @@ function traverse(
   }
 
   if (schema.allOf !== undefined) {
+    const merged = mergeAllOf(schema);
+    const type = inferType(merged);
+    // the members of objects are sampled one by one, each can have its own example
+    if (type && type !== 'object') {
+      const result = traverse(merged, options, context);
+      popStack(context);
+      return result;
+    }
+
     popStack(context);
     return (
       tryInferExample(schema) ??
