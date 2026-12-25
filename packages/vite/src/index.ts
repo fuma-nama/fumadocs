@@ -38,17 +38,21 @@ async function crawlCached(root: string) {
   const cached = key && cache.get(root);
   if (cached && cached.key === key) return cached.result;
 
-  const result = crawlFrameworkPkgs(root, (name) => {
-    if (name.startsWith('@fumadocs/') || name.startsWith('fumadocs-')) return true;
+  const result = crawlFrameworkPkgs(
+    root,
+    (name) => {
+      if (name.startsWith('@fumadocs/') || name.startsWith('fumadocs-')) return true;
 
-    // no CommonJS below these, crawling them is wasted work
-    switch (name) {
-      case 'vite':
-      case 'waku':
-      case 'shiki':
-        return false;
-    }
-  });
+      // no CommonJS below these, crawling them is wasted work
+      switch (name) {
+        case 'vite':
+        case 'waku':
+        case 'shiki':
+          return false;
+      }
+    },
+    { when: 'fumadocs-ui', dependency: '@base-ui/react' },
+  );
 
   if (key) {
     cache.set(root, { key, result });
