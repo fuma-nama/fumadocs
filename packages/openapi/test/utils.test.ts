@@ -4,6 +4,7 @@ import { defaultAdapters } from '@/requests/media/adapter';
 import { encodeRequestData } from '@/requests/media/encode';
 import { cookieString } from '@/requests/string-utils';
 import type { RequestData } from '@/requests/types';
+import type { ParameterObject } from '@/types';
 
 describe('URL utilities', () => {
   describe('resolveRequestData', () => {
@@ -303,4 +304,24 @@ test('serializes delimited query parameters without exploding them by default', 
   expect(object('spaceDelimited')).toEqual(['R 100 G 200']);
   expect(object('pipeDelimited')).toEqual(['R|100|G|200']);
   expect(object('form')).toEqual(['R,100,G,200']);
+});
+
+test('serializes nested parameter values as JSON, without unset members', () => {
+  const url = (value: unknown, param: Pick<ParameterObject, 'style' | 'explode'> = {}) => {
+    const data = encodeRequestData(
+      { method: 'get', path: {}, query: { filter: value }, header: {}, cookie: {} },
+      defaultAdapters,
+      [{ name: 'filter', in: 'query', ...param }],
+    );
+    return decodeURIComponent(pathnameFromRequest('/', data));
+  };
+  const items = [{ field: 'a' }, null, { field: 'b' }];
+  const nested = { created: { gte: 1 }, tags: ['a', null, 'b'], page: 0, sort: undefined };
+
+  expect(url(items)).toBe('/?filter={"field":"a"}&filter={"field":"b"}');
+  expect(url(items, { explode: false })).toBe('/?filter={"field":"a"},{"field":"b"}');
+  expect(url(nested)).toBe('/?created={"gte":1}&tags=a,b&page=0');
+  expect(url(nested, { style: 'deepObject' })).toBe(
+    '/?filter[created]={"gte":1}&filter[tags]=a&filter[tags]=b&filter[page]=0',
+  );
 });
