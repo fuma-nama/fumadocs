@@ -31,8 +31,8 @@ export function encodeRequestData(
 
   for (const type of ['cookie', 'query', 'header', 'path'] as const) {
     for (const key in from[type]) {
-      const raw = from[type][key];
-      if (raw == null) continue;
+      const value = from[type][key];
+      if (value == null) continue;
 
       const field: ParameterObject = parameters.find((p) => p.name === key && p.in === type) ?? {
         name: key,
@@ -41,28 +41,28 @@ export function encodeRequestData(
 
       const encoder = getMediaEncoder(field, adapters);
       if (encoder) {
-        if (type === 'query') result[type][key] = { values: [encoder(raw)] };
-        else if (type === 'path') result[type][key] = { value: encodeURIComponent(encoder(raw)) };
-        else result[type][key] = { value: encoder(raw) };
+        if (type === 'query') result[type][key] = { values: [encoder(value)] };
+        else if (type === 'path') result[type][key] = { value: encodeURIComponent(encoder(value)) };
+        else result[type][key] = { value: encoder(value) };
         continue;
       }
 
-      const value = encodeMembers(raw);
+      const members = normalizeMembers(value);
       switch (type) {
         case 'path':
-          serializePathParameter(field, encodePathMembers(value), result.path);
+          serializePathParameter(field, encodePathMembers(members), result.path);
           break;
         case 'query':
-          serializeQueryParameter(field, value, result.query);
+          serializeQueryParameter(field, members, result.query);
           break;
         case 'header': {
           result.header[key] = {
-            value: serializeSimple(value, field.explode ?? false),
+            value: serializeSimple(members, field.explode ?? false),
           };
           break;
         }
         case 'cookie':
-          serializeCookieParameter(field, value, result.cookie);
+          serializeCookieParameter(field, members, result.cookie);
           break;
       }
     }
@@ -83,24 +83,25 @@ function getMediaEncoder(field: ParameterObject, adapters: Record<string, MediaA
 }
 
 /**
- * Styles only define one level of values, nested objects are JSON like in Swagger UI. Unset members are left out.
+ * Leave out unset members, and write nested objects as JSON like Swagger UI: styles only define one level of values.
  */
-function encodeMembers(value: NonNullable<unknown>): NonNullable<unknown> {
-  if (Array.isArray(value)) return encodeItems(value);
+function normalizeMembers(value: NonNullable<unknown>, nested = false): NonNullable<unknown> {
   if (typeof value !== 'object') return value;
 
-  return Object.fromEntries(
-    Object.entries(value).flatMap(([k, v]) => (v == null ? [] : [[k, encodeMember(v)]])),
-  );
-}
+  if (Array.isArray(value)) {
+    const items: unknown[] = [];
+    for (const item of value) {
+      if (item != null) items.push(normalizeMembers(item, true));
+    }
+    return items;
+  }
+  if (nested) return JSON.stringify(value);
 
-function encodeItems(items: unknown[]): unknown[] {
-  return items.filter((item) => item != null).map(encodeMember);
-}
-
-function encodeMember(value: unknown): unknown {
-  if (Array.isArray(value)) return encodeItems(value);
-  return typeof value === 'object' && value !== null ? JSON.stringify(value) : value;
+  const members: [string, unknown][] = [];
+  for (const [k, v] of Object.entries(value)) {
+    if (v != null) members.push([k, normalizeMembers(v, true)]);
+  }
+  return Object.fromEntries(members);
 }
 
 function serializeSimple(value: NonNullable<unknown>, explode: boolean): string {
