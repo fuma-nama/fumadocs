@@ -38,6 +38,8 @@ export function Container(props: ComponentProps<'div'>) {
       className={cn(
         'grid overflow-x-clip min-h-(--fd-docs-height) auto-cols-auto auto-rows-auto [--fd-docs-height:100dvh] [--fd-header-height:0px] [--fd-toc-popover-height:0px] [--fd-sidebar-width:0px] [--fd-toc-width:0px] [--fd-toc-col:max(var(--fd-toc-width),var(--fd-ai-chat-col))] [transition:--fd-sidebar-col_150ms,--fd-ai-chat-col_300ms_ease-in-out]',
         aiChatOpen && 'xl:[--fd-ai-chat-col:var(--fd-ai-chat-width)]',
+        // the TOC comes after the article in HTML, its own width takes precedence once it arrives
+        'xl:has-[>main>[data-reserve-toc]]:[--fd-toc-width:268px]',
         props.className,
       )}
     >
