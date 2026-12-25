@@ -2,8 +2,8 @@ import type { Parser } from '../types';
 
 // the root element must be the SVG itself, so SVG embedded in HTML is skipped
 const SVG_TAG_RE = /^<([-_.:a-zA-Z0-9]+:)?svg\s/;
-// matches whole attributes, so names in the value of another one are skipped
-const ATTRIBUTE_RE = /\s([^\s=<>"'/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+// the leading `\s` and matching whole values keep names within other names or values from matching
+const ATTRIBUTE_RE = /\s([^\s=]+)\s*=\s*(["'])(.*?)\2/gs;
 const SVG_UNITS_RE = /in$|mm$|cm$|pt$|pc$|px$|em$|ex$/;
 
 /**
@@ -27,76 +27,20 @@ function isWhiteSpace(chr: number): boolean {
   return chr === 0x20 || chr === 0x09 || chr === 0x0d || chr === 0x0a;
 }
 
-/** matches the `[-_.:a-zA-Z0-9]` element name class */
-function isNameStart(chr: number): boolean {
-  return (
-    (chr >= 0x61 && chr <= 0x7a) || // a-z
-    (chr >= 0x41 && chr <= 0x5a) || // A-Z
-    (chr >= 0x30 && chr <= 0x39) || // 0-9
-    chr === 0x2d || // -
-    chr === 0x5f || // _
-    chr === 0x2e || // .
-    chr === 0x3a // :
-  );
-}
-
 /**
- * The first element-like tag, skipping comments, `<?` declarations and `<!` directives.
- *
- * A single forward scan — the obvious regex (`/<[name][^>]*>/`) backtracks over
- * `[^>]*` at every candidate and turns quadratic on `<`-riddled non-XML input.
+ * Comments, `<?` declarations and tags. Unclosed ones match up to the end, so a scan never goes back to
+ * retry from a later `<`, which is quadratic on `<`-riddled non-XML input.
  */
+const MARKUP_RE =
+  /<!--.*?(?:-->|$)|<\?.*?(?:\?>|$)|<[-_.:a-zA-Z0-9](?:[^>"']+|"[^"]*"|'[^']*')*>?/gs;
+
+/** The first element-like tag, `<!` directives match nothing. */
 function rootTag(str: string): string | undefined {
-  for (let lt = str.indexOf('<'); lt !== -1; lt = str.indexOf('<', lt + 1)) {
-    // tags in comments aren't elements
-    if (str.startsWith('<!--', lt)) {
-      lt = str.indexOf('-->', lt + 4);
-      if (lt === -1) return;
-      continue;
-    }
-    // neither are the contents of `<?` declarations
-    if (str[lt + 1] === '?') {
-      lt = str.indexOf('?>', lt + 2);
-      if (lt === -1) return;
-      continue;
-    }
-    if (!isNameStart(str.charCodeAt(lt + 1))) continue;
-
-    const gt = tagEnd(str, lt);
+  for (const [tag] of str.matchAll(MARKUP_RE)) {
+    if (tag[1] === '!' || tag[1] === '?') continue;
     // an unclosed tag can't be judged yet, wait for more data
-    if (gt === -1) return;
-    return str.slice(lt, gt + 1);
+    return tag.endsWith('>') ? tag : undefined;
   }
-}
-
-/** The `>` that closes the tag at `start`, attribute values can have `>` too. */
-function tagEnd(str: string, start: number): number {
-  let quote = '';
-  for (let i = start; i < str.length; i++) {
-    const chr = str[i];
-    if (quote) {
-      if (chr === quote) quote = '';
-    } else if (chr === '"' || chr === "'") {
-      quote = chr;
-    } else if (chr === '>') {
-      return i;
-    }
-  }
-
-  return -1;
-}
-
-function getAttributes(tag: string): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [, name, double, single] of tag.matchAll(ATTRIBUTE_RE)) {
-    out.set(name, double ?? single);
-  }
-  return out;
-}
-
-/** a percentage depends on the container, so it's the same as no length */
-function getLength(value: string | undefined): string | undefined {
-  return value?.includes('%') ? undefined : value;
 }
 
 function canBeSvg(data: Uint8Array): boolean {
@@ -135,9 +79,13 @@ export const svg: Parser = (data) => {
   const svgTag = rootTag(str);
   if (!svgTag || !SVG_TAG_RE.test(svgTag)) return;
 
-  const attributes = getAttributes(svgTag);
-  const rawWidth = getLength(attributes.get('width'));
-  const rawHeight = getLength(attributes.get('height'));
+  const attributes = new Map<string, string>();
+  for (const [, name, , value] of svgTag.matchAll(ATTRIBUTE_RE)) {
+    // percentages depend on the container, they are the same as no length
+    if (!value.includes('%')) attributes.set(name, value);
+  }
+  const rawWidth = attributes.get('width');
+  const rawHeight = attributes.get('height');
 
   const width = toPixels(rawWidth);
   const height = toPixels(rawHeight);

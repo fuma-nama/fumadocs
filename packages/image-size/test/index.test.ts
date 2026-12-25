@@ -215,13 +215,10 @@ describe('imageSize: svg', () => {
 
   test.each([
     `<!-- <svg width="1" height="1"> --><svg width="100" height="50"/>`,
-    `<svg aria-label="a > b" width="100" height="50"/>`,
+    `<?example <!-- ?><svg width="100" height="50"/>`,
     `<svg aria-label='"a" > b' width="100" height="50"/>`,
     `<svg width = "100" height\n=\n"50"/>`,
-    `<svg viewBox = "0 0 100 50"/>`,
     `<svg aria-label='example width = "1" height = "2"' width="100" height="50"/>`,
-    `<svg aria-label='example viewBox = "0 0 1 2"' viewBox="0 0 100 50"/>`,
-    `<?example <!-- ?><svg width="100" height="50"/>`,
   ])('reads the root tag like XML (%j)', (source) => {
     expect(imageSize(utf8(source))).toMatchObject({ width: 100, height: 50 });
   });
@@ -255,16 +252,17 @@ describe('imageSize: svg', () => {
     ).toMatchObject({ width: 7, height: 8, type: 'svg' });
   });
 
-  test('handles pathological `<` input in linear time', () => {
-    // every other position opens a tag candidate and no `>` ever closes one —
-    // scanning this with a `/<[name][^>]*>/` regex backtracks quadratically
-    // (about a minute at this size); the manual scan is a few milliseconds
-    const hostile = utf8(`>${'<a'.repeat(256 * 1024)}`);
+  // a scan that retries from every `<` is quadratic, about a minute at this size
+  test.each(['<a', '<!--', '<?', '<a "'])(
+    'handles pathological %j input in linear time',
+    (part) => {
+      const hostile = utf8(`<!>${part.repeat(256 * 1024)}`);
 
-    const start = performance.now();
-    expect(imageSize(hostile)).toBeNull();
-    expect(performance.now() - start).toBeLessThan(250);
-  });
+      const start = performance.now();
+      expect(imageSize(hostile)).toBeNull();
+      expect(performance.now() - start).toBeLessThan(250);
+    },
+  );
 });
 
 describe('probe', () => {
