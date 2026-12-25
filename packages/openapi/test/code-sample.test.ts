@@ -90,6 +90,16 @@ describe('Code Sample Generators', () => {
     }
   });
 
+  test('cURL sends values as is, except files', () => {
+    const body = { file: '@mars.jpg', note: '<p>a; b</p>' };
+    expect(curl.generate({ ...multipart, body }, context)).toContain(
+      "-F 'file=@mars.jpg' \\\n  --form-string 'note=<p>a; b</p>'",
+    );
+    expect(curl.generate({ ...text, body: '@team hello' }, context)).toContain(
+      "--data-raw '@team hello'",
+    );
+  });
+
   test('cURL sends HEAD requests with `--head`', () => {
     const sample = curl.generate({ ...data, method: 'head', body: undefined }, context);
 
@@ -174,7 +184,7 @@ test('multipart code usages send one part per array item, like the playground', 
   ]);
 
   expect(curl.generate(upload, context)).toContain(
-    `-F 'files=@a.jpg' \\\n  -F 'files=@b.jpg' \\\n  -F 'meta={"a":1}'`,
+    `-F 'files=@a.jpg' \\\n  -F 'files=@b.jpg' \\\n  --form-string 'meta={"a":1}'`,
   );
   expect(javascript.generate(upload, context)).toContain(
     'body.append("files", "@a.jpg")\nbody.append("files", "@b.jpg")',
