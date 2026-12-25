@@ -4,10 +4,14 @@ import { useDocsPage } from '..';
 import { cn } from '@/utils/cn';
 
 export function Container(props: ComponentProps<'article'>) {
-  const { full } = useDocsPage();
+  const { full, reserveToc } = useDocsPage();
 
   return (
-    <main className="grid [grid-area:main]" data-layout-main="">
+    <main
+      className="grid [grid-area:main]"
+      data-layout-main=""
+      data-reserve-toc={reserveToc || undefined}
+    >
       <article
         data-layout-content=""
         data-full={full}

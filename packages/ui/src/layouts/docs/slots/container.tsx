@@ -27,6 +27,8 @@ export function Container(props: ComponentProps<'div'>) {
       }
       className={cn(
         'grid overflow-x-clip min-h-(--fd-docs-height) [--fd-docs-height:100dvh] [--fd-header-height:0px] [--fd-toc-popover-height:0px] [--fd-sidebar-width:0px] [--fd-toc-width:0px] transition-[--fd-sidebar-col]',
+        // the TOC streams in after the article, its own width takes precedence once it arrives
+        'xl:has-[>[data-reserve-toc]]:[--fd-toc-width:268px]',
         props.className,
       )}
     >

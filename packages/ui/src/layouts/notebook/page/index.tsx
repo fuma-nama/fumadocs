@@ -63,6 +63,7 @@ interface DocsPageSlots {
 
 const PageContext = createContext<{
   full: NonNullable<DocsPageProps['full']>;
+  reserveToc: boolean;
   slots: DocsPageSlots;
 } | null>(null);
 
@@ -103,6 +104,8 @@ export function DocsPage({
     <PageContext
       value={{
         full,
+        // a custom TOC defines its own width
+        reserveToc: tocEnabled && slots.toc.main === TOC,
         slots,
       }}
     >
