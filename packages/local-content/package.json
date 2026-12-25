@@ -49,7 +49,7 @@
     "react": "^19.3.1",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
-    "vite": "^8.4.1",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
