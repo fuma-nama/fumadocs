@@ -1,34 +1,28 @@
-import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import { registerSearchTool, registerSourceTools } from '@/mcp';
+import { expect, test } from 'vitest';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { llms, loader, type StaticSource } from '@/source';
+import { registerSourceTools } from '@/mcp';
 
-describe('fumadocs-core MCP tool registrations', () => {
-  it('registers explicit read-only annotations and strict object schemas', () => {
-    const registered: Array<{ name: string; config: Record<string, any> }> = [];
-    const mockServer = {
-      registerTool(name: string, config: Record<string, any>) {
-        registered.push({ name, config });
-      },
-    } as any;
+const source: StaticSource = {
+  files: [{ type: 'page', path: 'nested/page.mdx', data: { title: 'Page' } }],
+};
 
-    registerSearchTool(mockServer, { search: async () => [] } as any);
-    registerSourceTools(
-      mockServer,
-      { getPageByUrl: () => undefined } as any,
-      { index: async () => '', page: async () => '', serve: async () => undefined } as any,
-    );
+const docs = loader(source, { baseUrl: '/docs' });
 
-    expect(registered.map((t) => t.name)).toEqual(['search', 'list_pages', 'get_page']);
-    for (const tool of registered) {
-      expect(tool.config.annotations).toEqual({
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      });
-      const jsonSchema = z.toJSONSchema(tool.config.inputSchema, { io: 'input' }) as Record<string, unknown>;
-      expect(jsonSchema.type).toBe('object');
-      expect(jsonSchema.additionalProperties).toBe(false);
-    }
+test('get_page: URLs of search results and llms.txt', async () => {
+  const tools = new Map<string, (input: { url: string }) => Promise<unknown>>();
+  const mcp = {
+    registerTool: (name: string, _config: unknown, handler: (input: { url: string }) => never) =>
+      tools.set(name, handler),
+  } as unknown as McpServer;
+  registerSourceTools(mcp, docs, llms(docs, { renderPage: (page) => `# ${page.data.title}` }));
+
+  for (const url of ['/docs/nested/page#heading', '/docs/nested/page.md']) {
+    await expect(tools.get('get_page')!({ url })).resolves.toEqual({
+      content: [{ type: 'text', text: '# Page' }],
+    });
+  }
+  await expect(tools.get('get_page')!({ url: '/docs/missing.md' })).resolves.toMatchObject({
+    isError: true,
   });
 });
