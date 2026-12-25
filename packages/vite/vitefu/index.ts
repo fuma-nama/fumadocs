@@ -46,7 +46,6 @@ if (process.versions.pnp) {
 export async function crawlFrameworkPkgs(
   root: string,
   isFrameworkPkg: (name: string) => boolean | undefined,
-  extraRoot?: { when: string; dependency: string },
 ): Promise<CrawlResult> {
   const rootPkgJsonPath = await findClosestPkgJsonPath(root);
   if (!rootPkgJsonPath) return { framework: [], include: [] };
@@ -55,13 +54,9 @@ export async function crawlFrameworkPkgs(
   const include: string[] = [];
   const visited = new Set([rootPkgJsonPath]);
   let discovered = new Map<string, Node>();
-  const rootNode: Node = {
-    pkgJsonPath: rootPkgJsonPath,
-    pkgJson: await readJson(rootPkgJsonPath),
-    chain: [],
-  };
-  let level: Node[] = [rootNode];
-  let extraVisited = false;
+  let level: Node[] = [
+    { pkgJsonPath: rootPkgJsonPath, pkgJson: await readJson(rootPkgJsonPath), chain: [] },
+  ];
 
   async function visit(parent: Node, dep: string) {
     const pkgJsonPath = await findDepPkgJsonPath(dep, parent.pkgJsonPath);
@@ -98,16 +93,6 @@ export async function crawlFrameworkPkgs(
       }
     }
     await Promise.all(tasks);
-
-    if (extraRoot && !extraVisited && framework.has(extraRoot.when)) {
-      extraVisited = true;
-      if (
-        extraRoot.dependency in (rootNode.pkgJson!.dependencies ?? {}) ||
-        extraRoot.dependency in (rootNode.pkgJson!.devDependencies ?? {})
-      ) {
-        await visit(rootNode, extraRoot.dependency);
-      }
-    }
 
     level = [];
     tasks.length = 0;

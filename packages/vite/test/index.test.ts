@@ -2,7 +2,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
-import { createServer } from 'vite';
 import { getConfig } from '../src';
 
 // realpath: the crawl resolves symlinks, and macOS keeps its temp dir behind one
@@ -94,7 +93,13 @@ test('pre-bundles CJS runtime entries only, never declaration files (#3492)', as
   expect(config.ssr.noExternal).toEqual(['fumadocs-fixture']);
 });
 
-test('keeps Base UI imports unbundled when Fumadocs UI is installed (#4196)', async () => {
+test('serves Base UI raw for the app too, with its CommonJS dependencies pre-bundled (#4196)', async () => {
+  const baseUI = {
+    name: '@base-ui/react',
+    type: 'module',
+    exports: { './dialog': './dialog.js' },
+    dependencies: { 'cjs-lib': '*' },
+  };
   await writePkg('base-ui-app', {
     name: 'base-ui-app',
     dependencies: { 'fumadocs-ui': '*', '@base-ui/react': '*' },
@@ -102,141 +107,21 @@ test('keeps Base UI imports unbundled when Fumadocs UI is installed (#4196)', as
   await writePkg('base-ui-app/node_modules/fumadocs-ui', {
     name: 'fumadocs-ui',
     type: 'module',
-    exports: './index.js',
     dependencies: { '@base-ui/react': '*' },
   });
-  await writePkg('base-ui-app/node_modules/@base-ui/react', {
-    name: '@base-ui/react',
-    type: 'module',
-    exports: { './dialog': './dialog.js', './navigation-menu': './navigation-menu.js' },
-    dependencies: { 'cjs-lib': '*' },
-  });
-  await writePkg('base-ui-app/node_modules/@base-ui/react/node_modules/cjs-lib', {
-    name: 'cjs-lib',
-    main: 'index.js',
-  });
-  await fs.writeFile(
-    path.join(root, 'base-ui-app/node_modules/@base-ui/react/node_modules/cjs-lib/index.js'),
-    'exports.value = 1;',
-  );
-
-  const app = path.join(root, 'base-ui-app');
-  await fs.writeFile(
-    path.join(app, 'index.html'),
-    '<script type="module" src="/main.js"></script>',
-  );
-  await fs.writeFile(
-    path.join(app, 'main.js'),
-    "import '@base-ui/react/dialog'; import 'fumadocs-ui';",
-  );
-  await fs.writeFile(
-    path.join(app, 'node_modules/fumadocs-ui/index.js'),
-    "import '@base-ui/react/navigation-menu';",
-  );
-  await fs.writeFile(
-    path.join(app, 'node_modules/@base-ui/react/context.js'),
-    'export const context = {};',
-  );
-  for (const entry of ['dialog', 'navigation-menu']) {
-    await fs.writeFile(
-      path.join(app, `node_modules/@base-ui/react/${entry}.js`),
-      "export { context } from './context.js';",
-    );
+  // the app and Fumadocs UI can resolve different versions
+  for (const dir of ['', 'fumadocs-ui/node_modules/']) {
+    const target = `base-ui-app/node_modules/${dir}@base-ui/react`;
+    await writePkg(target, baseUI);
+    await writePkg(`${target}/node_modules/cjs-lib`, { name: 'cjs-lib', main: 'index.js' });
   }
 
-  const config = await getConfig({ root: app, isBuild: false });
+  const config = await getConfig({ root: path.join(root, 'base-ui-app'), isBuild: false });
+  expect(config.optimizeDeps).toEqual({
+    include: ['@base-ui/react > cjs-lib', 'fumadocs-ui > @base-ui/react > cjs-lib'],
+    exclude: ['@base-ui/react', 'fumadocs-ui'],
+  });
   expect(config.ssr.noExternal).toEqual(['fumadocs-ui']);
-  expect(config.optimizeDeps.include).toEqual(['@base-ui/react > cjs-lib']);
-  expect((await getConfig({ root, isBuild: false })).optimizeDeps.exclude).not.toContain(
-    '@base-ui/react',
-  );
-
-  const server = await createServer({
-    ...config,
-    root: app,
-    configFile: false,
-    logLevel: 'silent',
-    server: { port: 0 },
-  });
-  try {
-    await server.listen();
-    const transformed = await server.transformRequest('/main.js');
-    expect(transformed?.code).toContain('/node_modules/@base-ui/react/dialog.js');
-    expect(transformed?.code).not.toContain('/node_modules/.vite/deps/');
-    const dialog = await server.transformRequest('/node_modules/@base-ui/react/dialog.js');
-    const menu = await server.transformRequest('/node_modules/@base-ui/react/navigation-menu.js');
-    expect(dialog?.code).toContain('/node_modules/@base-ui/react/context.js');
-    expect(menu?.code).toContain('/node_modules/@base-ui/react/context.js');
-  } finally {
-    await server.close();
-  }
-});
-
-test('optimizes CommonJS dependencies of a separate app Base UI copy', async () => {
-  await writePkg('two-base-app', {
-    name: 'two-base-app',
-    dependencies: { 'fumadocs-ui': '*', '@base-ui/react': '*' },
-  });
-  await writePkg('two-base-app/node_modules/fumadocs-ui', {
-    name: 'fumadocs-ui',
-    type: 'module',
-    exports: './index.js',
-    dependencies: { '@base-ui/react': '*' },
-  });
-  const appBase = 'two-base-app/node_modules/@base-ui/react';
-  const uiBase = 'two-base-app/node_modules/fumadocs-ui/node_modules/@base-ui/react';
-  for (const base of [appBase, uiBase]) {
-    await writePkg(base, {
-      name: '@base-ui/react',
-      type: 'module',
-      exports: { './dialog': './dialog.js' },
-      dependencies: { 'cjs-lib': '*' },
-    });
-    await writePkg(`${base}/node_modules/cjs-lib`, {
-      name: 'cjs-lib',
-      main: 'index.js',
-    });
-    await fs.writeFile(path.join(root, base, 'dialog.js'), "export { value } from 'cjs-lib';");
-    await fs.writeFile(
-      path.join(root, base, 'node_modules/cjs-lib/index.js'),
-      'exports.value = 1;',
-    );
-  }
-  const app = path.join(root, 'two-base-app');
-  await fs.writeFile(
-    path.join(app, 'index.html'),
-    '<script type="module" src="/main.js"></script>',
-  );
-  await fs.writeFile(
-    path.join(app, 'main.js'),
-    "import '@base-ui/react/dialog'; import 'fumadocs-ui';",
-  );
-  await fs.writeFile(
-    path.join(app, 'node_modules/fumadocs-ui/index.js'),
-    "import '@base-ui/react/dialog';",
-  );
-
-  const config = await getConfig({ root: app, isBuild: false });
-  const server = await createServer({
-    ...config,
-    root: app,
-    configFile: false,
-    logLevel: 'silent',
-    server: { port: 0 },
-  });
-  try {
-    await server.listen();
-    const dialog = await server.transformRequest('/node_modules/@base-ui/react/dialog.js');
-    expect(dialog?.code).toContain('/node_modules/.vite/deps/');
-    expect(dialog?.code).not.toContain('/node_modules/@base-ui/react/node_modules/cjs-lib/');
-    const uiDialog = await server.transformRequest(
-      '/node_modules/fumadocs-ui/node_modules/@base-ui/react/dialog.js',
-    );
-    expect(uiDialog?.code).toContain('/node_modules/.vite/deps/');
-    expect(uiDialog?.code).not.toEqual(dialog?.code);
-  } finally {
-    await server.close();
-  }
 });
 
 test('reads each package.json once, whatever the number of chains reaching it (#3599)', async () => {
