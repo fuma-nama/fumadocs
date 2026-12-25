@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
+import { createServer } from 'vite';
 import { getConfig } from '../src';
 
 // realpath: the crawl resolves symlinks, and macOS keeps its temp dir behind one
@@ -91,6 +92,71 @@ test('pre-bundles CJS runtime entries only, never declaration files (#3492)', as
     exclude: ['fumadocs-fixture'],
   });
   expect(config.ssr.noExternal).toEqual(['fumadocs-fixture']);
+});
+
+test('keeps Base UI imports unbundled when Fumadocs UI is installed (#4196)', async () => {
+  await writePkg('base-ui-app', { name: 'base-ui-app', dependencies: { 'fumadocs-ui': '*' } });
+  await writePkg('base-ui-app/node_modules/fumadocs-ui', {
+    name: 'fumadocs-ui',
+    type: 'module',
+    exports: './index.js',
+    dependencies: { '@base-ui/react': '*' },
+  });
+  await writePkg('base-ui-app/node_modules/@base-ui/react', {
+    name: '@base-ui/react',
+    type: 'module',
+    exports: { './dialog': './dialog.js', './navigation-menu': './navigation-menu.js' },
+  });
+
+  const app = path.join(root, 'base-ui-app');
+  await fs.writeFile(
+    path.join(app, 'index.html'),
+    '<script type="module" src="/main.js"></script>',
+  );
+  await fs.writeFile(
+    path.join(app, 'main.js'),
+    "import '@base-ui/react/dialog'; import 'fumadocs-ui';",
+  );
+  await fs.writeFile(
+    path.join(app, 'node_modules/fumadocs-ui/index.js'),
+    "import '@base-ui/react/navigation-menu';",
+  );
+  await fs.writeFile(
+    path.join(app, 'node_modules/@base-ui/react/context.js'),
+    'export const context = {};',
+  );
+  for (const entry of ['dialog', 'navigation-menu']) {
+    await fs.writeFile(
+      path.join(app, `node_modules/@base-ui/react/${entry}.js`),
+      "export { context } from './context.js';",
+    );
+  }
+
+  const config = await getConfig({ root: app, isBuild: false });
+  expect(config.ssr.noExternal).toEqual(['fumadocs-ui']);
+  expect((await getConfig({ root, isBuild: false })).optimizeDeps.exclude).not.toContain(
+    '@base-ui/react',
+  );
+
+  const server = await createServer({
+    ...config,
+    root: app,
+    configFile: false,
+    logLevel: 'silent',
+    server: { port: 0 },
+  });
+  try {
+    await server.listen();
+    const transformed = await server.transformRequest('/main.js');
+    expect(transformed?.code).toContain('/node_modules/@base-ui/react/dialog.js');
+    expect(transformed?.code).not.toContain('/node_modules/.vite/deps/');
+    const dialog = await server.transformRequest('/node_modules/@base-ui/react/dialog.js');
+    const menu = await server.transformRequest('/node_modules/@base-ui/react/navigation-menu.js');
+    expect(dialog?.code).toContain('/node_modules/@base-ui/react/context.js');
+    expect(menu?.code).toContain('/node_modules/@base-ui/react/context.js');
+  } finally {
+    await server.close();
+  }
 });
 
 test('reads each package.json once, whatever the number of chains reaching it (#3599)', async () => {

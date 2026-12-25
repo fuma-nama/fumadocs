@@ -14,7 +14,11 @@ export async function getConfig(options: { root: string; isBuild: boolean }) {
   const { framework, include } = await crawlCached(options.root);
 
   return {
-    optimizeDeps: { include, exclude: framework },
+    optimizeDeps: {
+      include,
+      // App imports and unbundled Fumadocs UI must share Base UI's React contexts.
+      exclude: framework.includes('fumadocs-ui') ? [...framework, '@base-ui/react'] : framework,
+    },
     ssr: { noExternal: framework },
     // `optimizeDeps` only runs the dev server's pre-bundling, builds go through Rollup and never
     // see it. Bundlers that keep a CommonJS `require('react')` intact (Nitro does, Waku doesn't)
