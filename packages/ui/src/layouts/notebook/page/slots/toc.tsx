@@ -64,7 +64,7 @@ export function TOC({ container, header, footer, style = 'normal', list }: TOCPr
   } = useNotebookLayout();
 
   if (items.length === 0 && !footer && !header) {
-    return <div id="nd-toc-placeholder" className="hidden xl:layout:[--fd-toc-width:268px]" />;
+    return <div id="nd-toc-placeholder" className="hidden" />;
   }
 
   return (
@@ -74,7 +74,7 @@ export function TOC({ container, header, footer, style = 'normal', list }: TOCPr
       aria-labelledby="toc-title"
       {...container}
       className={cn(
-        'sticky top-(--fd-docs-row-3) [grid-area:toc] h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] flex flex-col w-(--fd-toc-width) pt-12 pe-4 pb-2 xl:layout:[--fd-toc-width:268px] max-xl:hidden',
+        'sticky top-(--fd-docs-row-3) [grid-area:toc] h-[calc(var(--fd-docs-height)-var(--fd-docs-row-3))] flex flex-col w-(--fd-toc-width) pt-12 pe-4 pb-2 max-xl:hidden',
         // AI chat takes its place
         'transition-[opacity,visibility] duration-300',
         aiChat?.open && aiChat.panel && 'invisible opacity-0',
