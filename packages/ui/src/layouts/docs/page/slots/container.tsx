@@ -5,10 +5,16 @@ import { useDocsPage } from '..';
 import { cn } from '@/utils/cn';
 
 export function Container(props: ComponentProps<'article'>) {
-  const { full } = useDocsPage();
+  const { full, tocEnabled } = useDocsPage();
 
   return (
-    <main className="grid [grid-area:main] justify-items-center" data-layout-main="">
+    <main
+      className={cn(
+        'grid [grid-area:main] justify-items-center',
+        tocEnabled && 'xl:layout:[--fd-toc-width:268px]',
+      )}
+      data-layout-main=""
+    >
       <article
         data-layout-content=""
         data-full={full}
