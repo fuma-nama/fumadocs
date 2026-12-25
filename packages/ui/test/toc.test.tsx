@@ -31,7 +31,7 @@ test.each([
       <Page toc={toc} />
     </Layout>,
   );
-  const reserved = html.indexOf('data-reserve-toc');
+  const reserved = html.indexOf('data-reserve-toc=');
 
   expect(reserved).toBeGreaterThan(-1);
   expect(reserved).toBeLessThan(html.indexOf('id="nd-page"'));
