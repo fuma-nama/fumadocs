@@ -127,11 +127,16 @@ describe('imageSize', () => {
     });
   });
 
-  test('webp (lossless)', () => {
-    const chunk = bytes('VP8L', ...uint32LE(5), 0x2f, ...uint32LE((5 - 1) | ((9 - 1) << 14)));
-    const webp = bytes('RIFF', ...uint32LE(4 + chunk.length), 'WEBP', ...chunk);
+  // the headers declare 1 MB of image data: only the first chunk is needed
+  test.each([
+    ['lossy', bytes('VP8 ', ...uint32LE(1024 * 1024), 0, 0, 0, 0x9d, 0x01, 0x2a, 128, 2, 224, 1)],
+    ['lossless', bytes('VP8L', ...uint32LE(1024 * 1024), 0x2f, ...uint32LE(639 | (479 << 14)))],
+    ['extended', bytes('VP8X', ...uint32LE(10), 0, 0, 0, 0, 127, 2, 0, 223, 1, 0)],
+  ])('webp (%s)', (_, chunk) => {
+    const webp = bytes('RIFF', ...uint32LE(1024 * 1024), 'WEBP', ...chunk);
 
-    expect(imageSize(webp)).toMatchObject({ width: 5, height: 9, type: 'webp' });
+    expect(imageSize(webp)).toMatchObject({ width: 640, height: 480, type: 'webp' });
+    expect(imageSize(webp.subarray(0, -1))).toBeNull();
   });
 
   test('ico reports the largest variant', () => {
@@ -190,11 +195,36 @@ describe('imageSize: svg', () => {
     });
   });
 
-  test('falls back to the viewBox', () => {
-    expect(imageSize(utf8('<svg viewBox="0 0 100 50"/>'))).toMatchObject({
-      width: 100,
-      height: 50,
-    });
+  test.each(['0 0 100 50', '0,0,100,50', '0, 0, 100, 50', ' 0  0\n100\t50 '])(
+    'falls back to the viewBox (%j)',
+    (viewBox) => {
+      expect(imageSize(utf8(`<svg viewBox="${viewBox}"/>`))).toMatchObject({
+        width: 100,
+        height: 50,
+      });
+    },
+  );
+
+  test.each([
+    `<svg data-viewBox="0 0\n1 1" viewBox="0 0 100 50"/>`,
+    `<svg data-width="1" data-height="1" width='100' height='50'/>`,
+    `<svg width="" height="" viewBox='0 0 100 50'/>`,
+  ])('reads only the actual attributes (%j)', (tag) => {
+    expect(imageSize(utf8(tag))).toMatchObject({ width: 100, height: 50 });
+  });
+
+  test.each([
+    `<!-- <svg width="1" height="1"> --><svg width="100" height="50"/>`,
+    `<?example <!-- ?><svg width="100" height="50"/>`,
+    `<svg aria-label='"a" > b' width="100" height="50"/>`,
+    `<svg width = "100" height\n=\n"50"/>`,
+    `<svg aria-label='example width = "1" height = "2"' width="100" height="50"/>`,
+  ])('reads the root tag like XML (%j)', (source) => {
+    expect(imageSize(utf8(source))).toMatchObject({ width: 100, height: 50 });
+  });
+
+  test('waits for the end of a comment before the root element', () => {
+    expect(imageSize(utf8('<!-- <svg width="1" height="1"/>'))).toBeNull();
   });
 
   test('derives the missing dimension from the viewBox ratio', () => {
@@ -222,16 +252,17 @@ describe('imageSize: svg', () => {
     ).toMatchObject({ width: 7, height: 8, type: 'svg' });
   });
 
-  test('handles pathological `<` input in linear time', () => {
-    // every other position opens a tag candidate and no `>` ever closes one —
-    // scanning this with a `/<[name][^>]*>/` regex backtracks quadratically
-    // (about a minute at this size); the manual scan is a few milliseconds
-    const hostile = utf8(`>${'<a'.repeat(256 * 1024)}`);
+  // a scan that retries from every `<` is quadratic, about a minute at this size
+  test.each(['<a', '<!--', '<?', '<a "'])(
+    'handles pathological %j input in linear time',
+    (part) => {
+      const hostile = utf8(`<!>${part.repeat(256 * 1024)}`);
 
-    const start = performance.now();
-    expect(imageSize(hostile)).toBeNull();
-    expect(performance.now() - start).toBeLessThan(250);
-  });
+      const start = performance.now();
+      expect(imageSize(hostile)).toBeNull();
+      expect(performance.now() - start).toBeLessThan(250);
+    },
+  );
 });
 
 describe('probe', () => {

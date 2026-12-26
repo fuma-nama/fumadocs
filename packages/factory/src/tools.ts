@@ -11,6 +11,18 @@ import { openGit } from './git';
 /** characters that a tool returns */
 export const maxOutput = 30_000;
 
+/** how Node.js, then curl and Git, then Turbopack name a host that a firewall blocks */
+const blocked =
+  /(?:EAI_AGAIN |Could not resolve host: |establishing a connection while requesting https?:\/\/)([\w.-]+\.[a-z]+)/gi;
+
+/** Says which hosts a command couldn't reach. Its own errors look like an outage, which agents try again or work around. */
+function explainBlocked(output: string): string {
+  const hosts = new Set<string>();
+  for (const [, host] of output.matchAll(blocked)) hosts.add(host);
+  if (hosts.size === 0) return output;
+  return `${output.trimEnd()}\n\n[This run can't reach ${[...hosts].join(', ')}, and trying again won't help. If the docs site needs it, a maintainer can allow it: https://fumadocs.dev/docs/cli/factory/config#network-access]\n`;
+}
+
 /** runs a shell command, and ends everything that it started */
 export async function bash(
   command: string,
@@ -61,7 +73,7 @@ export async function bash(
     if (child.exitCode !== 0) failure ??= `exit code ${child.exitCode ?? child.signalCode}`;
     const output = left > 0 ? `${start}\n[${left} characters left out]\n${end}` : start + end;
     // providers refuse half an emoji
-    return { failure, output: output.toWellFormed() };
+    return { failure, output: explainBlocked(output.toWellFormed()) };
   } finally {
     clearTimeout(timer);
     process.off('exit', kill);

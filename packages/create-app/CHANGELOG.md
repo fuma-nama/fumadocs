@@ -1,3 +1,9 @@
+## create-fumadocs-app@16.3.37
+
+### Use the stable release of Nitro 3
+
+- New TanStack Start sites install the stable release of Nitro 3, instead of a release candidate.
+
 ## create-fumadocs-app@16.3.33
 
 ### Name the site in page titles

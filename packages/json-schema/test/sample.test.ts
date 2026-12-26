@@ -101,3 +101,47 @@ test('sample the items after the prefix of a tuple', () => {
   ).toEqual([0, 'string', 'string']);
   expect(sample({ type: 'array' })).toEqual([]);
 });
+
+test('sample a $ref with a bare `%`', () => {
+  const doc = createMagicProxy({
+    $defs: { '100%': { type: 'string' } },
+    type: 'object',
+    properties: { rate: { $ref: '#/$defs/100%' } },
+  });
+
+  expect(sample(doc)).toEqual({ rate: 'string' });
+});
+
+test.each([
+  [[{ type: 'integer', minimum: 5 }, { description: 'Age' }], 5],
+  [[{ type: 'string', enum: ['on', 'off'] }, { type: 'string' }], 'on'],
+  [[{ type: 'string', format: 'date' }, { description: 'Day' }], '2019-08-24'],
+  [[{ type: 'array', items: { type: 'string' } }, { description: 'Tags' }], ['string']],
+] as const)('sample an allOf of values with every member: %j', (allOf, expected) => {
+  expect(sample({ type: 'object', properties: { value: { allOf } } })).toEqual({ value: expected });
+});
+
+test('sample an allOf of objects with the examples of members', () => {
+  expect(
+    sample({
+      allOf: [
+        { type: 'object', properties: { id: { type: 'string' } }, examples: [{ id: 'a' }] },
+        { type: 'object', properties: { name: { type: 'string' } } },
+      ],
+    }),
+  ).toEqual({ id: 'a', name: 'string' });
+});
+
+test('sample a recursive allOf', () => {
+  const doc = createMagicProxy({
+    $defs: {
+      Node: { allOf: [{ type: 'array', items: { $ref: '#/$defs/Node' } }, { title: 'Node' }] },
+    },
+    $ref: '#/$defs/Node',
+  });
+  expect(sample(doc)).toEqual([[]]);
+
+  const node: { allOf: object[] } = { allOf: [{ title: 'Node' }] };
+  node.allOf.push({ type: 'array', items: node });
+  expect(sample({ type: 'object', properties: { node } })).toEqual({ node: [[]] });
+});

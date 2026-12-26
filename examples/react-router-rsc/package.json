@@ -29,6 +29,6 @@
     "@vitejs/plugin-rsc": "^0.5.41",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.5"
   }
 }

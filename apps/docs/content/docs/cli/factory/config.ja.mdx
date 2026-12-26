@@ -3,7 +3,7 @@ title: 設定
 description: factory.config.ts と factory.vite.ts のリファレンスです。
 ---
 
-各 docs ディレクトリに `factory.config.ts` ファイルを配置します。
+各ドキュメントディレクトリに `factory.config.ts` ファイルを配置してください。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -12,7 +12,7 @@ import { source } from './lib/source';
 export default defineConfig({
   source,
   model: 'provider/model',
-  // エージェントによる編集を許可するファイル
+  // エージェントが編集できるファイル
   include: ['content/docs', 'components', 'public'],
   checks: ['npm run types:check'],
 });
@@ -22,7 +22,7 @@ export default defineConfig({
 
 ## コンテンツソース [#content-source]
 
-`source` には [`loader()`](/docs/headless/source-api) の出力を設定します。Factory は編集内容を検証するため、ここからすべてのページを読み込みます。遅延読み込みのローダーには関数を、複数のローダーには配列を渡してください。
+`source` には [`loader()`](/docs/headless/source-api) の出力を指定します。Factory は編集内容を検証するため、そこからすべてのページを読み込みます。遅延ローダーを使う場合は関数を、複数のローダーを使う場合は配列を渡してください。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -36,7 +36,7 @@ export default defineConfig({
 
 ### Vite の設定 [#vite-config]
 
-Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`lib/source.ts` が必要とする Vite プラグインとパスエイリアスを指定してください。フレームワークのプラグインは含めません。
+Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`lib/source.ts` が必要とする Vite プラグインとパスエイリアスを記述してください。フレームワークのプラグインは含めません。
 
 ```ts title="factory.vite.ts"
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -49,17 +49,17 @@ export default defineConfig({
 });
 ```
 
-Astro では、`factory.vite.ts` が `getViteConfig()` 経由で Astro の設定を読み込むため、そのプラグインを重複して記述する必要はありません。
+Astro では、`factory.vite.ts` が `getViteConfig()` を介して Astro の設定を読み込むため、そこに含まれるプラグインを改めて記述する必要はありません。
 
 ### 検証コマンド [#verification-commands]
 
-Factory がサイト内のすべてのページを読み込めることを確認します (エージェントがファイルを編集した後も、同じチェックが自動で実行されます) 。
+Factory がサイト内のすべてのページを読み込めることを確認します (エージェントによる編集後にも、同じチェックが自動で実行されます) 。
 
 ```bash
 npx --no @fumadocs/factory check
 ```
 
-サイトのモジュールに対して、その場限りのスクリプトを実行できます。たとえば、`source` から生成された OpenAPI ページを確認できます。
+サイトのモジュールに対してアドホックなスクリプトを実行します。たとえば、`source` から生成された OpenAPI ページを確認するには、次のようにします。
 
 ```bash
 npx --no @fumadocs/factory eval <<'END'
@@ -72,7 +72,7 @@ END
 
 Fumadocs を使用していないサイトでは、`source` は不要です。壊れたページを検出するには、サイトのビルドコマンドを [`checks`](#checks) に追加してください。
 
-ビルドに時間がかかる場合は、ページを独自に読み込む `source` を渡してください。次の例では、すべての MDX ファイルをコンパイルします。
+ビルドに時間がかかる場合は、ページを自前で読み込む `source` を渡してください。次の例では、すべての MDX ファイルをコンパイルします。
 
 ```ts title="factory.config.ts"
 import { glob, readFile } from 'node:fs/promises';
@@ -102,7 +102,7 @@ export default defineConfig({
 
 ## ファイル [#files]
 
-`include` ではエージェントが編集できるファイルとフォルダーを指定し、`ignore` ではテストや生成ファイルなどのパスを除外します。どちらもリポジトリのルートからの相対パスで指定します。これらのパスのみを変更するプッシュでは、実行は開始されません。モノレポでは、同階層にある他の docs ディレクトリは自動的に無視されます。
+`include` ではエージェントが編集できるファイルとフォルダーを指定し、`ignore` ではテストや生成ファイルなど除外するパスを指定します。どちらもリポジトリのルートからの相対パスで指定します。これらのパスのみを変更するプッシュでは、実行は開始されません。モノレポでは、同階層にある他のドキュメントディレクトリは自動的に無視されます。
 
 <Callout type="warn">
   プレビューデプロイではレビュー前にエージェントのプルリクエストがビルドされるため、`package.json` のような実行可能な設定ファイルは `include` に含めないでください。`.github` は常に保護されます。
@@ -110,11 +110,11 @@ export default defineConfig({
 
 ## チェック [#checks]
 
-`checks` に指定したコマンドは、エージェントがファイルを編集した後に `factory.config.ts` があるディレクトリで実行されます。失敗した場合、エージェントは修正を繰り返します。内部リンクの切れを検出するには、ここに[リンク検証](/docs/markdown/validate-links)スクリプトを追加してください。
+`checks` に指定したコマンドは、エージェントがファイルを編集した後に `factory.config.ts` があるディレクトリで実行されます。失敗した場合、エージェントは修正を繰り返します。内部リンク切れを検出するには、ここに[リンク検証](/docs/markdown/validate-links)スクリプトを追加してください。
 
 ## モデル [#models]
 
-GitHub Actions での実行は Vercel AI Gateway を経由します。Vercel AI Gateway は[独自のプロバイダーキーの持ち込み (BYOK) ](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)にも対応しています。
+GitHub Actions での実行は Vercel AI Gateway を経由します。Vercel AI Gateway では[独自のプロバイダーキーの持ち込み](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)にも対応しています。
 
 ローカルでの実行やカスタム CI では、任意の [AI SDK モデル](https://ai-sdk.dev/providers/ai-sdk-providers)を渡せます。
 
@@ -138,7 +138,7 @@ export default defineConfig({
 
 ## ナレッジ [#knowledge]
 
-エージェントはリポジトリを読み込みます。また、モデルが AI Gateway 上で動作している場合は Web 検索も行います。チケットや Wiki など独自のソースを追加するには、`knowledge` を使用します。
+エージェントはリポジトリを読み込みます。また、モデルが AI Gateway 上で実行されている場合は Web 検索も行います。チケットや Wiki などの独自のソースを追加するには、`knowledge` を使用します。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -159,24 +159,26 @@ export default defineConfig({
 });
 ```
 
-ソースには `search`、`read`、またはその両方を指定できます。これらはテキスト、JSON データ、または `fetch()` のレスポンスを返します。
+ソースには `search`、`read`、またはその両方を定義します。これらはテキスト、JSON データ、または `fetch()` のレスポンスを返します。
 
 Web 検索を無効にするには、`knowledge` で `web: false` を設定します。
 
 <Callout type="warn">
-  エージェントは、ソースから取得した内容を何でもドキュメントやプルリクエストに書き込む可能性があります。それらの読者が閲覧してもよい内容のみを返し、それ以上の範囲にアクセスできないトークンを使用してください。
+  エージェントは、ソースから取得した内容を何でもドキュメントやプルリクエストに書き込む可能性があります。ドキュメントの読者に公開してよい内容のみを返し、それ以上の範囲にアクセスできないトークンを使用してください。
 </Callout>
 
 ### ネットワークアクセス [#network-access]
 
-ソースとツールには、それぞれのドメインとトークンへのアクセスが必要です。
+実行時にアクセスできるのは[デフォルトのドメイン](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)のみで、ブロックされたドメインはそれぞれエラーで表示されます。ソース、ツール、チェックによっては、追加のドメインやトークンが必要になる場合があります。
 
 * **GitHub Actions**: [ドメインを許可リストに追加](/docs/cli/factory/hosting#github-workflow)し、[トークンをエージェントに渡します](/docs/cli/factory/hosting#custom-jobs)。
-* **Factory Cloud**: ドメインを[Web サイト](/docs/cli/factory/cloud#knowledge)として追加し (`GET` と `HEAD` リクエストのみを受け取ります) 、トークンを[環境変数](/docs/cli/factory/cloud#environment-variables)として追加します。
+* **Factory Cloud**: ドメインを[ウェブサイト](/docs/cli/factory/cloud#knowledge)として追加し(送信されるのは `GET` と `HEAD` リクエストのみです)、トークンを[環境変数](/docs/cli/factory/cloud#environment-variables)として追加します。
+
+リクエストの URL にコードが含まれる可能性があるため、コードを渡しても問題ない信頼できるドメインのみを許可してください。
 
 ## ツール [#tools]
 
-その他の処理が必要な場合は、[AI SDK のツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)をエージェントに追加してください。
+その他の機能が必要な場合は、[AI SDK のツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)をエージェントに追加してください。
 
 ```package-install
 npm i ai zod -D
@@ -207,7 +209,7 @@ export default defineConfig({
 
 ## プラグイン [#plugins]
 
-プラグインを使うと、`include`、`ignore`、`checks`、`knowledge`、`tools` を複数のリポジトリで再利用できます。また、プラグインではすべての実行に適用される `instructions` も設定できます。
+プラグインを使うと、`include`、`ignore`、`checks`、`knowledge`、`tools` を複数のリポジトリで再利用できます。また、プラグインではすべての実行に適用される `instructions` も設定できます：
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';

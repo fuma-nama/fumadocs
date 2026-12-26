@@ -1,6 +1,6 @@
 {
   "name": "example-next-min",
-  "version": "0.0.87",
+  "version": "0.0.89",
   "private": true,
   "scripts": {
     "build": "next build",

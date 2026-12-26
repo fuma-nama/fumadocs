@@ -1,3 +1,9 @@
+## fumadocs-mdx@16.1.7
+
+### Fix Base UI hydration in Vite development
+
+- Keep navigation controls consistent when an app also imports Base UI.
+
 ## fumadocs-mdx@16.1.6
 
 ### Vite dev server on Cloudflare Workers
