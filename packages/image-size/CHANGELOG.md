@@ -1,3 +1,15 @@
+## @fumari/image-size@0.1.3
+
+### Read the size of SVG images with comments or spaced attributes
+
+- Elements in a comment before `<svg>` are no longer taken for the root element.
+- Attributes of `<svg>` can have `>` in values and spaces around `=`.
+
+### Read the size of more SVG images
+
+- A `viewBox` can separate its values with commas, several spaces or line breaks, like `0,0,100,50`.
+- Attributes like `data-height` or `data-viewBox` are no longer read as the size, and an empty `width` or `height` falls back to the `viewBox`.
+
 ## @fumari/image-size@0.1.2
 
 ### Read the size of large WebP images

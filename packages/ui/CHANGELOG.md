@@ -1,3 +1,9 @@
+## fumadocs-ui@17.0.7
+
+### Reserve the TOC column before the TOC arrives
+
+- The article of the docs and notebook layouts no longer shifts when a page paints before its TOC has loaded.
+
 ## fumadocs-ui@17.0.5
 
 ### Fix the page URL of "Open in ChatGPT"

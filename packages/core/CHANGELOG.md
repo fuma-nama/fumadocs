@@ -1,3 +1,9 @@
+## fumadocs-core@17.0.7
+
+### Annotate MCP tools as read-only
+
+- The tools of `fumadocs-core/mcp` tell clients that they only read your docs.
+
 ## fumadocs-core@17.0.6
 
 ### Delete folders and files of the loader storage completely

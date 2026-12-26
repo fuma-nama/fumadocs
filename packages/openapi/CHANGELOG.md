@@ -1,3 +1,15 @@
+## fumadocs-openapi@13.0.3
+
+### Send form and text values as is in cURL examples
+
+- Form values use `--form-string`, so `;`, `<` and `"` are no longer special. Values that start with `@` still upload a file.
+- Text bodies that start with `@` use `--data-raw`, cURL read a file for them.
+
+### Send nested objects in parameters as JSON
+
+- Objects inside array or object parameters are JSON like in Swagger UI, they were `[object Object]` in example requests and the playground.
+- Unset members of a parameter are left out, they were sent as `undefined` or `null`.
+
 ## fumadocs-openapi@13.0.2
 
 ### Apply `schemaUI.transform` to the playground

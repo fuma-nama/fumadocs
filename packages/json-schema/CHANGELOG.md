@@ -1,3 +1,9 @@
+## @fumadocs/json-schema@0.3.14
+
+### Sample `allOf` values with every member
+
+- A member of `allOf` that only adds a description or a bound no longer resets the sample of numbers, strings and arrays.
+
 ## @fumadocs/json-schema@0.3.13
 
 ### Sample `$ref`s with a bare `%`

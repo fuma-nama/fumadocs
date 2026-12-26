@@ -1,32 +1,55 @@
 core:changelogs:
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Delete folders and files of the loader storage completely\n\n- Deleting a folder with `recursive` also deletes its nested folders.\n- A page that is deleted and written again is listed once in the page tree.\n"
-    filename: 2026-12-24-storage-delete.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Annotate MCP tools as read-only\n\n- The tools of `fumadocs-core/mcp` tell clients that they only read your docs.\n"
+    filename: 2026-12-24-mcp-tool-annotations.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Read the size of large WebP images\n\n- Images over 512 KB no longer fail with `unrecognized file format`.\n"
-    filename: 2026-12-24-image-size-large-webp.md
+  - content: "---\npackages:\n  create-fumadocs-app:\n    type: patch\n---\n\n### Use the stable release of Nitro 3\n\n- New TanStack Start sites install the stable release of Nitro 3, instead of a release candidate.\n"
+    filename: 2026-12-25-nitro-3.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Read the size of SVG images with comments or spaced attributes\n\n- Elements in a comment before `<svg>` are no longer taken for the root element.\n- Attributes of `<svg>` can have `>` in values and spaces around `=`.\n"
+    filename: 2026-12-24-image-size-svg-root-tag.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Read the size of more SVG images\n\n- A `viewBox` can separate its values with commas, several spaces or line breaks, like `0,0,100,50`.\n- Attributes like `data-height` or `data-viewBox` are no longer read as the size, and an empty `width` or `height` falls back to the `viewBox`.\n"
+    filename: 2026-12-24-image-size-svg-viewbox.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Sample `allOf` values with every member\n\n- A member of `allOf` that only adds a description or a bound no longer resets the sample of numbers, strings and arrays.\n"
+    filename: 2026-12-24-sample-all-of.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Fix Base UI hydration in Vite development\n\n- Keep navigation controls consistent when an app also imports Base UI.\n"
+    filename: 2026-12-25-base-ui-hydration.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Send form and text values as is in cURL examples\n\n- Form values use `--form-string`, so `;`, `<` and `\"` are no longer special. Values that start with `@` still upload a file.\n- Text bodies that start with `@` use `--data-raw`, cURL read a file for them.\n"
+    filename: 2026-12-24-curl-literal-values.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Send nested objects in parameters as JSON\n\n- Objects inside array or object parameters are JSON like in Swagger UI, they were `[object Object]` in example requests and the playground.\n- Unset members of a parameter are left out, they were sent as `undefined` or `null`.\n"
+    filename: 2026-12-24-nested-parameter-values.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Reserve the TOC column before the TOC arrives\n\n- The article of the docs and notebook layouts no longer shifts when a page paints before its TOC has loaded.\n"
+    filename: 2026-12-25-reserve-toc-width.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - id: npm:@fumadocs/base-ui
-    updated: true
   - id: npm:@fumadocs/asyncapi
     updated: false
-  - id: npm:@fumadocs/changelog
-    updated: false
+  - id: npm:@fumadocs/base-ui
+    updated: true
   - id: npm:@fumadocs/cli
+    updated: false
+  - id: npm:@fumadocs/changelog
     updated: false
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:create-fumadocs-app
+  - changelogIds:
+      - 2026-12-24-mcp-tool-annotations.md
+    id: npm:fumadocs-core
     updated: true
   - changelogIds:
-      - 2026-12-24-storage-delete.md
-    id: npm:fumadocs-core
+      - 2026-12-25-nitro-3.md
+    id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
@@ -36,11 +59,14 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/graphql
     updated: false
-  - id: npm:@fumadocs/json-schema
-    updated: false
   - changelogIds:
-      - 2026-12-24-image-size-large-webp.md
+      - 2026-12-24-image-size-svg-root-tag.md
+      - 2026-12-24-image-size-svg-viewbox.md
     id: npm:@fumari/image-size
+    updated: true
+  - changelogIds:
+      - 2026-12-24-sample-all-of.md
+    id: npm:@fumadocs/json-schema
     updated: true
   - id: npm:@fumadocs/language
     updated: false
@@ -52,43 +78,50 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - id: npm:fumadocs-mdx
-    updated: false
+  - changelogIds:
+      - 2026-12-25-base-ui-hydration.md
+    id: npm:fumadocs-mdx
+    updated: true
   - id: npm:@fumadocs/mdx-remote
-    updated: false
-  - id: npm:@fumadocs/notion
     updated: false
   - id: npm:fumadocs-obsidian
     updated: false
-  - id: npm:fumadocs-openapi
+  - id: npm:@fumadocs/notion
     updated: false
+  - changelogIds:
+      - 2026-12-24-curl-literal-values.md
+      - 2026-12-24-nested-parameter-values.md
+    id: npm:fumadocs-openapi
+    updated: true
   - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:@fumari/oxc-wasm
     updated: false
   - id: npm:fumadocs-preview
     updated: false
+  - id: npm:fumadocs-python
+    updated: false
   - id: npm:@fumadocs/radix-ui
     updated: true
-  - id: npm:fumadocs-python
+  - id: npm:@fumadocs/sanity
     updated: false
   - id: npm:@fumadocs/satteri
     updated: false
-  - id: npm:@fumadocs/sanity
-    updated: false
   - id: npm:shared-api
-    updated: false
+    updated: true
   - id: npm:@fumari/stf
     updated: false
-  - id: npm:@fumadocs/tailwind
-    updated: false
   - id: npm:@fumadocs/story
+    updated: false
+  - id: npm:@fumadocs/tailwind
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
-  - id: npm:fumadocs-ui
+  - changelogIds:
+      - 2026-12-25-reserve-toc-width.md
+    id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/vite
     updated: false
@@ -100,8 +133,8 @@ npm:packages:
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/asyncapi
-  - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
+  - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
@@ -109,8 +142,8 @@ npm:packages:
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
-  - id: npm:@fumadocs/json-schema
   - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
@@ -118,25 +151,27 @@ npm:packages:
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
-  - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
+  - id: npm:@fumadocs/notion
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
-  - id: npm:@fumadocs/satteri
   - id: npm:@fumadocs/sanity
+  - id: npm:@fumadocs/satteri
   - id: npm:shared-api
   - id: npm:@fumari/stf
-  - id: npm:@fumadocs/tailwind
   - id: npm:@fumadocs/story
+  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
+  - id: npm:example-openapi
+  - id: npm:example-tanstack-start-openapi
   - id: npm:docs
-  - id: npm:example-astro
   - id: npm:example-astro-i18n
+  - id: npm:example-astro
   - id: npm:example-astro-min
   - id: npm:example-asyncapi
   - id: npm:example-content-collections
@@ -145,24 +180,22 @@ npm:packages:
   - id: npm:example-marble-cms
   - id: npm:example-next
   - id: npm:example-next-local-html
-  - id: npm:example-next-local-md
   - id: npm:example-next-min
   - id: npm:example-next-static
+  - id: npm:example-next-local-md
   - id: npm:example-obsidian
-  - id: npm:example-openapi
   - id: npm:example-python
   - id: npm:example-react-router
   - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-min
   - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-spa
+  - id: npm:example-react-router-min
   - id: npm:example-tanstack-start
-  - id: npm:example-tanstack-start-local-md
+  - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start-i18n
+  - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
-  - id: npm:example-tanstack-start-story
   - id: npm:example-waku-i18n
   - id: npm:example-waku
+  - id: npm:example-tanstack-start-story
   - id: npm:example-radix-ui
