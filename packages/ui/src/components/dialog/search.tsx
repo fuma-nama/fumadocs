@@ -427,6 +427,15 @@ export function SearchDialogList({
     }
 
     if (e.key === 'Enter') {
+      if (
+        e.target instanceof Element &&
+        e.target.closest(
+          'button, a[href], input:not([data-fd-search-dialog-input]), textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+
       const selected = list.find((item) => item.id === getActive());
 
       if (selected) onSelect(selected);
