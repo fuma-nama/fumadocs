@@ -659,7 +659,8 @@ export function SearchDialogListItem({
         table
           ? 'col-span-full grid grid-cols-subgrid items-baseline px-3 py-1.5 not-first:border-t'
           : 'relative shrink-0 px-2.5 py-2 text-sm overflow-hidden rounded-lg',
-        active && 'bg-fd-accent text-fd-accent-foreground',
+        active &&
+          'bg-fd-accent text-fd-accent-foreground forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]',
         className,
       )}
       onPointerMove={() => setActive(item.id)}
