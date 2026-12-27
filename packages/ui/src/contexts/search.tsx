@@ -113,6 +113,16 @@ const DEFAULT_HOT_KEYS: HotKey[] = [
 
 const DefaultSearchDialog = lazy(() => import('@/components/dialog/search-default'));
 
+/**
+ * Match by the character first. When the layout types a non-Latin character (e.g. Cyrillic, Greek), fall back to the physical key.
+ */
+function matchKey(e: KeyboardEvent, key: string): boolean {
+  if (e.key === key) return true;
+
+  const isNonLatin = e.key.length === 1 && e.key.charCodeAt(0) > 127;
+  return isNonLatin && /^[a-z]$/i.test(key) && e.code === `Key${key.toUpperCase()}`;
+}
+
 export function SearchProvider<DialogProps extends SharedProps = DefaultSearchDialogProps>({
   SearchDialog = DefaultSearchDialog,
   children,
@@ -122,7 +132,7 @@ export function SearchProvider<DialogProps extends SharedProps = DefaultSearchDi
 }: SearchProviderProps<DialogProps>) {
   const [isOpen, setIsOpen] = useState(false);
   useHotKey((e) => {
-    if (hotKey.every((v) => (typeof v.key === 'string' ? e.key === v.key : v.key(e)))) {
+    if (hotKey.every((v) => (typeof v.key === 'string' ? matchKey(e, v.key) : v.key(e)))) {
       setIsOpen((open) => !open);
       e.preventDefault();
     }
