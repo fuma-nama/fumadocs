@@ -36,6 +36,7 @@ test.each([
   ['Greek', { key: 'κ', code: 'KeyK' }, true],
   ['Dvorak, K moved to another key', { key: 'k', code: 'KeyV' }, true],
   ['Dvorak, T on the physical K key', { key: 't', code: 'KeyK' }, false],
+  ['Latvian, AltGr+K types a letter', { key: 'ķ', code: 'KeyK', altKey: true }, false],
 ])('Ctrl+K with %s layout', async (_, init, opens) => {
   await act(async () =>
     window.dispatchEvent(new KeyboardEvent('keydown', { ...init, ctrlKey: true, bubbles: true })),

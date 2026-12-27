@@ -115,12 +115,13 @@ const DefaultSearchDialog = lazy(() => import('@/components/dialog/search-defaul
 
 /**
  * Match by the character first. When the layout types a non-Latin character (e.g. Cyrillic, Greek), fall back to the physical key.
+ * With `Alt`/`AltGr` the key types text, so there is no fallback.
  */
 function matchKey(e: KeyboardEvent, key: string): boolean {
   if (e.key === key) return true;
 
   const isNonLatin = e.key.length === 1 && e.key.charCodeAt(0) > 127;
-  return isNonLatin && /^[a-z]$/i.test(key) && e.code === `Key${key.toUpperCase()}`;
+  return isNonLatin && !e.altKey && /^[a-z]$/i.test(key) && e.code === `Key${key.toUpperCase()}`;
 }
 
 export function SearchProvider<DialogProps extends SharedProps = DefaultSearchDialogProps>({
