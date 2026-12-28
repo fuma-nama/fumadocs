@@ -124,7 +124,14 @@ export function LayoutBody(
           prefetch={prefetch}
           collapsible={sidebarEnabled && sidebarProps.collapsible}
         >
-          <slots.container {...containerProps}>
+          <slots.container
+            {...containerProps}
+            className={cn(
+              // Reserve the default sidebar's width before its markup streams in.
+              sidebarEnabled && slots.sidebar.root === Sidebar && 'md:[--fd-sidebar-width:268px]',
+              containerProps?.className,
+            )}
+          >
             <SkipToContent />
             {navEnabled && <slots.header />}
             {sidebarEnabled && <slots.sidebar.root {...sidebarProps} />}
