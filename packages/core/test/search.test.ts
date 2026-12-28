@@ -6,6 +6,8 @@ import {
 } from '@/search/server';
 import type { OramaCloud } from '@orama/core';
 import { sync as syncOramaCloud, toDocuments as toOramaDocuments } from '@/search/orama-cloud';
+import type { CloudManager } from '@oramacloud/client';
+import { sync as syncOramaCloudLegacy } from '@/search/orama-cloud-legacy';
 import { expect, test, vi } from 'vitest';
 import type { Meilisearch, SearchParams } from 'meilisearch';
 import { structure } from '@/mdx-plugins';
@@ -801,6 +803,53 @@ test('Algolia and Orama Cloud: documents include breadcrumbs', async () => {
   const [orama] = await toOramaDocuments(source);
   expect(algolia.breadcrumbs).toEqual(['Docs', 'Guide']);
   expect(orama.breadcrumbs).toEqual(['Docs', 'Guide']);
+});
+
+test('Algolia and Orama Cloud: headings without text are searchable', async () => {
+  const page = {
+    _id: '/a',
+    id: '/a',
+    title: 'A',
+    url: '/a',
+    structured: structure(
+      '## Install\n\n```bash\nnpm i\n```\n\n## API\n\n### create\n\nCreates it.\n\n## Links',
+    ),
+  };
+  const synced: { section_id?: string; content: string }[][] = [];
+  const push = async (records: (typeof synced)[number]) => void synced.push(records);
+
+  await syncAlgolia(
+    {
+      setSettings: async () => {},
+      replaceAllObjects: (options: { objects: (typeof synced)[number] }) => push(options.objects),
+    } as unknown as Algoliasearch,
+    { documents: [page] },
+  );
+  await syncOramaCloud(
+    {
+      index: {
+        set: () => ({
+          transaction: { open: async () => {}, insertDocuments: push, commit: async () => {} },
+        }),
+      },
+    } as unknown as OramaCloud,
+    { index: 'docs', documents: [page] },
+  );
+  await syncOramaCloudLegacy(
+    { index: () => ({ snapshot: push, deploy: async () => {} }) } as unknown as CloudManager,
+    { index: 'docs', documents: [page] },
+  );
+
+  expect(synced).toHaveLength(3);
+  for (const records of synced) {
+    expect(records.map((record) => [record.section_id, record.content])).toEqual([
+      ['install', 'Install'],
+      ['api', 'API'],
+      ['create', 'create'],
+      ['links', 'Links'],
+      ['create', 'Creates it.'],
+    ]);
+  }
 });
 
 test('Algolia: sync and search by locale', async () => {
