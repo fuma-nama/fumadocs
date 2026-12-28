@@ -1,4 +1,4 @@
-import type { Nodes, Paragraph, Parent, PhrasingContent, Root, RootContent } from 'mdast';
+import type { Nodes, Parent, Root, RootContent } from 'mdast';
 import type { Transformer } from 'unified';
 import type { MdxJsxFlowElement } from 'mdast-util-mdx';
 import { replaceSource } from 'fumadocs-core/mdx-plugins/stringifier';
@@ -26,55 +26,58 @@ export function remarkWikilinks({ resolver }: RemarkWikilinksOptions): Transform
     if (!file.data.source) return;
     const sourceFile = file.data.source;
 
+    function resolveChildren(parent: Parent) {
+      const children: RootContent[] = [];
+      for (const child of parent.children) {
+        if (child.type === 'text' && child.value.includes('[[')) {
+          replaceSource(file, child, (s) => toText(s.stringify(child)));
+          children.push(...resolveText(child.value, sourceFile, resolver));
+          continue;
+        }
+
+        if ('children' in child) resolveChildren(child);
+        children.push(child);
+      }
+      parent.children = children;
+    }
+
     walk<Nodes>(tree, (node, index, parent) => {
       if (node.type !== 'paragraph' && node.type !== 'heading' && node.type !== 'tableCell') return;
       if (typeof index !== 'number' || !parent) return;
 
-      const replaceParagraph: RootContent[] = [node];
-      let parents: Parent[] = [];
-
-      function traverse(cur: RootContent) {
-        if (cur.type === 'text') {
-          if (!cur.value.includes('[[')) return;
-          replaceSource(file, cur, (s) => toText(s.stringify(cur)));
-
-          const output = resolveParagraphText(cur.value, sourceFile, resolver);
-          const idx = parents[0].children.indexOf(cur);
-          let insertIdx = idx;
-
-          parents[0].children.splice(insertIdx, 1);
-          for (const item of output) {
-            // a table cell can't be split, its embeds stay inside
-            if (item.inParagraph || node.type === 'tableCell') {
-              parents[0].children.splice(insertIdx, 0, ...item.children);
-              insertIdx += item.children.length;
-            } else {
-              replaceParagraph.push(...item.children);
-              // clone parents
-              parents = structuredClone(parents);
-              // removed inserted elements
-              parents[0].children.splice(idx, insertIdx - idx);
-              insertIdx = idx;
-              replaceParagraph.push(parents.at(-1) as Paragraph);
-            }
-          }
-
-          return;
-        }
-
-        if ('children' in cur && Array.isArray(cur.children)) {
-          parents.unshift(cur as Parent);
-          for (const child of cur.children) {
-            traverse(child);
-          }
-          parents.shift();
-        }
-      }
-
-      traverse(node);
-      parent.children.splice(index, 1, ...replaceParagraph);
+      resolveChildren(node);
+      // a table cell can't be split, its embeds stay inside
+      if (node.type !== 'tableCell') parent.children.splice(index, 1, ...splitEmbeds(node));
     });
   };
+}
+
+/** Split a node around the note embeds in it, they are blocks. */
+function splitEmbeds(node: RootContent): RootContent[] {
+  if (!('children' in node) || node.type === 'mdxJsxFlowElement') return [node];
+  const out: RootContent[] = [];
+  let inline: RootContent[] = [];
+
+  function flush() {
+    if (inline.some((child) => child.type !== 'text' || child.value.trim().length > 0))
+      out.push({ ...node, children: inline } as RootContent);
+    inline = [];
+  }
+
+  for (const child of node.children) {
+    for (const part of splitEmbeds(child)) {
+      if (part.type === 'mdxJsxFlowElement') {
+        flush();
+        out.push(part);
+      } else {
+        inline.push(part);
+      }
+    }
+  }
+  if (out.length === 0) return [node];
+
+  flush();
+  return out;
 }
 
 /** wikilinks as their text, embeds have none */
@@ -84,68 +87,21 @@ function toText(markdown: string): string {
   );
 }
 
-type ResolveParagraphTextResult =
-  | {
-      inParagraph: true;
-      children: PhrasingContent[];
-    }
-  | {
-      inParagraph: false;
-      children: RootContent[];
-    };
-
-function resolveParagraphText(
-  text: string,
-  sourceFile: ParsedFile,
-  resolver: VaultResolver,
-): ResolveParagraphTextResult[] {
-  const output: ResolveParagraphTextResult[] = [];
-  let concat: PhrasingContent[] = [];
+function resolveText(text: string, sourceFile: ParsedFile, resolver: VaultResolver): RootContent[] {
+  const output: RootContent[] = [];
   let lastIndex = 0;
-  let result: RegExpExecArray | null;
 
-  function flush() {
-    if (concat.length === 0) return;
-
-    output.push({
-      inParagraph: true,
-      children: concat,
-    });
-    concat = [];
-  }
-
-  while ((result = RegexWikilink.exec(text))) {
-    const resolved = resolveWikilink(result[0].startsWith('!'), result[1], sourceFile, resolver);
+  for (const match of text.matchAll(RegexWikilink)) {
+    const resolved = resolveWikilink(match[0].startsWith('!'), match[1], sourceFile, resolver);
     if (!resolved) continue;
-    if (lastIndex < result.index) {
-      concat.push({
-        type: 'text',
-        value: text.substring(lastIndex, result.index),
-      });
-    }
+    if (lastIndex < match.index)
+      output.push({ type: 'text', value: text.slice(lastIndex, match.index) });
 
-    // for blocks, separate paragraphs
-    if (resolved.type === 'mdxJsxFlowElement') {
-      flush();
-      output.push({
-        inParagraph: false,
-        children: [resolved],
-      });
-    } else {
-      concat.push(resolved as PhrasingContent);
-    }
-
-    lastIndex = result.index + result[0].length;
+    output.push(resolved);
+    lastIndex = match.index + match[0].length;
   }
 
-  if (lastIndex < text.length) {
-    concat.push({
-      type: 'text',
-      value: text.substring(lastIndex),
-    });
-  }
-
-  flush();
+  if (lastIndex < text.length) output.push({ type: 'text', value: text.slice(lastIndex) });
   return output;
 }
 
