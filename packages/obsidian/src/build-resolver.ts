@@ -64,7 +64,8 @@ export function buildResolver(storage: VaultStorage): VaultResolver {
       return pathToFile.get(vaultPath.toLowerCase());
     },
     resolveAny(name, fromPath) {
-      if (!name) return;
+      // `/path` is a URL of the site
+      if (!name || name.startsWith('/')) return;
       const relative = slash(path.join(path.dirname(fromPath), name));
 
       if (name.startsWith('./') || name.startsWith('../')) return this.resolvePath(relative);

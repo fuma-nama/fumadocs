@@ -369,6 +369,7 @@ describe('obsidian source', () => {
     ['[[note]]', './note.md'],
     // the path from the vault comes first
     ['[[a/note]]', '../a/note.md'],
+    ['[a](/note)', '/note'],
     ['[a]()', ''],
   ])('resolves the path of %s relative to its note', async (link, href) => {
     const dir = await createTempDir();
