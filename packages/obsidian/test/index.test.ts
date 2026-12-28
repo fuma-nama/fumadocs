@@ -361,6 +361,31 @@ describe('obsidian source', () => {
     expect(html).toContain('href="./pic.md"');
   });
 
+  test.each([
+    ['[a](sub/note.md)', './sub/note.md'],
+    ['[[sub/note]]', './sub/note.md'],
+    // a note of the same name is in another folder
+    ['[a](note.md)', './note.md'],
+    ['[[note]]', './note.md'],
+    // the path from the vault comes first
+    ['[[a/note]]', '../a/note.md'],
+    ['[a]()', ''],
+  ])('resolves the path of %s relative to its note', async (link, href) => {
+    const dir = await createTempDir();
+    for (const file of ['a/note.md', 'b.md', 'b/a/note.md', 'b/note.md', 'b/sub/note.md']) {
+      await fs.mkdir(path.join(dir, path.dirname(file)), { recursive: true });
+      await fs.writeFile(path.join(dir, file), '# Note');
+    }
+    await fs.writeFile(path.join(dir, 'b/page.md'), link);
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'b/page.md');
+    if (page?.type !== 'page') throw new Error('expected b/page.md');
+
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+    expect(html).toContain(`href="${href}"`);
+  });
+
   test('resolves links regardless of case like Obsidian', async () => {
     const dir = await createTempDir();
     await fs.mkdir(path.join(dir, 'Folder'), { recursive: true });

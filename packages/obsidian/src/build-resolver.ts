@@ -15,8 +15,8 @@ export interface VaultResolver {
 
   /**
    * resolve file by:
-   * 1. relative vault path
-   * 2. full vault path
+   * 1. full vault path, except when `name` starts with `./` or `../`
+   * 2. path relative to the referencer
    * 3. vault name/alias
    *
    * @param name - target
@@ -64,14 +64,12 @@ export function buildResolver(storage: VaultStorage): VaultResolver {
       return pathToFile.get(vaultPath.toLowerCase());
     },
     resolveAny(name, fromPath) {
-      const dir = path.dirname(fromPath);
+      if (!name) return;
+      const relative = slash(path.join(path.dirname(fromPath), name));
 
-      if (name.startsWith('./') || name.startsWith('../')) {
-        return this.resolvePath(slash(path.join(dir, name)));
-      }
+      if (name.startsWith('./') || name.startsWith('../')) return this.resolvePath(relative);
 
-      // absolute path or name
-      return this.resolvePath(name) ?? this.resolveName(name);
+      return this.resolvePath(name) ?? this.resolvePath(relative) ?? this.resolveName(name);
     },
   };
 }
