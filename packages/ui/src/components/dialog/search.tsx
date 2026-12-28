@@ -430,7 +430,7 @@ export function SearchDialogList({
       if (
         e.target instanceof Element &&
         e.target.closest(
-          'button, a[href], input:not([data-fd-search-dialog-input]), textarea, select, [contenteditable="true"]',
+          'button, a[href], input:not([data-fd-search-dialog-input]), textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]',
         )
       ) {
         return;

@@ -195,6 +195,26 @@ test('pressing Enter on the close button does not select the active result', asy
   expect(onOpenChange).not.toHaveBeenCalled();
   expect(closeEnter.defaultPrevented).toBe(false);
 
+  const content = document.getElementById('fd-search-dialog-content') ?? document.body;
+  for (const state of ['', 'true', 'plaintext-only']) {
+    const editable = content.appendChild(document.createElement('div'));
+    editable.setAttribute('contenteditable', state);
+    editable.tabIndex = 0;
+    editable.focus();
+    const editableEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      editable.dispatchEvent(editableEnter);
+    });
+    expect(push).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(editableEnter.defaultPrevented).toBe(false);
+    editable.remove();
+  }
+
   const inputEnter = new KeyboardEvent('keydown', {
     key: 'Enter',
     bubbles: true,
