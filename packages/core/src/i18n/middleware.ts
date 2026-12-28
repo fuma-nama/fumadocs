@@ -8,6 +8,13 @@ interface MiddlewareOptions extends I18nConfig {
    * Either:
    * - A formatter object
    * - A function that adds the locale prefix to pathname
+   *
+   * It replaces the default formatting, including the Next.js `basePath`: the input `pathname` has no `basePath`, the returned one must include it.
+   *
+   * @example
+   * ```ts
+   * format: (locale, pathname) => `/my-base-path/${locale}${pathname}`
+   * ```
    */
   format?: URLFormatter | ((locale: string, pathname: string) => string);
 
