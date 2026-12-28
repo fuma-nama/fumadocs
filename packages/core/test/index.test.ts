@@ -274,6 +274,35 @@ test('I18n: Ignore unsupported locale cookies', () => {
   expect(rewriteOf('FD_LOCALE=de')).toBe('https://fumadocs.dev/en/docs');
 });
 
+test('I18n: Keep `basePath` with a `format` function', () => {
+  const targetOf = (
+    hideLocale: 'always' | 'default-locale' | 'never',
+    path: string,
+    basePath: string,
+  ) => {
+    const middleware = createI18nMiddleware({
+      languages: ['en', 'fr'],
+      defaultLanguage: 'en',
+      hideLocale,
+      format: (locale, pathname) => `/${locale}${pathname}`,
+    });
+    const request = new NextRequest(`https://fumadocs.dev${path}`, { nextConfig: { basePath } });
+    const res = middleware(request, {} as NextFetchEvent) as Response;
+    return res.headers.get('location') ?? res.headers.get('x-middleware-rewrite');
+  };
+
+  expect(targetOf('never', '/base/docs?q=1', '/base')).toBe(
+    'https://fumadocs.dev/base/en/docs?q=1',
+  );
+  expect(targetOf('default-locale', '/base/docs', '/base')).toBe(
+    'https://fumadocs.dev/base/en/docs',
+  );
+  expect(targetOf('always', '/base/docs', '/base')).toBe('https://fumadocs.dev/base/en/docs');
+  // a `basePath` that is also a locale
+  expect(targetOf('never', '/en/docs', '/en')).toBe('https://fumadocs.dev/en/en/docs');
+  expect(targetOf('never', '/docs', '')).toBe('https://fumadocs.dev/en/docs');
+});
+
 const tree: Root = {
   name: 'docs',
   children: [

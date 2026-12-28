@@ -7,7 +7,7 @@ interface MiddlewareOptions extends I18nConfig {
   /**
    * Either:
    * - A formatter object
-   * - A function that adds the locale prefix to pathname
+   * - A function that adds the locale prefix to pathname, leaving out `basePath`
    */
   format?: URLFormatter | ((locale: string, pathname: string) => string);
 
@@ -67,7 +67,7 @@ export function createI18nMiddleware({
       ...DefaultFormatter,
       add(url, locale) {
         const next = new URL(url);
-        next.pathname = format(locale, url.pathname);
+        next.pathname = `${url.basePath}/${format(locale, url.pathname)}`.replaceAll(/\/+/g, '/');
         return next;
       },
     };
