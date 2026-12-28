@@ -101,6 +101,134 @@ test('closing the dialog returns focus to the element focused before it opened',
   expect(document.activeElement).toBe(opener);
 });
 
+test('pressing Enter on the close button does not select the active result', async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+  onTestFinished(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+  const push = vi.fn();
+  const onOpenChange = vi.fn();
+  const items = [
+    {
+      id: 'first',
+      type: 'page' as const,
+      url: '/first',
+      content: 'First',
+      hastContent: { type: 'root' as const, children: [{ type: 'text' as const, value: 'First' }] },
+    },
+    {
+      id: 'second',
+      type: 'page' as const,
+      url: '/second',
+      content: 'Second',
+      hastContent: {
+        type: 'root' as const,
+        children: [{ type: 'text' as const, value: 'Second' }],
+      },
+    },
+  ];
+
+  await act(async () =>
+    root.render(
+      <FrameworkProvider
+        usePathname={() => '/'}
+        useParams={() => ({})}
+        useRouter={() => ({ push, refresh: vi.fn() })}
+      >
+        <SearchDialog
+          open
+          onOpenChange={onOpenChange}
+          search=""
+          onSearchChange={() => {}}
+          data={{ query: '', items }}
+        >
+          <base.SearchDialogContent>
+            <base.SearchDialogHeader>
+              <base.SearchDialogInput />
+              <base.SearchDialogClose />
+            </base.SearchDialogHeader>
+            <base.SearchDialogList />
+          </base.SearchDialogContent>
+        </SearchDialog>
+      </FrameworkProvider>,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  const input = document.querySelector<HTMLInputElement>('[data-fd-search-dialog-input]');
+  const closeButton = [...document.querySelectorAll('button')].find((button) =>
+    button.textContent?.includes('ESC'),
+  );
+  expect(input).not.toBeNull();
+  expect(closeButton).not.toBeUndefined();
+
+  await act(async () => {
+    input!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+    );
+  });
+  expect(input!.getAttribute('aria-activedescendant')).toBe('fd-search-option-second');
+
+  closeButton!.focus();
+  const closeEnter = new KeyboardEvent('keydown', {
+    key: 'Enter',
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(async () => {
+    closeButton!.dispatchEvent(closeEnter);
+  });
+
+  expect(push).not.toHaveBeenCalled();
+  expect(onOpenChange).not.toHaveBeenCalled();
+  expect(closeEnter.defaultPrevented).toBe(false);
+
+  const content = document.getElementById('fd-search-dialog-content') ?? document.body;
+  for (const state of ['', 'true', 'plaintext-only']) {
+    const editable = content.appendChild(document.createElement('div'));
+    editable.setAttribute('contenteditable', state);
+    editable.tabIndex = 0;
+    editable.focus();
+    const editableEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      editable.dispatchEvent(editableEnter);
+    });
+    expect(push).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(editableEnter.defaultPrevented).toBe(false);
+    editable.remove();
+  }
+
+  const inputEnter = new KeyboardEvent('keydown', {
+    key: 'Enter',
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(async () => {
+    input!.dispatchEvent(inputEnter);
+  });
+
+  expect(push).toHaveBeenCalledWith('/second');
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(inputEnter.defaultPrevented).toBe(true);
+});
+
 test('search triggers open a custom dialog that ignores `dialogHandle`', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const container = document.body.appendChild(document.createElement('div'));
