@@ -158,6 +158,32 @@ describe('obsidian source', () => {
     expect(html).toContain('<p>Embedded note text</p>');
   });
 
+  test.each([
+    [
+      'line one\n![[note]]\nline **two** and [[page]]',
+      '<p>line one\n</p>\n<p>Embedded</p>\n<p>\nline <strong>two</strong> and <a href="./page.md">page</a></p>',
+    ],
+    [
+      'a ![[note]] b **c** d ![[note]] e',
+      '<p>a </p>\n<p>Embedded</p>\n<p> b <strong>c</strong> d </p>\n<p>Embedded</p>\n<p> e</p>',
+    ],
+    [
+      '**a ![[note]] b** c',
+      '<p><strong>a </strong></p>\n<p>Embedded</p>\n<p><strong> b</strong> c</p>',
+    ],
+    ['![[note]]', '<p>Embedded</p>'],
+  ])('keeps the text around the note embeds of %j', async (content, expected) => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), 'Embedded');
+    await fs.writeFile(path.join(dir, 'page.md'), content);
+
+    const source = await obsidian({ dir, remarkPlugins: [remarkInclude] }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    expect(renderToStaticMarkup((await (await page.data.load()).render()).body)).toBe(expected);
+  });
+
   test('resolves wikilinks inside table cells', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'note.md'), '# Note');
