@@ -255,3 +255,48 @@ test('search triggers open a custom dialog that ignores `dialogHandle`', async (
     expect(container.querySelector('output')?.textContent).toBe('open');
   }
 });
+
+test('the active search option keeps an outline in forced colors', async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  onTestFinished(() => {
+    act(() => root.unmount());
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
+
+  await act(async () =>
+    root.render(
+      <FrameworkProvider
+        usePathname={() => '/'}
+        useParams={() => ({})}
+        useRouter={() => ({ push: vi.fn(), refresh: vi.fn() })}
+      >
+        <SearchDialog open onOpenChange={() => {}} search="" onSearchChange={() => {}}>
+          <base.SearchDialogContent>
+            <base.SearchDialogList
+              defaultItems={[
+                { id: 'first', type: 'page', url: '/first', content: 'First' },
+                { id: 'second', type: 'page', url: '/second', content: 'Second' },
+              ]}
+            />
+          </base.SearchDialogContent>
+        </SearchDialog>
+      </FrameworkProvider>,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  const active = document.querySelector('[role="option"][aria-selected="true"]')!;
+  expect(active.textContent).toContain('First');
+  expect(active.className).toContain('forced-colors:outline-[Highlight]');
+  const inactive = document.querySelector('[role="option"][aria-selected="false"]')!;
+  expect(inactive.className).not.toContain('forced-colors:');
+});
