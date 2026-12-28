@@ -8,7 +8,7 @@ import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { extractCodeRegion } from 'fumadocs-core/mdx-plugins/remark-include';
 import { embedSource, replaceNode } from '@/stringifier';
 import { flattenNode } from '@/utils';
-import { headingIdRegex } from '../../shared/heading-id';
+import { headingIdRegex, readHeadingCopy, type HeadingHook } from '../../shared/heading-id';
 import type { Code, Heading, RootContent } from 'mdast';
 
 export interface RemarkIncludeOptions {
@@ -35,6 +35,8 @@ interface IncludeState {
   /** the parse features of the document */
   features: Features;
   addDependency: (file: string) => void;
+  /** the `headingHooks` of the document */
+  headingHooks?: HeadingHook<MdastNode>[];
   /** open files, from the entry document to the innermost include */
   stack: string[];
 }
@@ -100,6 +102,7 @@ async function include(
     cwd,
     features: ctx.data._features ?? PARSE_FEATURES,
     addDependency: (file) => ctx.data._compiler?.addDependency(file),
+    headingHooks: ctx.data.headingHooks,
     stack: filePath ? [filePath] : [],
   };
 
@@ -155,7 +158,10 @@ async function readMarkdownInclude(
   let raw: string;
   if (section) {
     const tree = parseTree(body, ext, PARSE_FEATURES);
-    const extracted = extractSectionRaw(tree.children, section, body);
+    // the authored text comes first, so an include like `#1-install` of the step `1. Install` keeps its section
+    const extracted =
+      extractSectionRaw(tree.children, section, body) ??
+      extractSectionRaw(tree.children, section, body, state.headingHooks);
     if (extracted === undefined) {
       throw new Error(
         `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
@@ -295,12 +301,13 @@ function sliceByPosition(source: string, start?: number, end?: number) {
   return source.slice(start, end);
 }
 
-/** the ID `remarkHeading` gives a heading */
-function headingId(node: Heading, slugger: Slugger): string {
-  const text = flattenNode(node);
-  const custom =
-    (node.data as { hProperties?: { id?: string } } | undefined)?.hProperties?.id ||
-    headingIdRegex.exec(text)?.[1];
+/** the ID `remarkHeading` gives a heading with these `headingHooks` */
+function headingId(node: Heading, slugger: Slugger, hooks?: HeadingHook<MdastNode>[]): string {
+  const properties: { id?: string } = {
+    ...(node.data as { hProperties?: { id?: string } } | undefined)?.hProperties,
+  };
+  const text = flattenNode(readHeadingCopy(node, hooks, properties));
+  const custom = properties.id || headingIdRegex.exec(text)?.[1];
   const id = slugger.slug(custom || text);
   return custom || id;
 }
@@ -326,6 +333,7 @@ function extractSectionRaw(
   children: RootContent[],
   section: string,
   source: string,
+  hooks?: HeadingHook<MdastNode>[],
 ): string | undefined {
   const element = findSectionElement(children as IncludeNode[], section);
   if (element) {
@@ -352,7 +360,7 @@ function extractSectionRaw(
         continue;
       }
       if (capturing) break;
-      if (headingId(node, slugger) === section) {
+      if (headingId(node, slugger, hooks) === section) {
         capturing = true;
         depth = node.depth;
         start = node.position?.start.offset;

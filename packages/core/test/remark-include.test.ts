@@ -6,11 +6,15 @@ import { remark } from 'remark';
 import remarkMdx from 'remark-mdx';
 import remarkDirective from 'remark-directive';
 import { VFile } from 'vfile';
+import { compile } from '@mdx-js/mdx';
+import { rehypeToc } from '@/mdx-plugins/rehype-toc';
+import { remarkHeading } from '@/mdx-plugins/remark-heading';
 import {
   extractCodeRegion,
   remarkInclude,
   type RemarkIncludeOptions,
 } from '@/mdx-plugins/remark-include';
+import { remarkSteps } from '@/mdx-plugins/remark-steps';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/remark-include');
 
@@ -35,6 +39,36 @@ test('extracts a section by its heading ID', async () => {
   expect(out).toContain('options-marker');
   expect(out).not.toContain('first-usage-marker');
   expect(out).not.toContain('end-marker');
+});
+
+test('extracts a section by the ID of its heading on the page', async () => {
+  for (const [id, marker] of [
+    ['configure-appts', 'configure-marker'],
+    ['пускане', 'run-marker'],
+    ['deploy', 'deploy-marker'],
+    ['changelog', 'changelog-marker'],
+    ['options', 'options-marker'],
+    ['install', 'install-marker'],
+    // a repeated title
+    ['install-1', 'second-marker'],
+    // the ID of the authored text
+    ['1-install', 'install-marker'],
+    ['deploy-step', 'deploy-marker'],
+    ['changelog-toc', 'changelog-marker'],
+  ]) {
+    const file = new VFile({
+      path: path.join(dir, 'page.mdx'),
+      value: `<include>./steps.mdx#${id}</include>`,
+    });
+    const out = String(
+      await compile(file, {
+        remarkPlugins: [remarkInclude, remarkHeading, remarkSteps],
+        rehypePlugins: [rehypeToc],
+      }),
+    );
+
+    expect(out.match(/[a-z]+-marker/g), id).toEqual([marker]);
+  }
 });
 
 test('parses included files with the processor of their format', async () => {

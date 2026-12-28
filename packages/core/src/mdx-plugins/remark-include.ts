@@ -5,7 +5,7 @@ import type { Code, Heading, Nodes, Root, RootContent } from 'mdast';
 import type { Processor, Transformer } from 'unified';
 import type { VFile } from 'vfile';
 import { frontmatter } from '@/content/md/frontmatter';
-import { headingIdRegex } from '../../../shared/heading-id';
+import { headingIdRegex, readHeadingCopy, type HeadingHook } from '../../../shared/heading-id';
 import { embedSource, replaceSource } from './stringifier';
 import { flattenNode, walk } from './utils';
 
@@ -59,6 +59,9 @@ export function remarkInclude(
   this: Processor,
   { getProcessor = () => this }: RemarkIncludeOptions = {},
 ): Transformer<Root, Root> {
+  // the plugins attached after this one add their `headingHooks` to it
+  const data = this.data();
+
   /** replace the includes in `tree`, relative paths are resolved from `dir` */
   async function update(tree: Root, dir: string, file: VFile, stack: string[]): Promise<void> {
     const queue: Promise<void>[] = [];
@@ -136,7 +139,9 @@ export function remarkInclude(
     const tree = getProcessor(ext === '.mdx' ? 'mdx' : 'md').parse(source) as Root;
     unravel(tree);
     if (section) {
-      const children = extractSection(tree, section);
+      // the authored text comes first, so an include like `#1-install` of the step `1. Install` keeps its section
+      const children =
+        extractSection(tree, section) ?? extractSection(tree, section, data.headingHooks);
       if (!children)
         throw new Error(
           `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
@@ -196,7 +201,11 @@ function unravel(tree: Root): void {
 }
 
 /** the content in a `<section id>` element, or under a heading by its ID */
-function extractSection(tree: Root, section: string): RootContent[] | undefined {
+function extractSection(
+  tree: Root,
+  section: string,
+  hooks?: HeadingHook<Nodes>[],
+): RootContent[] | undefined {
   const slugger = new Slugger();
   let nodes: RootContent[] | undefined;
   let capturing = false;
@@ -209,7 +218,7 @@ function extractSection(tree: Root, section: string): RootContent[] | undefined 
       // a section ends at the next heading of the same or a higher level
       if (capturing && node.depth > depth) nodes!.push(node);
       else if (capturing) capturing = false;
-      else if (headingId(node, slugger) === section) {
+      else if (headingId(node, slugger, hooks) === section) {
         nodes = [node];
         capturing = true;
         depth = node.depth;
@@ -235,8 +244,9 @@ function extractSection(tree: Root, section: string): RootContent[] | undefined 
   return nodes;
 }
 
-/** the ID `remark-heading` gives a heading */
-function headingId(heading: Heading, slugger: Slugger): string {
+/** the ID `remark-heading` gives a heading with these `headingHooks` */
+function headingId(node: Heading, slugger: Slugger, hooks?: HeadingHook<Nodes>[]): string {
+  const heading = readHeadingCopy(node, hooks);
   const last = heading.children.at(-1);
   const custom = last?.type === 'text' ? headingIdRegex.exec(last.value)?.[1] : undefined;
   const id = slugger.slug(custom ?? flattenNode(heading));

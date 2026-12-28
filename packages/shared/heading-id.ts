@@ -60,6 +60,27 @@ export function applyHeadingHooks<N extends object>(
   return ctx;
 }
 
+/**
+ * A copy of a heading after the hooks, to get its ID outside of a compilation. The heading stays unread, so the
+ * compilation still applies the hooks to it.
+ */
+export function readHeadingCopy<H extends { children: object[] }, N extends object>(
+  heading: H,
+  hooks: readonly HeadingHook<N>[] | undefined,
+  properties: Record<string, unknown> = {},
+): H {
+  // hooks only edit the text of its children
+  const copy = { ...heading, children: heading.children.map((child) => ({ ...child })) };
+  applyHeadingHooks<N>(copy as unknown as N, hooks, {
+    properties,
+    set: (node, value) => {
+      (node as { value: string }).value = value;
+    },
+    searchSource: () => {},
+  });
+  return copy;
+}
+
 /** the code of the IDs from code, by the static ID of their heading: `remarkHeading` shares it in the data of a file */
 export type HeadingIds = Record<string, string | undefined>;
 

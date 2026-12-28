@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { compileMdx } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import { remarkInclude } from '@/remark-include';
+import { remarkSteps } from '@/remark-steps';
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/remark-include');
 const entryPath = path.join(fixtures, 'entry.mdx');
@@ -59,6 +60,34 @@ describe('remark-include', () => {
     expect((await compile('<include>./sections.mdx#setup-1</include>')).code).toContain(
       'setup-1-marker',
     );
+  });
+
+  it('extracts a section by the ID of its heading on the page', async () => {
+    const options = await applySatteriPreset({ mdastPlugins: [remarkSteps()] })('bundler');
+
+    for (const [id, marker] of [
+      ['configure-appts', 'configure-marker'],
+      ['пускане', 'run-marker'],
+      ['deploy', 'deploy-marker'],
+      ['changelog', 'changelog-marker'],
+      ['options', 'options-marker'],
+      ['install', 'install-marker'],
+      // a repeated title
+      ['install-1', 'second-marker'],
+      // the ID of the authored text
+      ['1-install', 'install-marker'],
+      ['deploy-step', 'deploy-marker'],
+      ['changelog-toc', 'changelog-marker'],
+    ]) {
+      const { code } = await compileMdx({
+        source: `<include>./steps.mdx#${id}</include>`,
+        filePath: entryPath,
+        // the include plugin runs first, like in Fumadocs MDX
+        options: { ...options, mdastPlugins: [remarkInclude(), ...options.mdastPlugins!] },
+      });
+
+      expect([...new Set(code.match(/[a-z]+-marker/g))], id).toEqual([marker]);
+    }
   });
 
   it('extracts a section wrapped in a <section> tag', async () => {
