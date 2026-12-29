@@ -3,7 +3,7 @@ title: テーマ
 description: Fumadocs UI にテーマを追加する
 ---
 
-import { WidthTrigger } from './theme.client';
+import { width } from './layouts/layouts.story';
 import { Palette } from 'lucide-static';
 
 export const frontmatter = { icon: Palette };
@@ -14,7 +14,7 @@ Fumadocs UI は、Tailwind CSS のプリセットを通じて独自のカラー�
 
 ### セットアップ [#setup]
 
-サポートしているのは Tailwind CSS v4 のみです。プリセットには Fumadocs UI 自体のソースも含まれます。
+サポートされているのは Tailwind CSS v4 のみです。プリセットでは、Fumadocs UI 自体のソースもスキャン対象に含まれます：
 
 ```css title="Tailwind CSS"
 @import 'tailwindcss';
@@ -22,7 +22,7 @@ Fumadocs UI は、Tailwind CSS のプリセットを通じて独自のカラー�
 @import 'fumadocs-ui/css/preset.css';
 ```
 
-**Shadcn UI** を使用している場合は、代わりに `shadcn` プリセットを使用できます。Fumadocs UI には Shadcn UI のテーマの色が適用されます。
+**Shadcn UI** を使用している場合は、代わりに `shadcn` プリセットを使用できます。Fumadocs UI には Shadcn UI のテーマのカラーが適用されます。
 
 ```css
 @import 'tailwindcss';
@@ -32,21 +32,22 @@ Fumadocs UI は、Tailwind CSS のプリセットを通じて独自のカラー�
 
 詳しくは[カラー](#colors)を参照してください。
 
-### Preflight による変更 [#preflight-changes]
+### Preflight の変更 [#preflight-changes]
 
-Tailwind CSS プラグインまたはビルド済みのスタイルシートを使用すると、デフォルトのボーダー色、テキスト色、背景色が変更されます。
+Tailwind CSS プラグイン、またはビルド済みのスタイルシートを使用すると、ボーダー、テキスト、背景の
+デフォルトの色が変更されます。
 
 ### ライト/ダークモード [#lightdark-modes]
 
-Fumadocs は [`next-themes`](https://github.com/pacocoursey/next-themes) を使ってライト/ダークモードをサポートしています。`next-themes` は Root Provider に組み込まれています。
+Fumadocs は [`next-themes`](https://github.com/pacocoursey/next-themes) を使用してライト/ダークモードをサポートしています。`next-themes` は Root Provider に組み込まれています。
 
 詳しくは [Root Provider](/docs/ui/layouts/root-provider#theme-provider) を参照してください。
 
 ### RTL レイアウト [#rtl-layout]
 
-RTL (右から左) レイアウトに対応しています。
+RTL(右から左)レイアウトに対応しています。
 
-RTL を有効にするには、body とルートプロバイダーの `dir` prop を `rtl` に設定してください。
+RTL を有効にするには、body 要素とルートプロバイダーの `dir` prop を `rtl` に設定してください。
 
 ```tsx
 import { RootProvider } from 'fumadocs-ui/provider/<framework>';
@@ -65,7 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 ### レイアウトの幅 [#layout-width]
 
-CSS 変数を使って、Docs レイアウトの最大幅をカスタマイズできます。
+[Docs レイアウト](/docs/ui/layouts/docs)と[Notebook レイアウト](/docs/ui/layouts/notebook)の最大幅を変更するには、`--fd-layout-width` を設定します：
 
 ```css
 :root {
@@ -73,11 +74,13 @@ CSS 変数を使って、Docs レイアウトの最大幅をカスタマイズ�
 }
 ```
 
-<WidthTrigger />
+<width.WithControl />
+
+[Spacious Layout](/docs/ui/layouts/spacious) など、他のレイアウトではこの変数は使用されません。
 
 ### カラー [#colors]
 
-多数のプリセットが標準で用意されているので、お好みのものを選択できます。
+多数のプリセットが標準で用意されているので、好みのものを選んで使えます。
 
 ```css
 @import 'fumadocs-ui/css/<theme>.css';
@@ -130,7 +133,7 @@ CSS 変数を使って、Docs レイアウトの最大幅をカスタマイズ�
   </Tab>
 </Tabs>
 
-このデザインシステムは [Shadcn UI](https://ui.shadcn.com) を参考にしています。[CSS/テーマ変数](https://tailwindcss.com/docs/theme)で色をカスタマイズすることもできます。
+このデザインシステムは [Shadcn UI](https://ui.shadcn.com) を参考にしています。[CSS/テーマ変数](https://tailwindcss.com/docs/theme)を使って色をカスタマイズすることもできます。
 
 ```css title="global.css"
 @theme {
@@ -184,15 +187,15 @@ CSS 変数を使って、Docs レイアウトの最大幅をカスタマイズ�
 </div>
 ```
 
-`prose` と併せて `prose-sm` または `prose-xs` を使用すると、`text-sm` または `text-xs` のフォントサイズと行の高さが適用され、フォントの太さも見た目に合わせて調整されます。
+`text-sm` または `text-xs` のフォントサイズと行の高さを、視覚的に調整されたフォントウェイトとともに適用するには、`prose` と併せて `prose-sm` または `prose-xs` を使用します。
 
 ```tsx
 <div className="prose prose-sm">...</div>
 ```
 
-> このプラグインは Fumadocs UI の MDX コンポーネントと組み合わせて使うことを前提としており、`@tailwindcss/typography` と競合する可能性があります。
+> このプラグインは Fumadocs UI の MDX コンポーネントと組み合わせて使うことを前提としているため、`@tailwindcss/typography` と競合する場合があります。
 >
-> デフォルトのプラグインではなく `@tailwindcss/typography` を使いたい場合は、競合を避けるために [`className` オプションを設定](https://github.com/tailwindlabs/tailwindcss-typography/blob/main/README.md#changing-the-default-class-name)してください。
+> デフォルトのプラグインではなく `@tailwindcss/typography` を使用したい場合は、競合を避けるために [`className` オプションを設定してください](https://github.com/tailwindlabs/tailwindcss-typography/blob/main/README.md#changing-the-default-class-name)。
 >
 > ```sass
 > @import 'tailwindcss';

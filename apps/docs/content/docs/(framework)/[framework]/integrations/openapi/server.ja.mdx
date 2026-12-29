@@ -1,26 +1,26 @@
 ---
 title: createOpenAPI()
-description: OpenAPI のサーバーインスタンスです。
+description: OpenAPI サーバーインスタンスです。
 ---
 
 ## OpenAPI Server [#openapi-server]
 
-Fumadocs OpenAPI のメインとなる設定です。
+Fumadocs OpenAPI のメイン設定です。
 
-> ブラウザ環境からは参照しないでください。
+> ブラウザ環境では参照しないでください。
 
 ### `input` [#input]
 
-読み込み元となるOpenAPIスキーマです。
+読み込む OpenAPI スキーマです。
 
 * ファイルパス
-* 外部URL
-* 関数(後述)
+* 外部 URL
+* 関数 (後述) 
 
-読み込めるのはここに指定したスキーマのみです。それ以外のIDを `getSchema()` に渡したり、ページでプリロードしたりするとエラーがスローされます。
+読み込めるのはここに列挙したスキーマのみです。それ以外の ID を `getSchema()` に渡したり、ページでプリロードしたりするとエラーがスローされます。
 
 <Callout type="warn">
-  信頼できないスキーマを `input` に渡さないでください。スキーマ内の `$ref` によってローカルファイルが読み取られたり、プライベートホストを含む任意のURLへフェッチされたりする可能性があります。
+  信頼できないスキーマを `input` に渡さないでください。スキーマ内の `$ref` によってローカルファイルが読み取られたり、プライベートホストを含む任意の URL がフェッチされたりする可能性があります。
 </Callout>
 
 ```ts tab="Basic"
@@ -45,9 +45,304 @@ export const openapi = createOpenAPI({
 });
 ```
 
+## ページの生成 [#generating-pages]
+
+`staticSource()` と `dynamicSource()` は [`loader()`](/docs/integrations/openapi#generate-pages) 向けのページを生成します。どちらも次のオプションを共通で使用できます。
+
+```ts title="lib/source.ts"
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  // 生成されるページの出力先フォルダー
+  baseDir: 'openapi',
+  groupBy: 'tag',
+  meta: true,
+});
+```
+
+### `per` [#per]
+
+各ページに含める内容を選択します。デフォルトは `operation` です。
+
+| モード       | 内容                  | ファイルパス                               |
+| --------- | ------------------- | ------------------------------------ |
+| tag       | 同じタグを持つオペレーション      | `{tag_name}.mdx`                     |
+| file      | 同じスキーマファイル内のオペレーション | `{file_name}.mdx`                    |
+| operation | オペレーションごと           | `{operationId ?? endpoint_path}.mdx` |
+| custom    | 下記を参照               | N/A                                  |
+
+`tag` の場合、タグの `x-displayName` がそのページのタイトルになります。オペレーションを持たないタグのページは生成されません。
+
+```yaml title="openapi.yaml"
+tags:
+  - name: test
+    description: this is a tag.
+    x-displayName: My Test Name
+```
+
+`custom` の場合は、ページを自分で作成してください。
+
+```ts
+import type { OperationOutput } from 'fumadocs-openapi';
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    const items = builder.extract();
+
+    for (const op of items.operations) {
+      const { pathItem, operation, displayName } = builder.fromExtractedOperation(op)!;
+
+      const entry: OperationOutput = {
+        type: 'operation',
+        schemaId: builder.id,
+        item: op,
+        path: '...',
+        info: {
+          title: displayName,
+          description: operation.description ?? pathItem.description,
+        },
+      };
+
+      builder.create(entry);
+    }
+  },
+});
+```
+
+### `groupBy` [#groupby]
+
+`operation` モードのページをフォルダーにまとめます。
+
+| 値             | 出力                                                    |
+| ------------- | ----------------------------------------------------- |
+| tag           | `{tag}/{operationId ?? endpoint_path}.mdx`            |
+| route         | `{endpoint_path}/{method}.mdx` (`name` オプションは無視されます)  |
+| none (デフォルト)  | `{operationId ?? endpoint_path}.mdx`                  |
+
+タグのないオペレーションは `unknown` フォルダーに配置されます。
+
+タグは OpenAPI 3.2 の階層に従います。これは `per: 'tag'` の場合も同様です。タグは `parent` で指定したタグのフォルダー内にネストされます。また、フォルダーが作成されるのは、kind が `nav` のタグ、または `kind` を持たないタグのみです。
+
+```yaml title="openapi.yaml"
+tags:
+  - name: store
+    summary: Store
+    kind: nav
+  - name: products
+    parent: store
+
+paths:
+  /products:
+    get:
+      # 出力: store/products/listProducts.mdx
+      operationId: listProducts
+      tags: [products]
+```
+
+### `name` [#name]
+
+ページのファイル名をカスタマイズできます。
+
+```ts
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  name(output) {
+    if (output.type !== 'operation') return 'my-dir/filename';
+
+    const operation = this.document.paths![output.item.path]![output.item.method]!;
+    return `my-dir/${operation.operationId}`;
+  },
+});
+```
+
+### `meta` [#meta]
+
+フォルダーごとに [`meta.json`](/docs/page-conventions#meta) ファイルを生成します。デフォルトでは、各グループがフォルダーになります。グループをフォルダーではなく区切りとして表示するには、次のように設定します。
+
+```ts
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
+### MDX ファイル [#mdx-files]
+
+`generateFiles()` を使うと、ページをコンテンツディレクトリに直接書き出せます。上記のオプションに加え、ファイルの内容に関するオプションも指定できます。
+
+```ts title="scripts/generate-docs.ts"
+import { generateFiles } from 'fumadocs-openapi';
+import { openapi } from '@/lib/openapi';
+
+void generateFiles({
+  input: openapi,
+  output: './content/docs',
+  // 推奨（説明文によって MDX 構文が壊れる場合を除く）
+  includeDescription: true,
+  // 任意: フロントマターにプロパティを追加
+  frontmatter: (title, description) => ({ myProperty: 'hello' }),
+  // 任意: すべてのファイルにコンポーネントをインポート
+  imports: [{ names: ['API_BASE_URL'], from: '@/constants' }],
+  // 任意: 他のページへのリンクカードを並べたページを生成
+  index: {
+    url: { baseUrl: '/docs', contentDir: './content/docs' },
+    items: [{ path: 'index.mdx', description: 'All available pages' }],
+  },
+});
+```
+
+```bash
+bun ./scripts/generate-docs.ts
+```
+
+MDX コンポーネントに `<OpenAPIPage />` を追加します。
+
+<show when={props.framework === 'next'}>
+  ```tsx title="app/docs/[[...slug]]/page.tsx"
+  // [!code ++:2]
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        OpenAPIPage: async (props) => (
+          <OpenAPIPage {...await openapi.preloadOpenAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'react-router'}>
+  ```tsx title="app/routes/docs.tsx"
+  // [!code ++:3]
+  import type { MDXComponents } from 'mdx/types';
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  export async function loader({ params }: Route.LoaderArgs) {
+    // ...
+    return {
+      path: page.path,
+      pageTree: await source.serializePageTree(source.getPageTree()),
+      ...(await openapi.preloadOpenAPIPage(page)), // [!code ++]
+    };
+  }
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  export default function Page({ loaderData }: Route.ComponentProps) {
+    const { path, pageTree, preloaded } = useFumadocsLoader(loaderData); // [!code highlight]
+
+    return (
+      <DocsLayout {...baseOptions()} tree={pageTree}>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </DocsLayout>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'tanstack-start'}>
+  ```tsx title="src/routes/docs/$.tsx"
+  // [!code ++:3]
+  import type { MDXComponents } from 'mdx/types';
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  })
+    .validator((slugs: string[]) => slugs)
+    .handler(async ({ data: slugs }) => {
+      // ...
+      return {
+        path: page.path,
+        ...(await openapi.preloadOpenAPIPage(page)), // [!code ++]
+      };
+    });
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  function Page() {
+    const { path, preloaded } = Route.useLoaderData(); // [!code highlight]
+
+    return (
+      <Suspense>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </Suspense>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```tsx title="src/pages/docs/[...slugs].tsx"
+  // [!code ++:2]
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        OpenAPIPage: async (props) => (
+          <OpenAPIPage {...await openapi.preloadOpenAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'astro'}>
+  ```tsx title="src/components/mdx.tsx"
+  import { OpenAPIPage } from '@/components/api-page'; // [!code ++]
+
+  export default getMDXComponents({
+    wrapper: DocsBody,
+    // [!code ++]
+    OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={{ docs: {} }} />,
+  });
+  ```
+
+  MDX コンポーネントのモジュールはすべてのページで共有されるため、ページ単位でドキュメントをプリロードすることはできません。代わりに [`loadDocument`](#loading-documents-once) を使って読み込んでください。
+</show>
+
+ページツリーにバッジを表示するには、`loader()` の `plugins` に `openapi.loaderPlugin()` を追加してください。
+
 ## ドキュメントを一度だけ読み込む [#loading-documents-once]
 
-ページは props でドキュメント全体を受け取るため、ページの読み込み、ナビゲーション、プリフェッチのたびにドキュメントが再送信されます。ドキュメントが大きい場合は、props から除外してください。
+各ページは props でドキュメント全体を受け取るため、ページの読み込みやナビゲーション、プリフェッチのたびにドキュメントが再送信されます。ドキュメントが大きい場合は、次のように props から除外してください。
 
 ```ts title="lib/openapi.ts"
 import { createOpenAPI } from 'fumadocs-openapi/server';
@@ -60,7 +355,7 @@ export const openapi = createOpenAPI({
 ```
 
 <show when={props.framework !== 'tanstack-start'}>
-  `loadDocument` を渡すと、各ドキュメントがブラウザセッションごとに1回だけ読み込まれるようになります。この関数はサーバーレンダリング時にも実行されます。
+  `loadDocument` を渡すと、各ドキュメントの読み込みがブラウザセッションごとに1回だけになります。この関数はサーバーレンダリング時にも実行されます。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -72,7 +367,7 @@ export const openapi = createOpenAPI({
   export const OpenAPIPage = createOpenAPIPage({
     async loadDocument(id) {
       if (typeof window === 'undefined') {
-        // ブラウザがページと同時にダウンロードを開始する
+        // ブラウザはページと同時にダウンロードを開始します
         preload(`/api/openapi/${id}`, { as: 'fetch', crossOrigin: 'anonymous' });
         const { openapi } = await import('@/lib/openapi');
         return (await openapi.getSchema(id)).bundled;
@@ -92,7 +387,7 @@ export const openapi = createOpenAPI({
   export const OpenAPIPage = createOpenAPIPage({
     async loadDocument(id) {
       if (import.meta.env.SSR) {
-        // ブラウザがページと同時にダウンロードを開始する
+        // ブラウザはページと同時にダウンロードを開始します
         preload(`/api/openapi/${id}`, { as: 'fetch', crossOrigin: 'anonymous' });
         const { openapi } = await import('@/lib/openapi');
         return (await openapi.getSchema(id)).bundled;
@@ -172,7 +467,7 @@ export const openapi = createOpenAPI({
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  TanStack Start のルートローダーはサーバーとブラウザの両方で実行されるため、docs ルートでは `loadDocument` を使わずにドキュメントを読み込めます。ブラウザがまだドキュメントを持っていない場合にのみ、サーバー関数を呼び出してください。
+  TanStack Start のルートローダーはサーバーとブラウザの両方で実行されるため、docs ルートでは `loadDocument` を使わずにドキュメントを読み込めます。server function は、ブラウザがまだドキュメントを保持していない場合にのみ呼び出してください。
 
   ```tsx title="src/routes/docs/$.tsx"
   import { createServerFn } from '@tanstack/react-start';
@@ -210,29 +505,29 @@ export const openapi = createOpenAPI({
 
 <show when={props.framework !== 'tanstack-start'}>
   * `loadDocument` は生成された MDX ファイルでも使用できます。
-  * [Fumadocs CLI でインストールした UI](/docs/integrations/openapi/api-page#full-ui) では、`loadDocument` を `createOpenAPIRenderer()` に渡してください。
-  * ブラウザは各ドキュメントをリロードまで保持します。`disableCache` を使用する場合は、`includeDocument` を有効のままにしてください。
+  * [Fumadocs CLI でインストールした UI](/docs/integrations/openapi/api-page#full-ui) の場合は、`loadDocument` を `createOpenAPIRenderer()` に渡してください。
+  * ブラウザは各ドキュメントをリロードまで保持します。`disableCache` を使用する場合は、`includeDocument` を有効にしたままにしてください。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
   * 生成された MDX ファイルを使用する場合は、代わりにドキュメントを `preloaded.docs` に配置してください。
-  * ブラウザは各ドキュメントをリロードまで保持します。`disableCache` を使用する場合は、`includeDocument` を有効のままにしてください。
+  * ブラウザは各ドキュメントをリロードまで保持します。`disableCache` を使用する場合は、`includeDocument` を有効にしたままにしてください。
 </show>
 
 ## プロキシの作成 [#creating-proxy]
 
-プロキシサーバーを使うと、ブラウザの CORS 制限を受けずに HTTP リクエストを送信できます。API プレイグラウンドでは、次の用途でプロキシを使用します。
+プロキシサーバーは、ブラウザの CORS 制限を受けずに HTTP リクエストを送信します。API プレイグラウンドでは、次の用途でプロキシを使用します。
 
 * CORS でオリジンが許可されていない API エンドポイントへのリクエスト
 * コンフィデンシャルクライアント(クライアントシークレットを持つクライアント)による OAuth リクエストおよびデバイスフロー
 
 <Callout type="warn">
-  プロキシは認証なしで公開されます。リクエストのヘッダーとボディは、`Authorization` を含めてそのまま転送されます。[`allowedOrigins`](#allowed-origins) と `filterRequest` でアクセスを制限してください。
+  プロキシは認証なしで公開されます。`Authorization` を含め、リクエストのヘッダーとボディをそのまま転送します。[`allowedOrigins`](#allowed-origins) と `filterRequest` を使用してアクセスを制限してください。
 </Callout>
 
 ### セットアップ [#setup]
 
-プレイグラウンドは、オペレーションのメソッドを URL に含めたうえで、リクエストを `POST` としてプロキシに送信します。このためのルートハンドラーを作成してください。
+プレイグラウンドはプロキシへのリクエストを `POST` で送信し、オペレーションのメソッドは URL に含めます。このリクエストを処理するルートハンドラーを作成してください。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/proxy/route.ts"
@@ -303,7 +598,7 @@ export const openapi = createOpenAPI({
   このルートはオンデマンドで実行されるため、プロジェクトに[アダプター](https://docs.astro.build/en/guides/on-demand-rendering/)が必要です。
 </show>
 
-次に、`createOpenAPI()` でこのルートの URL を指定します。
+次に、`createOpenAPI()` でプロキシの URL を設定します。
 
 ```ts title="lib/openapi.ts"
 import { createOpenAPI } from 'fumadocs-openapi/server';
@@ -316,7 +611,7 @@ export const openapi = createOpenAPI({
 ### 許可するオリジン [#allowed-origins]
 
 デフォルトでは、プロキシはすべてのパブリックなオリジンを受け入れますが、プライベートネットワーク上のホスト (例: `localhost`) は拒否し、サイトの Cookie も転送しません。
-プロキシを制限したい場合や、プライベートな API をプロキシしたい場合は、プロキシルートで許可するオリジンを指定してください。
+プロキシの対象を制限したい場合や、プライベートな API をプロキシしたい場合は、プロキシルートで許可するオリジンを指定してください。
 
 ```ts
 openapi.createProxy({
@@ -328,7 +623,7 @@ openapi.createProxy({
 リダイレクト先も同じルールでチェックされます。
 
 <Callout type="warn">
-  プライベートネットワークへのリクエストの拒否には、Node.js または Deno が必要です。Bun などのその他のランタイムでは、
+  プライベートネットワークへのリクエストを拒否するには、Node.js または Deno が必要です。Bun などの他のランタイムでは、
   `allowedOrigins` を指定してください。
 </Callout>
 
@@ -344,7 +639,7 @@ openapi.createProxy({
 ## OAuth リダイレクト [#oauth-redirect]
 
 OAuth プロバイダーは登録済みのリダイレクト URI しか受け付けませんが、API プレイグラウンドはデフォルトで現在のページにリダイレクトします。
-すべてのページで共通のリダイレクト URI として使うルートハンドラーを作成してください。このハンドラーが、フローを開始したページへユーザーを戻します。
+ルートハンドラーを作成し、すべてのページ共通のリダイレクト URI として使用してください。このハンドラーは、フローを開始したページにユーザーを戻します。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/oauth/route.ts"
@@ -415,7 +710,7 @@ OAuth プロバイダーは登録済みのリダイレクト URI しか受け付
   このルートはオンデマンドで実行されるため、プロジェクトに[アダプター](https://docs.astro.build/en/guides/on-demand-rendering/)が必要です。
 </show>
 
-このルートの URL を `createOpenAPIPage()` に渡し、完全な URL(例: `https://docs.example.com/api/oauth`)を OAuth プロバイダーに登録してください。
+その URL を `createOpenAPIPage()` に渡し、完全な URL (例: `https://docs.example.com/api/oauth`) を OAuth プロバイダーに登録してください。
 
 ```tsx title="components/api-page.tsx"
 export const OpenAPIPage = createOpenAPIPage({
@@ -423,8 +718,8 @@ export const OpenAPIPage = createOpenAPIPage({
 });
 ```
 
-<Callout title="Content Security Policy（CSP）">
-  ハンドラーは、自身のルートから配信されるスクリプトを使ってユーザーを元のページに戻します。そのルートに Content Security Policy が適用される場合は、`'self'` のスクリプトを許可する必要があります。`'strict-dynamic'` を含むポリシーでは `'self'` が無視されるため、その場合はルートをポリシーの対象から除外してください。
+<Callout title="Content Security Policy">
+  ハンドラーは、自身のルートから配信されるスクリプトを使ってユーザーを元のページに戻します。そのルートに Content Security Policy が適用される場合は、`'self'` のスクリプトを許可する必要があります。`'strict-dynamic'` を含むポリシーでは `'self'` が無視されるため、その場合はルートをポリシーの適用対象から除外してください。
 </Callout>
 
 ### 静的サイト [#static-sites]
@@ -497,7 +792,7 @@ export const OpenAPIPage = createOpenAPIPage({
     plugins: [
       tanstackStart({
         prerender: { enabled: true },
-        // このルートにリンクするページはないため、デフォルトのクロール開始地点と一緒に指定します
+        // このルートにリンクするページがないため、デフォルトのクロール開始点と併せて指定します
         pages: [{ path: '/' }, { path: '/api/oauth.html' }], // [!code ++]
       }),
       // ...
@@ -531,4 +826,4 @@ export const OpenAPIPage = createOpenAPIPage({
   静的ビルドでは、アダプターがなくてもルートが事前レンダリングされます。
 </show>
 
-リダイレクト URI には、`oauthRedirectUrl: '/api/oauth.html'` のように `.html` の URL を指定してください。スクリプトはページ内に埋め込まれるため、このルートに適用される Content Security Policy でインラインスクリプトを許可する必要があります。
+`oauthRedirectUrl: '/api/oauth.html'` のように、`.html` の URL をリダイレクト URI として指定してください。スクリプトはページ内に埋め込まれるため、このルートに適用される Content Security Policy ではインラインスクリプトを許可する必要があります。

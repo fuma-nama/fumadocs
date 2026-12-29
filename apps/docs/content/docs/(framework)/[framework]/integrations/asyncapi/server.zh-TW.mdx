@@ -11,16 +11,16 @@ Fumadocs AsyncAPI 的主要設定。
 
 ### `input` [#input]
 
-要讀取的 AsyncAPI schema。
+要讀取的 AsyncAPI schema，可以是：
 
 * 檔案路徑
 * 外部 URL
-* 函式 (詳見下文) 
+* 函式 (請見下方說明) 
 
-只有列於此處的 schema 才能載入，若將其他 ID 傳入 `getSchema()`，或由頁面預先載入其他 ID，都會拋出錯誤。
+只有列在這裡的 schema 才能載入；若傳入 `getSchema()` 或由頁面預先載入的是其他 ID，都會拋出錯誤。
 
 <Callout type="warn">
-  請勿將不受信任的 schema 傳給 `input`，因為其中的 `$ref` 能讀取本機檔案並擷取任意 URL，連私有主機也不例外。
+  請勿將不受信任的 schema 傳入 `input`，因為其中的 `$ref` 能讀取本機檔案並擷取任意 URL，私有主機也不例外。
 </Callout>
 
 ```ts tab="Basic"
@@ -36,7 +36,7 @@ import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
 export const asyncapi = createAsyncAPI({
   input: {
-    // [id]：下載後的 AsyncAPI schema
+    // [id]：下載而來的 AsyncAPI schema
     galaxy: async () => {
       const res = await fetch('https://example.com/asyncapi.yaml');
       return res.text();
@@ -47,7 +47,7 @@ export const asyncapi = createAsyncAPI({
 
 ### `disableCache` [#disablecache]
 
-停用已載入 schema 的快取。適合在開發階段 schema 頻繁變動時使用。
+停用已載入 schema 的快取。在開發階段 schema 經常變動時特別實用。
 
 ```ts
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
@@ -58,22 +58,300 @@ export const asyncapi = createAsyncAPI({
 });
 ```
 
+## 產生頁面 [#generating-pages]
+
+`staticSource()` 與 `dynamicSource()` 會為您的 [`loader()`](/docs/integrations/asyncapi#generate-pages) 產生頁面，兩者皆支援以下選項：
+
+```ts title="lib/source.ts"
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  // 產生頁面所在的資料夾
+  baseDir: 'asyncapi',
+  groupBy: 'tag',
+  meta: true,
+});
+```
+
+### `per` [#per]
+
+選擇每個頁面包含的內容，預設為 `operation`。
+
+| 模式        | 內容                         | 檔案路徑                |
+| --------- | -------------------------- | ------------------- |
+| tag       | 標籤相同的 operation            | `{tag_name}.mdx`    |
+| file      | 位於同一個 schema 檔案的 operation | `{file_name}.mdx`   |
+| operation | 每個 operation 各自一頁          | `{operationId}.mdx` |
+| custom    | 請參閱下方說明                    | N/A                 |
+
+使用 `tag` 時，請在 `info.tags` 中定義標籤，用來描述各標籤對應的頁面。`x-displayName` 可設定標題：
+
+```yaml title="asyncapi.yaml"
+info:
+  tags:
+    - name: lighting
+      description: Operations related to streetlights.
+      x-displayName: Lighting
+```
+
+使用 `custom` 時，請自行建立頁面：
+
+```ts
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    for (const [id, item] of Object.entries(builder.document.operations ?? {})) {
+      const operation = builder.dereferenceShallow(item);
+
+      builder.create({
+        type: 'operation',
+        schemaId: builder.id,
+        item: { id, action: operation.action },
+        path: `${id}.mdx`,
+        info: {
+          title: operation.title ?? id,
+          description: operation.description,
+        },
+      });
+    }
+  },
+});
+```
+
+### `groupBy` [#groupby]
+
+將 `operation` 模式產生的頁面依資料夾分組。
+
+| 值          | 輸出                                |
+| ---------- | --------------------------------- |
+| tag        | `{tag}/{operationId}.mdx`         |
+| channel    | `{channel key}/{operationId}.mdx` |
+| none (預設)  | `{operationId}.mdx`               |
+
+沒有標籤的 operation 會歸入 `unknown` 資料夾。
+
+### `name` [#name]
+
+自訂頁面的檔案名稱：
+
+```ts
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  name: (output) => (output.type === 'operation' ? `my-dir/${output.item.id}` : 'my-dir/filename'),
+});
+```
+
+### `meta` [#meta]
+
+為資料夾產生 [`meta.json`](/docs/page-conventions#meta) 檔案。預設情況下，每個群組都會是一個資料夾。若要改以分隔符顯示群組：
+
+```ts
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
+### MDX 檔案 [#mdx-files]
+
+`generateFiles()` 則會改為將頁面寫入您的內容目錄。它接受上述選項，另外也提供一些用於設定檔案內容的選項：
+
+```ts title="scripts/generate-docs.ts"
+import { generateFiles } from '@fumadocs/asyncapi';
+import { asyncapi } from '@/lib/asyncapi';
+
+void generateFiles({
+  input: asyncapi,
+  output: './content/docs',
+  // 建議啟用，除非描述會破壞 MDX 語法
+  includeDescription: true,
+  // 選用：在 frontmatter 中新增屬性
+  frontmatter: (title, description) => ({ myProperty: 'hello' }),
+  // 選用：將元件匯入每個檔案
+  imports: [{ names: ['API_BASE_URL'], from: '@/constants' }],
+  // 選用：產生一個以卡片連結至其他頁面的索引頁
+  index: {
+    url: { baseUrl: '/docs', contentDir: './content/docs' },
+    items: [{ path: 'index.mdx', description: 'All available pages' }],
+  },
+});
+```
+
+```bash
+bun ./scripts/generate-docs.ts
+```
+
+將 `<AsyncAPIPage />` 加入您的 MDX 元件：
+
+<show when={props.framework === 'next'}>
+  ```tsx title="app/docs/[[...slug]]/page.tsx"
+  // [!code ++:2]
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+
+  export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        AsyncAPIPage: async (props) => (
+          <AsyncAPIPage {...await asyncapi.preloadAsyncAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'react-router'}>
+  ```tsx title="app/routes/docs.tsx"
+  // [!code ++:3]
+  import type { MDXComponents } from 'mdx/types';
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+
+  export async function loader({ params }: Route.LoaderArgs) {
+    // ...
+    return {
+      path: page.path,
+      pageTree: await source.serializePageTree(source.getPageTree()),
+      ...(await asyncapi.preloadAsyncAPIPage(page)), // [!code ++]
+    };
+  }
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  export default function Page({ loaderData }: Route.ComponentProps) {
+    const { path, pageTree, preloaded } = useFumadocsLoader(loaderData); // [!code highlight]
+
+    return (
+      <DocsLayout {...baseOptions()} tree={pageTree}>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </DocsLayout>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'tanstack-start'}>
+  ```tsx title="src/routes/docs/$.tsx"
+  // [!code ++:4]
+  import type { MDXComponents } from 'mdx/types';
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+  import type { AsyncAPI } from '@fumadocs/asyncapi';
+
+  // [!code ++:7]
+  // server function 回傳結果的型別層級檢查無法驗證 AsyncAPI 文件，
+  // 因此需將其註冊為可序列化（若無法解析 `@tanstack/router-core`，請先安裝）
+  declare module '@tanstack/router-core' {
+    interface SerializableExtensions {
+      asyncapiDocument: AsyncAPI.AsyncAPIObject;
+    }
+  }
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  })
+    .validator((slugs: string[]) => slugs)
+    .handler(async ({ data: slugs }) => {
+      // ...
+      return {
+        path: page.path,
+        ...(await asyncapi.preloadAsyncAPIPage(page)), // [!code ++]
+      };
+    });
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  function Page() {
+    const { path, preloaded } = Route.useLoaderData(); // [!code highlight]
+
+    return (
+      <Suspense>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </Suspense>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```tsx title="src/pages/docs/[...slugs].tsx"
+  // [!code ++:2]
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+
+  export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        AsyncAPIPage: async (props) => (
+          <AsyncAPIPage {...await asyncapi.preloadAsyncAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'astro'}>
+  ```tsx title="src/components/mdx.tsx"
+  import { AsyncAPIPage } from '@/components/api-page'; // [!code ++]
+
+  export default getMDXComponents({
+    wrapper: DocsBody,
+    // [!code ++]
+    AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={{ docs: {} }} />,
+  });
+  ```
+
+  MDX 元件模組由所有頁面共用，因此無法逐頁預先載入文件。請改用 [`loadDocument`](#loading-documents-once) 載入。
+</show>
+
+若要在頁面樹中顯示徽章，請將 `asyncapi.loaderPlugin()` 加到 `loader()` 的 `plugins` 中。
+
 ## 只載入一次文件 [#loading-documents-once]
 
-頁面會透過 props 接收完整的文件，因此每次載入頁面、導覽或預先擷取時，都會再傳送一次文件。若文件較大，建議不要透過 props 傳遞：
+頁面會透過 props 接收完整的文件，因此每次載入頁面、導覽及預先擷取時，都會重新傳送一次文件。若文件較大，建議不要將其傳入：
 
 ```ts title="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
 export const asyncapi = createAsyncAPI({
-  // ID 最終會出現在 URL 中，請確保可安全用於 URL
+  // ID 會出現在 URL 中，請確保其可安全用於 URL
   input: { streetlights: './streetlights.yaml' },
   includeDocument: false, // [!code ++]
 });
 ```
 
 <show when={props.framework !== 'tanstack-start'}>
-  傳入 `loadDocument`，即可讓每份文件在每個瀏覽器工作階段中只載入一次。此函式也會在伺服器端算繪期間執行：
+  傳入 `loadDocument`，即可讓每份文件在每個瀏覽器工作階段中只載入一次。它也會在伺服器端算繪時執行：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -85,7 +363,7 @@ export const asyncapi = createAsyncAPI({
   export const AsyncAPIPage = createAsyncAPIPage({
     async loadDocument(id) {
       if (typeof window === 'undefined') {
-        // 瀏覽器會在載入頁面時一併開始下載
+        // 瀏覽器會隨頁面一併開始下載
         preload(`/api/asyncapi/${id}`, { as: 'fetch', crossOrigin: 'anonymous' });
         const { asyncapi } = await import('@/lib/asyncapi');
         return (await asyncapi.getSchema(id)).bundled;
@@ -105,7 +383,7 @@ export const asyncapi = createAsyncAPI({
   export const AsyncAPIPage = createAsyncAPIPage({
     async loadDocument(id) {
       if (import.meta.env.SSR) {
-        // 瀏覽器會在載入頁面時一併開始下載
+        // 瀏覽器會隨頁面一併開始下載
         preload(`/api/asyncapi/${id}`, { as: 'fetch', crossOrigin: 'anonymous' });
         const { asyncapi } = await import('@/lib/asyncapi');
         return (await asyncapi.getSchema(id)).bundled;
@@ -185,7 +463,7 @@ export const asyncapi = createAsyncAPI({
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  TanStack Start 的路由載入器會同時在伺服器與瀏覽器上執行，因此您的文件路由不需要 `loadDocument` 也能載入文件。只有在瀏覽器尚未取得文件時，才需要呼叫 server function：
+  TanStack Start 的路由載入器會同時在伺服器與瀏覽器上執行，因此您的文件路由不需要 `loadDocument` 也能載入文件。只有在瀏覽器尚未取得該文件時，才需要呼叫 server function：
 
   ```tsx title="src/routes/docs/$.tsx"
   import { createServerFn } from '@tanstack/react-start';
@@ -213,7 +491,7 @@ export const asyncapi = createAsyncAPI({
 
   function Page() {
     const page = useFumadocsLoader(Route.useLoaderData());
-    // 第一個頁面的文件也要記錄
+    // 第一個頁面的文件也一併記錄
     if (page.type === 'asyncapi' && typeof window !== 'undefined')
       documents.set(page.props.document, page.props.payload.bundled!);
     // ...
@@ -223,11 +501,11 @@ export const asyncapi = createAsyncAPI({
 
 <show when={props.framework !== 'tanstack-start'}>
   * `loadDocument` 同樣適用於產生的 MDX 檔案。
-  * 若使用[由 Fumadocs CLI 安裝的 UI](/docs/integrations/asyncapi/api-page#full-ui)，請將 `loadDocument` 傳入 `createAsyncAPIRenderer()`。
-  * 瀏覽器會保留每份文件，直到頁面重新載入為止。使用 [`disableCache`](#disablecache) 時，請保持開啟 `includeDocument`。
+  * 若使用[透過 Fumadocs CLI 安裝的 UI](/docs/integrations/asyncapi/api-page#full-ui)，請將 `loadDocument` 傳給 `createAsyncAPIRenderer()`。
+  * 瀏覽器會保留每份文件，直到重新載入頁面為止。若使用 [`disableCache`](#disablecache)，請維持開啟 `includeDocument`。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
   * 若使用產生的 MDX 檔案，請改將文件放入 `preloaded.docs`。
-  * 瀏覽器會保留每份文件，直到頁面重新載入為止。使用 [`disableCache`](#disablecache) 時，請保持開啟 `includeDocument`。
+  * 瀏覽器會保留每份文件，直到重新載入頁面為止。若使用 [`disableCache`](#disablecache)，請維持開啟 `includeDocument`。
 </show>
