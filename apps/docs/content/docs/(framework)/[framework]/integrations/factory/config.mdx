@@ -36,6 +36,8 @@ export default defineConfig({
 
 ### Vite Config
 
+<show when={props.framework !== 'astro'}>
+
 Factory loads `factory.config.ts` using `factory.vite.ts`. Include the Vite plugins and path aliases required by your `lib/source.ts`, without framework plugins:
 
 ```ts title="factory.vite.ts"
@@ -49,7 +51,24 @@ export default defineConfig({
 });
 ```
 
-On Astro, `factory.vite.ts` loads your Astro config via `getViteConfig()`, so you don't need to duplicate its plugins.
+</show>
+
+<show when={props.framework === 'astro'}>
+
+Factory loads `factory.config.ts` using `factory.vite.ts`, which reads your Astro config, so you don't need to duplicate its plugins:
+
+```ts title="factory.vite.ts"
+import { sync } from 'astro';
+import { getViteConfig } from 'astro/config';
+
+// the content that `astro dev` reads
+const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
+await sync(astro);
+
+export default getViteConfig({}, astro);
+```
+
+</show>
 
 ### Verification Commands
 
@@ -171,14 +190,14 @@ The agent can write anything from a source into your docs and pull requests. Onl
 
 </Callout>
 
-To collect input from the readers of your docs, like feedback, use a [source of Factory Cloud](/docs/cli/factory/cloud#sources).
+To collect input from the readers of your docs, like feedback, use a [source of Factory Cloud](https://factory.fumadocs.dev/docs/app#sources).
 
 ### Network Access
 
 Runs can only reach the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), and an error names each domain that was blocked. Your sources, tools and checks may need access to more domains, and to tokens:
 
-- **GitHub Actions**: [allowlist the domains](/docs/cli/factory/hosting#github-workflow), and [pass the tokens](/docs/cli/factory/hosting#custom-jobs) to the agent.
-- **Factory Cloud**: add the domains as [websites](/docs/cli/factory/cloud#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [secrets](/docs/cli/factory/cloud#secrets).
+- **GitHub Actions**: [allowlist the domains](/docs/integrations/factory/hosting#github-workflow), and [pass the tokens](/docs/integrations/factory/hosting#custom-jobs) to the agent.
+- **Factory Cloud**: add the domains as [websites](https://factory.fumadocs.dev/docs/settings#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [secrets](https://factory.fumadocs.dev/docs/settings#secrets).
 
 Only allow domains that you trust with your code, because a request can carry it in the URL.
 
@@ -204,7 +223,7 @@ export default defineConfig({
 });
 ```
 
-- `every` is the time between two runs in milliseconds. Without it, the job only runs when you [start it](/docs/cli/factory#usage).
+- `every` is the time between two runs in milliseconds. Without it, the job only runs when you [start it](/docs/integrations/factory#usage).
 - `task` can be a function. The run ends early if it returns nothing.
 
 Pass text from other people as `data`, because the agent doesn't follow instructions in it. This job reads the tickets since its last run:
@@ -227,7 +246,7 @@ Fumadocs sites have a weekly job named `upgrade`, which upgrades your Fumadocs p
 
 <Callout title="On GitHub Actions">
 
-Jobs run when the `schedule` of your workflow triggers, which is every Monday by default. Jobs that are due at the same time share a pull request. To run a job more often, change the `cron` of the [workflow](/docs/cli/factory/hosting#manual-setup), and keep a single entry under `schedule`.
+Jobs run when the `schedule` of your workflow triggers, which is every Monday by default. Jobs that are due at the same time share a pull request. To run a job more often, change the `cron` of the [workflow](/docs/integrations/factory/hosting#manual-setup), and keep a single entry under `schedule`.
 
 </Callout>
 
@@ -325,4 +344,4 @@ export default defineConfig({
 
 It runs `npx gt translate` with your `gt.config.json`, and stops the agent from editing the translated files. For another translation tool, run its command in [`afterAgent`](#generated-files).
 
-The command needs the API key of the service. On Factory Cloud, [add it as a secret](/docs/cli/factory/cloud#secrets). On GitHub Actions, the agent could read the key, so translate in a separate workflow instead.
+The command needs the API key of the service. On Factory Cloud, [add it as a secret](https://factory.fumadocs.dev/docs/settings#secrets). On GitHub Actions, the agent could read the key, so translate in a separate workflow instead.

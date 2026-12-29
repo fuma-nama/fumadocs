@@ -16,7 +16,7 @@ type Options = {
   model?: string;
 };
 
-const guide = 'https://fumadocs.dev/docs/cli/factory';
+const guide = 'https://fumadocs.dev/docs/integrations/factory';
 
 const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 

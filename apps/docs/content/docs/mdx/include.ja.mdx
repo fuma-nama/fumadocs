@@ -3,13 +3,13 @@ title: インクルード
 description: 他のファイルのコンテンツを再利用します。
 ---
 
-## 使い方 [#usage]
+## 使用方法 [#usage]
 
-Fumadocs MDX では、unified と Sätteri のどちらを使用する場合でも、[Remark Include](/docs/headless/mdx/remark-include) が常に有効になっています。
+Fumadocs MDX は、unified と Sätteri の両方で常に [Remark Include](/docs/headless/mdx/remark-include) を有効にします。
 
 ### コンテンツ [#content]
 
-別の Markdown/MDX ファイルのコンテンツを表示するには、`<include>` タグにそのファイルのパスを、インクルード元のファイルからの相対パスで指定します。
+別のMarkdown/MDXファイルのコンテンツを表示するには、`<include>`タグにそのファイル自身からの相対パスを指定します。
 
 ```mdx tab="MDX"
 <include>./another.mdx</include>
@@ -20,12 +20,12 @@ Fumadocs MDX では、unified と Sätteri のどちらを使用する場合で�
 ```
 
 <Callout type="warn">
-  信頼できないパスを `<include>` に渡さないでください。`.env` など、マシン上のあらゆるファイルが埋め込まれるおそれがあります。
+  信頼できないパスを `<include>` に渡さないでください。`.env` のような、マシン上の任意のファイルが埋め込まれる恐れがあります。
 </Callout>
 
 <Callout title="Markdown の場合">
-  Markdown (`.md`) ファイルでは JSX 構文を使用できません。代わりにディレクティブ構文を使用してください。
-  Sätteri はデフォルトでディレクティブを解析します。unified を使用する場合は、remark プラグインの `remark-directive` を追加してください。
+  Markdown (`.md`) ファイルは JSX 構文をサポートしていません。代わりにディレクティブ構文を使用してください。
+  Sätteri はデフォルトでディレクティブを解析します。unified では、`remark-directive` remark プラグインを追加します：
 
   ```ts title="source.config.ts"
   import { defineConfig } from 'fumadocs-mdx/config';
@@ -39,12 +39,12 @@ Fumadocs MDX では、unified と Sätteri のどちらを使用する場合で�
   });
   ```
 
-  HTML コメントや HTML コンテンツを扱うには、`rehype-raw` も必要になる場合があります。
+  HTML コメントやコンテンツを扱うには、`rehype-raw` も必要になる場合があります。
 </Callout>
 
 ### CodeBlock [#codeblock]
 
-その他の種類のファイルは、コードブロックとして表示されます。
+その他の種類のファイルの場合、コードブロックになります。
 
 ```mdx tab="MDX"
 <include>./script.ts</include>
@@ -60,7 +60,7 @@ Fumadocs MDX では、unified と Sätteri のどちらを使用する場合で�
 ::include[page.md]{lang=md meta='title="lib.md"'}
 ```
 
-コンテンツの一部の領域のみをインクルードすることもできます。
+コンテンツの特定の領域のみをインクルードできます:
 
 ```ts title="code.ts"
 export function fn() {
@@ -80,7 +80,7 @@ export function fn() {
 
 ### `cwd` [#cwd]
 
-相対パスを、現在のファイルではなく cwd を基準に解決します。
+現在のファイルからではなく、cwd から相対パスを解決します:
 
 ```mdx tab="MDX"
 <include cwd lang="tsx" meta='title="lib.ts"'>
@@ -94,78 +94,64 @@ export function fn() {
 
 ## 抽出 [#extraction]
 
-コンテンツファイルを参照する際は、ドキュメントの一部だけをインクルードすることもできます。
+Markdown/MDXファイルの一部のみをインクルードします。
 
-### セクション [#section]
+### 見出しによる指定 [#by-heading]
 
-`<section />` タグで囲みます：
+ファイルに記述されている通りに見出しを渡すと、その見出しと配下のコンテンツをインクルードできます:
 
-```mdx tab="a.mdx"
-## Hello World
+```mdx title="a.mdx"
+## Use `app.ts` with <Element />
 
-<section id="test">This is included</section>
+This is included.
+
+## Next Steps
 
 This is not included.
 ```
 
-```mdx tab="b.mdx"
-`a.mdx` のコンテンツをインクルードします：
-
-<include>a.mdx#test</include>
+```mdx tab="MDX"
+<include heading="Use `app.ts` with <Element />">./a.mdx</include>
 ```
 
-Markdown の場合：
+```md tab="Markdown"
+::include[./a.mdx]{heading="Use `app.ts` with <Element />"}
+```
+
+同じ見出しが複数ある場合、最初の見出しがインクルードされます。別の見出しをインクルードするには、IDを使用してください。
+
+### IDによる抽出 [#by-id]
+
+見出しに[カスタムID](/docs/headless/mdx/headings#custom-heading-id)を付与するか、任意のコンテンツをID付きの`<section>`で囲みます。
+
+```mdx tab="a.mdx"
+## Usage [#cli-usage]
+
+This is included with `#cli-usage`.
+
+<section id="note">This is included with `#note`.</section>
+```
 
 ```md tab="a.md"
-## Hello World
+## 使用方法 [#cli-usage]
 
-:::section{#test}
-This is included
+これは `#cli-usage` でインクルードされます。
+
+:::section{#note}
+これは `#note` でインクルードされます。
 :::
-
-This is not included.
 ```
 
-```md tab="b.md"
-`a.mdx` のコンテンツをインクルードします:
+次に、IDをパスに追加します:
 
-::include[a.md#test]
+```mdx tab="MDX"
+<include>./a.mdx#cli-usage</include>
+
+<include>./a.mdx#note</include>
 ```
 
-### 見出し [#heading]
+```md tab="Markdown"
+::include[./a.md#cli-usage]
 
-特定の見出し配下のコンテンツをインクルードします。
-
-```mdx tab="a.mdx"
-## Included Section
-
-ここに表示されます！
-
-## Not Included
-
-適当なテキストです。
-```
-
-```mdx tab="b.mdx"
-見出し配下のコンテンツ:
-
-<include>a.mdx#included-section</include>
-```
-
-Markdown の場合:
-
-```md tab="a.md"
-## Included Section
-
-I'm here!
-
-## Not Included
-
-Some random text.
-```
-
-```md tab="b.md"
-見出しの下のコンテンツ：
-
-::include[a.mdx#included-section]
+::include[./a.md#note]
 ```

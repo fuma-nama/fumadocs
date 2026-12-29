@@ -47,6 +47,311 @@ export const openapi = createOpenAPI({
 });
 ```
 
+## Generating Pages
+
+`staticSource()` and `dynamicSource()` generate pages for your [`loader()`](/docs/integrations/openapi#generate-pages), and share these options:
+
+```ts title="lib/source.ts"
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  // the folder of the generated pages
+  baseDir: 'openapi',
+  groupBy: 'tag',
+  meta: true,
+});
+```
+
+### `per`
+
+Choose what each page contains, default to `operation`.
+
+| mode      | content                        | file path                            |
+| --------- | ------------------------------ | ------------------------------------ |
+| tag       | operations with same tag       | `{tag_name}.mdx`                     |
+| file      | operations in same schema file | `{file_name}.mdx`                    |
+| operation | each operation                 | `{operationId ?? endpoint_path}.mdx` |
+| custom    | see below                      | N/A                                  |
+
+With `tag`, the `x-displayName` of a tag sets the title of its page. Tags without operations get no page.
+
+```yaml title="openapi.yaml"
+tags:
+  - name: test
+    description: this is a tag.
+    x-displayName: My Test Name
+```
+
+With `custom`, create the pages yourself:
+
+```ts
+import type { OperationOutput } from 'fumadocs-openapi';
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    const items = builder.extract();
+
+    for (const op of items.operations) {
+      const { pathItem, operation, displayName } = builder.fromExtractedOperation(op)!;
+
+      const entry: OperationOutput = {
+        type: 'operation',
+        schemaId: builder.id,
+        item: op,
+        path: '...',
+        info: {
+          title: displayName,
+          description: operation.description ?? pathItem.description,
+        },
+      };
+
+      builder.create(entry);
+    }
+  },
+});
+```
+
+### `groupBy`
+
+Group the pages of `operation` mode into folders.
+
+| value          | output                                                 |
+| -------------- | ------------------------------------------------------ |
+| tag            | `{tag}/{operationId ?? endpoint_path}.mdx`             |
+| route          | `{endpoint_path}/{method}.mdx` (ignores `name` option) |
+| none (default) | `{operationId ?? endpoint_path}.mdx`                   |
+
+Operations without tags are in the `unknown` folder.
+
+Tags follow the hierarchy of OpenAPI 3.2, also with `per: 'tag'`. A tag is nested in the folder of its `parent`, and only tags with the `nav` kind, or without a `kind`, make folders:
+
+```yaml title="openapi.yaml"
+tags:
+  - name: store
+    summary: Store
+    kind: nav
+  - name: products
+    parent: store
+
+paths:
+  /products:
+    get:
+      # output: store/products/listProducts.mdx
+      operationId: listProducts
+      tags: [products]
+```
+
+### `name`
+
+Customize the file name of a page:
+
+```ts
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  name(output) {
+    if (output.type !== 'operation') return 'my-dir/filename';
+
+    const operation = this.document.paths![output.item.path]![output.item.method]!;
+    return `my-dir/${operation.operationId}`;
+  },
+});
+```
+
+### `meta`
+
+Generate [`meta.json`](/docs/page-conventions#meta) files for the folders. By default, each group is a folder. To show groups as separators instead:
+
+```ts
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
+### MDX Files
+
+`generateFiles()` writes the pages into your content directory instead. It accepts the options above, and others for the content of files:
+
+```ts title="scripts/generate-docs.ts"
+import { generateFiles } from 'fumadocs-openapi';
+import { openapi } from '@/lib/openapi';
+
+void generateFiles({
+  input: openapi,
+  output: './content/docs',
+  // recommended, unless the descriptions break MDX syntax
+  includeDescription: true,
+  // optional: add properties to the frontmatter
+  frontmatter: (title, description) => ({ myProperty: 'hello' }),
+  // optional: import components into every file
+  imports: [{ names: ['API_BASE_URL'], from: '@/constants' }],
+  // optional: generate a page with cards that link to the other pages
+  index: {
+    url: { baseUrl: '/docs', contentDir: './content/docs' },
+    items: [{ path: 'index.mdx', description: 'All available pages' }],
+  },
+});
+```
+
+```bash
+bun ./scripts/generate-docs.ts
+```
+
+Add `<OpenAPIPage />` to your MDX components:
+
+<show when={props.framework === 'next'}>
+
+```tsx title="app/docs/[[...slug]]/page.tsx"
+// [!code ++:2]
+import { openapi } from '@/lib/openapi';
+import { OpenAPIPage } from '@/components/api-page';
+
+export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+  // ...
+  <MDX
+    components={getMDXComponents({
+      // [!code ++:3]
+      OpenAPIPage: async (props) => (
+        <OpenAPIPage {...await openapi.preloadOpenAPIPage(page)} {...props} />
+      ),
+    })}
+  />;
+}
+```
+
+</show>
+
+<show when={props.framework === 'react-router'}>
+
+```tsx title="app/routes/docs.tsx"
+// [!code ++:3]
+import type { MDXComponents } from 'mdx/types';
+import { openapi } from '@/lib/openapi';
+import { OpenAPIPage } from '@/components/api-page';
+
+export async function loader({ params }: Route.LoaderArgs) {
+  // ...
+  return {
+    path: page.path,
+    pageTree: await source.serializePageTree(source.getPageTree()),
+    ...(await openapi.preloadOpenAPIPage(page)), // [!code ++]
+  };
+}
+
+// [!code highlight]
+function Content({ path, components }: { path: string; components?: MDXComponents }) {
+  // ...
+  <MDX components={useMDXComponents(components)} />; // [!code highlight]
+}
+
+export default function Page({ loaderData }: Route.ComponentProps) {
+  const { path, pageTree, preloaded } = useFumadocsLoader(loaderData); // [!code highlight]
+
+  return (
+    <DocsLayout {...baseOptions()} tree={pageTree}>
+      <Content
+        path={path}
+        // [!code ++:3]
+        components={{
+          OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={preloaded} />,
+        }}
+      />
+    </DocsLayout>
+  );
+}
+```
+
+</show>
+
+<show when={props.framework === 'tanstack-start'}>
+
+```tsx title="src/routes/docs/$.tsx"
+// [!code ++:3]
+import type { MDXComponents } from 'mdx/types';
+import { openapi } from '@/lib/openapi';
+import { OpenAPIPage } from '@/components/api-page';
+
+const serverLoader = createServerFn({
+  method: 'GET',
+})
+  .validator((slugs: string[]) => slugs)
+  .handler(async ({ data: slugs }) => {
+    // ...
+    return {
+      path: page.path,
+      ...(await openapi.preloadOpenAPIPage(page)), // [!code ++]
+    };
+  });
+
+// [!code highlight]
+function Content({ path, components }: { path: string; components?: MDXComponents }) {
+  // ...
+  <MDX components={useMDXComponents(components)} />; // [!code highlight]
+}
+
+function Page() {
+  const { path, preloaded } = Route.useLoaderData(); // [!code highlight]
+
+  return (
+    <Suspense>
+      <Content
+        path={path}
+        // [!code ++:3]
+        components={{
+          OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={preloaded} />,
+        }}
+      />
+    </Suspense>
+  );
+}
+```
+
+</show>
+
+<show when={props.framework === 'waku'}>
+
+```tsx title="src/pages/docs/[...slugs].tsx"
+// [!code ++:2]
+import { openapi } from '@/lib/openapi';
+import { OpenAPIPage } from '@/components/api-page';
+
+export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+  // ...
+  <MDX
+    components={getMDXComponents({
+      // [!code ++:3]
+      OpenAPIPage: async (props) => (
+        <OpenAPIPage {...await openapi.preloadOpenAPIPage(page)} {...props} />
+      ),
+    })}
+  />;
+}
+```
+
+</show>
+
+<show when={props.framework === 'astro'}>
+
+```tsx title="src/components/mdx.tsx"
+import { OpenAPIPage } from '@/components/api-page'; // [!code ++]
+
+export default getMDXComponents({
+  wrapper: DocsBody,
+  // [!code ++]
+  OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={{ docs: {} }} />,
+});
+```
+
+The MDX components module is shared by every page, so it can't preload documents per page. Load them with [`loadDocument`](#loading-documents-once) instead.
+
+</show>
+
+To show badges in the page tree, add `openapi.loaderPlugin()` to the `plugins` of your `loader()`.
+
 ## Loading Documents Once
 
 Pages receive the whole document in their props, so every page load, navigation and prefetch sends it again. For large documents, leave it out:

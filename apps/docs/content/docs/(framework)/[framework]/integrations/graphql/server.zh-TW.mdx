@@ -11,14 +11,14 @@ Fumadocs GraphQL 的主要設定。
 
 ### `input` [#input]
 
-要讀取的 GraphQL schema，可以是以下其中一種：
+要讀取的 GraphQL schema，可以是下列其中一種：
 
 * 由 SDL 檔案路徑／URL 組成的陣列。
-* 以 schema ID -&gt; 輸入對應的 record。
+* 以 schema ID 對應輸入 (schema ID -&gt; 輸入) 的 record 物件。
 
-record 形式的輸入可接受 SDL 檔案路徑／URL、SDL 文字、introspection 結果、`GraphQLSchema` 實例，以及回傳上述任一項的函式。
+record 形式的輸入可接受 SDL 檔案路徑／URL、SDL 文字、introspection 結果、`GraphQLSchema` 實例，以及回傳上述內容的函式。
 
-只有列在此處的 schema 才能載入，若將其他 ID 傳入 `getSchema()` 則會擲出錯誤。
+只有列在此處的 schema 才能載入；若傳入 `getSchema()` 的是其他 ID，則會拋出錯誤。
 
 ```ts tab="Basic"
 import { createGraphQL } from '@fumadocs/graphql/server';
@@ -36,7 +36,7 @@ export const graphql = createGraphQL({
     // [id]: schema 輸入
     store: './store.graphql',
     remote: 'https://example.com/schema.graphql',
-    // 也可傳入函式，例如下載 introspection 結果
+    // 也可以使用函式，例如下載 introspection 結果
     galaxy: async () => {
       const res = await fetch('https://example.com/introspection.json');
       return res.json();
@@ -45,7 +45,7 @@ export const graphql = createGraphQL({
 });
 ```
 
-您可以傳入由多個 SDL 檔案組成的陣列，將它們合併為單一 schema，也支援型別擴充 (例如 `extend type Query`) 。
+您可以傳入一組 SDL 檔案的陣列，將它們合併成單一 schema，且支援型別擴充 (例如 `extend type Query`) 。
 
 ```ts
 import { createGraphQL } from '@fumadocs/graphql/server';
@@ -85,10 +85,10 @@ export const graphql = createGraphQL({
 });
 ```
 
-陣列會套用至所有 schema。每個具名 operation 都會成為其所選取根欄位頁面上的範例，取代自動產生的範例：
+陣列會套用至所有 schema。每個具名 operation 都會成為其所選取根欄位頁面上的範例，並取代自動產生的範例：
 
 ```graphql title="examples.graphql"
-# 客戶的公開資料。
+# 客戶的公開個人資料。
 query CustomerProfile($id: ID! = "cus_42") {
   customer(id: $id) {
     id
@@ -99,18 +99,18 @@ query CustomerProfile($id: ID! = "cus_42") {
 
 | 範例          | 來源                                                         |
 | ----------- | ---------------------------------------------------------- |
-| title       | operation 名稱，例如 `CustomerProfile` 會變成 **Customer Profile** |
+| title       | operation 名稱，例如 `CustomerProfile` 會轉為 **Customer Profile** |
 | description | operation 的 `"""` 描述，或其正上方的 `#` 註解，以 Markdown 撰寫           |
-| variables   | 變數的預設值 (不寫在 query 中) ，或為必填變數自動產生的值                         |
-| response    | 根據選取的欄位產生                                                  |
+| variables   | 變數的預設值 (不會寫入查詢中) ，或為必要變數自動產生的值                             |
+| response    | 根據選取集產生                                                    |
 
-每個 operation 的名稱都必須是唯一的，且必須符合 schema，否則建置會失敗。
+operation 的名稱必須唯一，且必須符合 schema，否則建置會失敗。
 
-根欄位的引數必須是同名的變數，例如 `customer(id: $id)`，這樣互動測試區才能編輯這些引數。
+根欄位的引數必須是同名的變數，例如 `customer(id: $id)`，這樣互動測試區才能編輯它們。
 
 ### `disableCache` [#disablecache]
 
-停用已載入之 schema 與範例的快取。若 schema 與範例在開發期間經常變動，此選項會很實用。
+停用已載入的 schema 與範例的快取。在開發期間，若 schema 與範例經常變動，這個選項會很實用。
 
 ```ts
 import { createGraphQL } from '@fumadocs/graphql/server';
@@ -121,22 +121,139 @@ export const graphql = createGraphQL({
 });
 ```
 
+## 產生頁面 [#generating-pages]
+
+`staticSource()` 與 `dynamicSource()` 會為您的 `loader()` 產生頁面，兩者的選項相同。
+
+```ts title="lib/source.ts"
+export const source = loader(
+  {
+    docs: docs.toFumadocsSource(),
+    graphql: await graphql.staticSource({
+      baseDir: 'graphql',
+    }),
+  },
+  // ...
+);
+```
+
+### `per` [#per]
+
+自訂頁面的內容，預設為 `item`。
+
+| 模式     | 內容                                                   | 檔案路徑              |
+| ------ | ---------------------------------------------------- | ----------------- |
+| item   | 每個 operation 各一頁；搭配 `includeTypes` 時，每個具名型別也各一頁      | `{name}.mdx`      |
+| file   | 一個 schema 的所有 operation；搭配 `includeTypes` 時，也包含其具名型別 | `{file_name}.mdx` |
+| custom | 請見下方說明                                               | N/A               |
+
+設為 `custom` 時，您可以傳入一個函式，完全自訂產生流程：
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    builder.create({
+      type: 'operation',
+      path: 'my-orders.mdx',
+      info: { title: 'My Orders' },
+      item: { kind: 'query', name: 'orders' },
+    });
+  },
+});
+```
+
+### `groupBy` [#groupby]
+
+使用 `per: 'item'` 時，可自訂產生的頁面要如何分組到資料夾中，預設為 `kind`。
+
+| 模式   | 資料夾                              |
+| ---- | -------------------------------- |
+| kind | 依種類分組，例如 `queries/`、`mutations/` |
+| none | 不建立資料夾                           |
+
+您也可以傳入一個函式，用來回傳項目的群組名稱：
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  groupBy: (entry) => (entry.type === 'operation' ? 'operations' : 'types'),
+});
+```
+
+### `includeOperations` &amp; `includeTypes` [#includeoperations--includetypes]
+
+篩選要產生文件的 operation (query/mutation/subscription 欄位) 與具名型別。
+
+* `includeOperations`：在 `per: 'item'` 時為每個 operation 各產生一個頁面，預設為 `true`。
+* `includeTypes`：具名型別。在 `per: 'item'` 時各自擁有獨立頁面，在 `per: 'file'` 時則併入該檔案的頁面，預設為 `false`。無論採用哪種方式，operation 頁面都會顯示其使用的型別。
+
+型別頁面會顯示該型別的使用位置，並與其他型別頁面及 operation 互相連結。
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  // 略過訂閱操作
+  includeOperations: (kind, field) => kind !== 'subscription',
+  // 為型別產生文件，內部型別除外
+  includeTypes: (type) => !type.name.startsWith('Internal'),
+});
+```
+
+### `name` &amp; `slugify` [#name--slugify]
+
+自訂所產生頁面的檔案名稱。
+
+GraphQL 名稱本身已可安全用於 URL，因此預設會保留原始名稱 (包含大小寫) 。
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  per: 'item',
+  name: (entry) => entry.item.name.toLowerCase(),
+});
+```
+
+`slugify` 會將群組名稱 (預設也包含項目名稱) 轉換為適合用於 URL 的路徑片段。
+
+### `meta` [#meta]
+
+產生 `meta.json` 檔案以自訂頁面樹，預設為停用。
+
+| `folderStyle` | 頁面樹                   |
+| ------------- | --------------------- |
+| folder        | 每個群組各一個資料夾 (預設)       |
+| separator     | 每個群組各一個分隔符，其下列出該群組的頁面 |
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
 ## 只載入一次 Schema [#loading-schemas-once]
 
-頁面會透過 props 接收完整的 schema，因此每次載入頁面、導覽或預先擷取時，都會再傳送一次。如果 schema 較大，建議不要傳入：
+頁面會透過 props 接收完整的 schema，因此每次載入頁面、導覽或預先擷取時都會重新傳送一次。如果 schema 很大，建議不要放進 props：
 
 ```ts title="lib/graphql.ts"
 import { createGraphQL } from '@fumadocs/graphql/server';
 
 export const graphql = createGraphQL({
-  // ID 會出現在 URL 中，請確保它們可安全用於 URL
+  // ID 會出現在 URL 中，請確保可安全用於 URL
   input: { store: './store.graphql' },
   includeSchema: false, // [!code ++]
 });
 ```
 
 <show when={props.framework !== 'tanstack-start'}>
-  傳入 `loadSchema`，即可讓每個 schema 的 SDL 在每次瀏覽器工作階段中只載入一次。此函式也會在伺服器端算繪時執行：
+  傳入 `loadSchema`，即可讓每個 schema 的 SDL 在每個瀏覽器工作階段中只載入一次。此函式在伺服器端算繪時也會執行：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -285,133 +402,16 @@ export const graphql = createGraphQL({
 
 <show when={props.framework !== 'tanstack-start'}>
   * 若使用[由 Fumadocs CLI 安裝的 UI](/docs/integrations/graphql/api-page#full-ui)，請將 `loadSchema` 傳入 `createGraphQLRenderer()`。
-  * 瀏覽器會保留每個 schema，直到重新載入頁面為止。若使用 [`disableCache`](#disablecache)，請讓 `includeSchema` 維持開啟。
+  * 瀏覽器會保留每個 schema，直到重新載入頁面為止。若使用 [`disableCache`](#disablecache)，請保持 `includeSchema` 開啟。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  * 瀏覽器會保留每個 schema，直到重新載入頁面為止。若使用 [`disableCache`](#disablecache)，請讓 `includeSchema` 維持開啟。
+  * 瀏覽器會保留每個 schema，直到重新載入頁面為止。若使用 [`disableCache`](#disablecache)，請保持 `includeSchema` 開啟。
 </show>
-
-## 產生頁面 [#generating-pages]
-
-`staticSource()` 與 `dynamicSource()` 會為您的 `loader()` 產生頁面，兩者的選項完全相同。
-
-```ts title="lib/source.ts"
-export const source = loader(
-  {
-    docs: docs.toFumadocsSource(),
-    graphql: await graphql.staticSource({
-      baseDir: 'graphql',
-    }),
-  },
-  // ...
-);
-```
-
-### `per` [#per]
-
-自訂每個頁面包含的內容，預設為 `item`。
-
-| 模式     | 內容                                                    | 檔案路徑              |
-| ------ | ----------------------------------------------------- | ----------------- |
-| item   | 每個 operation，以及搭配 `includeTypes` 時的每個具名型別             | `{name}.mdx`      |
-| file   | 一個 schema 中的所有 operation，以及搭配 `includeTypes` 時其中的具名型別 | `{file_name}.mdx` |
-| custom | 請見下方說明                                                | N/A               |
-
-設為 `custom` 時，您可以傳入一個函式，完全自訂產生流程：
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  per: 'custom',
-  toPages(builder) {
-    builder.create({
-      type: 'operation',
-      path: 'my-orders.mdx',
-      info: { title: 'My Orders' },
-      item: { kind: 'query', name: 'orders' },
-    });
-  },
-});
-```
-
-### `groupBy` [#groupby]
-
-在 `per: 'item'` 模式下，可自訂產生的頁面如何分組至資料夾，預設為 `kind`。
-
-| 模式   | 資料夾                              |
-| ---- | -------------------------------- |
-| kind | 依種類分組，例如 `queries/`、`mutations/` |
-| none | 不使用資料夾                           |
-
-您也可以傳入一個函式，回傳項目所屬的群組名稱：
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  groupBy: (entry) => (entry.type === 'operation' ? 'operations' : 'types'),
-});
-```
-
-### `includeOperations` &amp; `includeTypes` [#includeoperations--includetypes]
-
-篩選要產生文件的 operation (query／mutation／subscription 欄位) 與具名型別。
-
-* `includeOperations`：在 `per: 'item'` 時為每個 operation 各產生一個頁面，預設為 `true`。
-* `includeTypes`：具名型別，在 `per: 'item'` 時各自擁有獨立頁面，在 `per: 'file'` 時則併入該檔案的頁面中，預設為 `false`。無論採用哪種設定，operation 頁面都會顯示其使用到的型別。
-
-型別頁面會顯示該型別的使用位置，並與其他型別頁面及各個 operation 相互連結。
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  // 略過訂閱 operation
-  includeOperations: (kind, field) => kind !== 'subscription',
-  // 為型別產生文件，但排除內部型別
-  includeTypes: (type) => !type.name.startsWith('Internal'),
-});
-```
-
-### `name` &amp; `slugify` [#name--slugify]
-
-自訂所產生頁面的檔案名稱。
-
-GraphQL 名稱本身就能安全用於 URL，因此預設會保留原始名稱 (包含大小寫) 。
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  per: 'item',
-  name: (entry) => entry.item.name.toLowerCase(),
-});
-```
-
-`slugify` 會將群組名稱 (預設也包含項目名稱) 轉換為適用於 URL 的路徑片段。
-
-### `meta` [#meta]
-
-產生 `meta.json` 檔案以自訂頁面樹，預設為停用。
-
-| `folderStyle` | 頁面樹               |
-| ------------- | ----------------- |
-| folder        | 每個群組各一個資料夾 (預設)   |
-| separator     | 每個群組各一個分隔符，頁面置於其下 |
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  meta: { folderStyle: 'separator' },
-});
-```
 
 ## 供 LLM 使用的 Markdown [#markdown-for-llms]
 
-`page.data.getText()` 會以 Markdown 格式回傳頁面中的項目：operation 及其簽章、引數、範例，以及所用型別的 SDL；具名型別則包含其 SDL 與使用位置。例如在 [`docsLlms`](/docs/integrations/llms#markdown-for-llms) 中：
+`page.data.getText()` 會以 Markdown 格式回傳頁面中的項目：operation 及其簽章、引數、範例和所用型別的 SDL，以及具名型別及其 SDL 與用法。例如，在 [`docsLlms`](/docs/integrations/llms#markdown-for-llms) 中：
 
 ```ts
 import { llms } from 'fumadocs-core/source';
@@ -431,9 +431,9 @@ export const docsLlms = llms(source, {
 
 ## 載入器外掛 [#loader-plugin]
 
-`loaderPlugin()` 會在頁面樹中為 GraphQL 頁面加上以下標示：
+`loaderPlugin()` 會為頁面樹中的 GraphQL 頁面加上以下標示：
 
-* 為每個 operation 頁面加上 `query`/`mutation`/`subscription` 徽章。
+* 在每個 operation 頁面加上 `query`/`mutation`/`subscription` 徽章。
 * 為已棄用的 operation 加上刪除線。
 
 ```ts title="lib/source.ts"

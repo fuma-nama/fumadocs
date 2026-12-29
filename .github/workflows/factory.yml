@@ -1,4 +1,4 @@
-# The jobs of Fumadocs Factory, called from the repositories that use it: https://fumadocs.dev/docs/cli/factory
+# The jobs of Fumadocs Factory, called from the repositories that use it: https://fumadocs.dev/docs/integrations/factory
 # They call it at `main` with any version of the package, so changes have to work with the released ones.
 name: Factory
 
