@@ -1,6 +1,5 @@
 import type { Feature } from '@/features';
 import { addVitePlugin } from '@/codemod';
-import { docs } from './docs';
 import {
   addCssImport,
   addMdxComponents,
@@ -15,7 +14,6 @@ export const twoslash: Feature = {
   title: 'Twoslash',
   description:
     'type-check TypeScript code blocks and show their types on hover, with ```ts twoslash',
-  requires: [docs],
   supports: requiresMdxConfig,
   detect: (project) => mdxOptionsInclude(project, 'transformerTwoslash'),
   async apply(ctx) {

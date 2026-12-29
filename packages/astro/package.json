@@ -22,6 +22,7 @@
     ".": "./dist/index.js",
     "./loaders": "./dist/loaders.js",
     "./source": "./dist/source.js",
+    "./vite": "./dist/vite.js",
     "./package.json": "./package.json"
   },
   "publishConfig": {

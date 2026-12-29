@@ -1,4 +1,5 @@
 import { check } from '../prompt';
+import * as fumadocs from './fumadocs';
 
 export const setup = `Create \`factory.config.ts\` next to \`press.config\`, unless it's there, and make \`${check}\` pass. It loads the config with Vite, and \`factory.vite.ts\` next to it is the Vite config for that.
 
@@ -15,16 +16,20 @@ export const setup = `Create \`factory.config.ts\` next to \`press.config\`, unl
    };
    \`\`\`
 
-   - \`factory.vite.ts\` is \`export { default } from './vite.config';\`. On Astro it is this instead:
-
-     \`\`\`ts
-     import { sync } from 'astro';
-     import { getViteConfig } from 'astro/config';
-
-     const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
-     // loads the content collections, they are empty without it
-     await sync(astro);
-     export default getViteConfig({}, astro);
-     \`\`\`
+   - \`factory.vite.ts\` is \`export { default } from './vite.config';\`, and \`export { default } from '@fumadocs/astro/vite';\` on Astro.
    - If the installed version of Fumapress has no \`factory\` entry, leave out \`source\` and \`factory.vite.ts\`.
    - Change only these two files for it, not the site, and add no package.`;
+
+/** for a site from `create-fumapress` that has what the one of Fumadocs has */
+export const create = (
+  site: string,
+  introduction?: string,
+) => `${fumadocs.create(site, introduction)}
+
+The site uses Fumapress, which has no \`lib/shared.ts\`, \`lib/layout.shared.tsx\` or files for layouts and docs pages. Tell the author of the look what replaces them:
+
+- \`press.config.tsx\` has the name in \`site.name\`, the repository in \`site.git\`, and the logo and links in \`ui.layoutProps\`, as \`nav: { title }\` and \`links\`. \`ui.renderPage\` sets the layout of the docs: \`props.type === 'docs' ? props.renderDefault({ layout: 'notebook' }) : props.renderDefault()\`.
+- \`head\` in it links the favicon: \`[{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg' } }]\`.
+- \`content/meta.json\` puts the pages of \`content/docs\` at the top of the sidebar, so keep it and order them in \`content/docs/meta.json\`.
+- \`src/app.css\` imports the color scheme and \`src/styles/theme.css\`. The landing page is \`src/components/home-page.tsx\`.
+- Sitemap, RSS and llms.txt exist already. All options are at https://press.fumadocs.dev/docs/configuration.md.`;

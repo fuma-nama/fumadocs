@@ -14,6 +14,7 @@ export default defineConfig({
     'src/source.ts',
     'src/navigation.ts',
     'src/mdx-runtime.ts',
+    'src/vite.ts',
   ],
   // imported by the generated code
   exports: { enabled: true, exclude: ['./island', './navigation', './mdx-runtime'] },
