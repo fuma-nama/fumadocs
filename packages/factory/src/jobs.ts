@@ -72,10 +72,10 @@ export function dueJobs(cron: string, jobs: Jobs, now = new Date()): JobRun[] {
   if (!previous) return due;
   for (const [name, job] of Object.entries(jobs)) {
     if (!job || !job.every) continue;
-    const multiple = Math.floor(current.getTime() / job.every);
-    if (multiple === Math.floor(previous.getTime() / job.every)) continue;
-    const last = triggers.nextRun(new Date((multiple - 1) * job.every - 1))!;
-    due.push({ name, since: (last < previous ? last : previous).toISOString() });
+    const multiple = Math.floor(previous.getTime() / job.every);
+    if (multiple === Math.floor(current.getTime() / job.every)) continue;
+    const last = triggers.nextRun(new Date(multiple * job.every - 1))!;
+    due.push({ name, since: last.toISOString() });
   }
   return due;
 }

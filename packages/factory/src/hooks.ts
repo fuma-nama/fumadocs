@@ -57,7 +57,8 @@ export async function runHooks(
     try {
       await within(signal, Promise.resolve(plugin[hook](context)));
     } catch (error) {
-      output = (error as Error).message;
+      // the start of a run fails with it, so it can't be empty
+      output = (error as Error | undefined)?.message || String(error);
     }
     checks.push({ name: plugin.name, output });
   }

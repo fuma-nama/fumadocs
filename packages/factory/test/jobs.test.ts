@@ -29,6 +29,21 @@ test('a trigger starts each job once in its time', () => {
   expect(counts).toEqual({ daily: 60, weekly: 60, monthly: 14 });
 });
 
+test('nothing is missed when the triggers have gaps', () => {
+  const jobs: Jobs = { weekly: { every: 7 * day, task: work } };
+  const runs: string[] = [];
+  for (let month = 0; month < 12; month++)
+    for (const date of [1, 2]) {
+      const trigger = new Date(Date.UTC(2025, month, date));
+      const now = new Date(trigger.getTime() + 1);
+      for (const { since } of dueJobs('0 0 1,2 * *', jobs, now)) {
+        if (runs.length > 0) expect(since).toBe(runs.at(-1));
+        runs.push(trigger.toISOString());
+      }
+    }
+  expect(runs.length).toBeGreaterThan(11);
+});
+
 test('a service gets the time between the runs of each job', () => {
   expect(
     scheduleOf({ review: { every: day, task: work }, manual: { task: work }, upgrade: false }),

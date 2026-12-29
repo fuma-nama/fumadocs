@@ -4,10 +4,10 @@ import {
   createGateway,
   createUIMessageStreamResponse,
   isStepCount,
+  type ModelMessage,
   streamText,
   tool,
   toUIMessageStream,
-  type UIMessage,
   validateUIMessages,
 } from 'ai';
 import { z } from 'zod';
@@ -46,12 +46,17 @@ const rules = `You answer the questions of readers on a documentation site.
 const maxLength = 200_000;
 
 /** @returns `undefined` for anything but the messages of a reader and the chat */
-async function readMessages(body: string): Promise<UIMessage[] | undefined> {
+async function readMessages(body: string): Promise<ModelMessage[] | undefined> {
   try {
-    const { messages } = JSON.parse(body);
-    const valid = await validateUIMessages({ messages });
+    const messages = await validateUIMessages(JSON.parse(body));
     // it would replace the rules
-    if (!valid.some(({ role }) => role === 'system')) return valid;
+    if (messages.some(({ role }) => role === 'system')) return;
+    return await convertToModelMessages(messages, {
+      convertDataPart: ({ type, data }) =>
+        type === 'data-client'
+          ? { type: 'text', text: `[The reader is on this page: ${JSON.stringify(data)}]` }
+          : undefined,
+    });
   } catch {
     return;
   }
@@ -90,12 +95,7 @@ export async function answer(
     // Factory Cloud chooses the model
     model: factory('factory'),
     instructions: instructions ? `${rules}\n\n${instructions}` : rules,
-    messages: await convertToModelMessages(messages, {
-      convertDataPart: ({ type, data }) =>
-        type === 'data-client'
-          ? { type: 'text', text: `[The reader is on this page: ${JSON.stringify(data)}]` }
-          : undefined,
-    }),
+    messages,
     tools,
     stopWhen: isStepCount(8),
     abortSignal: request.signal,

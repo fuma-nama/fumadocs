@@ -16,7 +16,8 @@ export function generalTranslation({
   };
   const ignore = ['**/gt-lock.json'];
   for (const locale of locales)
-    if (locale !== defaultLocale) ignore.push(`**/*.${locale}.*`, `**/${locale}/**`);
+    if (locale !== defaultLocale)
+      ignore.push(`**/*.${locale}.*`, `**/${locale}/**`, `**/${locale}.json`);
   return {
     name: 'general-translation',
     ignore,
