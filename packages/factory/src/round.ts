@@ -18,7 +18,7 @@ import { requestOfJobs } from './jobs';
 import { formatResult } from './platform';
 import { siteOf } from './prepare';
 import { check, describeInstructions, describeTask, initRequest } from './prompt';
-import { canChange, canEdit, matches, type PreparedTask, type Result } from './task';
+import { canChange, matches, type PreparedTask, type Result } from './task';
 import { until, within } from './time';
 import { bash, createTools, describeTools } from './tools';
 
@@ -37,8 +37,8 @@ export interface RunState extends Round {
   tree: string;
   /** the files that a setup or the agent changed. What only a check writes is no edit, like generated types. */
   touched: string[];
-  /** the files that hooks of plugins wrote, older versions have none */
-  written?: string[];
+  /** the files that hooks of plugins wrote, with the hash of their content. Older versions have none. */
+  hooked?: [path: string, blob: string][];
   /** left to do until the conflicts are resolved */
   pending?: WorkspaceNeeds;
   checks: string[];
@@ -76,7 +76,7 @@ export async function start(
   const isSetup = task.kind === 'init' || task.kind === 'create';
   const before =
     isSetup && !isMerge ? (await git('rev-parse', 'HEAD^{tree}')).trim() : await snapshot(git);
-  const written = new Set<string>();
+  const written = new Map<string, string>();
   // a command could fail on the markers of conflicts
   if (!done && !isMerge) {
     const run = { git, task, plugins: config.plugins, edits: [], signal: time.signal, log };
@@ -97,7 +97,7 @@ export async function start(
     prepared,
     tree: prepared,
     touched,
-    written: [...written],
+    hooked: [...written],
     pending,
     checks,
     instructions: await describeInstructions(git, task, config),
@@ -155,7 +155,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   const { task, round, prepared } = state;
   const isMerge = hasConflicts(task);
   const edited = await snapshot(git);
-  const written = new Set(state.written);
+  const written = new Map(state.hooked);
   const { touched, edits, leftOut } = await readEdits(git, state, written, edited);
   const unresolved = await unresolvedConflicts(git, task, edits);
   const hasWork = isMerge || edits.values().some((file) => isAllowed(file, task, written));
@@ -208,24 +208,25 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       round: round + 1,
       tree,
       touched: [...touched],
-      written: [...written],
+      // with those that the agent overwrote, it can still restore them
+      hooked: [...new Map([...(state.hooked ?? []), ...written])],
       result,
       prompt: `${feedback.join('\n\n')}\n\nFix what your edits caused, and leave the rest. Then end with the title and the summary of all your edits again, for a reviewer who never saw this failure.`,
     };
 
   if (unresolved.length > 0)
     throw new Error(`merge conflicts were not resolved in: ${unresolved.join(', ')}`);
+  if (!isReply) {
+    result.files = await collectFiles(git, state, edits, written, tree);
+    for (const path of written.keys()) if (!canChange(path, task)) leftOut.push(path);
+  }
   // the template alone is no docs, its sample pages are gone before the agent starts
   if (
     task.kind === 'create' &&
     !task.pull &&
-    ![...edits.keys(), ...written].some((file) => file.endsWith('.mdx'))
+    !result.files.some(({ path, content }) => content !== null && path.endsWith('.mdx'))
   )
     throw new Error(formatResult(result));
-  if (!isReply) {
-    result.files = await collectFiles(git, state, edits, written, tree);
-    for (const path of written) if (!canChange(path, task)) leftOut.push(path);
-  }
   if (result.files.length === 0) {
     // a later run has to do it, only who waits for an answer gets one
     if (result.incomplete && !task.thread) throw new Error(formatResult(result));
@@ -240,24 +241,22 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
 const isAllowed = (
   { path, link }: ChangedFile,
   { files, generated }: PreparedTask,
-  written: ReadonlySet<string>,
+  written: ReadonlyMap<string, string>,
 ) => !link && canChange(path, { files, generated: written.has(path) ? generated : undefined });
 
 /**
  * finds the work of the agent in what changed
  *
- * @param written - loses the files that the agent overwrote, unless it reverted them
+ * @param written - loses the files that the agent overwrote
  */
-async function readEdits(git: Git, state: RunState, written: Set<string>, edited: string) {
+async function readEdits(git: Git, state: RunState, written: Map<string, string>, edited: string) {
   const touched = new Set(state.touched);
   // not from `before`, a setup can start with other work of the user
   const changes = new Map<string, ChangedFile>();
   for (const file of await changedFiles(git, state.prepared, edited)) changes.set(file.path, file);
-  for (const { path } of await changedFiles(git, state.tree, edited)) {
-    touched.add(path);
-    if (changes.has(path)) written.delete(path);
-    else if (canEdit(path, state.task.generated ?? [])) written.add(path);
-  }
+  for (const { path } of await changedFiles(git, state.tree, edited)) touched.add(path);
+  for (const { path, blob } of changes.values())
+    if (touched.has(path) && written.get(path) !== blob) written.delete(path);
   // an agent that starts a merge again touches all of its files, but only its own edits still differ
   const edits = new Map<string, ChangedFile>();
   for (const file of await changedFiles(git, state.before, edited))
@@ -276,7 +275,7 @@ async function runChecks(
   git: Git,
   { task, checks, pending }: RunState,
   edits: ReadonlyMap<string, ChangedFile>,
-  written: Set<string>,
+  written: Map<string, string>,
   signal: AbortSignal,
   log: Log,
 ): Promise<Pick<Result, 'checks'> & Pick<RunState, 'pending'>> {
@@ -298,7 +297,7 @@ async function runChecks(
       git,
       task,
       plugins: config.plugins,
-      edits: [...edits.keys(), ...written],
+      edits: [...edits.keys(), ...written.keys()],
       signal,
       log,
     };
@@ -329,7 +328,7 @@ async function collectFiles(
   git: Git,
   { task, before, prepared }: RunState,
   edits: ReadonlyMap<string, ChangedFile>,
-  written: ReadonlySet<string>,
+  written: ReadonlyMap<string, string>,
   tree: string,
 ): Promise<Result['files']> {
   const isEdit = ({ path }: ChangedFile) => edits.has(path) || written.has(path);
