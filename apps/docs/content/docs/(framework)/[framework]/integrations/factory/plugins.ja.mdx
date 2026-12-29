@@ -1,0 +1,77 @@
+---
+title: プラグイン
+description: リポジトリ間でオプションを共有し、エージェントの前後でスクリプトを実行します。
+---
+
+プラグインは `factory.config.ts` のオプションを拡張するもので、複数のリポジトリで同じ設定を再利用できます。
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    name: 'acme',
+    ignore: ['**/*.test.ts'],
+    checks: ['npm run lint'],
+    // エージェント向けの指示（毎回の実行で適用）
+    instructions: 'Write "sign in", never "log in".',
+  };
+}
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [acme()],
+});
+```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryPlugin" />
+
+## ファイルの生成 [#generating-files]
+
+ドキュメントの一部をスクリプトで生成している場合は、そのスクリプトをフック内で実行してください。そうすれば、生成されたファイルも同じプルリクエストに含まれます。次のプラグインは、スキーマが変更されると API ページを再生成します。
+
+```ts title="factory.config.ts"
+import type { FactoryPlugin } from '@fumadocs/factory';
+
+function openapi(): FactoryPlugin {
+  return {
+    name: 'openapi',
+    // エージェントは生成されたページを読み取れますが、編集はできません
+    ignore: ['content/docs/api'],
+    async beforeAgent({ changed, exec }) {
+      if (changed('openapi.yaml')) await exec('npm run generate:api');
+    },
+  };
+}
+```
+
+* エージェントに読み込ませるファイルには `beforeAgent` を使用します。エラーがスローされると、実行は失敗します。
+* 翻訳など、エージェントの編集内容に依存するファイルには `afterAgent` を使用します。エラーがスローされると、エージェントが編集内容の修正を試み、フックが再度実行されます。
+
+<Callout>
+  生成されたファイルは `include` または `ignore` に追加してください。それ以外のファイルは、Factory によってプルリクエストから除外されます。
+</Callout>
+
+## 翻訳 [#translations]
+
+Factory では、[General Translation](https://generaltranslation.com) の翻訳を同じプルリクエスト内で更新できます：
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { generalTranslation } from '@fumadocs/factory/plugins';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [generalTranslation()],
+});
+```
+
+このプラグインは、同じフォルダーにある `gt.config.json` を使って `npx gt translate` を実行し、エージェントによる翻訳済みファイルの編集を防ぎます。
+
+Factory Cloud では、API キーを[シークレット](https://factory.fumadocs.dev/docs/settings#secrets)として追加してください。GitHub Actions ではエージェントがキーを読み取れてしまうため、代わりに別のワークフローでコマンドを実行してください。
+
+ほかの翻訳ツールを使う場合は、[`afterAgent`](#generating-files) でそのツールのコマンドを実行してください。

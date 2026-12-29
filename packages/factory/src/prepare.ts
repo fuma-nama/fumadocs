@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describeChange, maxPatches } from './change';
 import { configFor } from './config';
 import { changedFiles, commit, fetchPull, type Git, mergeTree, openGit } from './git';
+import { scheduleOf } from './jobs';
 import { manifests } from './packages';
 import {
   canEdit,
@@ -85,6 +86,10 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
       task.branch ?? `${prefixOf(id, branchScope(kind, site, sites))}${Date.now().toString(36)}`,
     base,
     files,
+    generated: config.plugins.some((plugin) => plugin.beforeAgent || plugin.afterAgent)
+      ? [...config.ignore, ...hostFiles]
+      : undefined,
+    schedule: scheduleOf(config.jobs),
     // none in a detached checkout
     target: task.target ?? ((await git('branch', '--show-current')).trim() || undefined),
     draft: config.draft ?? true,
@@ -141,7 +146,8 @@ function filesOf(site: string, kind: Task['kind'], include: string[], ignore: st
   // all of the new folder
   if (kind === 'create') return [site, ...hostFiles, path.posix.join(site, '.gitignore')];
   // globs leave out hidden files
-  const files = kind === 'upgrade' ? [path.posix.join(site, '**')] : [...include];
+  const files = [...include];
+  if (kind === 'upgrade') files.push(path.posix.join(site, '**'));
   for (const file of ignore) files.push(`!${file}`);
   // after `ignore`, so that it can't drop the new versions
   if (kind === 'upgrade') files.push(...manifests);

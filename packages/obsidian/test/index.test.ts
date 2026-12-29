@@ -158,6 +158,32 @@ describe('obsidian source', () => {
     expect(html).toContain('<p>Embedded note text</p>');
   });
 
+  test.each([
+    [
+      'line one\n![[note]]\nline **two** and [[page]]',
+      '<p>line one\n</p>\n<p>Embedded</p>\n<p>\nline <strong>two</strong> and <a href="./page.md">page</a></p>',
+    ],
+    [
+      'a ![[note]] b **c** d ![[note]] e',
+      '<p>a </p>\n<p>Embedded</p>\n<p> b <strong>c</strong> d </p>\n<p>Embedded</p>\n<p> e</p>',
+    ],
+    [
+      '**a ![[note]] b** c',
+      '<p><strong>a </strong></p>\n<p>Embedded</p>\n<p><strong> b</strong> c</p>',
+    ],
+    ['![[note]]', '<p>Embedded</p>'],
+  ])('keeps the text around the note embeds of %j', async (content, expected) => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'note.md'), 'Embedded');
+    await fs.writeFile(path.join(dir, 'page.md'), content);
+
+    const source = await obsidian({ dir, remarkPlugins: [remarkInclude] }).staticSource();
+    const page = source.files.find((file) => file.path === 'page.md');
+    if (page?.type !== 'page') throw new Error('expected page.md');
+
+    expect(renderToStaticMarkup((await (await page.data.load()).render()).body)).toBe(expected);
+  });
+
   test('resolves wikilinks inside table cells', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'note.md'), '# Note');
@@ -359,6 +385,32 @@ describe('obsidian source', () => {
     // shortest path wins, notes win over attachments
     expect(html).toContain('href="./note.md"');
     expect(html).toContain('href="./pic.md"');
+  });
+
+  test.each([
+    ['[a](sub/note.md)', './sub/note.md'],
+    ['[[sub/note]]', './sub/note.md'],
+    // a note of the same name is in another folder
+    ['[a](note.md)', './note.md'],
+    ['[[note]]', './note.md'],
+    // the path from the vault comes first
+    ['[[a/note]]', '../a/note.md'],
+    ['[a](/note)', '/note'],
+    ['[a]()', ''],
+  ])('resolves the path of %s relative to its note', async (link, href) => {
+    const dir = await createTempDir();
+    for (const file of ['a/note.md', 'b.md', 'b/a/note.md', 'b/note.md', 'b/sub/note.md']) {
+      await fs.mkdir(path.join(dir, path.dirname(file)), { recursive: true });
+      await fs.writeFile(path.join(dir, file), '# Note');
+    }
+    await fs.writeFile(path.join(dir, 'b/page.md'), link);
+
+    const source = await obsidian({ dir }).staticSource();
+    const page = source.files.find((file) => file.path === 'b/page.md');
+    if (page?.type !== 'page') throw new Error('expected b/page.md');
+
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+    expect(html).toContain(`href="${href}"`);
   });
 
   test('resolves links regardless of case like Obsidian', async () => {

@@ -1,42 +1,63 @@
 core:changelogs:
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Annotate MCP tools as read-only\n\n- The tools of `fumadocs-core/mcp` tell clients that they only read your docs.\n"
-    filename: 2026-12-24-mcp-tool-annotations.md
+  - content: "---\npackages:\n  \"@fumadocs/ai-chat\":\n    type: patch\n---\n\n### Show the number of search results only when it's known\n\n- `<AIChatSearch />` without an `output` no longer shows \"0 results\".\n"
+    filename: 2026-12-29-ai-chat-result-count.md
     v: 0.0.0
-  - content: "---\npackages:\n  create-fumadocs-app:\n    type: patch\n---\n\n### Use the stable release of Nitro 3\n\n- New TanStack Start sites install the stable release of Nitro 3, instead of a release candidate.\n"
-    filename: 2026-12-25-nitro-3.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: minor\n  create-fumadocs-app:\n    type: minor\n---\n\n### Factory Cloud as a provider of the AI chat\n\n- Add an AI chat that uses the model of Factory Cloud with `feature ai --provider factory`, or with `--ai-chat factory` in new apps.\n"
+    filename: 2026-12-29-factory-ai-chat.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Read the size of SVG images with comments or spaced attributes\n\n- Elements in a comment before `<svg>` are no longer taken for the root element.\n- Attributes of `<svg>` can have `>` in values and spaces around `=`.\n"
-    filename: 2026-12-24-image-size-svg-root-tag.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Link to the new location of the Factory docs\n\n- The docs of Factory are now at `https://fumadocs.dev/docs/integrations/factory`.\n"
+    filename: 2026-12-29-factory-docs-links.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Read the size of more SVG images\n\n- A `viewBox` can separate its values with commas, several spaces or line breaks, like `0,0,100,50`.\n- Attributes like `data-height` or `data-viewBox` are no longer read as the size, and an empty `width` or `height` falls back to the `viewBox`.\n"
-    filename: 2026-12-24-image-size-svg-viewbox.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Start jobs from the Factory workflow\n\n- The workflow of `feature factory` has a `job` input, which starts a job of `factory.config.ts`.\n"
+    filename: 2026-12-29-factory-workflow-job.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Sample `allOf` values with every member\n\n- A member of `allOf` that only adds a description or a bound no longer resets the sample of numbers, strings and arrays.\n"
-    filename: 2026-12-24-sample-all-of.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Search headings without text in Algolia and Orama Cloud\n\n- Headings followed only by code blocks or subheadings are now searchable. Sync your indexes again to add them.\n"
+    filename: 2026-12-28-search-headings-without-text.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n---\n\n### Fix Base UI hydration in Vite development\n\n- Keep navigation controls consistent when an app also imports Base UI.\n"
-    filename: 2026-12-25-base-ui-hydration.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Include a section by its heading\n\n- Add a `heading` attribute to `<include>`: `<include heading=\"1. Install\">./a.mdx</include>` includes the section under `### 1. Install`.\n"
+    filename: 2026-12-29-include-heading.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Send form and text values as is in cURL examples\n\n- Form values use `--form-string`, so `;`, `<` and `\"` are no longer special. Values that start with `@` still upload a file.\n- Text bodies that start with `@` use `--data-raw`, cURL read a file for them.\n"
-    filename: 2026-12-24-curl-literal-values.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n---\n\n### Jobs\n\n- Repeat work on your docs with `jobs`, like fixing broken examples every month.\n- Start a job with `run --job <name>`, or with the `job` input of the workflow. It replaces `run --upgrade`.\n- Weekly upgrades are the job `upgrade`. Replace `upgrade: false` with `jobs: { upgrade: false }`, and `updates` of plugins with a job.\n\n### Hooks for plugins\n\n- Generate files before or after the agent runs with `beforeAgent` and `afterAgent`.\n- Update translations of General Translation in the same pull request with `generalTranslation()` from `@fumadocs/factory/plugins`.\n- Plugins need a `name`.\n\n### SDK for Factory Cloud\n\n- Collect feedback, answer readers in an AI chat, and start runs from your app with `@fumadocs/factory/cloud`.\n\n### Refactored the input of knowledge sources\n\n- `search` takes `{ query }` instead of the query.\n"
+    filename: 2026-12-29-factory-jobs.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Send nested objects in parameters as JSON\n\n- Objects inside array or object parameters are JSON like in Swagger UI, they were `[object Object]` in example requests and the playground.\n- Unset members of a parameter are left out, they were sent as `undefined` or `null`.\n"
-    filename: 2026-12-24-nested-parameter-values.md
+  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Report the ICO variant with the largest area\n\n- `imageSize` no longer reports a wide but short ICO variant over a larger square variant.\n"
+    filename: 2026-12-29-ico-largest-variant.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Reserve the TOC column before the TOC arrives\n\n- The article of the docs and notebook layouts no longer shifts when a page paints before its TOC has loaded.\n"
-    filename: 2026-12-25-reserve-toc-width.md
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Keep the text around note embeds\n\n- A paragraph with note embeds like `![[note]]` keeps its text in order, without repeating formatted text and links.\n"
+    filename: 2026-12-28-obsidian-embed-text.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Resolve links relative to their note\n\n- Links like `[Note](folder/note.md)` and `[[folder/note]]` resolve from the folder of their note when the vault has no such path, the format of Obsidian's \"Relative path to file\" setting.\n"
+    filename: 2026-12-28-obsidian-relative-links.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/radix-ui\":\n    type: patch\n---\n\n### Align wrapped button labels to the start\n\n- Labels that wrap onto several lines in Glass sidebar folders, `Files` folders and the inline table of contents trigger are now aligned to the start (left in LTR, right in RTL) instead of centered.\n"
+    filename: 2026-12-29-start-align-wrapped-triggers.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Reserve the sidebar column before the sidebar arrives\n\n- The main column of the docs, notebook and spacious layouts no longer slides right when a page paints before the sidebar placeholder arrives.\n"
+    filename: 2026-12-28-reserve-sidebar-width.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Keep search dialog controls independent from result selection\n\n- Pressing Enter on a button or link inside the search dialog now activates that control instead of opening the active search result.\n"
+    filename: 2026-12-28-search-close-button-enter.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Show the active search option in forced colors\n\n- The selected option in the search dialog now gets an outline in forced-colors mode, where its background highlight is not visible.\n"
+    filename: 2026-12-28-search-forced-colors.md
     v: 0.0.0
 core:packages:
-  - id: npm:@fumadocs/ai-chat
-    updated: false
+  - changelogIds:
+      - 2026-12-29-ai-chat-result-count.md
+    id: npm:@fumadocs/ai-chat
+    updated: true
   - id: npm:@fumadocs/astro
     updated: false
   - id: npm:@fumadocs/asyncapi
     updated: false
   - id: npm:@fumadocs/base-ui
     updated: true
-  - id: npm:@fumadocs/cli
-    updated: false
+  - changelogIds:
+      - 2026-12-29-factory-ai-chat.md
+      - 2026-12-29-factory-docs-links.md
+      - 2026-12-29-factory-workflow-job.md
+    id: npm:@fumadocs/cli
+    updated: true
   - id: npm:@fumadocs/changelog
     updated: false
   - id: npm:@fumadocs/content
@@ -44,30 +65,31 @@ core:packages:
   - id: npm:@fumadocs/content-collections
     updated: false
   - changelogIds:
-      - 2026-12-24-mcp-tool-annotations.md
+      - 2026-12-28-search-headings-without-text.md
+      - 2026-12-29-include-heading.md
     id: npm:fumadocs-core
     updated: true
   - changelogIds:
-      - 2026-12-25-nitro-3.md
+      - 2026-12-29-factory-ai-chat.md
     id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - id: npm:@fumadocs/factory
-    updated: false
   - id: npm:@fumadocs/graphql
     updated: false
   - changelogIds:
-      - 2026-12-24-image-size-svg-root-tag.md
-      - 2026-12-24-image-size-svg-viewbox.md
-    id: npm:@fumari/image-size
+      - 2026-12-29-factory-docs-links.md
+      - 2026-12-29-factory-jobs.md
+    id: npm:@fumadocs/factory
     updated: true
   - changelogIds:
-      - 2026-12-24-sample-all-of.md
-    id: npm:@fumadocs/json-schema
+      - 2026-12-29-ico-largest-variant.md
+    id: npm:@fumari/image-size
     updated: true
+  - id: npm:@fumadocs/json-schema
+    updated: false
   - id: npm:@fumadocs/language
     updated: false
   - id: npm:@fumadocs/linear
@@ -78,21 +100,19 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
-  - changelogIds:
-      - 2026-12-25-base-ui-hydration.md
-    id: npm:fumadocs-mdx
-    updated: true
-  - id: npm:@fumadocs/mdx-remote
+  - id: npm:fumadocs-mdx
     updated: false
-  - id: npm:fumadocs-obsidian
+  - id: npm:@fumadocs/mdx-remote
     updated: false
   - id: npm:@fumadocs/notion
     updated: false
   - changelogIds:
-      - 2026-12-24-curl-literal-values.md
-      - 2026-12-24-nested-parameter-values.md
-    id: npm:fumadocs-openapi
+      - 2026-12-28-obsidian-embed-text.md
+      - 2026-12-28-obsidian-relative-links.md
+    id: npm:fumadocs-obsidian
     updated: true
+  - id: npm:fumadocs-openapi
+    updated: false
   - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:@fumari/oxc-wasm
@@ -101,14 +121,18 @@ core:packages:
     updated: false
   - id: npm:fumadocs-python
     updated: false
-  - id: npm:@fumadocs/radix-ui
+  - changelogIds:
+      - 2026-12-29-start-align-wrapped-triggers.md
+    id: npm:@fumadocs/radix-ui
     updated: true
   - id: npm:@fumadocs/sanity
     updated: false
-  - id: npm:@fumadocs/satteri
-    updated: false
-  - id: npm:shared-api
+  - changelogIds:
+      - 2026-12-29-include-heading.md
+    id: npm:@fumadocs/satteri
     updated: true
+  - id: npm:shared-api
+    updated: false
   - id: npm:@fumari/stf
     updated: false
   - id: npm:@fumadocs/story
@@ -120,7 +144,10 @@ core:packages:
   - id: npm:fumadocs-typescript
     updated: false
   - changelogIds:
-      - 2026-12-25-reserve-toc-width.md
+      - 2026-12-28-reserve-sidebar-width.md
+      - 2026-12-28-search-close-button-enter.md
+      - 2026-12-28-search-forced-colors.md
+      - 2026-12-29-start-align-wrapped-triggers.md
     id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/vite
@@ -140,8 +167,8 @@ npm:packages:
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
-  - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
+  - id: npm:@fumadocs/factory
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
@@ -151,8 +178,8 @@ npm:packages:
   - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
-  - id: npm:fumadocs-obsidian
   - id: npm:@fumadocs/notion
+  - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
@@ -167,11 +194,11 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:example-openapi
-  - id: npm:example-tanstack-start-openapi
+  - id: npm:example-obsidian
+  - id: npm:example-radix-ui
   - id: npm:docs
-  - id: npm:example-astro-i18n
   - id: npm:example-astro
+  - id: npm:example-astro-i18n
   - id: npm:example-astro-min
   - id: npm:example-asyncapi
   - id: npm:example-content-collections
@@ -182,20 +209,20 @@ npm:packages:
   - id: npm:example-next-local-html
   - id: npm:example-next-min
   - id: npm:example-next-static
+  - id: npm:example-openapi
   - id: npm:example-next-local-md
-  - id: npm:example-obsidian
   - id: npm:example-python
   - id: npm:example-react-router
   - id: npm:example-react-router-i18n
   - id: npm:example-react-router-rsc
   - id: npm:example-react-router-min
-  - id: npm:example-tanstack-start
   - id: npm:example-react-router-spa
+  - id: npm:example-tanstack-start
   - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
-  - id: npm:example-waku-i18n
-  - id: npm:example-waku
   - id: npm:example-tanstack-start-story
-  - id: npm:example-radix-ui
+  - id: npm:example-waku
+  - id: npm:example-waku-i18n

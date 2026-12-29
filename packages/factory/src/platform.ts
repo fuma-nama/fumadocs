@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm';
 import type { Awaitable } from './config';
 import {
   branchPrefix,
-  canEdit,
+  canChange,
   type PreparedTask,
   type Result,
   resultSchema,
@@ -13,6 +13,7 @@ export {
   branchPrefix,
   isBranchOf,
   isSiteConfig,
+  jobsTask,
   otherSites,
   prefixOf,
   type PreparedTask,
@@ -70,7 +71,7 @@ export async function publish(
     for (const { path } of result.files) {
       if (seen.has(path)) throw new Error(`duplicate file \`${path}\``);
       seen.add(path);
-      if (!canEdit(path, task.files)) throw new Error(`the task can't change \`${path}\``);
+      if (!canChange(path, task)) throw new Error(`the task can't change \`${path}\``);
     }
   };
   // a glob like `{1..30000000}` takes hours
@@ -99,7 +100,7 @@ export function formatResult({ summary, checks, incomplete, leftOut }: Result): 
   if (incomplete)
     out += '\n\n**The agent was stopped before it finished, so some pages can be missing.**';
   if (leftOut?.length)
-    out += `\n\nThe agent also edited files that it isn't allowed to change, so these edits are left out: \`${leftOut.join('`, `')}\`. To allow them, add the files to \`include\` in \`factory.config.ts\`.`;
+    out += `\n\nThe run also changed files that it isn't allowed to change, so these edits are left out: \`${leftOut.join('`, `')}\`. To allow them, add the files to \`include\` in \`factory.config.ts\`.`;
   if (checks.length > 0) out += '\n\n### Checks\n';
   for (const { name, output } of checks) {
     out += `\n- \`${name}\`: ${output ? 'failed' : 'passed'}`;

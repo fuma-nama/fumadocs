@@ -1,5 +1,6 @@
 import type { GitHubOptions } from '../github';
-import { branchPrefix, type Range, type Task } from '../task';
+import { quote } from '../markdown';
+import { branchPrefix, jobsTask, type Range, type Task } from '../task';
 import { connect, type Connection, isOwn, threadOf, tip } from './client';
 import {
   authorizeRequest,
@@ -87,8 +88,6 @@ function changesTask(range: Range, repository?: string): Task | undefined {
   return repository ? { ...task, code: [{ repository, range }] } : { ...task, range };
 }
 
-const upgradeTask = (): Task => ({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' });
-
 /**
  * the task of a webhook or GitHub Actions event, `undefined` when it asks for nothing
  *
@@ -105,10 +104,11 @@ export async function taskFromEvent(
       if (!event.before || !event.after) return;
       return changesTask({ from: event.before, to: event.after });
     case 'workflow_dispatch':
-      if (String(event.inputs?.upgrade) === 'true') return upgradeTask();
+      if (String(event.inputs?.upgrade) === 'true') return jobsTask([{ name: 'upgrade' }]);
+      if (event.inputs?.job) return jobsTask([{ name: event.inputs.job }]);
       return changesTask({ from: event.inputs?.since || 'HEAD~1' });
     case 'schedule':
-      return upgradeTask();
+      return { id: 'jobs', title: 'Docs jobs', cron: event.schedule };
     case 'repository_dispatch': {
       const { id, title, body, repository, before, after } = event.client_payload ?? {};
       if (typeof repository === 'string') {
@@ -133,9 +133,6 @@ export async function taskFromEvent(
   if (request.pull_request) return pullTask(connection, request.pull_request.number, request);
   if (request.issue) return issueTask(connection, request.issue.number, request);
 }
-
-/** anyone can write it, so a heading in it can't look like the request of a maintainer */
-const quote = (text: string) => `> ${text.replace(/\r\n?|\n/g, '\n> ')}`;
 
 /** characters of the comments that the agent gets, the newest ones */
 const maxComments = 60_000;

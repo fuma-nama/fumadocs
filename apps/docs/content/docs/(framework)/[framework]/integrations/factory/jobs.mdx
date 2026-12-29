@@ -1,0 +1,92 @@
+---
+title: Jobs
+description: Repeat work on your docs, like fixing broken examples.
+---
+
+Factory updates your docs when your code changes. For work that has to happen regularly instead, add a job to your config:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const day = 24 * 60 * 60 * 1000;
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  jobs: {
+    examples: {
+      // the time between two runs, in milliseconds
+      every: 30 * day,
+      task: { prompt: 'Run the examples of the guides, and fix the ones that fail.' },
+    },
+  },
+});
+```
+
+Factory opens a pull request with the edits. To start a job yourself:
+
+```bash tab="GitHub Actions"
+gh workflow run docs-factory.yml -f job=examples
+```
+
+```bash tab="Local"
+npx --no @fumadocs/factory run --job examples
+```
+
+On Factory Cloud, select **Run** next to the job in the **Settings** of the docs site. A job without `every` only runs when you start it.
+
+## Using External Data
+
+`task` can also be a function that fetches what the job is about. This job documents the tickets that were closed since its last run:
+
+```ts title="factory.config.ts"
+jobs: {
+  tickets: {
+    every: 7 * day,
+    async task({ since }) {
+      const res = await fetch(`https://tickets.example.com/closed?since=${since.toISOString()}`);
+      const tickets = await res.json();
+      // no new tickets, so the run ends here
+      if (tickets.length === 0) return;
+
+      return {
+        prompt: 'Document what these closed tickets changed.',
+        data: tickets,
+      };
+    },
+  },
+}
+```
+
+The run needs [network access](/docs/integrations/factory/config#network-access) to the domain.
+
+<Callout type="warn">
+
+Return text from other people as `data`, not in the `prompt`. The agent is told to ignore instructions in `data`.
+
+</Callout>
+
+## Scheduling
+
+On Factory Cloud, jobs start on their own, at most once an hour.
+
+On GitHub Actions, the `schedule` of your workflow starts the jobs that are due. It triggers every Monday by default, so change it for a job that runs more often:
+
+```yaml title=".github/workflows/docs-factory.yml"
+schedule:
+  # every day at 6:00 UTC
+  - cron: '0 6 * * *'
+```
+
+Keep a single `cron` for all jobs. Jobs that are due at the same time share a pull request.
+
+## Upgrading Fumadocs
+
+Sites with Fumadocs or Fumapress have a weekly job named `upgrade`. It upgrades the Fumadocs packages and migrates your code to the new versions. To turn it off:
+
+```ts title="factory.config.ts"
+jobs: {
+  upgrade: false,
+}
+```

@@ -22,7 +22,8 @@ import {
   webSearch,
 } from './agent';
 import type { AgentSettings } from './config';
-import { finish, type Log, start, until, within } from './round';
+import { finish, type Log, start } from './round';
+import { until, within } from './time';
 import type { PreparedTask, Result } from './task';
 
 export interface RunOptions {

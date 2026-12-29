@@ -1,3 +1,9 @@
+## @fumadocs/radix-ui@17.0.8
+
+### Align wrapped button labels to the start
+
+- Labels that wrap onto several lines in Glass sidebar folders, `Files` folders and the inline table of contents trigger are now aligned to the start (left in LTR, right in RTL) instead of centered.
+
 ## @fumadocs/radix-ui@17.0.5
 
 ### Fix the page URL of "Open in ChatGPT"

@@ -1,4 +1,5 @@
 'use client';
+import { cn } from '@/utils/cn';
 import { type ComponentProps, createContext, type FC, use } from 'react';
 import { type DocsLayoutProps } from '.';
 import { useIsScrollTop } from '@/utils/use-is-scroll-top';
@@ -120,7 +121,14 @@ export function LayoutBody(
           prefetch={prefetch}
           collapsible={sidebarProps.collapsible}
         >
-          <slots.container {...containerProps}>
+          <slots.container
+            {...containerProps}
+            className={cn(
+              // Reserve the default sidebar's width before its markup streams in.
+              slots.sidebar.root === Sidebar && 'md:[--fd-sidebar-width:268px]',
+              containerProps?.className,
+            )}
+          >
             <SkipToContent />
             {navEnabled && <slots.header />}
             <slots.sidebar.root {...sidebarProps} />

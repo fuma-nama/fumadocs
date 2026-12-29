@@ -1,3 +1,17 @@
+## @fumadocs/cli@1.12.0
+
+### Factory Cloud as a provider of the AI chat
+
+- Add an AI chat that uses the model of Factory Cloud with `feature ai --provider factory`, or with `--ai-chat factory` in new apps.
+
+### Link to the new location of the Factory docs
+
+- The docs of Factory are now at `https://fumadocs.dev/docs/integrations/factory`.
+
+### Start jobs from the Factory workflow
+
+- The workflow of `feature factory` has a `job` input, which starts a job of `factory.config.ts`.
+
 ## @fumadocs/cli@1.11.1
 
 ### Render inline code in the headings of the `studio` home page

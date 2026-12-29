@@ -68,6 +68,27 @@ const config: NextConfig = {
         permanent: true,
       },
       {
+        source: `/docs/:framework(${values})/integrations/:api(openapi|asyncapi)/generate-files`,
+        destination: '/docs/:framework/integrations/:api/server#generating-pages',
+        permanent: true,
+      },
+      // Factory Cloud has its own docs
+      {
+        source: '/docs/cli/factory/cloud',
+        destination: 'https://factory.fumadocs.dev/docs',
+        permanent: true,
+      },
+      {
+        source: '/docs/cli/factory/api/:path*',
+        destination: 'https://factory.fumadocs.dev/docs/api/:path*',
+        permanent: true,
+      },
+      {
+        source: '/docs/cli/factory/:path*',
+        destination: '/docs/integrations/factory/:path*',
+        permanent: true,
+      },
+      {
         source: `/docs/:path((?:${pages})(?:/.*)?)`,
         destination: `/docs/${defaultFramework}/:path`,
         permanent: false,

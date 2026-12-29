@@ -82,6 +82,11 @@ test('leaves `NODE_ENV` of the commands unset', async () => {
 
 test.each([
   ['factory.config.ts', 'export const a = 1;\n', 'no default export with `include`'],
+  [
+    'factory.config.ts',
+    'export default { include: [], upgrade: false };\n',
+    'set `jobs: { upgrade: false }`',
+  ],
   ['factory.config.ts', "import './nope';\n", /can't load `factory\.config\.ts`.*nope/s],
   ['factory.config.ts', null, 'no `factory.config.ts`'],
   ['factory.vite.ts', "import './gone';\n", /can't load `factory\.config\.ts`.*gone/s],

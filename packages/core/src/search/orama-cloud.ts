@@ -152,7 +152,6 @@ export async function syncI18n(
 function toIndex(page: OramaDocument): OramaIndex[] {
   let id = 0;
   const indexes: OramaIndex[] = [];
-  const scannedHeadings = new Set<string>();
 
   function createIndex(
     section: string | undefined,
@@ -177,18 +176,13 @@ function toIndex(page: OramaDocument): OramaIndex[] {
 
   if (page.description) indexes.push(createIndex(undefined, undefined, page.description));
 
+  for (const { id, content } of page.structured.headings)
+    indexes.push(createIndex(content, id, content));
+
   page.structured.contents.forEach((p) => {
     const heading = p.heading ? page.structured.headings.find((h) => p.heading === h.id) : null;
 
-    const index = createIndex(heading?.content, p.heading, p.content, p.table);
-
-    if (heading && !scannedHeadings.has(heading.id)) {
-      scannedHeadings.add(heading.id);
-
-      indexes.push(createIndex(heading.content, heading.id, heading.content));
-    }
-
-    indexes.push(index);
+    indexes.push(createIndex(heading?.content, p.heading, p.content, p.table));
   });
 
   return indexes;

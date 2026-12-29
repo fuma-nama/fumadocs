@@ -1,0 +1,90 @@
+---
+title: ジョブ
+description: 壊れたサンプルの修正など、ドキュメントに対する作業を繰り返し実行します。
+---
+
+Factory は、コードが変更されたときにドキュメントを更新します。一方、定期的に実行する必要がある作業には、設定にジョブを追加します:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const day = 24 * 60 * 60 * 1000;
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  jobs: {
+    examples: {
+      // 実行間隔(ミリ秒)
+      every: 30 * day,
+      task: { prompt: 'Run the examples of the guides, and fix the ones that fail.' },
+    },
+  },
+});
+```
+
+Factory が編集内容を含むプルリクエストを作成します。ジョブを手動で開始するには、次のようにします。
+
+```bash tab="GitHub Actions"
+gh workflow run docs-factory.yml -f job=examples
+```
+
+```bash tab="Local"
+npx --no @fumadocs/factory run --job examples
+```
+
+Factory Cloud で、ドキュメントサイトの **Settings** を開き、対象のジョブの横にある **Run** を選択します。`every` が指定されていないジョブは、手動で開始したときにのみ実行されます。
+
+## 外部データの利用 [#using-external-data]
+
+`task` には、ジョブの内容を取得する関数を指定することもできます。次のジョブは、前回の実行以降にクローズされたチケットをドキュメントにまとめます。
+
+```ts title="factory.config.ts"
+jobs: {
+  tickets: {
+    every: 7 * day,
+    async task({ since }) {
+      const res = await fetch(`https://tickets.example.com/closed?since=${since.toISOString()}`);
+      const tickets = await res.json();
+      // 新しいチケットがないため、実行はここで終了します
+      if (tickets.length === 0) return;
+
+      return {
+        prompt: 'Document what these closed tickets changed.',
+        data: tickets,
+      };
+    },
+  },
+}
+```
+
+実行には、そのドメインへの[ネットワークアクセス](/docs/integrations/factory/config#network-access)が必要です。
+
+<Callout type="warn">
+  第三者が作成したテキストは、`prompt` に含めず `data` として返してください。エージェントには、`data` 内の指示を無視するよう指示が与えられています。
+</Callout>
+
+## スケジューリング [#scheduling]
+
+Factory Cloud では、ジョブは自動的に開始されます (頻度は最大で 1 時間に 1 回です) 。
+
+GitHub Actions では、ワークフローの `schedule` によって実行時期を迎えたジョブが開始されます。デフォルトでは毎週月曜日にトリガーされるため、それより頻繁に実行するジョブがある場合は変更してください。
+
+```yaml title=".github/workflows/docs-factory.yml"
+schedule:
+  # 毎日 6:00 (UTC) に実行
+  - cron: '0 6 * * *'
+```
+
+`cron` はすべてのジョブで1つにまとめてください。同じタイミングで実行されるジョブは、1つのプルリクエストにまとめられます。
+
+## Fumadocs のアップグレード [#upgrading-fumadocs]
+
+Fumadocs または Fumapress を使用しているサイトでは、`upgrade` という名前のジョブが毎週実行されます。このジョブは Fumadocs のパッケージをアップグレードし、コードを新しいバージョンに合わせて移行します。無効にするには、次のようにします。
+
+```ts title="factory.config.ts"
+jobs: {
+  upgrade: false,
+}
+```

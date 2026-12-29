@@ -107,7 +107,6 @@ export async function setIndexSettings(client: Algoliasearch, indexName: string)
 function toIndex(page: DocumentRecord): BaseIndex[] {
   let id = 0;
   const indexes: BaseIndex[] = [];
-  const scannedHeadings = new Set<string>();
 
   function createIndex(
     section: string | undefined,
@@ -134,18 +133,12 @@ function toIndex(page: DocumentRecord): BaseIndex[] {
   if (page.description) indexes.push(createIndex(undefined, undefined, page.description));
   const { headings, contents } = page.structured;
 
+  for (const { id, content } of headings) indexes.push(createIndex(content, id, content));
+
   for (const p of contents) {
     const heading = p.heading ? headings.find((h) => p.heading === h.id) : null;
 
-    const index = createIndex(heading?.content, p.heading, p.content, p.table);
-
-    if (heading && !scannedHeadings.has(heading.id)) {
-      scannedHeadings.add(heading.id);
-
-      indexes.push(createIndex(heading.content, heading.id, heading.content));
-    }
-
-    indexes.push(index);
+    indexes.push(createIndex(heading?.content, p.heading, p.content, p.table));
   }
 
   return indexes;

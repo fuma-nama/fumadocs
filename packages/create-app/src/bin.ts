@@ -40,7 +40,7 @@ const searchProviders = [
   'mixedbread',
 ] as const;
 const ogImages = ['next-og', 'takumi'] as const;
-const aiChats = ['openrouter', 'llmgateway', 'inkeep'] as const;
+const aiChats = ai.options.provider.choices.map(({ value }) => value);
 const templateNames = templates.map((item) => item.value);
 
 type Feature = 'lint' | 'search' | 'ai' | 'factory' | 'og' | 'src';
@@ -214,15 +214,7 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
 
         return select<AIProvider>({
           message: 'AI chat',
-          options: [
-            { value: 'openrouter', label: 'AI SDK', hint: 'OpenRouter by default' },
-            {
-              value: 'llmgateway',
-              label: 'LLMGateway',
-              hint: 'open-source LLM gateway, API key required',
-            },
-            { value: 'inkeep', label: 'Inkeep AI', hint: 'API key required' },
-          ],
+          options: ai.options.provider.choices,
         });
       },
       factory: async ({ results }: { results: { features?: Feature[] } }) =>

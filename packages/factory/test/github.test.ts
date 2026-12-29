@@ -287,7 +287,7 @@ test('targets the branch of the task, and says what started it and what was left
   expect(target.ref).toBe('next');
   expect(body).toMatch(/^Task: Upgrade Fumadocs\n\nAsked by/);
   expect(body).toContain(
-    "The agent also edited files that it isn't allowed to change, so these edits are left out: `README.md`, `src/@a.ts`. To allow them, add the files to `include`",
+    "The run also changed files that it isn't allowed to change, so these edits are left out: `README.md`, `src/@a.ts`. To allow them, add the files to `include`",
   );
 });
 
@@ -805,10 +805,12 @@ test('tasks of events', async () => {
     pull: { branch: 'feat/a', head, own: false },
     request: expect.stringContaining('## The request of a maintainer\n\n@fumadocs address review'),
   });
-  expect(await taskFromEvent('schedule', {}, options)).toMatchObject({
-    id: 'upgrade',
-    kind: 'upgrade',
+  expect(await taskFromEvent('schedule', { schedule: '0 6 * * 1' }, options)).toMatchObject({
+    cron: '0 6 * * 1',
   });
+  expect(
+    await taskFromEvent('workflow_dispatch', { inputs: { job: 'feedback' } }, options),
+  ).toMatchObject({ id: 'job-feedback', jobs: [{ name: 'feedback' }] });
   await expect(
     taskFromEvent('repository_dispatch', { client_payload: { id: '../x', title: 'A' } }, options),
   ).rejects.toThrow('client_payload');

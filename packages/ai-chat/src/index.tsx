@@ -486,7 +486,7 @@ export function AIChatSearch({
         {part.input?.query && (
           <span className="truncate text-fd-muted-foreground/75">“{part.input.query}”</span>
         )}
-        {done && (
+        {part.output && (
           <span className="shrink-0 text-xs text-fd-muted-foreground/75 tabular-nums">
             {links.length === 1
               ? t('1 result')

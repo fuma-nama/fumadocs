@@ -3,6 +3,7 @@ import { findPackageJSON } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gt, lt, lte, major } from 'semver';
+import type { JobTask } from '../jobs';
 
 interface InstalledPackage {
   /** in `package.json`, can be an alias */
@@ -20,7 +21,7 @@ interface PackageUpdate extends InstalledPackage {
  *
  * @returns what to do, `undefined` when nothing is newer
  */
-export async function upgrade(signal: AbortSignal): Promise<string | undefined> {
+export async function upgrade(signal: AbortSignal): Promise<JobTask | undefined> {
   const checked = await Promise.all(
     (await installed()).map(async (update) => {
       const res = await get(`https://registry.npmjs.org/${update.package}/latest`, signal);
@@ -33,16 +34,16 @@ export async function upgrade(signal: AbortSignal): Promise<string | undefined> 
   for (const update of checked) if (update) updates.push(update);
   if (updates.length === 0) return;
 
-  let request = 'Upgrade the Fumadocs packages of the docs site:\n\n';
-  for (const { name, from, to } of updates) request += `- ${name}: ${from} to ${to}\n`;
-  request += `
+  let prompt = 'Upgrade the Fumadocs packages of the docs site:\n\n';
+  for (const { name, from, to } of updates) prompt += `- ${name}: ${from} to ${to}\n`;
+  prompt += `
 1. Update them with the package manager of the project, and keep how it writes versions, like ranges, aliases and catalogs. The lockfile is part of the change. If the package manager refuses a version because it's too new, take the newest one that it accepts. The same goes for a version that another of the packages doesn't support yet. Then leave out the text below for versions that you didn't install.
 2. Migrate the site with the text below. Find the code that uses what the releases removed, renamed or deprecated, and change only that, so the site looks and works like before. \`node_modules\` has the types of the new versions. Pages of the docs change only where their syntax or components changed.
 
 In the summary, name what you migrated, what a person has to check, and the new features that fit this site, without adding them.
 
 ${await changesOf(updates, signal)}`;
-  return request;
+  return { prompt };
 }
 
 const packagesOf = (repository: string) =>

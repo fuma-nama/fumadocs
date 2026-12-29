@@ -1,0 +1,79 @@
+---
+title: Plugins
+description: Share options across repositories, and run scripts around the agent.
+---
+
+A plugin adds to the options of `factory.config.ts`, so you can reuse them in several repositories:
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    name: 'acme',
+    ignore: ['**/*.test.ts'],
+    checks: ['npm run lint'],
+    // for the agent, in every run
+    instructions: 'Write "sign in", never "log in".',
+  };
+}
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [acme()],
+});
+```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryPlugin" />
+
+## Generating Files
+
+If a script generates some of your docs, run it in a hook, so its files are part of the same pull request. This plugin generates the API pages again when the schema changed:
+
+```ts title="factory.config.ts"
+import type { FactoryPlugin } from '@fumadocs/factory';
+
+function openapi(): FactoryPlugin {
+  return {
+    name: 'openapi',
+    // the agent can read the generated pages, but not edit them
+    ignore: ['content/docs/api'],
+    async beforeAgent({ changed, exec }) {
+      if (changed('openapi.yaml')) await exec('npm run generate:api');
+    },
+  };
+}
+```
+
+- Use `beforeAgent` for files that the agent should read. If it throws an error, the run fails.
+- Use `afterAgent` for files that depend on the edits of the agent, like translations. If it throws an error, the agent tries to fix its edits, and the hook runs again.
+
+<Callout>
+
+Add the generated files to `include` or `ignore`. Factory leaves all other files out of the pull request.
+
+</Callout>
+
+## Translations
+
+Factory can update the translations of [General Translation](https://generaltranslation.com) in the same pull request:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { generalTranslation } from '@fumadocs/factory/plugins';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [generalTranslation()],
+});
+```
+
+The plugin runs `npx gt translate` with the `gt.config.json` in the same folder, and prevents the agent from editing translated files.
+
+On Factory Cloud, add the API key as a [secret](https://factory.fumadocs.dev/docs/settings#secrets). On GitHub Actions, the agent could read the key, so run the command in a separate workflow instead.
+
+For other translation tools, run their command in [`afterAgent`](#generating-files).

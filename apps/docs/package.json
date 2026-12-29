@@ -1,6 +1,6 @@
 {
   "name": "docs",
-  "version": "0.1.102",
+  "version": "0.1.103",
   "private": true,
   "scripts": {
     "build": "pnpm build:pre && next build",
@@ -21,6 +21,7 @@
     "@fumadocs/ai-chat": "workspace:*",
     "@fumadocs/asyncapi": "workspace:*",
     "@fumadocs/changelog": "workspace:*",
+    "@fumadocs/factory": "workspace:*",
     "@fumadocs/graphql": "workspace:*",
     "@fumadocs/json-schema": "workspace:*",
     "@fumadocs/language": "workspace:*",

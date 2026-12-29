@@ -1,0 +1,242 @@
+---
+title: Configuration
+description: Reference for factory.config.ts and factory.vite.ts.
+---
+
+Place a `factory.config.ts` file in each docs directory:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  model: 'provider/model',
+  // files the agent is allowed to edit
+  include: ['content/docs', 'components', 'public'],
+  checks: ['npm run types:check'],
+});
+```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
+
+<Cards>
+  <Card title="Jobs" href="/docs/integrations/factory/jobs">
+    Repeat work on your docs, like fixing broken examples.
+  </Card>
+  <Card title="Plugins" href="/docs/integrations/factory/plugins">
+    Share options across repositories, and run scripts around the agent.
+  </Card>
+</Cards>
+
+## Content Source
+
+Set `source` to the output of [`loader()`](/docs/headless/source-api). Factory loads all pages from it to verify edits. Pass a function for lazy loaders, or an array for multiple loaders:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { blog, getSource } from './lib/source';
+
+export default defineConfig({
+  source: [getSource, blog],
+  include: ['content'],
+});
+```
+
+### Vite Config
+
+<show when={props.framework !== 'astro'}>
+
+Factory loads `factory.config.ts` using `factory.vite.ts`. Include the Vite plugins and path aliases required by your `lib/source.ts`, without framework plugins:
+
+```ts title="factory.vite.ts"
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { defineConfig } from 'vite';
+import { myPlugin } from './my-plugin';
+
+export default defineConfig({
+  plugins: [fumadocsMdx(), myPlugin()],
+  resolve: { tsconfigPaths: true },
+});
+```
+
+</show>
+
+<show when={props.framework === 'astro'}>
+
+Factory loads `factory.config.ts` using `factory.vite.ts`, which reads your Astro config, so you don't need to duplicate its plugins:
+
+```ts title="factory.vite.ts"
+import { sync } from 'astro';
+import { getViteConfig } from 'astro/config';
+
+// the content that `astro dev` reads
+const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
+await sync(astro);
+
+export default getViteConfig({}, astro);
+```
+
+</show>
+
+### Verification Commands
+
+Verify that Factory can load all pages in your site (the same check runs automatically after agent edits):
+
+```bash
+npx --no @fumadocs/factory check
+```
+
+Run an ad-hoc script against your site's modules, such as inspecting generated OpenAPI pages from `source`:
+
+```bash
+npx --no @fumadocs/factory eval <<'END'
+import { source } from './lib/source';
+console.log(source.getPageByUrl('/docs')?.data);
+END
+```
+
+### Other Frameworks
+
+Sites without Fumadocs don't need a `source`. To find broken pages, add the build command of your site to [`checks`](#checks).
+
+If the build is slow, pass a `source` that loads the pages itself. This one compiles all MDX files:
+
+```ts title="factory.config.ts"
+import { glob, readFile } from 'node:fs/promises';
+import { compile } from '@mdx-js/mdx';
+import { defineConfig, type Source } from '@fumadocs/factory';
+
+const source: Source = {
+  async getPages() {
+    const pages = [];
+    for await (const file of glob('docs/**/*.mdx')) {
+      pages.push({
+        url: file,
+        // throws if the page has a mistake
+        load: async () => compile(await readFile(file)),
+      });
+    }
+
+    return pages;
+  },
+};
+
+export default defineConfig({
+  source,
+  include: ['docs'],
+});
+```
+
+## Files
+
+`include` sets the files and folders the agent can edit, while `ignore` excludes paths such as tests or generated files. Both are relative to the repository root, and a push that changes only these paths does not start a run. In monorepos, sibling docs directories are ignored automatically.
+
+<Callout type="warn">
+
+Preview deployments build agent pull requests before review, so keep executable config files like `package.json` out of `include`. `.github` is always protected.
+
+</Callout>
+
+## Checks
+
+Commands in `checks` run in the directory of `factory.config.ts` after the agent edits files, and the agent iterates to fix failures. Add a [link validation](/docs/markdown/validate-links) script here to catch broken internal links.
+
+## Models
+
+GitHub Actions runs route through Vercel AI Gateway, which also supports [bringing your own provider keys](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok).
+
+For local runs and custom CI, pass any [AI SDK model](https://ai-sdk.dev/providers/ai-sdk-providers):
+
+```ts title="factory.config.ts"
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const provider = createOpenAICompatible({
+  name: 'my-provider',
+  baseURL: 'https://llm.example.com/v1',
+  apiKey: process.env.LLM_API_KEY,
+});
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  model: provider('your-model'),
+});
+```
+
+## Knowledge
+
+The agent reads your repository, and searches the web when its model runs on AI Gateway. Use `knowledge` to add your own sources, like tickets or a wiki:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const api = 'https://tickets.example.com';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  knowledge: {
+    tickets: {
+      description: 'Bugs and feature requests. Commits name them like `T-42`.',
+      search: ({ query }) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
+      read: (id) => fetch(`${api}/tickets/${encodeURIComponent(id)}`),
+    },
+  },
+});
+```
+
+A source has `search`, `read` or both. They return text, JSON data, or the response of a `fetch()`.
+
+To turn the web search off, set `web: false` in `knowledge`.
+
+<Callout type="warn">
+
+Content from a source can end up in your docs and pull requests. Only return what their readers may see, and use a token that can't access more.
+
+</Callout>
+
+To let the agent read the feedback of your readers, use a [source of Factory Cloud](https://factory.fumadocs.dev/docs/sdk#sources).
+
+### Network Access
+
+Runs can only access the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), like npm and public GitHub files. If your sources, tools or checks need another domain or a token, add it where Factory runs:
+
+- **GitHub Actions**: [allow the domain](/docs/integrations/factory/hosting#github-workflow), and [pass the token](/docs/integrations/factory/hosting#custom-jobs) to the agent.
+- **Factory Cloud**: add the domain as a [website](https://factory.fumadocs.dev/docs/settings#knowledge), or the token as a [secret](https://factory.fumadocs.dev/docs/settings#secrets), which also allows its domain.
+
+Only allow domains that you trust, because requests to them can contain your code.
+
+## Tools
+
+For anything else, give the agent extra [AI SDK tools](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling):
+
+```package-install
+npm i ai zod -D
+```
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { tool } from 'ai';
+import { z } from 'zod';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  tools: () => ({
+    runQuery: tool({
+      description: 'Run a GraphQL query against the demo API, to check an example of the docs.',
+      inputSchema: z.object({ query: z.string() }),
+      async execute({ query }) {
+        const params = new URLSearchParams({ query });
+        const res = await fetch(`https://demo.example.com/graphql?${params}`);
+        return res.text();
+      },
+    }),
+  }),
+});
+```

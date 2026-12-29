@@ -7,9 +7,7 @@ import { z } from 'zod';
 import type { Round, ToolCalls } from './agent';
 import { loadConfig } from './config';
 import { openGit } from './git';
-
-/** characters that a tool returns */
-export const maxOutput = 30_000;
+import { maxOutput } from './text';
 
 /** how Node.js, then curl and Git, then Turbopack name a host that a firewall blocks */
 const blocked =
@@ -20,7 +18,7 @@ function explainBlocked(output: string): string {
   const hosts = new Set<string>();
   for (const [, host] of output.matchAll(blocked)) hosts.add(host);
   if (hosts.size === 0) return output;
-  return `${output.trimEnd()}\n\n[This run can't reach ${[...hosts].join(', ')}, and trying again won't help. If the docs site needs it, a maintainer can allow it: https://fumadocs.dev/docs/cli/factory/config#network-access]\n`;
+  return `${output.trimEnd()}\n\n[This run can't reach ${[...hosts].join(', ')}, and trying again won't help. If the docs site needs it, a maintainer can allow it: https://fumadocs.dev/docs/integrations/factory/config#network-access]\n`;
 }
 
 /** runs a shell command, and ends everything that it started */

@@ -26,7 +26,7 @@ export const ico: Parser = (data) => {
     const size = { width, height };
     variants.push(size);
 
-    if (width > maxSize.width || height > maxSize.height) {
+    if (width * height > maxSize.width * maxSize.height) {
       maxSize = size;
     }
   }

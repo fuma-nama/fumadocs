@@ -20,3 +20,6 @@ export const GlassLayoutPreview = lazy(() =>
 export const HomeLayoutPreview = lazy(() =>
   import('./home').then((mod) => ({ default: mod.HomeLayoutPreview })),
 );
+export const WidthPreview = lazy(() =>
+  import('./width').then((mod) => ({ default: mod.WidthPreview })),
+);

@@ -345,7 +345,8 @@ function Orbit({ moons }: { moons: Moon[] }) {
       />
       {moons.map((item, i) => {
         // the first moon at the foot of the axis, then pairs mirrored up both sides
-        const angle = ((90 + Math.ceil(i / 2) * 40 * (i % 2 ? 1 : -1)) * Math.PI) / 180;
+        const turn = (Math.ceil(i / 2) / moons.length) * (i % 2 ? 1 : -1);
+        const angle = (0.25 + turn) * 2 * Math.PI;
         const x = Math.cos(angle);
         const y = Math.sin(angle);
         // a moon on the flanks hangs its words outward, clear of the orbit's curve
