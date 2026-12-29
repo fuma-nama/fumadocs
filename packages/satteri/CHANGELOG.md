@@ -1,3 +1,9 @@
+## @fumadocs/satteri@0.10.2
+
+### Include a section by its heading
+
+- Add a `heading` attribute to `<include>`: `<include heading="1. Install">./a.mdx</include>` includes the section under `### 1. Install`.
+
 ## @fumadocs/satteri@0.10.1
 
 ### Fix images with `%` in their URLs
