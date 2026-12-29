@@ -1,3 +1,13 @@
+## fumadocs-core@17.0.8
+
+### Search headings without text in Algolia and Orama Cloud
+
+- Headings followed only by code blocks or subheadings are now searchable. Sync your indexes again to add them.
+
+### Include a section by its heading
+
+- Add a `heading` attribute to `<include>`: `<include heading="1. Install">./a.mdx</include>` includes the section under `### 1. Install`.
+
 ## fumadocs-core@17.0.7
 
 ### Annotate MCP tools as read-only

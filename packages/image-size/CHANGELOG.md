@@ -1,3 +1,9 @@
+## @fumari/image-size@0.1.4
+
+### Report the ICO variant with the largest area
+
+- `imageSize` no longer reports a wide but short ICO variant over a larger square variant.
+
 ## @fumari/image-size@0.1.3
 
 ### Read the size of SVG images with comments or spaced attributes
