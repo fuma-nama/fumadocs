@@ -389,7 +389,12 @@ Add an AI chat to your docs layout:
 npx @fumadocs/cli feature ai
 ```
 
-Choose a provider, and set its API key in `.env.local`, like `OPENROUTER_API_KEY` for OpenRouter. To use another model, edit the generated `/api/chat` route. If you use Factory Cloud, its [`factory.chat()`](https://factory.fumadocs.dev/docs/sdk#ai-chat) can replace the route, without an API key of a provider.
+Choose a provider, and set its API key in `.env.local`:
+
+- **OpenRouter**: models of many companies through the AI SDK. To use another model or provider, edit the generated `/api/chat` route.
+- **[Factory Cloud](https://factory.fumadocs.dev/docs/ai-chat)**: hosted by Fumadocs. It chooses the model, limits how much each reader can use, and can collect the questions that your docs don't answer.
+- **[LLM Gateway](https://llmgateway.io)**: an open source gateway for models of many companies.
+- **[Inkeep](https://inkeep.com)**: a hosted assistant with its own index of your docs.
 
 The CLI adds the chat to your docs layout. If it can't find your layout, add the chat by hand:
 

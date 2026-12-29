@@ -229,6 +229,9 @@ importers:
       '@fumadocs/changelog':
         specifier: workspace:*
         version: link:../../packages/changelog
+      '@fumadocs/factory':
+        specifier: workspace:*
+        version: link:../../packages/factory
       '@fumadocs/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
