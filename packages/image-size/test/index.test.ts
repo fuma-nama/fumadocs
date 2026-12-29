@@ -163,6 +163,22 @@ describe('imageSize', () => {
     });
   });
 
+  test('ico reports the variant with the largest area', () => {
+    const ico = bytes(
+      ...uint16LE(0),
+      ...uint16LE(1),
+      ...uint16LE(2),
+      200,
+      200,
+      ...Array.from({ length: 14 }, () => 0),
+      0, // 0 means 256
+      16,
+      ...Array.from({ length: 14 }, () => 0),
+    );
+
+    expect(imageSize(ico)).toMatchObject({ width: 200, height: 200, type: 'ico' });
+  });
+
   test('rejects data that is not an image', () => {
     expect(imageSize(utf8('this is plain text, long enough to be a header'))).toBeNull();
   });
