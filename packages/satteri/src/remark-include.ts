@@ -109,7 +109,12 @@ async function include(
     return;
   }
 
-  const { source, content } = await readMarkdownInclude(targetPath, section, state);
+  const { source, content } = await readMarkdownInclude(
+    targetPath,
+    section,
+    attributes.heading,
+    state,
+  );
   embedSource(ctx, target, source, content);
   ctx.replaceNode(target as never, content as MdastNode[]);
 }
@@ -142,6 +147,7 @@ async function readCodeInclude(
 async function readMarkdownInclude(
   targetPath: string,
   section: string | undefined,
+  heading: string | null | undefined,
   state: IncludeState,
 ): Promise<{ source: string; content: RootContent[] }> {
   if (state.stack.includes(targetPath)) {
@@ -153,12 +159,14 @@ async function readMarkdownInclude(
   const ext = path.extname(targetPath);
 
   let raw: string;
-  if (section) {
+  if (section || heading) {
     const tree = parseTree(body, ext, PARSE_FEATURES);
-    const extracted = extractSectionRaw(tree.children, section, body);
+    const extracted = extractSectionRaw(tree.children, section, heading, body);
     if (extracted === undefined) {
       throw new Error(
-        `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
+        heading
+          ? `Cannot find heading "${heading}" in ${targetPath}`
+          : `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
       );
     }
     raw = extracted;
@@ -249,7 +257,7 @@ async function resolveNestedInclude(
     return toCodeFence(await readCodeInclude(targetPath, section, attributes, state));
   }
 
-  return (await readMarkdownInclude(targetPath, section, state)).source;
+  return (await readMarkdownInclude(targetPath, section, attributes.heading, state)).source;
 }
 
 function toCodeFence(code: Code): string {
@@ -295,7 +303,12 @@ function sliceByPosition(source: string, start?: number, end?: number) {
   return source.slice(start, end);
 }
 
-/** the ID `remarkHeading` gives a heading */
+/** the authored text of a heading, without its custom ID */
+function headingText(heading: Heading): string {
+  return flattenNode(heading).replace(headingIdRegex, '');
+}
+
+/** the ID of the authored text of a heading, or its custom ID */
 function headingId(node: Heading, slugger: Slugger): string {
   const text = flattenNode(node);
   const custom =
@@ -322,12 +335,14 @@ function findSectionElement(nodes: IncludeNode[], section: string): IncludeNode 
   }
 }
 
+/** the source under a heading by its text, or without `heading`, by the ID of a heading or `<section id>` element */
 function extractSectionRaw(
   children: RootContent[],
-  section: string,
+  section: string | undefined,
+  heading: string | null | undefined,
   source: string,
 ): string | undefined {
-  const element = findSectionElement(children as IncludeNode[], section);
+  const element = section && !heading && findSectionElement(children as IncludeNode[], section);
   if (element) {
     const kids = (element.children ?? []) as RootContent[];
     if (kids.length === 0) return '';
@@ -352,7 +367,7 @@ function extractSectionRaw(
         continue;
       }
       if (capturing) break;
-      if (headingId(node, slugger) === section) {
+      if (heading ? headingText(node) === heading : headingId(node, slugger) === section) {
         capturing = true;
         depth = node.depth;
         start = node.position?.start.offset;

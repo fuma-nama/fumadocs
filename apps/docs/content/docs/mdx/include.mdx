@@ -138,38 +138,50 @@ Include the content from `a.mdx`:
 
 ### Heading
 
-Include contents under a certain heading.
+Include a heading and the content under it, with the text of the heading in the `heading` attribute:
 
 ```mdx tab="a.mdx"
-## Included Section
+## 1. Install
 
 I'm here!
 
-## Not Included
+## 2. Configure
 
 Some random text.
 ```
 
 ```mdx tab="b.mdx"
-Content under the heading:
-
-<include>a.mdx#included-section</include>
+<include heading="1. Install">a.mdx</include>
 ```
 
 In Markdown:
 
 ```md tab="a.md"
-## Included Section
+## 1. Install
 
 I'm here!
 
-## Not Included
+## 2. Configure
 
 Some random text.
 ```
 
 ```md tab="b.md"
-Content under the heading:
+::include[a.md]{heading="1. Install"}
+```
 
-::include[a.mdx#included-section]
+Write the text without formatting, like `Edit app.ts` for a heading with inline code.
+
+When multiple headings have the same text, the first one is included. To include another one, give it a [custom ID](/docs/headless/mdx/headings#custom-heading-id) and reference the ID instead:
+
+```mdx tab="a.mdx"
+## CLI
+
+### Usage [#cli-usage]
+
+I'm here!
+```
+
+```mdx tab="b.mdx"
+<include>a.mdx#cli-usage</include>
 ```
