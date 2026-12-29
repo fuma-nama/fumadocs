@@ -306,7 +306,7 @@ function SidebarLinkItem({
               </CollapsibleTrigger>
             </div>
           ) : (
-            <CollapsibleTrigger className="w-full text-sm px-2.5 py-1.5 font-medium inline-flex items-center gap-2 [&_svg]:size-4">
+            <CollapsibleTrigger className="w-full text-start text-sm px-2.5 py-1.5 font-medium inline-flex items-center gap-2 [&_svg]:size-4">
               {item.icon}
               {item.text}
               {rightIcon}
@@ -443,7 +443,7 @@ function SidebarFolder({ folder }: { folder: PageTree.Folder }) {
           </CollapsibleTrigger>
         </div>
       ) : (
-        <CollapsibleTrigger className="w-full text-sm px-2.5 py-1.5 font-medium inline-flex items-center gap-2 [&_svg]:size-4">
+        <CollapsibleTrigger className="w-full text-start text-sm px-2.5 py-1.5 font-medium inline-flex items-center gap-2 [&_svg]:size-4">
           {folder.icon}
           {folder.name}
           {rightIcon}

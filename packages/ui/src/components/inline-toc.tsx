@@ -24,7 +24,7 @@ export function InlineTOC({ items, className, ...props }: InlineTocProps) {
         )
       }
     >
-      <CollapsibleTrigger className="group inline-flex w-full items-center justify-between px-4 py-2.5 font-medium">
+      <CollapsibleTrigger className="group inline-flex w-full items-center justify-between px-4 py-2.5 text-start font-medium">
         {props.children ?? t('Table of Contents')}
         <ChevronDown className="size-4 transition-transform duration-200 group-data-panel-open:rotate-180" />
       </CollapsibleTrigger>
