@@ -1,7 +1,6 @@
 import path from 'node:path';
 import type { Feature, FeatureContext } from '@/features';
 import { exists } from '@/utils/fs';
-import { docs } from './docs';
 import { addCssImport, findSource, posix } from './utils';
 import minimal from '@/templates/home/minimal.tsx?raw';
 import minimalTheme from '@/templates/home/minimal.css?raw';
@@ -55,7 +54,8 @@ export const home: Feature<{ template: keyof typeof templates }> = {
   id: 'home',
   title: 'Home Page',
   description: 'replace the home page and the typefaces of the site with another art style',
-  requires: [docs],
+  supports: ({ packageJson }) =>
+    'fumadocs-ui' in (packageJson.dependencies ?? {}) || 'requires Fumadocs UI',
   options: {
     template: {
       message: 'Which art style suits the brand?',

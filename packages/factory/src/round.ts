@@ -134,7 +134,7 @@ async function requestOf(
   }
   if (kind === 'create') {
     const { create } = await integration();
-    if (!create) throw new Error('Factory can only create docs sites with Fumadocs.');
+    if (!create) throw new Error('Factory can only create docs sites with Fumadocs or Fumapress.');
     return { request: create(site, request) };
   }
   if (!jobs || request) return { request };

@@ -33,6 +33,7 @@ export default createMDX()(config);
   "package.json": "{
   "dependencies": {
     "next": "16.0.0",
+    "fumadocs-ui": "17.0.0",
     "fumadocs-typescript": "latest",
     "fumadocs-twoslash": "latest"
   }

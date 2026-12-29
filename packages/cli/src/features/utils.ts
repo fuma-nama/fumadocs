@@ -189,7 +189,11 @@ export async function findCssEntry({ cwd, baseDir, info }: Project): Promise<str
   const rootFile = path.join(baseDir, info.rootFile);
   const content = await fs.readFile(path.join(cwd, rootFile), 'utf-8').catch(() => '');
   const match = /import\s+(?:\w+\s+from\s+)?['"]([^'"]+\.css)(?:\?url)?['"]/.exec(content);
-  if (!match) return;
+  if (!match) {
+    // some setups load it without importing it
+    const file = path.join(baseDir, 'app.css');
+    return (await exists(path.join(cwd, file))) ? file : undefined;
+  }
   const specifier = match[1];
 
   if (specifier.startsWith('@/')) return path.join(baseDir, specifier.slice(2));

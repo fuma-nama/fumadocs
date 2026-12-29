@@ -20,6 +20,7 @@ const integrations: Integration[] = [
   {
     packages: /^(fumapress$|@fumapress\/)/,
     setup: fumapress.setup,
+    create: fumapress.create,
     plugin: fumadocs.plugin,
   },
   {

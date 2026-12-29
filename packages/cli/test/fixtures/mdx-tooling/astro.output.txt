@@ -22,6 +22,7 @@ export default defineConfig({
 ",
   "package.json": "{
   "dependencies": {
+    "fumadocs-ui": "17.0.0",
     "astro": "7.4.2",
     "fumadocs-typescript": "latest",
     "@fumadocs/satteri": "latest",
