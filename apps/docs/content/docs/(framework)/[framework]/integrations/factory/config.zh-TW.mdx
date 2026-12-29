@@ -20,9 +20,19 @@ export default defineConfig({
 
 <auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
 
+<Cards>
+  <Card title="Jobs" href="/docs/integrations/factory/jobs">
+    在您的文件上重複執行的工作，例如修正失效的範例。
+  </Card>
+
+  <Card title="外掛" href="/docs/integrations/factory/plugins">
+    在多個儲存庫之間共用選項，並在 AI 代理執行前後執行指令碼。
+  </Card>
+</Cards>
+
 ## 內容來源 [#content-source]
 
-將 `source` 設為 [`loader()`](/docs/headless/source-api) 的輸出結果。Factory 會從中載入所有頁面，藉此驗證編輯內容。若使用延遲載入的載入器，請傳入函式；若有多個載入器，則傳入陣列：
+將 `source` 設為 [`loader()`](/docs/headless/source-api) 的輸出。Factory 會從中載入所有頁面，藉此驗證編輯內容。若使用延遲載入的載入器，請傳入函式；若有多個載入器，則傳入陣列：
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -37,7 +47,7 @@ export default defineConfig({
 ### Vite 設定 [#vite-config]
 
 <show when={props.framework !== 'astro'}>
-  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。請加入 `lib/source.ts` 所需的 Vite 外掛與路徑別名，但不需加入框架外掛：
+  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。請在其中加入 `lib/source.ts` 所需的 Vite 外掛與路徑別名，但不要包含框架外掛：
 
   ```ts title="factory.vite.ts"
   import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -52,13 +62,13 @@ export default defineConfig({
 </show>
 
 <show when={props.framework === 'astro'}>
-  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。由於 `factory.vite.ts` 會讀取您的 Astro 設定，因此不需要重複設定其中的外掛：
+  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。由於 `factory.vite.ts` 會讀取您的 Astro 設定，因此您不需要重複設定其中的外掛：
 
   ```ts title="factory.vite.ts"
   import { sync } from 'astro';
   import { getViteConfig } from 'astro/config';
 
-  // `astro dev` 所讀取的內容
+  // 與 `astro dev` 讀取的內容相同
   const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
   await sync(astro);
 
@@ -68,13 +78,13 @@ export default defineConfig({
 
 ### 驗證指令 [#verification-commands]
 
-請確認 Factory 能載入網站中的所有頁面 (AI 代理完成編輯後，也會自動執行相同的檢查) ：
+請確認 Factory 能否載入您網站中的所有頁面 (AI 代理每次編輯後，也會自動執行同樣的檢查) ：
 
 ```bash
 npx --no @fumadocs/factory check
 ```
 
-針對您網站的模組執行臨時指令碼，例如檢查由 `source` 產生的 OpenAPI 頁面：
+對網站的模組執行臨時指令碼，例如檢查從 `source` 產生的 OpenAPI 頁面：
 
 ```bash
 npx --no @fumadocs/factory eval <<'END'
@@ -85,7 +95,7 @@ END
 
 ### 其他框架 [#other-frameworks]
 
-未使用 Fumadocs 的網站不需要 `source`。若要找出有問題的頁面，請將網站的建置指令加入 [`checks`](#checks)。
+未使用 Fumadocs 的網站不需要 `source`。若要找出損壞的頁面，請將網站的建置指令加入 [`checks`](#checks)。
 
 如果建置速度太慢，可以傳入一個會自行載入頁面的 `source`。以下範例會編譯所有 MDX 檔案：
 
@@ -117,21 +127,21 @@ export default defineConfig({
 
 ## 檔案 [#files]
 
-`include` 用於設定 AI 代理可以編輯的檔案與資料夾，`ignore` 則用來排除測試或自動產生的檔案等路徑。兩者皆以儲存庫根目錄為基準，若推送只變更這些路徑，則不會觸發執行。在 monorepo 中，同層級的文件目錄會自動忽略。
+`include` 用於設定 AI 代理可編輯的檔案與資料夾，`ignore` 則用於排除測試或自動產生的檔案等路徑。兩者皆以儲存庫根目錄為基準，若推送只變更這些路徑，則不會觸發執行。在 monorepo 中，同層級的 docs 目錄會自動忽略。
 
 <Callout type="warn">
-  預覽部署會在審查前建置 AI 代理建立的 pull request，因此請勿將 `package.json` 等可執行的設定檔加入 `include`。`.github` 一律受到保護。
+  預覽部署會在審查前就建置 AI 代理提交的 pull request，因此請勿將 `package.json` 這類可執行的設定檔納入 `include`。`.github` 一律受到保護。
 </Callout>
 
 ## 檢查 [#checks]
 
-`checks` 中的指令會在 AI 代理編輯檔案後，於 `factory.config.ts` 所在的目錄執行；若檢查失敗，AI 代理會反覆修正，直到通過為止。建議您在此加入[連結驗證](/docs/markdown/validate-links)指令碼，以找出失效的內部連結。
+AI 代理編輯檔案後，`checks` 中的指令會在 `factory.config.ts` 所在的目錄中執行，若檢查失敗，AI 代理會反覆修正直到通過。建議在此加入[連結驗證](/docs/markdown/validate-links)指令碼，以找出失效的內部連結。
 
 ## 模型 [#models]
 
-在 GitHub Actions 中執行時，會透過 Vercel AI Gateway 路由請求；Vercel AI Gateway 也支援[使用您自己的供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
+在 GitHub Actions 中執行時，請求會經由 Vercel AI Gateway 轉送，該服務也支援[自備供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
 
-在本機執行或使用自訂 CI 時，您可以傳入任何 [AI SDK 模型](https://ai-sdk.dev/providers/ai-sdk-providers)：
+若在本機執行或使用自訂 CI，您可以傳入任何 [AI SDK 模型](https://ai-sdk.dev/providers/ai-sdk-providers)：
 
 ```ts title="factory.config.ts"
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
@@ -167,7 +177,7 @@ export default defineConfig({
   knowledge: {
     tickets: {
       description: 'Bugs and feature requests. Commits name them like `T-42`.',
-      search: (query) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
+      search: ({ query }) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
       read: (id) => fetch(`${api}/tickets/${encodeURIComponent(id)}`),
     },
   },
@@ -179,21 +189,23 @@ export default defineConfig({
 若要關閉網路搜尋，請在 `knowledge` 中設定 `web: false`。
 
 <Callout type="warn">
-  AI 代理可能會將來源中的任何內容寫入您的文件和 pull request。請只回傳這些文件與 pull request 的讀者本來就能看到的內容，並使用權限不超出此範圍的權杖。
+  來源提供的內容可能會出現在您的文件與 pull request 中。請只回傳這些文件與 pull request 的讀者本來就能看到的內容，並使用權限不超出此範圍的 token。
 </Callout>
+
+若要讓 AI 代理讀取讀者的意見回饋，請使用 [Factory Cloud 的來源](https://factory.fumadocs.dev/docs/sdk#sources)。
 
 ### 網路存取 [#network-access]
 
-執行時只能連線至[預設網域](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)，遭到封鎖的網域都會逐一列在錯誤訊息中。您的來源、工具與檢查可能需要存取更多網域，也可能需要權杖：
+每次執行只能存取[預設網域](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)，例如 npm 與公開的 GitHub 檔案。如果您的來源、工具或檢查需要用到其他網域或權杖，請在執行 Factory 的環境中加入：
 
-* **GitHub Actions**：[將網域加入允許清單](/docs/integrations/factory/hosting#github-workflow)，並[將權杖傳給](/docs/integrations/factory/hosting#custom-jobs) AI 代理。
-* **Factory Cloud**：將網域新增為[網站](https://factory.fumadocs.dev/docs/settings#knowledge) (僅會收到 `GET` 與 `HEAD` 請求) ，並將權杖新增為[環境變數](https://factory.fumadocs.dev/docs/settings#environment-variables)。
+* **GitHub Actions**：[允許該網域](/docs/integrations/factory/hosting#github-workflow)，並[將權杖傳遞](/docs/integrations/factory/hosting#custom-jobs)給 AI 代理。
+* **Factory Cloud**：將網域新增為[網站](https://factory.fumadocs.dev/docs/settings#knowledge)，或將權杖新增為[密鑰](https://factory.fumadocs.dev/docs/settings#secrets)，後者也會一併允許其網域。
 
-由於請求可能會透過 URL 夾帶您的程式碼，請只允許您足以放心交付程式碼的網域。
+請只允許您信任的網域，因為傳送至這些網域的請求可能包含您的程式碼。
 
 ## 工具 [#tools]
 
-若有其他需求，可以為 AI 代理加入額外的 [AI SDK 工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)：
+若有其他需求，可以為 AI 代理提供額外的 [AI SDK 工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)：
 
 ```package-install
 npm i ai zod -D
@@ -221,28 +233,3 @@ export default defineConfig({
   }),
 });
 ```
-
-## 外掛 [#plugins]
-
-您可以透過外掛，在多個儲存庫之間重複使用 `include`、`ignore`、`checks`、`knowledge` 和 `tools`。外掛也能為每次執行設定 `instructions`：
-
-```ts title="factory.config.ts"
-import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
-import { source } from './lib/source';
-
-function acme(): FactoryPlugin {
-  return {
-    ignore: ['**/*.test.ts'],
-    checks: ['npm run lint'],
-    instructions: 'Write "sign in", never "log in".',
-  };
-}
-
-export default defineConfig({
-  source,
-  include: ['content/docs'],
-  plugins: [acme()],
-});
-```
-
-若要在每週升級中升級更多套件，請讓 `updates()` 回傳給 AI 代理的請求；若套件皆已是最新版本，則回傳 `undefined`。

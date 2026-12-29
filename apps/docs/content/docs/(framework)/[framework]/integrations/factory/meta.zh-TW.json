@@ -1,0 +1,9 @@
+{
+  "pages": [
+    "index",
+    "config",
+    "jobs",
+    "plugins",
+    "hosting"
+  ]
+}
