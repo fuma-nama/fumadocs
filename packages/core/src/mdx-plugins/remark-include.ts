@@ -141,7 +141,7 @@ export function remarkInclude(
     if (section) {
       // the authored text comes first, so an include like `#1-install` of the step `1. Install` keeps its section
       const children =
-        extractSection(tree, section) ?? extractSection(tree, section, data.headingHooks);
+        extractSection(tree, section) ?? extractSection(tree, section, data.headingHooks ?? []);
       if (!children)
         throw new Error(
           `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
@@ -244,13 +244,22 @@ function extractSection(
   return nodes;
 }
 
-/** the ID `remark-heading` gives a heading with these `headingHooks` */
+/**
+ * the ID of a heading
+ *
+ * @param hooks - the `headingHooks`, for the ID `remark-heading` gives it on the page. Without them, the ID of its
+ *   authored text
+ */
 function headingId(node: Heading, slugger: Slugger, hooks?: HeadingHook<Nodes>[]): string {
-  const heading = readHeadingCopy(node, hooks);
+  const properties: Record<string, unknown> = hooks ? { ...node.data?.hProperties } : {};
+  const heading = hooks ? readHeadingCopy(node, hooks, properties) : node;
   const last = heading.children.at(-1);
-  const custom = last?.type === 'text' ? headingIdRegex.exec(last.value)?.[1] : undefined;
-  const id = slugger.slug(custom ?? flattenNode(heading));
-  return custom ?? id;
+  // in the order of `remark-heading`: `[#id]`, then `properties.id`, then the slug
+  const custom =
+    (last?.type === 'text' ? headingIdRegex.exec(last.value)?.[1] : undefined) ||
+    (properties.id as string | undefined);
+  const id = slugger.slug(custom || flattenNode(heading));
+  return custom || id;
 }
 
 // VS Code-style regions, adapted from VitePress:

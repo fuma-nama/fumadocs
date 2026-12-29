@@ -161,7 +161,7 @@ async function readMarkdownInclude(
     // the authored text comes first, so an include like `#1-install` of the step `1. Install` keeps its section
     const extracted =
       extractSectionRaw(tree.children, section, body) ??
-      extractSectionRaw(tree.children, section, body, state.headingHooks);
+      extractSectionRaw(tree.children, section, body, state.headingHooks ?? []);
     if (extracted === undefined) {
       throw new Error(
         `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
@@ -301,13 +301,27 @@ function sliceByPosition(source: string, start?: number, end?: number) {
   return source.slice(start, end);
 }
 
-/** the ID `remarkHeading` gives a heading with these `headingHooks` */
+/**
+ * the ID of a heading
+ *
+ * @param hooks - the `headingHooks`, for the ID `remarkHeading` gives it on the page. Without them, the ID of its
+ *   authored text
+ */
 function headingId(node: Heading, slugger: Slugger, hooks?: HeadingHook<MdastNode>[]): string {
   const properties: { id?: string } = {
     ...(node.data as { hProperties?: { id?: string } } | undefined)?.hProperties,
   };
-  const text = flattenNode(readHeadingCopy(node, hooks, properties));
-  const custom = properties.id || headingIdRegex.exec(text)?.[1];
+  const read = hooks ? readHeadingCopy(node, hooks, properties) : node;
+  // like in `remarkHeading`, only the edits that hooks make to direct text are in the ID
+  const children = node.children.map((child, i) =>
+    child.type === 'text' ? read.children[i]! : child,
+  );
+  const text = flattenNode({ ...node, children });
+  const last = children.at(-1);
+  // `remarkHeading` takes `[#id]` of the last text before `properties.id`
+  const custom = hooks
+    ? (last?.type === 'text' ? headingIdRegex.exec(last.value)?.[1] : undefined) || properties.id
+    : properties.id || headingIdRegex.exec(text)?.[1];
   const id = slugger.slug(custom || text);
   return custom || id;
 }

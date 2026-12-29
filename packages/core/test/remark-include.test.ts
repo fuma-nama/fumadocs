@@ -7,8 +7,11 @@ import remarkMdx from 'remark-mdx';
 import remarkDirective from 'remark-directive';
 import { VFile } from 'vfile';
 import { compile } from '@mdx-js/mdx';
+import type { Nodes, Root } from 'mdast';
+import type { Processor } from 'unified';
 import { rehypeToc } from '@/mdx-plugins/rehype-toc';
-import { remarkHeading } from '@/mdx-plugins/remark-heading';
+import { remarkHeading, type HeadingHook } from '@/mdx-plugins/remark-heading';
+import { walk } from '@/mdx-plugins/utils';
 import {
   extractCodeRegion,
   remarkInclude,
@@ -69,6 +72,47 @@ test('extracts a section by the ID of its heading on the page', async () => {
 
     expect(out.match(/[a-z]+-marker/g), id).toEqual([marker]);
   }
+});
+
+/** `[pin]` gives a heading the ID `pinned` and `[new]` marks it, in text at any depth */
+const tagHook: HeadingHook<Nodes> = (heading, ctx) =>
+  walk<Nodes>(heading, (node) => {
+    if (node.type !== 'text') return;
+    const text = ctx.text(node);
+    const tag = / \[(pin|new)]/.exec(text);
+    if (!tag) return;
+    if (tag[1] === 'pin') ctx.properties.id = 'pinned';
+    else ctx.properties['data-new'] = true;
+    ctx.setText(node, text.replace(tag[0], ''));
+  });
+
+/** the attributes of the headings of a compiled page */
+async function compiledHeadings(value: string) {
+  const headings: unknown[] = [];
+  function remarkTags(this: Processor) {
+    (this.data().headingHooks ??= []).push(tagHook);
+  }
+  function remarkCollect() {
+    return (tree: Root) =>
+      walk<Nodes>(tree, (node) => {
+        if (node.type === 'heading') headings.push(node.data?.hProperties);
+      });
+  }
+  await compile(new VFile({ path: path.join(dir, 'page.mdx'), value }), {
+    remarkPlugins: [remarkInclude, remarkTags, remarkHeading, remarkCollect],
+  });
+  return headings as { id: string }[];
+}
+
+test.each([
+  ['a hook sets', 0],
+  ['of a heading a hook edits inside bold', 1],
+  ['written next to the ID a hook sets', 2],
+])('finds a heading by the ID %s', async (_, index) => {
+  const page = await compiledHeadings(await fs.readFile(path.join(dir, 'tags.mdx'), 'utf-8'));
+  const heading = page[index];
+
+  expect(await compiledHeadings(`<include>./tags.mdx#${heading.id}</include>`)).toEqual([heading]);
 });
 
 test('parses included files with the processor of their format', async () => {

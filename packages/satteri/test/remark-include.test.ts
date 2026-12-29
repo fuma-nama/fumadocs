@@ -1,7 +1,10 @@
+import { readFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { MdastNode, PluginFactoryContext } from 'satteri';
 import { describe, expect, it } from 'vitest';
 import { compileMdx } from '@/compile';
+import type { HeadingHook } from '@/index';
 import { applySatteriPreset } from '@/preset';
 import { remarkInclude } from '@/remark-include';
 import { remarkSteps } from '@/remark-steps';
@@ -19,7 +22,70 @@ async function compile(source: string, data: Record<string, unknown> = {}) {
   return compileMdx({ source, filePath: entryPath, options });
 }
 
+/** `[pin]` gives a heading the ID `pinned` and `[new]` marks it, in text at any depth */
+const tagHook: HeadingHook<MdastNode> = (heading, ctx) => {
+  const visit = (node: MdastNode) => {
+    if ('children' in node) for (const child of node.children) visit(child as MdastNode);
+    if (node.type !== 'text') return;
+    const text = ctx.text(node);
+    const tag = / \[(pin|new)]/.exec(text);
+    if (!tag) return;
+    if (tag[1] === 'pin') ctx.properties.id = 'pinned';
+    else ctx.properties['data-new'] = true;
+    ctx.setText(node, text.replace(tag[0], ''));
+  };
+  visit(heading);
+};
+
+/** the attributes of the headings of a compiled page */
+async function compiledHeadings(source: string) {
+  const headings: unknown[] = [];
+  const options = await applySatteriPreset({
+    features: { headingAttributes: true },
+    mdastPlugins: [
+      (factory: PluginFactoryContext) => {
+        (factory.data.headingHooks ??= []).push(tagHook);
+      },
+    ],
+    hastPlugins: [
+      {
+        name: 'collect',
+        element: {
+          filter: ['h2'],
+          visit(node) {
+            headings.push({ ...node.properties });
+          },
+        },
+      },
+    ],
+  })('bundler');
+
+  await compileMdx({
+    source,
+    filePath: entryPath,
+    // the include plugin runs first, like in Fumadocs MDX
+    options: { ...options, mdastPlugins: [remarkInclude(), ...options.mdastPlugins!] },
+  });
+  return headings as { id: string }[];
+}
+
 describe('remark-include', () => {
+  it.each([
+    ['a hook sets', 0],
+    ['of a heading a hook edits inside bold', 1],
+    ['written next to the ID a hook sets', 2],
+    ['written next to an ID attribute', 3],
+    // the page leaves edits inside bold out of an ID, so "Setup" is the ID of the hidden heading
+    ['that a heading edited inside bold does not take', 4],
+  ])('finds a heading by the ID %s', async (_, index) => {
+    const page = await compiledHeadings(await readFile(path.join(fixtures, 'tags.mdx'), 'utf-8'));
+    const heading = page[index]!;
+
+    expect(await compiledHeadings(`<include>./tags.mdx#${heading.id}</include>`)).toEqual([
+      heading,
+    ]);
+  });
+
   it('includes a markdown file, stripping its frontmatter', async () => {
     const { code } = await compile('# Entry\n\n<include>./content.mdx</include>');
 
