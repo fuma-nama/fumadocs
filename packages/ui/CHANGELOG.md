@@ -1,3 +1,21 @@
+## fumadocs-ui@17.0.8
+
+### Reserve the sidebar column before the sidebar arrives
+
+- The main column of the docs, notebook and spacious layouts no longer slides right when a page paints before the sidebar placeholder arrives.
+
+### Keep search dialog controls independent from result selection
+
+- Pressing Enter on a button or link inside the search dialog now activates that control instead of opening the active search result.
+
+### Show the active search option in forced colors
+
+- The selected option in the search dialog now gets an outline in forced-colors mode, where its background highlight is not visible.
+
+### Align wrapped button labels to the start
+
+- Labels that wrap onto several lines in Glass sidebar folders, `Files` folders and the inline table of contents trigger are now aligned to the start (left in LTR, right in RTL) instead of centered.
+
 ## fumadocs-ui@17.0.7
 
 ### Reserve the TOC column before the TOC arrives

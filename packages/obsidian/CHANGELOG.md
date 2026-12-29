@@ -1,3 +1,13 @@
+## fumadocs-obsidian@1.2.8
+
+### Keep the text around note embeds
+
+- A paragraph with note embeds like `![[note]]` keeps its text in order, without repeating formatted text and links.
+
+### Resolve links relative to their note
+
+- Links like `[Note](folder/note.md)` and `[[folder/note]]` resolve from the folder of their note when the vault has no such path, the format of Obsidian's "Relative path to file" setting.
+
 ## fumadocs-obsidian@1.2.7
 
 ### Fumadocs 17 support
