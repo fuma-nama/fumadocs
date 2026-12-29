@@ -5,7 +5,7 @@ import type { Code, Heading, Nodes, Root, RootContent } from 'mdast';
 import type { Processor, Transformer } from 'unified';
 import type { VFile } from 'vfile';
 import { frontmatter } from '@/content/md/frontmatter';
-import { headingIdRegex } from '../../../shared/heading-id';
+import { headingIdRegex, headingSource } from '../../../shared/heading-id';
 import { embedSource, replaceSource } from './stringifier';
 import { flattenNode, walk } from './utils';
 
@@ -137,7 +137,7 @@ export function remarkInclude(
     unravel(tree);
     const { heading } = attributes;
     if (section || heading) {
-      const children = extractSection(tree, section, heading);
+      const children = extractSection(tree, source, section, heading);
       if (!children)
         throw new Error(
           heading
@@ -198,9 +198,10 @@ function unravel(tree: Root): void {
   });
 }
 
-/** the content under a heading by its text, or without `heading`, by the ID of a heading or `<section id>` element */
+/** the content under a heading by its source, or without `heading`, by the ID of a heading or `<section id>` element */
 function extractSection(
   tree: Root,
+  source: string,
   section: string | undefined,
   heading: string | null | undefined,
 ): RootContent[] | undefined {
@@ -216,7 +217,9 @@ function extractSection(
       // a section ends at the next heading of the same or a higher level
       if (capturing && node.depth > depth) nodes!.push(node);
       else if (capturing) capturing = false;
-      else if (heading ? headingText(node) === heading : headingId(node, slugger) === section) {
+      else if (
+        heading ? headingSource(source, node) === heading : headingId(node, slugger) === section
+      ) {
         nodes = [node];
         capturing = true;
         depth = node.depth;
@@ -241,11 +244,6 @@ function extractSection(
   });
 
   return nodes;
-}
-
-/** the authored text of a heading, without its custom ID */
-function headingText(heading: Heading): string {
-  return flattenNode(heading).replace(headingIdRegex, '');
 }
 
 /** the ID of the authored text of a heading, or its custom ID */

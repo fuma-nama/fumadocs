@@ -8,7 +8,7 @@ import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { extractCodeRegion } from 'fumadocs-core/mdx-plugins/remark-include';
 import { embedSource, replaceNode } from '@/stringifier';
 import { flattenNode } from '@/utils';
-import { headingIdRegex } from '../../shared/heading-id';
+import { headingIdRegex, headingSource } from '../../shared/heading-id';
 import type { Code, Heading, RootContent } from 'mdast';
 
 export interface RemarkIncludeOptions {
@@ -304,11 +304,6 @@ function sliceByPosition(source: string, start?: number, end?: number) {
   return source.slice(start, end);
 }
 
-/** the authored text of a heading, without its custom ID */
-function headingText(heading: Heading): string {
-  return flattenNode(heading).replace(headingIdRegex, '');
-}
-
 /** the ID of the authored text of a heading, or its custom ID */
 function headingId(node: Heading, slugger: Slugger): string {
   const text = flattenNode(node);
@@ -336,7 +331,7 @@ function findSectionElement(nodes: IncludeNode[], section: string): IncludeNode 
   }
 }
 
-/** the source under a heading by its text, or without `heading`, by the ID of a heading or `<section id>` element */
+/** the source under a heading by its source, or without `heading`, by the ID of a heading or `<section id>` element */
 function extractSectionRaw(
   children: RootContent[],
   section: string | undefined,
@@ -368,7 +363,9 @@ function extractSectionRaw(
         continue;
       }
       if (capturing) break;
-      if (heading ? headingText(node) === heading : headingId(node, slugger) === section) {
+      if (
+        heading ? headingSource(source, node) === heading : headingId(node, slugger) === section
+      ) {
         capturing = true;
         depth = node.depth;
         start = node.position?.start.offset;

@@ -62,9 +62,15 @@ describe('remark-include', () => {
   });
 
   it.each([
-    ['<include heading="1. Install app.ts">./headings.mdx</include>', ['install-marker']],
-    ['::include[./headings.mdx]{heading="1. Install app.ts"}', ['install-marker']],
+    ['<include heading="1. Install `app.ts`">./headings.mdx</include>', ['install-marker']],
+    ['::include[./headings.mdx]{heading="1. Install `app.ts`"}', ['install-marker']],
     ['<include heading="C# setup">./headings.mdx</include>', ['csharp-marker']],
+    ['<include heading="Use <Element /> with `<T>`">./headings.mdx</include>', ['element-marker']],
+    ['::include[./headings.mdx]{heading="Use <Element /> with `<T>`"}', ['element-marker']],
+    [
+      '<include heading="Deploy on **{props.framework}**">./headings.mdx</include>',
+      ['deploy-marker'],
+    ],
     // the first one of the same text, with its sub-headings
     [
       '<include heading="Changelog [!toc]">./headings.mdx</include>',
@@ -72,7 +78,7 @@ describe('remark-include', () => {
     ],
     ['<include>./headings.mdx#old-changelog</include>', ['old-marker']],
     ['<include>./nested-heading.mdx</include>', ['csharp-marker']],
-  ])('extracts a section by its heading text: %s', async (source, markers) => {
+  ])('extracts a section by its heading as written: %s', async (source, markers) => {
     const { code } = await compile(source);
 
     expect(code.match(/\w+-marker/g)).toEqual(markers);

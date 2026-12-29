@@ -102,7 +102,7 @@ When referencing content files, you can only include a certain part of the docum
 
 ### Heading
 
-Include a heading and the content under it, with the text of the heading in the `heading` attribute:
+Include a heading and the content under it, with the heading as written in the file in the `heading` attribute:
 
 ```mdx tab="a.mdx"
 ## 1. Install
@@ -134,7 +134,17 @@ Some random text.
 ::include[a.md]{heading="1. Install"}
 ```
 
-Write the text without formatting, like `Edit app.ts` for a heading with inline code.
+Keep the formatting and components of the heading, but leave out its custom ID:
+
+```mdx tab="a.mdx"
+## Use `app.ts` with <Element /> [#usage]
+
+I'm here!
+```
+
+```mdx tab="b.mdx"
+<include heading="Use `app.ts` with <Element />">a.mdx</include>
+```
 
 When multiple headings have the same text, the first one is included. To include another one, give it a [custom ID](/docs/headless/mdx/headings#custom-heading-id) and reference the ID instead:
 
