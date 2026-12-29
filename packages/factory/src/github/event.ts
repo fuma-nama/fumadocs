@@ -40,10 +40,13 @@ export const eventSchema = z.object({
     })
     .optional(),
   sender: user.optional(),
+  /** the cron expression that started it */
+  schedule: z.string().optional(),
   inputs: z
     .object({
       since: z.string().optional(),
       upgrade: z.union([z.boolean(), z.string()]).optional(),
+      job: z.string().optional(),
     })
     .nullish(),
   client_payload: z

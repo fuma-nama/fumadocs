@@ -80,6 +80,7 @@ test('`prepare` writes the task of a push', async () => {
     target: 'main',
     draft: true,
     limits: { steps: 2000, minutes: 60, spend: 5 },
+    schedule: {},
   });
 
   await write({ 'site/content/index.mdx': page('Home', 'Shorter.') });
@@ -224,10 +225,10 @@ test('the docs sites of a repository continue one upgrade', async () => {
   };
 
   for (const site of ['site', 'apps/blog'])
-    expect(await prepare(site, '--upgrade')).toMatch(/^docs-factory\/upgrade\.\w+$/);
+    expect(await prepare(site, '--job', 'upgrade')).toMatch(/^docs-factory\/upgrade\.\w+$/);
   open('docs-factory/upgrade.a');
   for (const site of ['site', 'apps/blog']) {
-    expect(await prepare(site, '--upgrade')).toBe('docs-factory/upgrade.a');
+    expect(await prepare(site, '--job', 'upgrade')).toBe('docs-factory/upgrade.a');
     // a comment on it
     expect(await prepare(site, '--issue', '1')).toBe('docs-factory/upgrade.a');
   }
@@ -250,7 +251,7 @@ test('a command that fails leaves the reason in `--out`', async () => {
   // instead of the task of the event
   expect(await failure('run', '--issue=')).toEqual({
     code: 1,
-    error: '`--since`, `--issue` and `--request` need a value',
+    error: '`--since`, `--issue`, `--request` and `--job` need a value',
   });
 
   // the other commands refuse the file, and pass the reason on
@@ -328,7 +329,7 @@ ${config(`model: new MockLanguageModelV4({
 
 A summary.
 
-The agent also edited files that it isn't allowed to change, so these edits are left out: \`README.md\`. To allow them, add the files to \`include\` in \`factory.config.ts\`.
+The run also changed files that it isn't allowed to change, so these edits are left out: \`README.md\`. To allow them, add the files to \`include\` in \`factory.config.ts\`.
 
 ### Checks
 

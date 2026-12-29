@@ -1,7 +1,15 @@
 import { defineConfig } from 'tsdown';
 
 const main = defineConfig({
-  entry: ['src/index.ts', 'src/agent.ts', 'src/platform.ts', 'src/github.ts', 'src/bin.ts'],
+  entry: [
+    'src/index.ts',
+    'src/agent.ts',
+    'src/platform.ts',
+    'src/github.ts',
+    'src/cloud.ts',
+    'src/plugins.ts',
+    'src/bin.ts',
+  ],
   format: 'esm',
   target: 'node22',
   fixedExtension: false,

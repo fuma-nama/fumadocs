@@ -13,11 +13,13 @@ import {
   snapshot,
   unmergedFiles,
 } from './git';
+import { runHook } from './hooks';
 import { integration } from './integrations';
+import { requestOfJobs } from './jobs';
 import { formatResult } from './platform';
 import { siteOf } from './prepare';
 import { check, describeInstructions, describeTask, initRequest } from './prompt';
-import { canEdit, matches, type PreparedTask, type Result } from './task';
+import { canChange, canEdit, matches, type PreparedTask, type Result } from './task';
 import { bash, createTools, describeTools } from './tools';
 
 export type Log = (message: string) => void;
@@ -35,6 +37,8 @@ export interface RunState extends Round {
   tree: string;
   /** the files that a setup or the agent changed. What only a check writes is no edit, like generated types. */
   touched: string[];
+  /** the files from hooks of plugins that the task allows, missing when no plugin has hooks */
+  generated?: string[];
   /** left to do until the conflicts are resolved */
   pending?: WorkspaceNeeds;
   checks: string[];
@@ -68,14 +72,26 @@ export async function start(
 
   const ownTools = done ? {} : await within(time.signal, Promise.resolve(config.tools()));
   const tools = { ...createTools(git.root), ...ownTools };
-  const prepared = await snapshot(git);
-  // the files that were written before the agent are part of the result of a setup
+  // the files that were written before the agent are part of the result
   const isSetup = task.kind === 'init' || task.kind === 'create';
-  const before = isSetup && !isMerge ? (await git('rev-parse', 'HEAD^{tree}')).trim() : prepared;
+  const before =
+    isSetup && !isMerge ? (await git('rev-parse', 'HEAD^{tree}')).trim() : await snapshot(git);
+  // a command could fail on the markers of conflicts
+  if (!done && !isMerge) {
+    const changed = await changedByTask(git, task);
+    for (const plugin of config.plugins)
+      if (plugin.beforeAgent)
+        await within(time.signal, runHook(plugin, 'beforeAgent', changed, time.signal, log));
+  }
+  const prepared = await snapshot(git);
   const checks = [check, ...config.checks];
   if (task.kind === 'create') checks.push('npm run build');
   const touched: string[] = [];
-  for (const { path } of await changedFiles(git, before, prepared)) touched.push(path);
+  const generated: string[] = [];
+  for (const { path } of await changedFiles(git, before, prepared)) {
+    touched.push(path);
+    if (canChange(path, task)) generated.push(path);
+  }
   const state: RunState = {
     task,
     end,
@@ -84,6 +100,7 @@ export async function start(
     prepared,
     tree: prepared,
     touched,
+    generated: task.generated && generated,
     pending,
     checks,
     instructions: await describeInstructions(git, task, config),
@@ -112,6 +129,8 @@ async function requestOf(
   log: Log,
 ): Promise<{ request?: string; done?: string }> {
   const { kind, request } = task;
+  // services with an older version of this package only name the kind
+  const jobs = task.jobs ?? (kind === 'upgrade' ? [{ name: kind }] : undefined);
   if (kind === 'init') {
     const { setup } = await integration();
     return { request: initRequest(path.posix.join(site, 'AGENTS.md'), setup) };
@@ -121,15 +140,23 @@ async function requestOf(
     if (!create) throw new Error('Factory can only create docs sites with Fumadocs.');
     return { request: create(site, request) };
   }
-  if (kind !== 'upgrade' || request) return { request };
-  if (config.upgrade === false)
-    return { done: 'The config turned upgrades off, with `upgrade: false`.' };
-  log('look for updates');
-  const updates = await config.updates(signal);
-  if (updates) return { request: updates };
+  if (!jobs || request) return { request };
+  if (!jobs.some(({ name }) => config.jobs[name]))
+    return { done: `\`factory.config.ts\` has no job \`${jobs[0].name}\`.` };
+  log('look for what the jobs have to do');
+  const work = await within(signal, requestOfJobs(jobs, config.jobs, signal));
+  if (work) return { request: work };
   return hasConflicts(task)
-    ? { request: 'Everything is up to date, only resolve the conflicts.' }
+    ? { request: 'Nothing else is left to do, only resolve the conflicts.' }
     : { done: 'Everything is up to date.' };
+}
+
+/** the files of this repository that the commits of a task changed */
+async function changedByTask(git: Git, { range }: PreparedTask): Promise<Set<string>> {
+  const paths = new Set<string>();
+  if (range)
+    for (const { path } of await changedFiles(git, range.from, range.to ?? 'HEAD')) paths.add(path);
+  return paths;
 }
 
 /** ends a round: the state has the next `prompt` when the agent has to fix something, or else the edits */
@@ -139,7 +166,8 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   const { task, round, prepared } = state;
   const isMerge = hasConflicts(task);
   const edited = await snapshot(git);
-  const { touched, edits, leftOut } = await readEdits(git, state, edited);
+  const generated = new Set(state.generated);
+  const { touched, edits, leftOut } = await readEdits(git, state, generated, edited);
   const unresolved = await unresolvedConflicts(git, task, edits);
 
   const hasAnswer = 'text' in answer;
@@ -169,8 +197,20 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       feedback.push(
         `Resolve the conflicts in these files. For one without markers, or with markers that belong to it, choose with \`git add\` or \`git rm\`. If you ended the merge, start it again with \`git merge ${task.base}\`.\n\n- ${unresolved.join('\n- ')}`,
       );
-    else if (isMerge || edits.values().some((file) => isAllowed(file, task))) {
-      ({ checks: result.checks, pending } = await runChecks(git, state, time.signal, log));
+    else if (
+      isMerge ||
+      // hooks have work without edits too, but an answer opens no pull request
+      (state.generated && !task.thread) ||
+      edits.values().some((file) => isAllowed(file, task, generated))
+    ) {
+      ({ checks: result.checks, pending } = await runChecks(
+        git,
+        { ...state, result },
+        edits,
+        generated,
+        time.signal,
+        log,
+      ));
       // the edits as they were before, one that the end of the time interrupted can leave half of a file
       if (time.signal.aborted) result.incomplete = true;
       else tree = await snapshot(git);
@@ -186,6 +226,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
       round: round + 1,
       tree,
       touched: [...touched],
+      generated: state.generated && [...generated],
       result,
       prompt: `${feedback.join('\n\n')}\n\nFix what your edits caused, and leave the rest. Then end with the title and the summary of all your edits again, for a reviewer who never saw this failure.`,
     };
@@ -195,7 +236,7 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   // the template alone is no docs, its sample pages are gone before the agent starts
   if (task.kind === 'create' && !task.pull && !edits.keys().some((file) => file.endsWith('.mdx')))
     throw new Error(formatResult(result));
-  result.files = await collectFiles(git, state, edits, tree);
+  result.files = await collectFiles(git, state, edits, generated, tree);
   if (result.files.length === 0) {
     // a later run has to do it, only who waits for an answer gets one
     if (result.incomplete && !task.thread) throw new Error(formatResult(result));
@@ -207,11 +248,19 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
 }
 
 /** platforms can't commit links */
-const isAllowed = ({ path, link }: ChangedFile, { files }: PreparedTask) =>
-  !link && canEdit(path, files);
+const isAllowed = (
+  { path, link }: ChangedFile,
+  { files }: PreparedTask,
+  generated: ReadonlySet<string>,
+) => !link && (canEdit(path, files) || generated.has(path));
 
 /** finds the work of the agent in what changed */
-async function readEdits(git: Git, state: RunState, edited: string) {
+async function readEdits(
+  git: Git,
+  state: RunState,
+  generated: ReadonlySet<string>,
+  edited: string,
+) {
   const touched = new Set(state.touched);
   for (const { path } of await changedFiles(git, state.tree, edited)) touched.add(path);
   // an agent that starts a merge again touches all of its files, but only its own edits still differ
@@ -223,31 +272,58 @@ async function readEdits(git: Git, state: RunState, edited: string) {
   for (const file of await changedFiles(git, state.prepared, edited)) {
     // a command can write thousands, like a build
     if (leftOut.length === 100) break;
-    if (touched.has(file.path) && !isAllowed(file, state.task)) leftOut.push(file.path);
+    if (touched.has(file.path) && !isAllowed(file, state.task, generated)) leftOut.push(file.path);
   }
   return { touched, edits, leftOut };
 }
 
+/** @param generated - gets what the hooks write */
 async function runChecks(
   git: Git,
-  { task, checks, pending }: RunState,
+  state: RunState,
+  edits: ReadonlyMap<string, ChangedFile>,
+  generated: Set<string>,
   signal: AbortSignal,
   log: Log,
 ): Promise<Pick<Result, 'checks'> & Pick<RunState, 'pending'>> {
+  const { task, pending } = state;
+  let { checks } = state;
   try {
     await prepareWorkspace(pending, signal, log);
   } catch (error) {
     return { checks: [{ name: 'install', output: (error as Error).message }], pending };
   }
   const results: Result['checks'] = [];
-  if (task.kind === 'init') {
-    // the config is what the agent wrote
-    let config: LoadedConfig;
+  let config: LoadedConfig | undefined;
+  // the config of a setup is what the agent wrote
+  if (task.kind === 'init' || state.generated) {
     try {
-      config = await within(signal, configFor('init'));
+      config = await within(signal, configFor(task.kind));
     } catch (error) {
       return { checks: [{ name: check, output: (error as Error).message }] };
     }
+  }
+  if (config && state.generated) {
+    const changed = await changedByTask(git, task);
+    for (const path of edits.keys()) changed.add(path);
+    const before = await snapshot(git);
+    for (const plugin of config.plugins) {
+      if (!plugin.afterAgent) continue;
+      let output: string | undefined;
+      try {
+        await within(signal, runHook(plugin, 'afterAgent', changed, signal, log));
+      } catch (error) {
+        output = (error as Error).message;
+      }
+      results.push({ name: plugin.name, output });
+    }
+    for (const file of await changedFiles(git, before, await snapshot(git))) {
+      if (canChange(file.path, task)) generated.add(file.path);
+      else state.result.leftOut?.push(file.path);
+    }
+    if (edits.size === 0 && generated.size === 0) return { checks: results };
+  }
+  if (config && task.kind === 'init') {
     checks = [check, ...config.checks];
     const files = (await git('ls-files', '-z', '-co', '--exclude-standard')).split('\0');
     if (config.include.length > 0 && !files.some((file) => matches(file, config.include)))
@@ -269,11 +345,13 @@ async function collectFiles(
   git: Git,
   { task, before, prepared }: RunState,
   edits: ReadonlyMap<string, ChangedFile>,
+  generated: ReadonlySet<string>,
   tree: string,
 ): Promise<Result['files']> {
+  const isEdit = ({ path }: ChangedFile) => edits.has(path) || generated.has(path);
   const files: Result['files'] = [];
   const add = async (file: ChangedFile, from: string) => {
-    if (!isAllowed(file, task)) return;
+    if (!isAllowed(file, task, generated)) return;
     const { path, removed, executable } = file;
     const content = removed ? null : await readBlob(git, from, path);
     files.push({ path, content, executable: executable || undefined });
@@ -282,9 +360,9 @@ async function collectFiles(
   // a merge commit of the platform needs the rest of the pull request too, whatever a check did to it
   if (isMerge)
     for (const file of await changedFiles(git, task.base, prepared))
-      if (!edits.has(file.path)) await add(file, prepared);
+      if (!isEdit(file)) await add(file, prepared);
   for (const file of await changedFiles(git, isMerge ? task.base : before, tree))
-    if (edits.has(file.path)) await add(file, tree);
+    if (isEdit(file)) await add(file, tree);
   return files;
 }
 

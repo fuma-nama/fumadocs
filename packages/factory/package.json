@@ -24,8 +24,10 @@
     ".": "./dist/index.js",
     "./agent": "./dist/agent.js",
     "./bin": "./dist/bin.js",
+    "./cloud": "./dist/cloud.js",
     "./github": "./dist/github.js",
     "./platform": "./dist/platform.js",
+    "./plugins": "./dist/plugins.js",
     "./package.json": "./package.json",
     "./awf.json": "./awf.json"
   },
@@ -42,6 +44,7 @@
   },
   "dependencies": {
     "ai": "^7.1.3",
+    "croner": "^11.2.1",
     "package-manager-detector": "^1.10.0",
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",

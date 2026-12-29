@@ -7,9 +7,7 @@ import { z } from 'zod';
 import type { Round, ToolCalls } from './agent';
 import { loadConfig } from './config';
 import { openGit } from './git';
-
-/** characters that a tool returns */
-export const maxOutput = 30_000;
+import { maxOutput } from './text';
 
 /** how Node.js, then curl and Git, then Turbopack name a host that a firewall blocks */
 const blocked =

@@ -1,0 +1,101 @@
+import { createHmac } from 'node:crypto';
+import {
+  convertToModelMessages,
+  createGateway,
+  createUIMessageStreamResponse,
+  isStepCount,
+  streamText,
+  tool,
+  toUIMessageStream,
+  type UIMessage,
+} from 'ai';
+import { z } from 'zod';
+import type { Awaitable } from './config';
+import { type KnowledgeSource, toolsOf } from './knowledge';
+
+export interface ChatOptions {
+  /** The sources that it answers from, by name. Readers can get everything out of them, so pass only what is public. */
+  knowledge: Record<string, KnowledgeSource>;
+  /** What else it should know or do, like the name of the product. */
+  instructions?: string;
+  /** Gets each question that the sources have no answer to, like for a knowledge source that a job reads. */
+  onUnanswered?: (question: string) => Awaitable<unknown>;
+}
+
+const rules = `You answer the questions of readers on a documentation site.
+
+- Look the answer up with your tools before you give it, and answer only from what they return.
+- Link the pages that you used, with the URLs from the tools.
+- When they have no answer, say so instead of guessing.
+- A message can start with the page that its reader is on.`;
+
+/** characters of a conversation */
+const maxLength = 200_000;
+
+/** answers a request of `useChat()`. The tools run here, and Factory Cloud only calls the model. */
+export async function answer(
+  request: Request,
+  { knowledge, instructions, onUnanswered }: ChatOptions,
+  { apiKey, baseURL }: { apiKey: string; baseURL: string },
+): Promise<Response> {
+  const body = await request.text();
+  if (body.length > maxLength) return new Response('This chat is too long.', { status: 413 });
+  let messages: UIMessage[];
+  try {
+    ({ messages } = z
+      .object({
+        // without `system`, which would replace the rules
+        messages: z
+          .array(z.looseObject({ role: z.enum(['user', 'assistant']), parts: z.array(z.any()) }))
+          .min(1),
+      })
+      .parse(JSON.parse(body)) as unknown as { messages: UIMessage[] });
+  } catch {
+    return new Response('Expected the messages of a chat.', { status: 400 });
+  }
+
+  const tools = toolsOf(knowledge, 'Readers can see all of it.');
+  if (onUnanswered)
+    tools.report_unanswered = tool({
+      description:
+        'Tell the authors of the docs about a question on their product that the docs have no answer to, before you say so to the reader.',
+      inputSchema: z.object({
+        question: z.string().describe('without names and other personal data of the reader'),
+      }),
+      async execute({ question }) {
+        await onUnanswered(question);
+        return 'reported';
+      },
+    });
+  const { headers } = request;
+  const ip = headers.get('x-real-ip') ?? headers.get('x-forwarded-for')?.split(',')[0] ?? '';
+  const factory = createGateway({
+    apiKey,
+    baseURL,
+    // for the limit of each reader, Factory Cloud never gets their address
+    headers: { 'x-reader': createHmac('sha256', apiKey).update(ip).digest('hex') },
+  });
+  const { stream } = streamText({
+    // Factory Cloud chooses the model
+    model: factory('factory'),
+    instructions: instructions ? `${rules}\n\n${instructions}` : rules,
+    messages: await convertToModelMessages(messages, {
+      convertDataPart: ({ type, data }) =>
+        type === 'data-client'
+          ? { type: 'text', text: `[The reader is on this page: ${JSON.stringify(data)}]` }
+          : undefined,
+    }),
+    tools,
+    stopWhen: isStepCount(8),
+    abortSignal: request.signal,
+  });
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      stream,
+      onError(error) {
+        console.error(error);
+        return 'The chat can’t answer right now.';
+      },
+    }),
+  });
+}
