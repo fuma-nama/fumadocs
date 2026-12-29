@@ -121,6 +121,123 @@ export const graphql = createGraphQL({
 });
 ```
 
+## Generating Pages
+
+`staticSource()` and `dynamicSource()` generate pages for your `loader()`, they share the same options.
+
+```ts title="lib/source.ts"
+export const source = loader(
+  {
+    docs: docs.toFumadocsSource(),
+    graphql: await graphql.staticSource({
+      baseDir: 'graphql',
+    }),
+  },
+  // ...
+);
+```
+
+### `per`
+
+Customize the content of pages, default to `item`.
+
+| mode   | content                                                             | file path         |
+| ------ | ------------------------------------------------------------------- | ----------------- |
+| item   | each operation, and each named type with `includeTypes`             | `{name}.mdx`      |
+| file   | the operations of a schema, and its named types with `includeTypes` | `{file_name}.mdx` |
+| custom | see below                                                           | N/A               |
+
+When set to `custom`, you can pass a function to fully customize the generation process:
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    builder.create({
+      type: 'operation',
+      path: 'my-orders.mdx',
+      info: { title: 'My Orders' },
+      item: { kind: 'query', name: 'orders' },
+    });
+  },
+});
+```
+
+### `groupBy`
+
+For `per: 'item'`, customize how generated pages are grouped into folders, default to `kind`.
+
+| mode | folders                                      |
+| ---- | -------------------------------------------- |
+| kind | by their kind, e.g. `queries/`, `mutations/` |
+| none | no folders                                   |
+
+You can also pass a function that returns the group name of an entry:
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  groupBy: (entry) => (entry.type === 'operation' ? 'operations' : 'types'),
+});
+```
+
+### `includeOperations` & `includeTypes`
+
+Filter the operations (query/mutation/subscription fields) and named types to document.
+
+- `includeOperations`: a page per operation for `per: 'item'`, default to `true`.
+- `includeTypes`: named types, their own pages for `per: 'item'` or in the page for `per: 'file'`, default to `false`. Operation pages show the types they use either way.
+
+Type pages show where the type is used, and link to each other and to operations.
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  // skip subscriptions
+  includeOperations: (kind, field) => kind !== 'subscription',
+  // document types, except internal ones
+  includeTypes: (type) => !type.name.startsWith('Internal'),
+});
+```
+
+### `name` & `slugify`
+
+Customize the file name of generated pages.
+
+GraphQL names are already URL-safe, hence the original name (including its case) is kept by default.
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  per: 'item',
+  name: (entry) => entry.item.name.toLowerCase(),
+});
+```
+
+`slugify` converts group names (and item names by default) into URL-friendly segments.
+
+### `meta`
+
+Generate `meta.json` files to customize the page tree, disabled by default.
+
+| `folderStyle` | page tree                                  |
+| ------------- | ------------------------------------------ |
+| folder        | a folder per group (default)               |
+| separator     | a separator per group, with pages under it |
+
+```ts
+import { graphql } from '@/lib/graphql';
+
+await graphql.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
 ## Loading Schemas Once
 
 Pages receive the whole schema in their props, so every page load, navigation and prefetch sends it again. For large schemas, leave it out:
@@ -313,123 +430,6 @@ function Page() {
 - Browsers keep each schema until a reload. With [`disableCache`](#disablecache), leave `includeSchema` on.
 
 </show>
-
-## Generating Pages
-
-`staticSource()` and `dynamicSource()` generate pages for your `loader()`, they share the same options.
-
-```ts title="lib/source.ts"
-export const source = loader(
-  {
-    docs: docs.toFumadocsSource(),
-    graphql: await graphql.staticSource({
-      baseDir: 'graphql',
-    }),
-  },
-  // ...
-);
-```
-
-### `per`
-
-Customize the content of pages, default to `item`.
-
-| mode   | content                                                             | file path         |
-| ------ | ------------------------------------------------------------------- | ----------------- |
-| item   | each operation, and each named type with `includeTypes`             | `{name}.mdx`      |
-| file   | the operations of a schema, and its named types with `includeTypes` | `{file_name}.mdx` |
-| custom | see below                                                           | N/A               |
-
-When set to `custom`, you can pass a function to fully customize the generation process:
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  per: 'custom',
-  toPages(builder) {
-    builder.create({
-      type: 'operation',
-      path: 'my-orders.mdx',
-      info: { title: 'My Orders' },
-      item: { kind: 'query', name: 'orders' },
-    });
-  },
-});
-```
-
-### `groupBy`
-
-For `per: 'item'`, customize how generated pages are grouped into folders, default to `kind`.
-
-| mode | folders                                      |
-| ---- | -------------------------------------------- |
-| kind | by their kind, e.g. `queries/`, `mutations/` |
-| none | no folders                                   |
-
-You can also pass a function that returns the group name of an entry:
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  groupBy: (entry) => (entry.type === 'operation' ? 'operations' : 'types'),
-});
-```
-
-### `includeOperations` & `includeTypes`
-
-Filter the operations (query/mutation/subscription fields) and named types to document.
-
-- `includeOperations`: a page per operation for `per: 'item'`, default to `true`.
-- `includeTypes`: named types, their own pages for `per: 'item'` or in the page for `per: 'file'`, default to `false`. Operation pages show the types they use either way.
-
-Type pages show where the type is used, and link to each other and to operations.
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  // skip subscriptions
-  includeOperations: (kind, field) => kind !== 'subscription',
-  // document types, except internal ones
-  includeTypes: (type) => !type.name.startsWith('Internal'),
-});
-```
-
-### `name` & `slugify`
-
-Customize the file name of generated pages.
-
-GraphQL names are already URL-safe, hence the original name (including its case) is kept by default.
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  per: 'item',
-  name: (entry) => entry.item.name.toLowerCase(),
-});
-```
-
-`slugify` converts group names (and item names by default) into URL-friendly segments.
-
-### `meta`
-
-Generate `meta.json` files to customize the page tree, disabled by default.
-
-| `folderStyle` | page tree                                  |
-| ------------- | ------------------------------------------ |
-| folder        | a folder per group (default)               |
-| separator     | a separator per group, with pages under it |
-
-```ts
-import { graphql } from '@/lib/graphql';
-
-await graphql.staticSource({
-  meta: { folderStyle: 'separator' },
-});
-```
 
 ## Markdown for LLMs
 

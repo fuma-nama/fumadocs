@@ -236,7 +236,7 @@ export const source = loader(
 
 </show>
 
-`staticSource()` generates a page per operation by default. See [Generating Pages](/docs/integrations/asyncapi/generate-files) to customize them.
+`staticSource()` generates a page per operation by default. See [Generating Pages](/docs/integrations/asyncapi/server#generating-pages) to customize them.
 
 **Pages of `source` now have two types, `docs` and `asyncapi`.** Update every place that uses `source`, like where you return text for LLMs:
 
@@ -532,4 +532,4 @@ npm run types:check
 
 </Callout>
 
-To write MDX files into your content directory instead, see [MDX Files](/docs/integrations/asyncapi/generate-files#mdx-files).
+To write MDX files into your content directory instead, see [MDX Files](/docs/integrations/asyncapi/server#mdx-files).

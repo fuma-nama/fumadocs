@@ -8,7 +8,7 @@ Fumadocs Factory is an AI agent that keeps your docs in sync with your code. Whe
 This guide runs Factory in GitHub Actions with your own API key. You can also use the hosted version:
 
 <Cards>
-  <Card title="Factory Cloud" href="/docs/cli/factory/cloud">
+  <Card title="Factory Cloud" href="https://factory.fumadocs.dev/docs">
     Run Factory on your GitHub repositories, without an API key or workflow.
   </Card>
 </Cards>
@@ -40,7 +40,7 @@ export AI_GATEWAY_API_KEY=your-key
 npx --no @fumadocs/factory run --init
 ```
 
-The agent makes sure that your pages load, adds [checks](/docs/cli/factory/config#checks), and writes your docs conventions to `AGENTS.md`. Review its edits before you commit them.
+The agent makes sure that your pages load, adds [checks](/docs/integrations/factory/config#checks), and writes your docs conventions to `AGENTS.md`. Review its edits before you commit them.
 
 ### Configure GitHub [step]
 
@@ -148,7 +148,7 @@ Local runs execute shell commands with your user permissions. Use a container or
 
 ## Other Frameworks
 
-Factory can also update docs built with other frameworks, like Docusaurus, Starlight, VitePress, or MkDocs. On [Factory Cloud](/docs/cli/factory/cloud), the setup is the same for every framework.
+Factory can also update docs built with other frameworks, like Docusaurus, Starlight, VitePress, or MkDocs. On [Factory Cloud](https://factory.fumadocs.dev/docs), the setup is the same for every framework.
 
 With your own API key, let the agent create the config in your docs directory:
 
@@ -174,9 +174,9 @@ To run Factory in GitHub Actions, install it in your docs directory:
 npm i @fumadocs/factory -D
 ```
 
-Then [add the workflow](/docs/cli/factory/hosting#manual-setup) and [configure GitHub](#configure-github).
+Then [add the workflow](/docs/integrations/factory/hosting#manual-setup) and [configure GitHub](#configure-github).
 
-Weekly upgrades only cover Fumadocs and Fumapress. For other packages, add a [plugin](/docs/cli/factory/config#plugins) with `updates`.
+Weekly upgrades only cover Fumadocs and Fumapress. For other packages, add a [plugin](/docs/integrations/factory/config#plugins) with `updates`.
 
 ## Troubleshooting
 
@@ -198,7 +198,7 @@ GitHub doesn't share secrets with these events. Comment in the **Conversation** 
 </Accordion>
 <Accordion title="CI doesn't run on the pull requests of Factory">
 
-GitHub waits for your approval to run workflows on them. Add type checks and linters to [`checks`](/docs/cli/factory/config#checks), so that Factory runs them before it opens the pull request.
+GitHub waits for your approval to run workflows on them. Add type checks and linters to [`checks`](/docs/integrations/factory/config#checks), so that Factory runs them before it opens the pull request.
 
 </Accordion>
 <Accordion title="A run failed after I pushed to its pull request">
@@ -208,12 +208,12 @@ You can push during a run, unless you change a file that Factory edits too. Comm
 </Accordion>
 <Accordion title="The pull request has merge conflicts">
 
-Factory resolves conflicts on its own pull requests, in the [files it can edit](/docs/cli/factory/config#files). Resolve conflicts in other files yourself, or the next push opens a new pull request.
+Factory resolves conflicts on its own pull requests, in the [files it can edit](/docs/integrations/factory/config#files). Resolve conflicts in other files yourself, or the next push opens a new pull request.
 
 </Accordion>
 <Accordion title="A workspace package can't be resolved">
 
-If your docs import packages that need a build, set the [`build` command](/docs/cli/factory/hosting#github-workflow) of the workflow.
+If your docs import packages that need a build, set the [`build` command](/docs/integrations/factory/hosting#github-workflow) of the workflow.
 
 </Accordion>
 </Accordions>

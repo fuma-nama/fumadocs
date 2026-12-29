@@ -63,7 +63,19 @@ This approach should suffice most use cases, such as adding sections below table
 
 ### CSS [step]
 
-When the styling is more complicated, some components of Fumadocs UI attaches its own `id` & `data-` attributes for selecting.
+To change the [colors](/docs/ui/theme#colors) or the [layout width](/docs/ui/theme#layout-width), override the CSS variables of your theme:
+
+```css title="Tailwind CSS"
+@theme {
+  --color-fd-primary: hsl(220, 90%, 50%);
+}
+
+:root {
+  --fd-layout-width: 1400px;
+}
+```
+
+For other styles, some components of Fumadocs UI have their own `id` & `data-` attributes.
 You can target them in your CSS selectors:
 
 ```css

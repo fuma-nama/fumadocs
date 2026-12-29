@@ -68,6 +68,15 @@ export const signs: Record<string, ReactNode> = {
       <path d="M6 94H62" {...fine} />
     </>
   ),
+  factory: (
+    <>
+      <circle cx={52} cy={52} r={30} fill="currentColor" />
+      <path d="M38 43H66M38 53H66M38 63H54" {...heavy} stroke="var(--paper)" />
+      <path d="M52 8A44 44 0 0 1 96 52M52 96A44 44 0 0 1 8 52" {...fine} />
+      <circle cx={96} cy={52} r={5} fill="currentColor" />
+      <circle cx={8} cy={52} r={5} fill="currentColor" />
+    </>
+  ),
   feedback: (
     <>
       <path d="M18 58A34 34 0 0 0 86 58Z" fill="currentColor" />
