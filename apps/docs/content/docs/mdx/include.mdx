@@ -98,78 +98,64 @@ Resolve relative paths from cwd instead of the current file:
 
 ## Extraction
 
-When referencing content files, you can only include a certain part of the document.
+Include only a part of a Markdown/MDX file.
 
-### Section
+### By Heading
 
-Encapsulate by a `<section />` tag:
+Pass a heading as written in the file to include it with the content under it:
 
-```mdx tab="a.mdx"
-## Hello World
+```mdx title="a.mdx"
+## Use `app.ts` with <Element />
 
-<section id="test">This is included</section>
+This is included.
+
+## Next Steps
 
 This is not included.
 ```
 
-```mdx tab="b.mdx"
-Include the content from `a.mdx`:
-
-<include>a.mdx#test</include>
+```mdx tab="MDX"
+<include heading="Use `app.ts` with <Element />">./a.mdx</include>
 ```
 
-In Markdown:
+```md tab="Markdown"
+::include[./a.mdx]{heading="Use `app.ts` with <Element />"}
+```
+
+If multiple headings are the same, the first one is included. Use an ID to include another one.
+
+### By ID
+
+Give a heading a [custom ID](/docs/headless/mdx/headings#custom-heading-id), or wrap any content in a `<section>` with an ID:
+
+```mdx tab="a.mdx"
+## Usage [#cli-usage]
+
+This is included with `#cli-usage`.
+
+<section id="note">This is included with `#note`.</section>
+```
 
 ```md tab="a.md"
-## Hello World
+## Usage [#cli-usage]
 
-:::section{#test}
-This is included
+This is included with `#cli-usage`.
+
+:::section{#note}
+This is included with `#note`.
 :::
-
-This is not included.
 ```
 
-```md tab="b.md"
-Include the content from `a.mdx`:
+Then add the ID to the path:
 
-::include[a.md#test]
+```mdx tab="MDX"
+<include>./a.mdx#cli-usage</include>
+
+<include>./a.mdx#note</include>
 ```
 
-### Heading
+```md tab="Markdown"
+::include[./a.md#cli-usage]
 
-Include contents under a certain heading.
-
-```mdx tab="a.mdx"
-## Included Section
-
-I'm here!
-
-## Not Included
-
-Some random text.
-```
-
-```mdx tab="b.mdx"
-Content under the heading:
-
-<include>a.mdx#included-section</include>
-```
-
-In Markdown:
-
-```md tab="a.md"
-## Included Section
-
-I'm here!
-
-## Not Included
-
-Some random text.
-```
-
-```md tab="b.md"
-Content under the heading:
-
-::include[a.mdx#included-section]
+::include[./a.md#note]
 ```

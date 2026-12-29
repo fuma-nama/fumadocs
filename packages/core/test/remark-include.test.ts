@@ -37,6 +37,39 @@ test('extracts a section by its heading ID', async () => {
   expect(out).not.toContain('end-marker');
 });
 
+test.each([
+  ['<include heading="1. Install `app.ts`">./headings.mdx</include>', ['install-marker']],
+  ['::include[./headings.mdx]{heading="1. Install `app.ts`"}', ['install-marker']],
+  ['<include heading="C# setup [#csharp]">./headings.mdx</include>', ['csharp-marker']],
+  [
+    '<include heading="Use <Element /> with `<T>` [#element]">./headings.mdx</include>',
+    ['element-marker'],
+  ],
+  [
+    '::include[./headings.mdx]{heading="Use <Element /> with `<T>` [#element]"}',
+    ['element-marker'],
+  ],
+  [
+    '<include heading="Deploy on **{props.framework}**">./headings.mdx</include>',
+    ['deploy-marker'],
+  ],
+  // the first one of the same text, with its sub-headings
+  [
+    '<include heading="Changelog [!toc]">./headings.mdx</include>',
+    ['changelog-marker', 'usage-marker'],
+  ],
+  ['<include>./headings.mdx#old-changelog</include>', ['old-marker']],
+])('extracts a section by its heading as written: %s', async (value, markers) => {
+  expect((await include(value)).match(/\w+-marker/g)).toEqual(markers);
+});
+
+test('throws for a missing heading', async () => {
+  // the ID is a part of the heading
+  await expect(include('<include heading="C# setup">./headings.mdx</include>')).rejects.toThrow(
+    'Cannot find heading "C# setup"',
+  );
+});
+
 test('parses included files with the processor of their format', async () => {
   const value = '<include>./comment.md</include>';
   await expect(include(value)).rejects.toThrow();

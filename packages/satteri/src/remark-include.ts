@@ -8,7 +8,7 @@ import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { extractCodeRegion } from 'fumadocs-core/mdx-plugins/remark-include';
 import { embedSource, replaceNode } from '@/stringifier';
 import { flattenNode } from '@/utils';
-import { headingIdRegex } from '../../shared/heading-id';
+import { headingIdRegex, headingSource } from '../../shared/heading-id';
 import type { Code, Heading, RootContent } from 'mdast';
 
 export interface RemarkIncludeOptions {
@@ -52,7 +52,8 @@ const PARSE_FEATURES = { gfm: true, directive: true, headingAttributes: true };
 /**
  * Sätteri port of fumadocs-mdx's `remark-include`: embed other documents with
  * `<include>./file.mdx</include>` (or the `:::include` / `::include`
- * directives), sections with `<include>./file.mdx#section</include>`, and
+ * directives), sections with `<include heading="Usage">./file.mdx</include>`
+ * or by ID with `<include>./file.mdx#section</include>`, and
  * non-markdown files as code blocks — with VS Code-style `#region` extraction.
  *
  * Nested includes are resolved recursively, relative to the file they appear in.
@@ -109,7 +110,12 @@ async function include(
     return;
   }
 
-  const { source, content } = await readMarkdownInclude(targetPath, section, state);
+  const { source, content } = await readMarkdownInclude(
+    targetPath,
+    section,
+    attributes.heading,
+    state,
+  );
   embedSource(ctx, target, source, content);
   ctx.replaceNode(target as never, content as MdastNode[]);
 }
@@ -142,6 +148,7 @@ async function readCodeInclude(
 async function readMarkdownInclude(
   targetPath: string,
   section: string | undefined,
+  heading: string | null | undefined,
   state: IncludeState,
 ): Promise<{ source: string; content: RootContent[] }> {
   if (state.stack.includes(targetPath)) {
@@ -153,12 +160,14 @@ async function readMarkdownInclude(
   const ext = path.extname(targetPath);
 
   let raw: string;
-  if (section) {
+  if (section || heading) {
     const tree = parseTree(body, ext, PARSE_FEATURES);
-    const extracted = extractSectionRaw(tree.children, section, body);
+    const extracted = extractSectionRaw(tree.children, section, heading, body);
     if (extracted === undefined) {
       throw new Error(
-        `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
+        heading
+          ? `Cannot find heading "${heading}" in ${targetPath}`
+          : `Cannot find section ${section} in ${targetPath}, make sure you have encapsulated the section in a <section id="${section}"> tag, or a :::section directive with remark-directive configured.`,
       );
     }
     raw = extracted;
@@ -249,7 +258,7 @@ async function resolveNestedInclude(
     return toCodeFence(await readCodeInclude(targetPath, section, attributes, state));
   }
 
-  return (await readMarkdownInclude(targetPath, section, state)).source;
+  return (await readMarkdownInclude(targetPath, section, attributes.heading, state)).source;
 }
 
 function toCodeFence(code: Code): string {
@@ -295,7 +304,7 @@ function sliceByPosition(source: string, start?: number, end?: number) {
   return source.slice(start, end);
 }
 
-/** the ID `remarkHeading` gives a heading */
+/** the ID of the authored text of a heading, or its custom ID */
 function headingId(node: Heading, slugger: Slugger): string {
   const text = flattenNode(node);
   const custom =
@@ -322,12 +331,14 @@ function findSectionElement(nodes: IncludeNode[], section: string): IncludeNode 
   }
 }
 
+/** the source under a heading by its source, or without `heading`, by the ID of a heading or `<section id>` element */
 function extractSectionRaw(
   children: RootContent[],
-  section: string,
+  section: string | undefined,
+  heading: string | null | undefined,
   source: string,
 ): string | undefined {
-  const element = findSectionElement(children as IncludeNode[], section);
+  const element = section && !heading && findSectionElement(children as IncludeNode[], section);
   if (element) {
     const kids = (element.children ?? []) as RootContent[];
     if (kids.length === 0) return '';
@@ -352,7 +363,9 @@ function extractSectionRaw(
         continue;
       }
       if (capturing) break;
-      if (headingId(node, slugger) === section) {
+      if (
+        heading ? headingSource(source, node) === heading : headingId(node, slugger) === section
+      ) {
         capturing = true;
         depth = node.depth;
         start = node.position?.start.offset;
