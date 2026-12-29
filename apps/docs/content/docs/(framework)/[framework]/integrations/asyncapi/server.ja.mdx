@@ -5,22 +5,22 @@ description: AsyncAPI のサーバーインスタンスです。
 
 ## AsyncAPI Server [#asyncapi-server]
 
-Fumadocs AsyncAPI のメイン設定です。
+Fumadocs AsyncAPI のメインの設定です。
 
-> ブラウザ環境では参照しないでください。
+> ブラウザ環境から参照しないでください。
 
 ### `input` [#input]
 
-読み込む AsyncAPI スキーマです。
+読み込み元となる AsyncAPI スキーマです。
 
 * ファイルパス
 * 外部 URL
 * 関数(後述)
 
-読み込めるのはここに列挙したスキーマのみです。それ以外の ID を `getSchema()` に渡したり、ページでプリロードしたりするとエラーがスローされます。
+読み込めるのはここに指定したスキーマのみです。それ以外の ID を `getSchema()` に渡したり、ページでプリロードしたりするとエラーがスローされます。
 
 <Callout type="warn">
-  信頼できないスキーマを `input` に渡さないでください。スキーマ内の `$ref` によって、ローカルファイルの読み取りや、プライベートホストを含む任意の URL へのフェッチが行われる可能性があります。
+  信頼できないスキーマを `input` に渡さないでください。スキーマ内の `$ref` によって、ローカルファイルの読み取りや、プライベートホストを含む URL へのアクセスが可能になります。
 </Callout>
 
 ```ts tab="Basic"
@@ -58,22 +58,300 @@ export const asyncapi = createAsyncAPI({
 });
 ```
 
+## ページの生成 [#generating-pages]
+
+`staticSource()` と `dynamicSource()` は [`loader()`](/docs/integrations/asyncapi#generate-pages) で使用するページを生成します。どちらも次のオプションを共通で利用できます。
+
+```ts title="lib/source.ts"
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  // 生成したページの出力先フォルダー
+  baseDir: 'asyncapi',
+  groupBy: 'tag',
+  meta: true,
+});
+```
+
+### `per` [#per]
+
+各ページに含める内容を選択します。デフォルトは `operation` です。
+
+| モード       | 内容                  | ファイルパス              |
+| --------- | ------------------- | ------------------- |
+| tag       | 同じタグを持つオペレーション      | `{tag_name}.mdx`    |
+| file      | 同じスキーマファイル内のオペレーション | `{file_name}.mdx`   |
+| operation | オペレーションごと           | `{operationId}.mdx` |
+| custom    | 後述                  | N/A                 |
+
+`tag` を使用する場合は、`info.tags` にタグを定義して、各タグのページの説明を記述します。タイトルは `x-displayName` で設定します。
+
+```yaml title="asyncapi.yaml"
+info:
+  tags:
+    - name: lighting
+      description: Operations related to streetlights.
+      x-displayName: Lighting
+```
+
+`custom` の場合は、ページを自分で作成します。
+
+```ts
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    for (const [id, item] of Object.entries(builder.document.operations ?? {})) {
+      const operation = builder.dereferenceShallow(item);
+
+      builder.create({
+        type: 'operation',
+        schemaId: builder.id,
+        item: { id, action: operation.action },
+        path: `${id}.mdx`,
+        info: {
+          title: operation.title ?? id,
+          description: operation.description,
+        },
+      });
+    }
+  },
+});
+```
+
+### `groupBy` [#groupby]
+
+`operation` モードのページをフォルダーごとにグループ化します。
+
+| 値           | 出力                                |
+| ----------- | --------------------------------- |
+| tag         | `{tag}/{operationId}.mdx`         |
+| channel     | `{channel key}/{operationId}.mdx` |
+| none(デフォルト) | `{operationId}.mdx`               |
+
+タグのないオペレーションは `unknown` フォルダーに配置されます。
+
+### `name` [#name]
+
+ページのファイル名をカスタマイズします。
+
+```ts
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  name: (output) => (output.type === 'operation' ? `my-dir/${output.item.id}` : 'my-dir/filename'),
+});
+```
+
+### `meta` [#meta]
+
+フォルダー用の [`meta.json`](/docs/page-conventions#meta) ファイルを生成します。デフォルトでは、各グループがフォルダーになります。代わりにグループを区切りとして表示するには、次のように設定します。
+
+```ts
+import { asyncapi } from '@/lib/asyncapi';
+
+await asyncapi.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
+### MDX ファイル [#mdx-files]
+
+`generateFiles()` を使うと、ページをコンテンツディレクトリに書き出せます。上記のオプションに加えて、ファイルの内容に関するオプションも指定できます。
+
+```ts title="scripts/generate-docs.ts"
+import { generateFiles } from '@fumadocs/asyncapi';
+import { asyncapi } from '@/lib/asyncapi';
+
+void generateFiles({
+  input: asyncapi,
+  output: './content/docs',
+  // 推奨（説明文によって MDX 構文が壊れる場合を除く）
+  includeDescription: true,
+  // 任意: フロントマターにプロパティを追加します
+  frontmatter: (title, description) => ({ myProperty: 'hello' }),
+  // 任意: すべてのファイルにコンポーネントをインポートします
+  imports: [{ names: ['API_BASE_URL'], from: '@/constants' }],
+  // 任意: 他のページへのリンクカードを並べたページを生成します
+  index: {
+    url: { baseUrl: '/docs', contentDir: './content/docs' },
+    items: [{ path: 'index.mdx', description: 'All available pages' }],
+  },
+});
+```
+
+```bash
+bun ./scripts/generate-docs.ts
+```
+
+`<AsyncAPIPage />` を MDX コンポーネントに追加します。
+
+<show when={props.framework === 'next'}>
+  ```tsx title="app/docs/[[...slug]]/page.tsx"
+  // [!code ++:2]
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+
+  export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        AsyncAPIPage: async (props) => (
+          <AsyncAPIPage {...await asyncapi.preloadAsyncAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'react-router'}>
+  ```tsx title="app/routes/docs.tsx"
+  // [!code ++:3]
+  import type { MDXComponents } from 'mdx/types';
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+
+  export async function loader({ params }: Route.LoaderArgs) {
+    // ...
+    return {
+      path: page.path,
+      pageTree: await source.serializePageTree(source.getPageTree()),
+      ...(await asyncapi.preloadAsyncAPIPage(page)), // [!code ++]
+    };
+  }
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  export default function Page({ loaderData }: Route.ComponentProps) {
+    const { path, pageTree, preloaded } = useFumadocsLoader(loaderData); // [!code highlight]
+
+    return (
+      <DocsLayout {...baseOptions()} tree={pageTree}>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </DocsLayout>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'tanstack-start'}>
+  ```tsx title="src/routes/docs/$.tsx"
+  // [!code ++:4]
+  import type { MDXComponents } from 'mdx/types';
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+  import type { AsyncAPI } from '@fumadocs/asyncapi';
+
+  // [!code ++:7]
+  // サーバー関数の戻り値に対する型レベルのチェックでは AsyncAPI ドキュメントを検証できないため、
+  // シリアライズ可能として登録します（`@tanstack/router-core` が解決できない場合はインストールしてください）
+  declare module '@tanstack/router-core' {
+    interface SerializableExtensions {
+      asyncapiDocument: AsyncAPI.AsyncAPIObject;
+    }
+  }
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  })
+    .validator((slugs: string[]) => slugs)
+    .handler(async ({ data: slugs }) => {
+      // ...
+      return {
+        path: page.path,
+        ...(await asyncapi.preloadAsyncAPIPage(page)), // [!code ++]
+      };
+    });
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  function Page() {
+    const { path, preloaded } = Route.useLoaderData(); // [!code highlight]
+
+    return (
+      <Suspense>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </Suspense>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```tsx title="src/pages/docs/[...slugs].tsx"
+  // [!code ++:2]
+  import { asyncapi } from '@/lib/asyncapi';
+  import { AsyncAPIPage } from '@/components/api-page';
+
+  export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        AsyncAPIPage: async (props) => (
+          <AsyncAPIPage {...await asyncapi.preloadAsyncAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'astro'}>
+  ```tsx title="src/components/mdx.tsx"
+  import { AsyncAPIPage } from '@/components/api-page'; // [!code ++]
+
+  export default getMDXComponents({
+    wrapper: DocsBody,
+    // [!code ++]
+    AsyncAPIPage: (props) => <AsyncAPIPage {...props} preloaded={{ docs: {} }} />,
+  });
+  ```
+
+  MDX コンポーネントのモジュールは全ページで共有されるため、ページ単位でドキュメントをプリロードすることはできません。代わりに [`loadDocument`](#loading-documents-once) で読み込んでください。
+</show>
+
+ページツリーにバッジを表示するには、`loader()` の `plugins` に `asyncapi.loaderPlugin()` を追加してください。
+
 ## ドキュメントを一度だけ読み込む [#loading-documents-once]
 
-ページは props としてドキュメント全体を受け取るため、ページの読み込み、ナビゲーション、プリフェッチのたびにドキュメントが毎回送信されます。大きなドキュメントの場合は、props に含めないようにしてください。
+各ページは props でドキュメント全体を受け取るため、ページの読み込み、ナビゲーション、プリフェッチのたびにドキュメントが再送信されます。ドキュメントが大きい場合は、props に含めないようにしてください：
 
 ```ts title="lib/asyncapi.ts"
 import { createAsyncAPI } from '@fumadocs/asyncapi/server';
 
 export const asyncapi = createAsyncAPI({
-  // ID は URL に含まれるため、URL セーフにしてください
+  // ID は URL に含まれるため、URL セーフな値にしてください
   input: { streetlights: './streetlights.yaml' },
   includeDocument: false, // [!code ++]
 });
 ```
 
 <show when={props.framework !== 'tanstack-start'}>
-  `loadDocument` を渡すと、各ドキュメントの読み込みがブラウザセッションごとに1回だけになります。この関数はサーバーレンダリング時にも実行されます。
+  `loadDocument` を渡すと、各ドキュメントをブラウザセッションごとに1回だけ読み込めます。この処理はサーバーレンダリング時にも実行されます。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -85,7 +363,7 @@ export const asyncapi = createAsyncAPI({
   export const AsyncAPIPage = createAsyncAPIPage({
     async loadDocument(id) {
       if (typeof window === 'undefined') {
-        // ブラウザがページと同時にダウンロードを開始する
+        // ブラウザはページと同時にダウンロードを開始します
         preload(`/api/asyncapi/${id}`, { as: 'fetch', crossOrigin: 'anonymous' });
         const { asyncapi } = await import('@/lib/asyncapi');
         return (await asyncapi.getSchema(id)).bundled;
@@ -105,7 +383,7 @@ export const asyncapi = createAsyncAPI({
   export const AsyncAPIPage = createAsyncAPIPage({
     async loadDocument(id) {
       if (import.meta.env.SSR) {
-        // ブラウザがページと同時にダウンロードを開始する
+        // ブラウザはページと同時にダウンロードを開始します
         preload(`/api/asyncapi/${id}`, { as: 'fetch', crossOrigin: 'anonymous' });
         const { asyncapi } = await import('@/lib/asyncapi');
         return (await asyncapi.getSchema(id)).bundled;
@@ -117,7 +395,7 @@ export const asyncapi = createAsyncAPI({
 </show>
 
 <show when={props.framework !== 'tanstack-start'}>
-  ルートを用意して、ブラウザにドキュメントを配信します。
+  ルートを用意して、ドキュメントをブラウザに配信します。
 </show>
 
 <show when={props.framework === 'next'}>
@@ -185,14 +463,14 @@ export const asyncapi = createAsyncAPI({
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  TanStack Start のルートローダーはサーバーとブラウザの両方で実行されるため、docs ルートでは `loadDocument` を使わずにドキュメントを読み込めます。サーバー関数は、ブラウザがまだドキュメントを保持していない場合にのみ呼び出してください。
+  TanStack Start のルートローダーはサーバーとブラウザの両方で実行されるため、ドキュメントルートでは `loadDocument` を使わずにドキュメントを読み込めます。サーバー関数は、ブラウザにまだドキュメントがない場合にのみ呼び出してください。
 
   ```tsx title="src/routes/docs/$.tsx"
   import { createServerFn } from '@tanstack/react-start';
   import type { AsyncAPI } from '@fumadocs/asyncapi';
   import { asyncapi } from '@/lib/asyncapi';
 
-  // ブラウザで読み込み済みのドキュメント
+  // ブラウザが読み込んだドキュメント
   const documents = new Map<string, AsyncAPI.AsyncAPIObject>();
 
   const getDocument = createServerFn({ method: 'GET' })
@@ -213,7 +491,7 @@ export const asyncapi = createAsyncAPI({
 
   function Page() {
     const page = useFumadocsLoader(Route.useLoaderData());
-    // 最初のページのドキュメントも保持する
+    // 最初のページのドキュメントも保存する
     if (page.type === 'asyncapi' && typeof window !== 'undefined')
       documents.set(page.props.document, page.props.payload.bundled!);
     // ...
@@ -223,7 +501,7 @@ export const asyncapi = createAsyncAPI({
 
 <show when={props.framework !== 'tanstack-start'}>
   * `loadDocument` は生成された MDX ファイルでも使用できます。
-  * [Fumadocs CLI でインストールした UI](/docs/integrations/asyncapi/api-page#full-ui) の場合は、`loadDocument` を `createAsyncAPIRenderer()` に渡してください。
+  * [Fumadocs CLI でインストールした UI](/docs/integrations/asyncapi/api-page#full-ui) では、`loadDocument` を `createAsyncAPIRenderer()` に渡してください。
   * ブラウザは各ドキュメントをリロードまで保持します。[`disableCache`](#disablecache) を使用する場合は、`includeDocument` を有効にしたままにしてください。
 </show>
 

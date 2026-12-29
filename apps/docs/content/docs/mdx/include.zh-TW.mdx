@@ -1,11 +1,11 @@
 ---
 title: 引入
-description: 重複使用其他檔案的內容。
+description: 重複利用其他檔案的內容。
 ---
 
 ## 使用方式 [#usage]
 
-無論使用 unified 或 Sätteri，Fumadocs MDX 都會預設啟用 [Remark 引入](/docs/headless/mdx/remark-include)。
+無論使用 unified 或 Sätteri，Fumadocs MDX 都一律會啟用 [Remark 引入](/docs/headless/mdx/remark-include)。
 
 ### 內容 [#content]
 
@@ -23,9 +23,9 @@ description: 重複使用其他檔案的內容。
   請勿將不受信任的路徑傳給 `<include>`，因為它可以嵌入您電腦上的任何檔案，例如 `.env`。
 </Callout>
 
-<Callout title="Markdown 的用法">
+<Callout title="Markdown 檔案">
   Markdown (`.md`) 檔案不支援 JSX 語法，請改用指令 (directive) 語法。
-  Sätteri 預設會解析指令；若使用 unified，請加入 `remark-directive` 這個 remark 外掛：
+  Sätteri 預設會解析指令。若使用 unified，請加入 `remark-directive` remark 外掛：
 
   ```ts title="source.config.ts"
   import { defineConfig } from 'fumadocs-mdx/config';
@@ -60,7 +60,7 @@ description: 重複使用其他檔案的內容。
 ::include[page.md]{lang=md meta='title="lib.md"'}
 ```
 
-您也可以只引入內容中的特定區段：
+您可以只引入內容中的特定區塊：
 
 ```ts title="code.ts"
 export function fn() {
@@ -80,7 +80,7 @@ export function fn() {
 
 ### `cwd` [#cwd]
 
-以 cwd 為基準解析相對路徑，而非以目前檔案為基準：
+改以 cwd 為基準解析相對路徑，而非以目前的檔案為基準：
 
 ```mdx tab="MDX"
 <include cwd lang="tsx" meta='title="lib.ts"'>
@@ -94,78 +94,64 @@ export function fn() {
 
 ## 擷取 [#extraction]
 
-引用內容檔案時，您可以只引入文件中的特定部分。
+只引入 Markdown/MDX 檔案中的部分內容。
 
-### Section [#section]
+### 依標題 [#by-heading]
 
-以 `<section />` 標籤包覆：
+傳入與檔案中寫法完全相同的標題，即可引入該標題及其下方的內容：
 
-```mdx tab="a.mdx"
-## Hello World
+```mdx title="a.mdx"
+## Use `app.ts` with <Element />
 
-<section id="test">This is included</section>
+This is included.
+
+## Next Steps
 
 This is not included.
 ```
 
-```mdx tab="b.mdx"
-引入 `a.mdx` 的內容：
-
-<include>a.mdx#test</include>
+```mdx tab="MDX"
+<include heading="Use `app.ts` with <Element />">./a.mdx</include>
 ```
 
-在 Markdown 中：
+```md tab="Markdown"
+::include[./a.mdx]{heading="Use `app.ts` with <Element />"}
+```
+
+若有多個相同的標題，只會引入第一個。若要引入其他標題，請使用 ID 指定。
+
+### 依 ID 擷取 [#by-id]
+
+為標題設定[自訂 ID](/docs/headless/mdx/headings#custom-heading-id)，或將任何內容包在具有 ID 的 `<section>` 中：
+
+```mdx tab="a.mdx"
+## Usage [#cli-usage]
+
+This is included with `#cli-usage`.
+
+<section id="note">This is included with `#note`.</section>
+```
 
 ```md tab="a.md"
-## Hello World
+## Usage [#cli-usage]
 
-:::section{#test}
-This is included
+This is included with `#cli-usage`.
+
+:::section{#note}
+This is included with `#note`.
 :::
-
-This is not included.
 ```
 
-```md tab="b.md"
-引入 `a.mdx` 的內容：
+接著在路徑中加上 ID：
 
-::include[a.md#test]
+```mdx tab="MDX"
+<include>./a.mdx#cli-usage</include>
+
+<include>./a.mdx#note</include>
 ```
 
-### 標題 [#heading]
+```md tab="Markdown"
+::include[./a.md#cli-usage]
 
-引入特定標題下的內容。
-
-```mdx tab="a.mdx"
-## Included Section
-
-I'm here!
-
-## Not Included
-
-Some random text.
-```
-
-```mdx tab="b.mdx"
-該標題下的內容：
-
-<include>a.mdx#included-section</include>
-```
-
-在 Markdown 中：
-
-```md tab="a.md"
-## Included Section
-
-I'm here!
-
-## Not Included
-
-Some random text.
-```
-
-```md tab="b.md"
-該標題下的內容：
-
-::include[a.mdx#included-section]
+::include[./a.md#note]
 ```

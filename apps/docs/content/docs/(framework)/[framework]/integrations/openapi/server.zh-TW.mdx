@@ -15,12 +15,12 @@ Fumadocs OpenAPI 的主要設定。
 
 * 檔案路徑
 * 外部 URL
-* 函式 (詳見下文) 
+* 函式 (見下文) 
 
 只有列在此處的 schema 才能載入；傳給 `getSchema()` 或由頁面預先載入的其他 ID 都會拋出錯誤。
 
 <Callout type="warn">
-  請勿將不受信任的 schema 傳給 `input`，因為其中的 `$ref` 能讀取本機檔案並請求任意 URL，私有主機也包含在內。
+  請勿將不受信任的 schema 傳入 `input`，因為其中的 `$ref` 能讀取本機檔案並擷取 URL，連私有主機也不例外。
 </Callout>
 
 ```ts tab="Basic"
@@ -45,22 +45,317 @@ export const openapi = createOpenAPI({
 });
 ```
 
+## 產生頁面 [#generating-pages]
+
+`staticSource()` 和 `dynamicSource()` 會為您的 [`loader()`](/docs/integrations/openapi#generate-pages) 產生頁面，兩者共用以下選項：
+
+```ts title="lib/source.ts"
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  // 產生的頁面所在的資料夾
+  baseDir: 'openapi',
+  groupBy: 'tag',
+  meta: true,
+});
+```
+
+### `per` [#per]
+
+選擇每個頁面要包含的內容，預設為 `operation`。
+
+| 模式        | 內容                        | 檔案路徑                                 |
+| --------- | ------------------------- | ------------------------------------ |
+| tag       | 標籤相同的 operation           | `{tag_name}.mdx`                     |
+| file      | 同一個 schema 檔案中的 operation | `{file_name}.mdx`                    |
+| operation | 每個 operation 各一頁          | `{operationId ?? endpoint_path}.mdx` |
+| custom    | 請見下方                      | N/A                                  |
+
+使用 `tag` 時，頁面標題取自該標籤的 `x-displayName`。沒有任何 operation 的標籤不會產生頁面。
+
+```yaml title="openapi.yaml"
+tags:
+  - name: test
+    description: this is a tag.
+    x-displayName: My Test Name
+```
+
+使用 `custom` 時，請自行建立頁面：
+
+```ts
+import type { OperationOutput } from 'fumadocs-openapi';
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  per: 'custom',
+  toPages(builder) {
+    const items = builder.extract();
+
+    for (const op of items.operations) {
+      const { pathItem, operation, displayName } = builder.fromExtractedOperation(op)!;
+
+      const entry: OperationOutput = {
+        type: 'operation',
+        schemaId: builder.id,
+        item: op,
+        path: '...',
+        info: {
+          title: displayName,
+          description: operation.description ?? pathItem.description,
+        },
+      };
+
+      builder.create(entry);
+    }
+  },
+});
+```
+
+### `groupBy` [#groupby]
+
+將 `operation` 模式產生的頁面依資料夾分組。
+
+| 值          | 輸出                                             |
+| ---------- | ---------------------------------------------- |
+| tag        | `{tag}/{operationId ?? endpoint_path}.mdx`     |
+| route      | `{endpoint_path}/{method}.mdx` (忽略 `name` 選項)  |
+| none (預設)  | `{operationId ?? endpoint_path}.mdx`           |
+
+沒有標籤的 operation 會放在 `unknown` 資料夾中。
+
+標籤會依循 OpenAPI 3.2 的階層結構，使用 `per: 'tag'` 時也是如此。標籤會巢狀放在其 `parent` 的資料夾中，且只有 `kind` 為 `nav` 或未設定 `kind` 的標籤才會建立資料夾：
+
+```yaml title="openapi.yaml"
+tags:
+  - name: store
+    summary: Store
+    kind: nav
+  - name: products
+    parent: store
+
+paths:
+  /products:
+    get:
+      # 輸出：store/products/listProducts.mdx
+      operationId: listProducts
+      tags: [products]
+```
+
+### `name` [#name]
+
+自訂頁面的檔案名稱：
+
+```ts
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  name(output) {
+    if (output.type !== 'operation') return 'my-dir/filename';
+
+    const operation = this.document.paths![output.item.path]![output.item.method]!;
+    return `my-dir/${operation.operationId}`;
+  },
+});
+```
+
+### `meta` [#meta]
+
+為資料夾產生 [`meta.json`](/docs/page-conventions#meta) 檔案。預設會將每個群組產生為一個資料夾。若要改為將群組顯示為分隔符：
+
+```ts
+import { openapi } from '@/lib/openapi';
+
+await openapi.staticSource({
+  meta: { folderStyle: 'separator' },
+});
+```
+
+### MDX 檔案 [#mdx-files]
+
+`generateFiles()` 則會改為將頁面寫入您的內容目錄。它除了接受上述選項，還提供其他用來設定檔案內容的選項：
+
+```ts title="scripts/generate-docs.ts"
+import { generateFiles } from 'fumadocs-openapi';
+import { openapi } from '@/lib/openapi';
+
+void generateFiles({
+  input: openapi,
+  output: './content/docs',
+  // 建議啟用，除非描述會破壞 MDX 語法
+  includeDescription: true,
+  // 選用：在 frontmatter 中新增屬性
+  frontmatter: (title, description) => ({ myProperty: 'hello' }),
+  // 選用：將元件匯入每個檔案
+  imports: [{ names: ['API_BASE_URL'], from: '@/constants' }],
+  // 選用：產生一個以卡片連結至其他頁面的頁面
+  index: {
+    url: { baseUrl: '/docs', contentDir: './content/docs' },
+    items: [{ path: 'index.mdx', description: 'All available pages' }],
+  },
+});
+```
+
+```bash
+bun ./scripts/generate-docs.ts
+```
+
+將 `<OpenAPIPage />` 加入您的 MDX 元件：
+
+<show when={props.framework === 'next'}>
+  ```tsx title="app/docs/[[...slug]]/page.tsx"
+  // [!code ++:2]
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        OpenAPIPage: async (props) => (
+          <OpenAPIPage {...await openapi.preloadOpenAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'react-router'}>
+  ```tsx title="app/routes/docs.tsx"
+  // [!code ++:3]
+  import type { MDXComponents } from 'mdx/types';
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  export async function loader({ params }: Route.LoaderArgs) {
+    // ...
+    return {
+      path: page.path,
+      pageTree: await source.serializePageTree(source.getPageTree()),
+      ...(await openapi.preloadOpenAPIPage(page)), // [!code ++]
+    };
+  }
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  export default function Page({ loaderData }: Route.ComponentProps) {
+    const { path, pageTree, preloaded } = useFumadocsLoader(loaderData); // [!code highlight]
+
+    return (
+      <DocsLayout {...baseOptions()} tree={pageTree}>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </DocsLayout>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'tanstack-start'}>
+  ```tsx title="src/routes/docs/$.tsx"
+  // [!code ++:3]
+  import type { MDXComponents } from 'mdx/types';
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  const serverLoader = createServerFn({
+    method: 'GET',
+  })
+    .validator((slugs: string[]) => slugs)
+    .handler(async ({ data: slugs }) => {
+      // ...
+      return {
+        path: page.path,
+        ...(await openapi.preloadOpenAPIPage(page)), // [!code ++]
+      };
+    });
+
+  // [!code highlight]
+  function Content({ path, components }: { path: string; components?: MDXComponents }) {
+    // ...
+    <MDX components={useMDXComponents(components)} />; // [!code highlight]
+  }
+
+  function Page() {
+    const { path, preloaded } = Route.useLoaderData(); // [!code highlight]
+
+    return (
+      <Suspense>
+        <Content
+          path={path}
+          // [!code ++:3]
+          components={{
+            OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={preloaded} />,
+          }}
+        />
+      </Suspense>
+    );
+  }
+  ```
+</show>
+
+<show when={props.framework === 'waku'}>
+  ```tsx title="src/pages/docs/[...slugs].tsx"
+  // [!code ++:2]
+  import { openapi } from '@/lib/openapi';
+  import { OpenAPIPage } from '@/components/api-page';
+
+  export default function Page({ slugs }: PageProps<'/docs/[...slugs]'>) {
+    // ...
+    <MDX
+      components={getMDXComponents({
+        // [!code ++:3]
+        OpenAPIPage: async (props) => (
+          <OpenAPIPage {...await openapi.preloadOpenAPIPage(page)} {...props} />
+        ),
+      })}
+    />;
+  }
+  ```
+</show>
+
+<show when={props.framework === 'astro'}>
+  ```tsx title="src/components/mdx.tsx"
+  import { OpenAPIPage } from '@/components/api-page'; // [!code ++]
+
+  export default getMDXComponents({
+    wrapper: DocsBody,
+    // [!code ++]
+    OpenAPIPage: (props) => <OpenAPIPage {...props} preloaded={{ docs: {} }} />,
+  });
+  ```
+
+  MDX 元件模組由所有頁面共用，因此無法針對個別頁面預先載入文件。請改用 [`loadDocument`](#loading-documents-once) 載入文件。
+</show>
+
+若要在頁面樹中顯示徽章，請將 `openapi.loaderPlugin()` 加入 `loader()` 的 `plugins` 中。
+
 ## 只載入一次文件 [#loading-documents-once]
 
-頁面會透過 props 接收完整的文件，因此每次載入頁面、切換頁面或預先擷取時，都會重新傳送整份文件。若文件較大，建議不要將它放進 props：
+頁面會透過 props 接收完整的文件，因此每次載入頁面、導覽和預先擷取時，都會重新傳送整份文件。如果文件很大，建議不要將它傳入：
 
 ```ts title="lib/openapi.ts"
 import { createOpenAPI } from 'fumadocs-openapi/server';
 
 export const openapi = createOpenAPI({
-  // ID 會出現在 URL 中，請確保可安全用於 URL
+  // ID 最終會出現在 URL 中，請確保其可安全用於 URL
   input: { museum: './museum.yaml' },
   includeDocument: false, // [!code ++]
 });
 ```
 
 <show when={props.framework !== 'tanstack-start'}>
-  傳入 `loadDocument`，即可讓每份文件在每個瀏覽器工作階段中只載入一次。它也會在伺服器端算繪時執行：
+  傳入 `loadDocument`，即可讓每份文件在每個瀏覽器工作階段中只載入一次。此函式在伺服器端算繪時也會執行：
 </show>
 
 <show when={props.framework === 'next'}>
@@ -172,7 +467,7 @@ export const openapi = createOpenAPI({
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  TanStack Start 的路由載入器會同時在伺服器與瀏覽器上執行，因此您的文件路由不需要 `loadDocument` 也能載入文件。只有在瀏覽器尚未取得文件時，才需要呼叫 server function：
+  TanStack Start 的路由載入器會同時在伺服器與瀏覽器上執行，因此您的文件路由不需要 `loadDocument` 也能載入文件。只有在瀏覽器尚未取得該文件時，才需要呼叫 server function：
 
   ```tsx title="src/routes/docs/$.tsx"
   import { createServerFn } from '@tanstack/react-start';
@@ -200,7 +495,7 @@ export const openapi = createOpenAPI({
 
   function Page() {
     const page = useFumadocsLoader(Route.useLoaderData());
-    // 第一個頁面的文件也一併記錄
+    // 第一個頁面的文件也要記錄
     if (page.type === 'openapi' && typeof window !== 'undefined')
       documents.set(page.props.document, page.props.payload.bundled!);
     // ...
@@ -210,29 +505,29 @@ export const openapi = createOpenAPI({
 
 <show when={props.framework !== 'tanstack-start'}>
   * `loadDocument` 同樣適用於產生的 MDX 檔案。
-  * 若使用 [Fumadocs CLI 安裝的 UI](/docs/integrations/openapi/api-page#full-ui)，請將 `loadDocument` 傳入 `createOpenAPIRenderer()`。
-  * 瀏覽器會保留每份文件，直到重新載入頁面為止。使用 `disableCache` 時，請保持 `includeDocument` 為開啟狀態。
+  * 若使用[由 Fumadocs CLI 安裝的 UI](/docs/integrations/openapi/api-page#full-ui)，請將 `loadDocument` 傳入 `createOpenAPIRenderer()`。
+  * 瀏覽器會保留每份文件，直到重新載入頁面為止。使用 `disableCache` 時，請保持 `includeDocument` 開啟。
 </show>
 
 <show when={props.framework === 'tanstack-start'}>
-  * 若使用產生的 MDX 檔案，請改將文件放入 `preloaded.docs`。
-  * 瀏覽器會保留每份文件，直到重新載入頁面為止。使用 `disableCache` 時，請保持 `includeDocument` 為開啟狀態。
+  * 若使用產生的 MDX 檔案，請改將文件放在 `preloaded.docs` 中。
+  * 瀏覽器會保留每份文件，直到重新載入頁面為止。使用 `disableCache` 時，請保持 `includeDocument` 開啟。
 </show>
 
 ## 建立代理伺服器 [#creating-proxy]
 
-代理伺服器傳送 HTTP 請求時不受瀏覽器的 CORS 限制。API 互動測試區會在以下情況使用它：
+代理伺服器傳送 HTTP 請求時，不受瀏覽器的 CORS 限制。API 互動測試區會在以下情況使用它：
 
-* 向未透過 CORS 允許您網站來源的 API 端點發出請求。
-* 機密用戶端 (具有 client secret) 的 OAuth 請求，以及裝置授權流程 (device flow) 。
+* 向未透過 CORS 允許您來源的 API 端點發出請求。
+* 機密用戶端 (具有用戶端密鑰) 的 OAuth 請求，以及裝置授權流程。
 
 <Callout type="warn">
-  代理伺服器為公開存取，不需經過驗證。它會轉送請求的標頭與 body，包括 `Authorization`。請使用 [`allowedOrigins`](#allowed-origins) 與 `filterRequest` 限制其存取。
+  代理伺服器是公開的，且未經任何驗證。它會轉送請求的 header 與 body，包括 `Authorization`。請使用 [`allowedOrigins`](#allowed-origins) 與 `filterRequest` 限制其存取。
 </Callout>
 
 ### 設定 [#setup]
 
-互動測試區會以 `POST` 將請求傳送至代理伺服器，並將該 operation 的 HTTP 方法帶在 URL 中。請為此建立路由處理常式：
+互動測試區會以 `POST` 將請求傳送至代理伺服器，並在 URL 中帶上該 operation 的 HTTP 方法。請為此建立路由處理常式：
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/proxy/route.ts"
@@ -303,7 +598,7 @@ export const openapi = createOpenAPI({
   此路由會隨需執行，因此您的專案需要設定[轉接器](https://docs.astro.build/en/guides/on-demand-rendering/)。
 </show>
 
-接著在 `createOpenAPI()` 中設定代理伺服器的 URL：
+接著在 `createOpenAPI()` 中設定它的 URL：
 
 ```ts title="lib/openapi.ts"
 import { createOpenAPI } from 'fumadocs-openapi/server';
@@ -315,8 +610,8 @@ export const openapi = createOpenAPI({
 
 ### 允許的來源 [#allowed-origins]
 
-代理伺服器預設會接受任何公開來源、拒絕私有網路上的主機 (例如 `localhost`) ，且不會轉送您網站的 Cookie。
-若要限制代理伺服器的存取範圍，或要透過代理伺服器存取私有 API，請在代理伺服器路由中列出來源：
+預設情況下，代理伺服器會接受任何公開來源、拒絕私有網路上的主機 (例如 `localhost`) ，且不會轉送您網站的 Cookie。
+若要限制代理伺服器，或要代理私有 API，請在代理伺服器路由中列出允許的來源：
 
 ```ts
 openapi.createProxy({
@@ -328,7 +623,7 @@ openapi.createProxy({
 重新導向也會套用相同的規則進行檢查。
 
 <Callout type="warn">
-  拒絕私有網路的請求需要 Node.js 或 Deno。若使用其他執行階段 (例如 Bun) ，請指定
+  拒絕私有網路的請求需要 Node.js 或 Deno。若使用其他執行階段 (例如 Bun) ，請改為指定
   `allowedOrigins`。
 </Callout>
 
@@ -336,7 +631,7 @@ openapi.createProxy({
 
 ```ts
 openapi.createProxy({
-  // 回傳 false 的代理請求將被拒絕
+  // 回傳 false 的代理請求將會遭到拒絕
   filterRequest: (request) => request.method === 'GET',
 });
 ```
@@ -415,7 +710,7 @@ OAuth 提供者只接受已註冊的重新導向 URI，但 API 互動測試區�
   此路由會隨需執行，因此您的專案需要設定[轉接器](https://docs.astro.build/en/guides/on-demand-rendering/)。
 </show>
 
-請將此路由的 URL 傳給 `createOpenAPIPage()`，並在 OAuth 提供者中註冊完整 URL (例如 `https://docs.example.com/api/oauth`) ：
+將此路由的 URL 傳給 `createOpenAPIPage()`，並在您的 OAuth 提供者註冊完整的 URL (例如 `https://docs.example.com/api/oauth`) ：
 
 ```tsx title="components/api-page.tsx"
 export const OpenAPIPage = createOpenAPIPage({
@@ -424,12 +719,12 @@ export const OpenAPIPage = createOpenAPIPage({
 ```
 
 <Callout title="內容安全政策（Content Security Policy）">
-  處理常式會透過自身路由提供的指令碼，將使用者導回原頁面。若該路由受到 Content Security Policy 規範，該政策必須允許 `'self'` 指令碼。含有 `'strict-dynamic'` 的政策會忽略 `'self'`，因此請改為將該路由排除在這類政策之外。
+  處理常式會透過其自身路由提供的指令碼，將使用者導回原頁面。若該路由受內容安全政策 (CSP) 規範，則必須允許 `'self'` 指令碼。由於包含 `'strict-dynamic'` 的政策會忽略 `'self'`，請改為將該路由排除在這類政策之外。
 </Callout>
 
 ### 靜態網站 [#static-sites]
 
-在靜態網站上，該路由會預先算繪為檔案。請傳入 `inline: true` 將指令碼內嵌於頁面中，並讓路徑以 `.html` 結尾，讓靜態主機以 HTML 格式提供該檔案。
+在靜態網站上，路由會被預先算繪成檔案。請傳入 `inline: true` 將指令碼內嵌於頁面中，並讓路徑以 `.html` 結尾，讓靜態主機以 HTML 格式提供該檔案。
 
 <show when={props.framework === 'next'}>
   ```ts title="app/api/oauth.html/route.ts"
@@ -497,7 +792,7 @@ export const OpenAPIPage = createOpenAPIPage({
     plugins: [
       tanstackStart({
         prerender: { enabled: true },
-        // 沒有任何頁面連結到此路由，因此將它與預設的爬取起點並列
+        // 沒有頁面連結到此路由，因此將它與預設的爬取起點一併列出
         pages: [{ path: '/' }, { path: '/api/oauth.html' }], // [!code ++]
       }),
       // ...
@@ -528,7 +823,7 @@ export const OpenAPIPage = createOpenAPIPage({
   export const GET: APIRoute = ({ request }) => handler(request);
   ```
 
-  靜態建置不需要轉接器即可預先算繪該路由。
+  靜態建置無須轉接器即可預先算繪此路由。
 </show>
 
-請使用 `.html` 的 URL 作為重新導向 URI，例如 `oauthRedirectUrl: '/api/oauth.html'`。由於指令碼內嵌於頁面中，套用於該路由的內容安全政策 (Content Security Policy) 必須允許內嵌指令碼。
+請使用 `.html` URL 作為重新導向 URI，例如 `oauthRedirectUrl: '/api/oauth.html'`。由於指令碼內嵌於頁面中，套用於此路由的內容安全政策 (Content Security Policy) 必須允許行內指令碼。
