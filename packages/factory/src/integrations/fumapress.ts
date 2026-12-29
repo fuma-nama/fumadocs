@@ -28,7 +28,7 @@ export const create = (
 
 The site uses Fumapress, which has no \`lib/shared.ts\`, \`lib/layout.shared.tsx\` or files for layouts and docs pages. Tell the author of the look what replaces them:
 
-- \`press.config.tsx\` has the name in \`site.name\`, the repository in \`site.git\`, and the logo and links in \`ui.layoutProps\`, as \`nav: { title }\` and \`links\`. \`ui.renderPage\` sets the layout of the docs: \`props.type === 'docs' ? props.renderDefault({ layout: 'notebook' }) : props.renderDefault()\`.
+- \`press.config.tsx\` has the name in \`site.name\`, the repository in \`site.git\`, and the logo beside the name in \`nav: { title }\` of \`ui.layoutProps\`, next to \`links\`. \`ui.renderPage\` sets the layout of the docs: \`props.type === 'docs' ? props.renderDefault({ layout: 'notebook' }) : props.renderDefault()\`.
 - \`head\` in it links the favicon: \`[{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg' } }]\`.
 - \`content/meta.json\` puts the pages of \`content/docs\` at the top of the sidebar, so keep it and order them in \`content/docs/meta.json\`.
 - \`src/app.css\` imports the color scheme and \`src/styles/theme.css\`. The landing page is \`src/components/home-page.tsx\`.
