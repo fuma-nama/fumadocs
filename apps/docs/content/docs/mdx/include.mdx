@@ -98,100 +98,64 @@ Resolve relative paths from cwd instead of the current file:
 
 ## Extraction
 
-When referencing content files, you can only include a certain part of the document.
+Include only a part of a Markdown/MDX file.
 
-### Heading
+### By Heading
 
-Include a heading and the content under it, with the heading as written in the file in the `heading` attribute:
+Pass a heading as written in the file to include it with the content under it:
 
-```mdx tab="a.mdx"
-## 1. Install
+```mdx title="a.mdx"
+## Use `app.ts` with <Element />
 
-I'm here!
+This is included.
 
-## 2. Configure
-
-Some random text.
-```
-
-```mdx tab="b.mdx"
-<include heading="1. Install">a.mdx</include>
-```
-
-In Markdown:
-
-```md tab="a.md"
-## 1. Install
-
-I'm here!
-
-## 2. Configure
-
-Some random text.
-```
-
-```md tab="b.md"
-::include[a.md]{heading="1. Install"}
-```
-
-Keep the formatting and components of the heading, but leave out its custom ID:
-
-```mdx tab="a.mdx"
-## Use `app.ts` with <Element /> [#usage]
-
-I'm here!
-```
-
-```mdx tab="b.mdx"
-<include heading="Use `app.ts` with <Element />">a.mdx</include>
-```
-
-When multiple headings have the same text, the first one is included. To include another one, give it a [custom ID](/docs/headless/mdx/headings#custom-heading-id) and reference the ID instead:
-
-```mdx tab="a.mdx"
-## CLI
-
-### Usage [#cli-usage]
-
-I'm here!
-```
-
-```mdx tab="b.mdx"
-<include>a.mdx#cli-usage</include>
-```
-
-### Section
-
-To include content without its heading, or only a part of it, wrap the content in a `<section>` tag and reference its ID:
-
-```mdx tab="a.mdx"
-## Hello World
-
-<section id="test">This is included</section>
+## Next Steps
 
 This is not included.
 ```
 
-```mdx tab="b.mdx"
-Include the content from `a.mdx`:
-
-<include>a.mdx#test</include>
+```mdx tab="MDX"
+<include heading="Use `app.ts` with <Element />">./a.mdx</include>
 ```
 
-In Markdown:
+```md tab="Markdown"
+::include[./a.mdx]{heading="Use `app.ts` with <Element />"}
+```
+
+If multiple headings are the same, the first one is included. Use an ID to include another one.
+
+### By ID
+
+Give a heading a [custom ID](/docs/headless/mdx/headings#custom-heading-id), or wrap any content in a `<section>` with an ID:
+
+```mdx tab="a.mdx"
+## Usage [#cli-usage]
+
+This is included with `#cli-usage`.
+
+<section id="note">This is included with `#note`.</section>
+```
 
 ```md tab="a.md"
-## Hello World
+## Usage [#cli-usage]
 
-:::section{#test}
-This is included
+This is included with `#cli-usage`.
+
+:::section{#note}
+This is included with `#note`.
 :::
-
-This is not included.
 ```
 
-```md tab="b.md"
-Include the content from `a.mdx`:
+Then add the ID to the path:
 
-::include[a.md#test]
+```mdx tab="MDX"
+<include>./a.mdx#cli-usage</include>
+
+<include>./a.mdx#note</include>
+```
+
+```md tab="Markdown"
+::include[./a.md#cli-usage]
+
+::include[./a.md#note]
 ```
