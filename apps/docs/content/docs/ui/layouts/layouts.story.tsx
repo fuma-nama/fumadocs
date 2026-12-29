@@ -6,6 +6,7 @@ import {
   HomeLayoutPreview,
   NotebookLayoutPreview,
   SpaciousLayoutPreview,
+  WidthPreview,
 } from '@/components/layout-preview';
 import { StoryWindow } from '@/components/layout-preview/window';
 
@@ -75,5 +76,15 @@ export const home = defineStory({
   frame: frame('home'),
   args: {
     initial: { ...base, nav: { ...base.nav, transparentMode: 'top' } },
+  },
+});
+
+export const width = defineStory({
+  displayName: 'Layout Width',
+  Component: WidthPreview,
+  // wide enough for the largest width
+  frame: { ...frame('width'), width: 1920, height: 1080 },
+  args: {
+    initial: { '--fd-layout-width': '1200px' },
   },
 });

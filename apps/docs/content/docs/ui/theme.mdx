@@ -3,7 +3,7 @@ title: Themes
 description: Add Theme to Fumadocs UI
 ---
 
-import { WidthTrigger } from './theme.client';
+import { width } from './layouts/layouts.story';
 import { Palette } from 'lucide-static';
 
 export const frontmatter = { icon: Palette };
@@ -66,7 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
 ### Layout Width
 
-Customize the max width of docs layout with CSS Variables.
+Set `--fd-layout-width` to change the max width of [Docs Layout](/docs/ui/layouts/docs) and [Notebook Layout](/docs/ui/layouts/notebook):
 
 ```css
 :root {
@@ -74,7 +74,9 @@ Customize the max width of docs layout with CSS Variables.
 }
 ```
 
-<WidthTrigger />
+<width.WithControl />
+
+Other layouts, like [Spacious Layout](/docs/ui/layouts/spacious), don't use this variable.
 
 ### Colors
 

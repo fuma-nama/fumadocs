@@ -20,7 +20,7 @@ function explainBlocked(output: string): string {
   const hosts = new Set<string>();
   for (const [, host] of output.matchAll(blocked)) hosts.add(host);
   if (hosts.size === 0) return output;
-  return `${output.trimEnd()}\n\n[This run can't reach ${[...hosts].join(', ')}, and trying again won't help. If the docs site needs it, a maintainer can allow it: https://fumadocs.dev/docs/cli/factory/config#network-access]\n`;
+  return `${output.trimEnd()}\n\n[This run can't reach ${[...hosts].join(', ')}, and trying again won't help. If the docs site needs it, a maintainer can allow it: https://fumadocs.dev/docs/integrations/factory/config#network-access]\n`;
 }
 
 /** runs a shell command, and ends everything that it started */

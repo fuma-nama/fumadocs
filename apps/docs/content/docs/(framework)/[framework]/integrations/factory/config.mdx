@@ -36,6 +36,8 @@ export default defineConfig({
 
 ### Vite Config
 
+<show when={props.framework !== 'astro'}>
+
 Factory loads `factory.config.ts` using `factory.vite.ts`. Include the Vite plugins and path aliases required by your `lib/source.ts`, without framework plugins:
 
 ```ts title="factory.vite.ts"
@@ -49,7 +51,24 @@ export default defineConfig({
 });
 ```
 
-On Astro, `factory.vite.ts` loads your Astro config via `getViteConfig()`, so you don't need to duplicate its plugins.
+</show>
+
+<show when={props.framework === 'astro'}>
+
+Factory loads `factory.config.ts` using `factory.vite.ts`, which reads your Astro config, so you don't need to duplicate its plugins:
+
+```ts title="factory.vite.ts"
+import { sync } from 'astro';
+import { getViteConfig } from 'astro/config';
+
+// the content that `astro dev` reads
+const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
+await sync(astro);
+
+export default getViteConfig({}, astro);
+```
+
+</show>
 
 ### Verification Commands
 
@@ -175,8 +194,8 @@ The agent can write anything from a source into your docs and pull requests. Onl
 
 Runs can only reach the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), and an error names each domain that was blocked. Your sources, tools and checks may need access to more domains, and to tokens:
 
-- **GitHub Actions**: [allowlist the domains](/docs/cli/factory/hosting#github-workflow), and [pass the tokens](/docs/cli/factory/hosting#custom-jobs) to the agent.
-- **Factory Cloud**: add the domains as [websites](/docs/cli/factory/cloud#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [environment variables](/docs/cli/factory/cloud#environment-variables).
+- **GitHub Actions**: [allowlist the domains](/docs/integrations/factory/hosting#github-workflow), and [pass the tokens](/docs/integrations/factory/hosting#custom-jobs) to the agent.
+- **Factory Cloud**: add the domains as [websites](https://factory.fumadocs.dev/docs/settings#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [environment variables](https://factory.fumadocs.dev/docs/settings#environment-variables).
 
 Only allow domains that you trust with your code, because a request can carry it in the URL.
 

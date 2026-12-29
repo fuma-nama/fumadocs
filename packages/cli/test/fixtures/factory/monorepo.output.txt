@@ -56,7 +56,7 @@ export default defineConfig({
 });
 ",
   "notes": [
-    "Let the agent check and finish the setup: `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init`. See https://fumadocs.dev/docs/cli/factory.",
+    "Let the agent check and finish the setup: `AI_GATEWAY_API_KEY=your-key npx --no @fumadocs/factory run --init`. See https://fumadocs.dev/docs/integrations/factory.",
     "If the site imports workspace packages that need a build, set `build:` next to `install:` in `docs-factory.yml`. The command runs from the site directory.",
     "Add an AI Gateway key to the secrets of the repository: `gh secret set AI_GATEWAY_API_KEY`.",
     "Allow GitHub Actions to open pull requests: `gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true`.",
