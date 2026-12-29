@@ -57,7 +57,7 @@ export async function requestOfJobs(
 /** the milliseconds between the runs of each job, `null` for one that only starts by hand */
 export function scheduleOf(jobs: Jobs): NonNullable<PreparedTask['schedule']> {
   const schedule: NonNullable<PreparedTask['schedule']> = {};
-  for (const [name, job] of Object.entries(jobs)) if (job) schedule[name] = job.every ?? null;
+  for (const [name, job] of Object.entries(jobs)) if (job) schedule[name] = job.every || null;
   return schedule;
 }
 

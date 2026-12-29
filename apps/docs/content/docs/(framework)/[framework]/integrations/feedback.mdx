@@ -326,7 +326,7 @@ Handle it in another endpoint like the one of page feedback, and parse the reque
 
 ### Integrating with Factory Cloud
 
-[Factory Cloud](https://factory.fumadocs.dev/docs/app#sources) can update your docs from the feedback of your readers. Add the feedback to a source instead of logging it:
+[Factory Cloud](https://factory.fumadocs.dev/docs) can fix your docs based on the feedback. Store it in a source, where the AI agent can read it:
 
 ```ts
 import { createFactory } from '@fumadocs/factory/cloud';
@@ -335,10 +335,11 @@ const source = createFactory().source('feedback', {
   description: 'What readers say about our docs.',
 });
 
+// in the handler of your feedback
 await source.add(feedback);
 ```
 
-Then add a [job](https://factory.fumadocs.dev/docs/app#sources) that reads the source.
+See [Sources](https://factory.fumadocs.dev/docs/sdk#sources) for the API key, and for a job that reads the feedback every day.
 
 ### Integrating with GitHub Discussion
 

@@ -57,12 +57,12 @@ Commit and push the generated files to your default branch.
 
 These events start a run:
 
-| Event                      | Result                                                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| Push to the default branch | A pull request that updates outdated pages.                                              |
-| Issue labeled `docs`       | A pull request that documents the issue.                                                 |
-| Comment with `@fumadocs`   | The changes that the comment asks for.                                                   |
-| Every Monday               | The [jobs](/docs/integrations/factory/config#jobs) that are due, like Fumadocs upgrades. |
+| Event                      | Result                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| Push to the default branch | A pull request that updates outdated pages.                                       |
+| Issue labeled `docs`       | A pull request that documents the issue.                                          |
+| Comment with `@fumadocs`   | The changes that the comment asks for.                                            |
+| Every Monday               | The [jobs](/docs/integrations/factory/jobs) that are due, like Fumadocs upgrades. |
 
 Labels and comments only work for people with write access to the repository. You can create the label with `gh label create docs`.
 
@@ -176,7 +176,7 @@ npm i @fumadocs/factory -D
 
 Then [add the workflow](/docs/integrations/factory/hosting#manual-setup) and [configure GitHub](#configure-github).
 
-Weekly upgrades only cover Fumadocs and Fumapress. For other packages, add a [job](/docs/integrations/factory/config#jobs).
+Weekly upgrades only cover Fumadocs and Fumapress. For other packages, add a [job](/docs/integrations/factory/jobs).
 
 ## Troubleshooting
 

@@ -639,7 +639,7 @@ test('hooks of plugins write files that the agent leaves alone', async () => {
     'site/content/client.de.mdx': expect.stringContaining('Rufe `openClient()`.'),
     'site/content/client.mdx': expect.stringContaining('Call `openClient()`.'),
   });
-  expect(leftOut).toEqual(['log']);
+  expect(leftOut).toEqual(['stray', 'log']);
   expect(checks).toEqual([
     { name: 'translate' },
     { name: check },
@@ -647,13 +647,14 @@ test('hooks of plugins write files that the agent leaves alone', async () => {
   ]);
 });
 
-test('hooks have work after an agent without edits, unless someone waits for its answer', async () => {
+test('hooks have work after an agent without edits, unless it answered a question', async () => {
   const { task } = await setup(`
-    ignore: ['site/public/shot.webp'],
+    ignore: ['site/public'],
     checks: ['test -f public/shot.webp'],
     plugins: [
       {
         name: 'shots',
+        beforeAgent: async ({ exec }) => void (await exec('mkdir public && echo > public/api.json')),
         async afterAgent({ changed, exec }) {
           if (changed('src')) await exec('mkdir -p public && echo > public/shot.webp');
         },
@@ -664,14 +665,18 @@ test('hooks have work after an agent without edits, unless someone waits for its
   const prepared = await prepare(task);
   const { files, checks, summary } = await run(prepared, nothing());
   expect(summary).toBe('Nothing to do.');
-  expect(files.map((file) => file.path)).toEqual(['site/public/shot.webp']);
+  expect(files.map((file) => file.path)).toEqual(['site/public/api.json', 'site/public/shot.webp']);
   expect(checks).toEqual([
     { name: 'shots' },
     { name: check },
     { name: 'test -f public/shot.webp' },
   ]);
-  const asked = await run({ ...prepared, thread: 'https://github.com/a/b/issues/3' }, nothing());
-  expect(asked).toMatchObject({ files: [], checks: [] });
+  const thread = 'https://github.com/a/b/issues/3';
+  await fs.rm('public', { recursive: true });
+  expect((await run({ ...prepared, thread }, nothing())).files).toEqual(files);
+  await fs.rm('public', { recursive: true });
+  const question = await run({ ...prepared, thread, range: undefined }, nothing());
+  expect(question).toMatchObject({ files: [], checks: [] });
 });
 
 test('translates with General Translation', async () => {

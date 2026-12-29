@@ -8,6 +8,7 @@ import {
   tool,
   toUIMessageStream,
   type UIMessage,
+  validateUIMessages,
 } from 'ai';
 import { z } from 'zod';
 import type { Awaitable } from './config';
@@ -44,6 +45,18 @@ const rules = `You answer the questions of readers on a documentation site.
 /** characters of a conversation */
 const maxLength = 200_000;
 
+/** @returns `undefined` for anything but the messages of a reader and the chat */
+async function readMessages(body: string): Promise<UIMessage[] | undefined> {
+  try {
+    const { messages } = JSON.parse(body);
+    const valid = await validateUIMessages({ messages });
+    // it would replace the rules
+    if (!valid.some(({ role }) => role === 'system')) return valid;
+  } catch {
+    return;
+  }
+}
+
 /** answers a request of `useChat()`. The tools run here, and Factory Cloud only calls the model. */
 export async function answer(
   request: Request,
@@ -52,19 +65,8 @@ export async function answer(
 ): Promise<Response> {
   const body = await request.text();
   if (body.length > maxLength) return new Response('This chat is too long.', { status: 413 });
-  let messages: UIMessage[];
-  try {
-    ({ messages } = z
-      .object({
-        // without `system`, which would replace the rules
-        messages: z
-          .array(z.looseObject({ role: z.enum(['user', 'assistant']), parts: z.array(z.any()) }))
-          .min(1),
-      })
-      .parse(JSON.parse(body)) as unknown as { messages: UIMessage[] });
-  } catch {
-    return new Response('Expected the messages of a chat.', { status: 400 });
-  }
+  const messages = await readMessages(body);
+  if (!messages) return new Response('Expected the messages of a chat.', { status: 400 });
 
   const tools = toolsOf(knowledge, 'Readers can see all of it.');
   if (onUnanswered)

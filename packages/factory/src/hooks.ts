@@ -1,5 +1,7 @@
 import type { FactoryPlugin } from './config';
-import { matches } from './task';
+import { changedFiles, type Git, snapshot } from './git';
+import { matches, type PreparedTask, type Result } from './task';
+import { within } from './time';
 import { bash } from './tools';
 
 export interface HookContext {
@@ -10,22 +12,55 @@ export interface HookContext {
   signal: AbortSignal;
 }
 
-/** @param paths - what the task and the run changed */
-export async function runHook(
-  plugin: FactoryPlugin,
+interface HookRun {
+  git: Git;
+  task: PreparedTask;
+  plugins: FactoryPlugin[];
+  /** the files that the agent changed */
+  edits: Iterable<string>;
+  signal: AbortSignal;
+  log: (message: string) => void;
+}
+
+/**
+ * Runs a hook of each plugin, one after the other.
+ *
+ * @param written - gets the files that the hooks write
+ * @returns a check for each of them, with the error of one that failed
+ */
+export async function runHooks(
   hook: 'beforeAgent' | 'afterAgent',
-  paths: ReadonlySet<string>,
-  signal: AbortSignal,
-  log: (message: string) => void,
-): Promise<void> {
-  log(`${hook}: ${plugin.name}`);
-  await plugin[hook]?.({
+  { git, task, plugins, edits, signal, log }: HookRun,
+  written: Set<string>,
+): Promise<Result['checks']> {
+  const checks: Result['checks'] = [];
+  if (!plugins.some((plugin) => plugin[hook])) return checks;
+  const changed = new Set(edits);
+  if (task.range) {
+    const { from, to = 'HEAD' } = task.range;
+    for (const { path } of await changedFiles(git, from, to)) changed.add(path);
+  }
+  const context: HookContext = {
     signal,
-    changed: (...files) => paths.values().some((path) => matches(path, files)),
+    changed: (...files) => changed.values().some((path) => matches(path, files)),
     async exec(command) {
       const { failure, output } = await bash(command, { cwd: '.', signal });
       if (failure) throw new Error(`\`${command}\` failed: ${failure}\n\n${output}`);
       return output;
     },
-  });
+  };
+  const before = await snapshot(git);
+  for (const plugin of plugins) {
+    if (!plugin[hook]) continue;
+    log(`${hook}: ${plugin.name}`);
+    let output: string | undefined;
+    try {
+      await within(signal, Promise.resolve(plugin[hook](context)));
+    } catch (error) {
+      output = (error as Error).message;
+    }
+    checks.push({ name: plugin.name, output });
+  }
+  for (const { path } of await changedFiles(git, before, await snapshot(git))) written.add(path);
+  return checks;
 }

@@ -389,7 +389,7 @@ Add an AI chat to your docs layout:
 npx @fumadocs/cli feature ai
 ```
 
-Choose a provider, and set its API key in `.env.local`, like `OPENROUTER_API_KEY` for OpenRouter. To use another model, edit the generated `/api/chat` route. To use the model of Factory Cloud, replace the route with [`factory.chat()`](https://factory.fumadocs.dev/docs/app#ai-chat).
+Choose a provider, and set its API key in `.env.local`, like `OPENROUTER_API_KEY` for OpenRouter. To use another model, edit the generated `/api/chat` route. If you use Factory Cloud, its [`factory.chat()`](https://factory.fumadocs.dev/docs/sdk#ai-chat) can replace the route, without an API key of a provider.
 
 The CLI adds the chat to your docs layout. If it can't find your layout, add the chat by hand:
 
