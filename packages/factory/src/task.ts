@@ -34,7 +34,7 @@ export const taskSchema = z.object({
   /** what to do, for a task that isn't only about commits */
   request: z.string().optional(),
   /** jobs of the config to do */
-  jobs: z.array(jobRunSchema).optional(),
+  jobs: z.array(jobRunSchema).min(1).optional(),
   /** the cron expression of a trigger, its due jobs are the task */
   cron: z.string().optional(),
   /** commits of this repository */
@@ -86,11 +86,13 @@ export type Task = z.infer<typeof taskSchema>;
 export function jobsTask(jobs: JobRun[]): Task {
   const names: string[] = [];
   for (const { name } of jobs) names.push(name);
-  // it changes more files than other jobs
-  const kind = names.includes('upgrade') ? 'upgrade' : undefined;
-  if (names.length > 1) return { id: 'jobs', title: `Docs jobs: ${names.join(', ')}`, kind, jobs };
-  if (kind) return { id: 'upgrade', title: 'Upgrade Fumadocs', kind, jobs };
-  return { id: `job-${names[0]}`, title: `Docs job: ${names[0]}`, jobs };
+  const several = names.length > 1 ? `Docs jobs: ${names.join(', ')}` : undefined;
+  // It changes more files than other jobs. Its branch says so, for the comments on its pull request.
+  if (names.includes('upgrade'))
+    return { id: 'upgrade', title: several ?? 'Upgrade Fumadocs', kind: 'upgrade', jobs };
+  return several
+    ? { id: 'jobs', title: several, jobs }
+    : { id: `job-${names[0]}`, title: `Docs job: ${names[0]}`, jobs };
 }
 
 /** a task with everything that the machine of the agent can't decide */

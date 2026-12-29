@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describeChange, maxPatches } from './change';
 import { configFor } from './config';
-import { changedFiles, commit, fetchPull, type Git, mergeTree, openGit } from './git';
+import { changedFiles, commit, fetchPull, type Git, mergeTree, openGit, snapshot } from './git';
 import { scheduleOf } from './jobs';
 import { manifests } from './packages';
 import {
@@ -46,7 +46,9 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     const include = repository || request ? undefined : config.include;
     change += await describeChange(git, range, ignore, { include, room, repository });
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
-    return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
+    const to = await commit(git, range.to ?? 'HEAD');
+    const uncommitted = !range.to && (await git('status', '--porcelain')).trim();
+    return { from: await commit(git, range.from), to: uncommitted ? await snapshot(git) : to };
   };
   const sites = await sitesOf(git);
   const ignore = [...config.ignore, ...otherSites(site, sites)];

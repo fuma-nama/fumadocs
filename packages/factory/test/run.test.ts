@@ -647,6 +647,59 @@ test('hooks of plugins write files that the agent leaves alone', async () => {
   ]);
 });
 
+test('the agent can only undo its edits of a file that a hook wrote and the config ignores', async () => {
+  const { task } = await setup(`
+    ignore: ['site/content/api'],
+    plugins: [
+      {
+        name: 'api',
+        beforeAgent: async ({ exec }) =>
+          void (await exec('mkdir content/api && echo "# API" > content/api/client.mdx')),
+      },
+      {
+        name: 'index',
+        async beforeAgent({ changed, exec }) {
+          if (changed('site/content/api')) await exec('echo "- client" > content/api/index.mdx');
+        },
+      },
+    ],
+  `);
+  const prepared = await prepare(task);
+  const overwrite = bash('echo mine > site/content/api/client.mdx');
+  const { model, prompts } = script([
+    overwrite,
+    'Edit\n\nDone.',
+    bash('echo "# API" > site/content/api/client.mdx'),
+    'Edit\n\nDone.',
+  ]);
+  const { files, leftOut } = await run(prepared, { model });
+  expect(prompts[2]).toContain('- site/content/api/client.mdx');
+  expect(leftOut).toEqual([]);
+  const contents: Record<string, string | null> = {};
+  for (const { path, content } of files) contents[path] = decode(content);
+  expect(contents).toEqual({
+    'site/content/api/client.mdx': '# API\n',
+    'site/content/api/index.mdx': '- client\n',
+  });
+});
+
+test('hooks see uncommitted changes, and fail without a message', async () => {
+  const { repo } = await setup(`
+    plugins: [
+      {
+        name: 'api',
+        beforeAgent({ changed }) {
+          if (changed('src/client.ts')) throw '';
+        },
+      },
+    ],
+  `);
+  const task = { id: 'changes', title: 'Update the docs', range: { from: 'HEAD' } };
+  await repo.write({ 'src/client.ts': 'export function connect() {}\n' });
+  const { model } = script(['Nothing to do.']);
+  await expect(run(await prepare(task), { model })).rejects.toThrow('without a message');
+});
+
 test('hooks have work after an agent without edits, unless it answered a question', async () => {
   const { task } = await setup(`
     ignore: ['site/public'],

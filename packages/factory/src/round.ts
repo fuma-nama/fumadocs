@@ -18,7 +18,7 @@ import { requestOfJobs } from './jobs';
 import { formatResult } from './platform';
 import { siteOf } from './prepare';
 import { check, describeInstructions, describeTask, initRequest } from './prompt';
-import { canChange, matches, type PreparedTask, type Result } from './task';
+import { canChange, canEdit, matches, type PreparedTask, type Result } from './task';
 import { until, within } from './time';
 import { bash, createTools, describeTools } from './tools';
 
@@ -216,7 +216,11 @@ export async function finish(state: RunState, answer: Answer, log: Log): Promise
   if (unresolved.length > 0)
     throw new Error(`merge conflicts were not resolved in: ${unresolved.join(', ')}`);
   // the template alone is no docs, its sample pages are gone before the agent starts
-  if (task.kind === 'create' && !task.pull && !edits.keys().some((file) => file.endsWith('.mdx')))
+  if (
+    task.kind === 'create' &&
+    !task.pull &&
+    ![...edits.keys(), ...written].some((file) => file.endsWith('.mdx'))
+  )
     throw new Error(formatResult(result));
   if (!isReply) {
     result.files = await collectFiles(git, state, edits, written, tree);
@@ -239,17 +243,27 @@ const isAllowed = (
   written: ReadonlySet<string>,
 ) => !link && canChange(path, { files, generated: written.has(path) ? generated : undefined });
 
-/** finds the work of the agent in what changed */
-async function readEdits(git: Git, state: RunState, written: ReadonlySet<string>, edited: string) {
+/**
+ * finds the work of the agent in what changed
+ *
+ * @param written - loses the files that the agent overwrote, unless it reverted them
+ */
+async function readEdits(git: Git, state: RunState, written: Set<string>, edited: string) {
   const touched = new Set(state.touched);
-  for (const { path } of await changedFiles(git, state.tree, edited)) touched.add(path);
+  // not from `before`, a setup can start with other work of the user
+  const changes = new Map<string, ChangedFile>();
+  for (const file of await changedFiles(git, state.prepared, edited)) changes.set(file.path, file);
+  for (const { path } of await changedFiles(git, state.tree, edited)) {
+    touched.add(path);
+    if (changes.has(path)) written.delete(path);
+    else if (canEdit(path, state.task.generated ?? [])) written.add(path);
+  }
   // an agent that starts a merge again touches all of its files, but only its own edits still differ
   const edits = new Map<string, ChangedFile>();
   for (const file of await changedFiles(git, state.before, edited))
     if (touched.has(file.path)) edits.set(file.path, file);
   const leftOut: string[] = [];
-  // not of `before`, a setup can start with other work of the user
-  for (const file of await changedFiles(git, state.prepared, edited)) {
+  for (const file of changes.values()) {
     // a command can write thousands, like a build
     if (leftOut.length === 100) break;
     if (touched.has(file.path) && !isAllowed(file, state.task, written)) leftOut.push(file.path);

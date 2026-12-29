@@ -49,7 +49,7 @@ export async function runHooks(
       return output;
     },
   };
-  const before = await snapshot(git);
+  let tree = await snapshot(git);
   for (const plugin of plugins) {
     if (!plugin[hook]) continue;
     log(`${hook}: ${plugin.name}`);
@@ -58,10 +58,16 @@ export async function runHooks(
       await within(signal, Promise.resolve(plugin[hook](context)));
     } catch (error) {
       // the start of a run fails with it, so it can't be empty
-      output = (error as Error | undefined)?.message || String(error);
+      output =
+        (error as Error | undefined)?.message || String(error) || 'it failed without a message';
     }
     checks.push({ name: plugin.name, output });
+    const next = await snapshot(git);
+    for (const { path } of await changedFiles(git, tree, next)) {
+      written.add(path);
+      changed.add(path);
+    }
+    tree = next;
   }
-  for (const { path } of await changedFiles(git, before, await snapshot(git))) written.add(path);
   return checks;
 }
