@@ -20,7 +20,7 @@ export const setup = `Create \`factory.config.ts\` next to \`press.config\`, unl
    - If the installed version of Fumapress has no \`factory\` entry, leave out \`source\` and \`factory.vite.ts\`.
    - Change only these two files for it, not the site, and add no package.`;
 
-/** for a site from `create-fumapress` that has what the one of Fumadocs has */
+/** for a site with a landing page beside the docs, and the collections in `src/lib/source.ts` */
 export const create = (
   site: string,
   introduction?: string,
@@ -30,6 +30,6 @@ The site uses Fumapress, which has no \`lib/shared.ts\`, \`lib/layout.shared.tsx
 
 - \`press.config.tsx\` has the name in \`site.name\`, the repository in \`site.git\`, and the logo beside the name in \`nav: { title }\` of \`ui.layoutProps\`, next to \`links\`. \`ui.renderPage\` sets the layout of the docs: \`props.type === 'docs' ? props.renderDefault({ layout: 'notebook' }) : props.renderDefault()\`.
 - \`head\` in it links the favicon: \`[{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg' } }]\`.
-- \`content/meta.json\` puts the pages of \`content/docs\` at the top of the sidebar, so keep it and order them in \`content/docs/meta.json\`.
+- \`content/docs/meta.json\` orders the sidebar.
 - \`src/app.css\` imports the color scheme and \`src/styles/theme.css\`. The landing page is \`src/components/home-page.tsx\`.
 - Sitemap, RSS and llms.txt exist already. All options are at https://press.fumadocs.dev/docs/configuration.md.`;
