@@ -46,7 +46,10 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     const include = repository || request ? undefined : config.include;
     change += await describeChange(git, range, ignore, { include, room, repository });
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
-    return { from: await commit(git, range.from), to: await commit(git, range.to ?? 'HEAD') };
+    return {
+      from: await commit(git, range.from),
+      to: await commit(git, range.to ?? 'HEAD'),
+    };
   };
   const sites = await sitesOf(git);
   const ignore = [...config.ignore, ...otherSites(site, sites)];

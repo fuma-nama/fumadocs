@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { dueJobs, type Jobs, requestOfJobs, scheduleOf } from '@/jobs';
+import { jobsTask, taskSchema } from '@/task';
 
 const day = 24 * 60 * 60 * 1000;
 const { signal } = new AbortController();
@@ -79,4 +80,14 @@ test('asks for what the jobs have to do', async () => {
   await requestOfJobs([{ name: 'feedback' }], jobs, signal);
   expect(since[0].toISOString()).toBe(last);
   expect(Math.abs(Date.now() - day - since[1].getTime())).toBeLessThan(5000);
+});
+
+test('an upgrade with other jobs keeps the branch of upgrades', () => {
+  expect(jobsTask([{ name: 'feedback' }, { name: 'upgrade' }])).toMatchObject({
+    id: 'upgrade',
+    kind: 'upgrade',
+    title: 'Docs jobs: feedback, upgrade',
+  });
+  expect(jobsTask([{ name: 'a' }, { name: 'b' }]).id).toBe('jobs');
+  expect(taskSchema.safeParse({ id: 'jobs', title: 'Jobs', jobs: [] }).success).toBe(false);
 });

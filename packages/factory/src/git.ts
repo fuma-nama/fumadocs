@@ -143,6 +143,8 @@ export async function snapshot(git: Git): Promise<string> {
 
 export interface ChangedFile {
   path: string;
+  /** the hash of its new content */
+  blob: string;
   removed: boolean;
   /** whether it is or was a symlink or a submodule */
   link: boolean;
@@ -155,9 +157,10 @@ export async function changedFiles(git: Git, from: string, to: string): Promise<
   const files: ChangedFile[] = [];
   const parts = out.split('\0');
   for (let i = 0; i + 1 < parts.length; i += 2) {
-    const [before, after] = parts[i].slice(1).split(' ');
+    const [before, after, , blob] = parts[i].slice(1).split(' ');
     files.push({
       path: parts[i + 1],
+      blob,
       removed: after === '000000',
       link: /^1[26]/.test(before) || /^1[26]/.test(after),
       executable: after === '100755',
