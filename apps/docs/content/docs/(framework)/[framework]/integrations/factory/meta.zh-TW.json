@@ -1,6 +1,5 @@
 {
   "pages": [
-    "index",
     "config",
     "jobs",
     "plugins",
