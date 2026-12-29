@@ -52,7 +52,8 @@ const PARSE_FEATURES = { gfm: true, directive: true, headingAttributes: true };
 /**
  * Sätteri port of fumadocs-mdx's `remark-include`: embed other documents with
  * `<include>./file.mdx</include>` (or the `:::include` / `::include`
- * directives), sections with `<include>./file.mdx#section</include>`, and
+ * directives), sections with `<include heading="Usage">./file.mdx</include>`
+ * or by ID with `<include>./file.mdx#section</include>`, and
  * non-markdown files as code blocks — with VS Code-style `#region` extraction.
  *
  * Nested includes are resolved recursively, relative to the file they appear in.

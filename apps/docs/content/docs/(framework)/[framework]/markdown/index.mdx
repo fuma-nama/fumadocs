@@ -427,9 +427,12 @@ export type MenuProps = Pick<ComponentProps<typeof Menu>, 'open' | 'onSelect'>;
 
 ```mdx title="page.mdx"
 <include>./shared/requirements.mdx</include>
+
+{/* only the content under a heading */}
+<include heading="Usage">./shared/requirements.mdx</include>
 ```
 
-It can also embed code files and sections of a document, see [Include](/docs/mdx/include).
+It can also embed code files, see [Include](/docs/mdx/include).
 
 ## Props
 

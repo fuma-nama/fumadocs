@@ -100,42 +100,6 @@ Resolve relative paths from cwd instead of the current file:
 
 When referencing content files, you can only include a certain part of the document.
 
-### Section
-
-Encapsulate by a `<section />` tag:
-
-```mdx tab="a.mdx"
-## Hello World
-
-<section id="test">This is included</section>
-
-This is not included.
-```
-
-```mdx tab="b.mdx"
-Include the content from `a.mdx`:
-
-<include>a.mdx#test</include>
-```
-
-In Markdown:
-
-```md tab="a.md"
-## Hello World
-
-:::section{#test}
-This is included
-:::
-
-This is not included.
-```
-
-```md tab="b.md"
-Include the content from `a.mdx`:
-
-::include[a.md#test]
-```
-
 ### Heading
 
 Include a heading and the content under it, with the text of the heading in the `heading` attribute:
@@ -184,4 +148,40 @@ I'm here!
 
 ```mdx tab="b.mdx"
 <include>a.mdx#cli-usage</include>
+```
+
+### Section
+
+To include content without its heading, or only a part of it, wrap the content in a `<section>` tag and reference its ID:
+
+```mdx tab="a.mdx"
+## Hello World
+
+<section id="test">This is included</section>
+
+This is not included.
+```
+
+```mdx tab="b.mdx"
+Include the content from `a.mdx`:
+
+<include>a.mdx#test</include>
+```
+
+In Markdown:
+
+```md tab="a.md"
+## Hello World
+
+:::section{#test}
+This is included
+:::
+
+This is not included.
+```
+
+```md tab="b.md"
+Include the content from `a.mdx`:
+
+::include[a.md#test]
 ```
