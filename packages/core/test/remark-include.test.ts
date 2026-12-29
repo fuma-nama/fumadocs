@@ -40,9 +40,15 @@ test('extracts a section by its heading ID', async () => {
 test.each([
   ['<include heading="1. Install `app.ts`">./headings.mdx</include>', ['install-marker']],
   ['::include[./headings.mdx]{heading="1. Install `app.ts`"}', ['install-marker']],
-  ['<include heading="C# setup">./headings.mdx</include>', ['csharp-marker']],
-  ['<include heading="Use <Element /> with `<T>`">./headings.mdx</include>', ['element-marker']],
-  ['::include[./headings.mdx]{heading="Use <Element /> with `<T>`"}', ['element-marker']],
+  ['<include heading="C# setup [#csharp]">./headings.mdx</include>', ['csharp-marker']],
+  [
+    '<include heading="Use <Element /> with `<T>` [#element]">./headings.mdx</include>',
+    ['element-marker'],
+  ],
+  [
+    '::include[./headings.mdx]{heading="Use <Element /> with `<T>` [#element]"}',
+    ['element-marker'],
+  ],
   [
     '<include heading="Deploy on **{props.framework}**">./headings.mdx</include>',
     ['deploy-marker'],
@@ -58,9 +64,9 @@ test.each([
 });
 
 test('throws for a missing heading', async () => {
-  // the attribute takes text, not an ID
-  await expect(include('<include heading="csharp">./headings.mdx</include>')).rejects.toThrow(
-    'Cannot find heading "csharp"',
+  // the ID is a part of the heading
+  await expect(include('<include heading="C# setup">./headings.mdx</include>')).rejects.toThrow(
+    'Cannot find heading "C# setup"',
   );
 });
 

@@ -4,16 +4,14 @@ import { showCondition } from './show';
 /** a custom ID at the end of heading text, like `[#id]` */
 export const headingIdRegex = /\s*\[#(?<slug>[^]+?)]\s*$/;
 
-/** the content of a heading as written in `source`, without its custom ID */
+/** the content of a heading as written in `source` */
 export function headingSource(
   source: string,
   {
     children,
   }: { children: { position?: { start: { offset?: number }; end: { offset?: number } } }[] },
 ): string {
-  return source
-    .slice(children[0]?.position?.start.offset, children.at(-1)?.position?.end.offset)
-    .replace(headingIdRegex, '');
+  return source.slice(children[0]?.position?.start.offset, children.at(-1)?.position?.end.offset);
 }
 
 /** a heading as hooks read it, the first plugin that reads a heading applies the hooks */
