@@ -1,0 +1,77 @@
+---
+title: 外掛
+description: 在多個儲存庫之間共用選項，並在 AI 代理執行前後執行指令碼。
+---
+
+外掛會擴充 `factory.config.ts` 的選項，讓您能在多個儲存庫中重複使用：
+
+```ts title="factory.config.ts"
+import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+function acme(): FactoryPlugin {
+  return {
+    name: 'acme',
+    ignore: ['**/*.test.ts'],
+    checks: ['npm run lint'],
+    // 供 AI 代理使用，每次執行都會套用
+    instructions: 'Write "sign in", never "log in".',
+  };
+}
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [acme()],
+});
+```
+
+<auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryPlugin" />
+
+## 產生檔案 [#generating-files]
+
+如果您的部分文件是由指令碼產生的，請在 hook 中執行該指令碼，讓產生的檔案一併納入同一個 pull request。以下外掛會在 schema 變更時重新產生 API 頁面：
+
+```ts title="factory.config.ts"
+import type { FactoryPlugin } from '@fumadocs/factory';
+
+function openapi(): FactoryPlugin {
+  return {
+    name: 'openapi',
+    // AI 代理可以讀取產生的頁面，但無法編輯
+    ignore: ['content/docs/api'],
+    async beforeAgent({ changed, exec }) {
+      if (changed('openapi.yaml')) await exec('npm run generate:api');
+    },
+  };
+}
+```
+
+* AI 代理需要讀取的檔案，請使用 `beforeAgent`。若它拋出錯誤，本次執行就會失敗。
+* 依賴 AI 代理編輯結果的檔案 (例如翻譯) ，請使用 `afterAgent`。若它拋出錯誤，AI 代理會嘗試修正其編輯內容，然後再次執行該 hook。
+
+<Callout>
+  請將產生的檔案加入 `include` 或 `ignore`。其他所有檔案都不會被 Factory 納入 pull request。
+</Callout>
+
+## 翻譯 [#translations]
+
+Factory 可以在同一個 pull request 中一併更新 [General Translation](https://generaltranslation.com) 的翻譯：
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { generalTranslation } from '@fumadocs/factory/plugins';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [generalTranslation()],
+});
+```
+
+此外掛會依據同一資料夾中的 `gt.config.json` 執行 `npx gt translate`，並防止 AI 代理編輯已翻譯的檔案。
+
+在 Factory Cloud 上，請將 API 金鑰新增為[密鑰](https://factory.fumadocs.dev/docs/settings#secrets)。在 GitHub Actions 上，AI 代理可能讀取到該金鑰，因此請改為在獨立的工作流程中執行此指令。
+
+若使用其他翻譯工具，請在 [`afterAgent`](#generating-files) 中執行該工具的指令。

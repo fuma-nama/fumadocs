@@ -9,23 +9,23 @@ description: 新しい Fumadocs アプリを作成するための CLI
 npx create-fumadocs-app@latest my-docs
 ```
 
-使用するテンプレートや設定する機能を対話形式で尋ねられますが、これらはオプションとして渡すこともできます。
+使用するテンプレートと設定する機能を対話形式で尋ねられます。これらはオプションとして渡すこともできます。
 
 ### オプション [#options]
 
-| オプション                        | 説明                                                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `--template <name>`          | 使用するテンプレートです。[テンプレート](#templates)を参照してください。                                                                     |
-| `--src`                      | (Next.js のみ)`src/` ディレクトリを使用します。                                                                                |
-| `--linter <name>`            | リンターを設定します:`eslint`(Next.js のみ)、`oxlint`、`biome` のいずれかです。                                                       |
-| `--search <name>`            | 検索ソリューション:`orama`(デフォルト、ローカル検索)、`orama-cloud`、`algolia`、`meilisearch`、`typesense`、`mixedbread`(サーバーが必要)のいずれかです。 |
-| `--og-image <name>`          | OG 画像:`next-og`(Next.js のみ)または `takumi` です。それ以外のテンプレートでは Takumi を使用します。                                         |
-| `--ai-chat <name>`           | AI チャット:`openrouter`、`llmgateway`、`inkeep` のいずれかです。静的、SPA、Astro の各テンプレートでは利用できません。                              |
-| `--factory <provider/model>` | AI Gateway のモデルを使用して、GitHub Actions に [Factory](/docs/integrations/factory) をセットアップします。Git リポジトリが必要です。          |
-| `--install`                  | 依存関係を自動でインストールします。                                                                                              |
-| `--no-git`                   | Git リポジトリの初期化をスキップします。                                                                                          |
-| `--pm <name>`                | パッケージマネージャー:`npm`、`pnpm`、`yarn`、`bun` のいずれかです。CLI の実行方法から自動で検出されます。                                             |
-| `-y, --yes`                  | プロンプトをスキップし、指定されていないオプションにはデフォルト値を使用します。                                                                        |
+| オプション                        | 説明                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--template <name>`          | 使用するテンプレートです。[テンプレート](#templates)を参照してください。                                                                  |
+| `--src`                      | (Next.js のみ)`src/` ディレクトリを使用します。                                                                             |
+| `--linter <name>`            | リンターを設定します:`eslint`(Next.js のみ)、`oxlint` または `biome`。                                                        |
+| `--search <name>`            | 検索ソリューション:`orama`(デフォルト、ローカル検索)、`orama-cloud`、`algolia`、`meilisearch`、`typesense` または `mixedbread`(サーバーが必要)。 |
+| `--og-image <name>`          | OG 画像:`next-og`(Next.js のみ)または `takumi`。その他のフレームワークでは Takumi を使用します。                                         |
+| `--ai-chat <name>`           | AI チャット:`openrouter`、`factory`、`llmgateway` または `inkeep`。静的、SPA、Astro テンプレートでは利用できません。                       |
+| `--factory <provider/model>` | AI Gateway のモデルを使って、GitHub Actions に [Factory](/docs/integrations/factory) をセットアップします。Git リポジトリが必要です。        |
+| `--install`                  | 依存関係を自動でインストールします。                                                                                           |
+| `--no-git`                   | Git リポジトリの初期化をスキップします。                                                                                       |
+| `--pm <name>`                | パッケージマネージャー:`npm`、`pnpm`、`yarn` または `bun`。CLI の呼び出し方法から自動検出されます。                                             |
+| `-y, --yes`                  | プロンプトをスキップし、指定していないオプションにはデフォルト値を使用します。                                                                      |
 
 ### テンプレート [#templates]
 
@@ -48,13 +48,13 @@ npx create-fumadocs-app@latest my-docs
 npx create-fumadocs-app@latest my-docs --template +next+fuma-docs-mdx --install --yes
 ```
 
-指定しなかったオプションにはデフォルト値が使用されます (リンターなし、ローカル検索、AI チャットなし、Factory なし) 。出力先のディレクトリがすでに存在し、空でない場合、CLI はエラーで終了します。
+指定しなかったオプションにはデフォルト値が使用されます (リンターなし、ローカル検索、AI チャットなし、Factory なし) 。対象ディレクトリがすでに存在し、空でない場合、CLI はエラーで終了します。
 
 テンプレートには i18n のオプションがありません。新しいプロジェクトに i18n を追加するには、使用するフレームワークの国際化ガイドを参照してください：[Next.js](/docs/next/internationalization)、[React Router](/docs/react-router/internationalization)、[TanStack Start](/docs/tanstack-start/internationalization)、[Waku](/docs/waku/internationalization)、[Astro](/docs/astro/internationalization)。
 
 ## プログラマティック API [#programmatic-api]
 
-通常の CLI としての使い方に加えて、次のようにスクリプトから利用することもできます。
+一般的な CLI としての使い方のほかに、次のようにスクリプトから使用することもできます。
 
 ```npm
 npm install create-fumadocs-app

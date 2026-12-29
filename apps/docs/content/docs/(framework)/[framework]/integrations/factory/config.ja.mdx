@@ -12,7 +12,7 @@ import { source } from './lib/source';
 export default defineConfig({
   source,
   model: 'provider/model',
-  // エージェントによる編集を許可するファイル
+  // エージェントが編集できるファイル
   include: ['content/docs', 'components', 'public'],
   checks: ['npm run types:check'],
 });
@@ -20,9 +20,19 @@ export default defineConfig({
 
 <auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
 
+<Cards>
+  <Card title="ジョブ" href="/docs/integrations/factory/jobs">
+    壊れたサンプルの修正など、ドキュメントに対する定型作業を繰り返し実行します。
+  </Card>
+
+  <Card title="プラグイン" href="/docs/integrations/factory/plugins">
+    複数のリポジトリでオプションを共有したり、エージェントの実行前後にスクリプトを実行したりできます。
+  </Card>
+</Cards>
+
 ## コンテンツソース [#content-source]
 
-`source` には [`loader()`](/docs/headless/source-api) の出力を設定します。Factory は編集内容を検証するため、ここからすべてのページを読み込みます。遅延ローダーを使う場合は関数を、複数のローダーを使う場合は配列を渡してください。
+`source` には [`loader()`](/docs/headless/source-api) の出力を設定します。Factory は編集内容を検証するため、ここからすべてのページを読み込みます。遅延ローダーの場合は関数を、複数のローダーを使う場合は配列を渡してください。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -37,7 +47,7 @@ export default defineConfig({
 ### Vite の設定 [#vite-config]
 
 <show when={props.framework !== 'astro'}>
-  Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`lib/source.ts` が必要とする Vite プラグインとパスエイリアスを、フレームワーク用のプラグインを除いて追加してください。
+  Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`lib/source.ts` が必要とする Vite プラグインとパスエイリアスを追加してください。フレームワークのプラグインは含めないでください。
 
   ```ts title="factory.vite.ts"
   import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -52,7 +62,7 @@ export default defineConfig({
 </show>
 
 <show when={props.framework === 'astro'}>
-  Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`factory.vite.ts` は Astro の設定を読み込むため、プラグインを重複して記述する必要はありません。
+  Factory は `factory.vite.ts` を使用して `factory.config.ts` を読み込みます。`factory.vite.ts` は Astro の設定を読み込むため、そのプラグインを重複して記述する必要はありません。
 
   ```ts title="factory.vite.ts"
   import { sync } from 'astro';
@@ -68,13 +78,13 @@ export default defineConfig({
 
 ### 検証コマンド [#verification-commands]
 
-Factory がサイト内のすべてのページを読み込めるかどうかを確認してください (エージェントによる編集後にも、同じチェックが自動で実行されます) 。
+Factory がサイト内のすべてのページを読み込めることを確認します (エージェントによる編集後にも同じチェックが自動的に実行されます) 。
 
 ```bash
 npx --no @fumadocs/factory check
 ```
 
-サイトのモジュールに対して、その場限りのスクリプトを実行できます。たとえば、`source` から生成された OpenAPI ページを確認する場合は次のとおりです。
+サイトのモジュールに対してアドホックなスクリプトを実行できます。たとえば、`source` から生成された OpenAPI ページを確認するには次のようにします。
 
 ```bash
 npx --no @fumadocs/factory eval <<'END'
@@ -87,7 +97,7 @@ END
 
 Fumadocs を使用していないサイトでは `source` は不要です。壊れたページを検出するには、サイトのビルドコマンドを [`checks`](#checks) に追加してください。
 
-ビルドに時間がかかる場合は、ページを自前で読み込む `source` を渡してください。次の例では、すべての MDX ファイルをコンパイルします。
+ビルドに時間がかかる場合は、ページを独自に読み込む `source` を渡してください。次の例では、すべての MDX ファイルをコンパイルします。
 
 ```ts title="factory.config.ts"
 import { glob, readFile } from 'node:fs/promises';
@@ -117,21 +127,21 @@ export default defineConfig({
 
 ## ファイル [#files]
 
-`include` ではエージェントが編集できるファイルとフォルダーを指定し、`ignore` ではテストや生成ファイルなど除外するパスを指定します。どちらもリポジトリのルートからの相対パスで指定します。これらのパスだけを変更する push では、実行は開始されません。モノレポでは、同じ階層にある他の docs ディレクトリは自動的に除外されます。
+`include` ではエージェントが編集できるファイルとフォルダーを指定し、`ignore` ではテストや生成ファイルなどのパスを除外します。どちらもリポジトリのルートからの相対パスで指定します。これらのパスだけを変更するプッシュでは、実行は開始されません。モノレポでは、同じ階層にある他の docs ディレクトリは自動的に無視されます。
 
 <Callout type="warn">
-  プレビューデプロイではレビュー前にエージェントのプルリクエストがビルドされるため、`package.json` のような実行可能な設定ファイルは `include` に含めないでください。`.github` は常に保護されます。
+  プレビューデプロイはレビュー前にエージェントのプルリクエストをビルドするため、`package.json` のような実行可能な設定ファイルは `include` に含めないでください。`.github` は常に保護されます。
 </Callout>
 
 ## チェック [#checks]
 
-`checks` に指定したコマンドは、エージェントがファイルを編集した後に `factory.config.ts` があるディレクトリで実行されます。失敗した場合、エージェントは修正を繰り返します。内部リンク切れを検出するには、ここに[リンク検証](/docs/markdown/validate-links)スクリプトを追加してください。
+`checks` 内のコマンドは、エージェントがファイルを編集した後に `factory.config.ts` があるディレクトリで実行され、失敗した場合はエージェントが修正を繰り返します。内部リンクの切れを検出するには、ここに[リンク検証](/docs/markdown/validate-links)スクリプトを追加してください。
 
 ## モデル [#models]
 
-GitHub Actions での実行は Vercel AI Gateway を経由します。Vercel AI Gateway は[独自のプロバイダーキーの持ち込み](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)にも対応しています。
+GitHub Actions での実行は Vercel AI Gateway を経由します。Vercel AI Gateway は[独自のプロバイダーキーの利用 (BYOK) ](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)にも対応しています。
 
-ローカルでの実行やカスタム CI では、任意の [AI SDK モデル](https://ai-sdk.dev/providers/ai-sdk-providers)を渡せます。
+ローカルでの実行やカスタム CI では、任意の [AI SDK モデル](https://ai-sdk.dev/providers/ai-sdk-providers)を指定できます。
 
 ```ts title="factory.config.ts"
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
@@ -153,7 +163,7 @@ export default defineConfig({
 
 ## ナレッジ [#knowledge]
 
-エージェントはリポジトリを読み取ります。また、モデルが AI Gateway 上で実行されている場合は Web 検索も行います。チケットや Wiki など独自のソースを追加するには、`knowledge` を使用します。
+エージェントはリポジトリを読み取り、モデルが AI Gateway 上で動作している場合は Web 検索も行います。チケットや Wiki など独自のソースを追加するには、`knowledge` を使用します。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -167,33 +177,35 @@ export default defineConfig({
   knowledge: {
     tickets: {
       description: 'Bugs and feature requests. Commits name them like `T-42`.',
-      search: (query) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
+      search: ({ query }) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
       read: (id) => fetch(`${api}/tickets/${encodeURIComponent(id)}`),
     },
   },
 });
 ```
 
-ソースには `search`、`read`、またはその両方を定義します。これらはテキスト、JSON データ、または `fetch()` のレスポンスを返します。
+ソースは `search`、`read`、またはその両方を持ちます。これらはテキスト、JSON データ、または `fetch()` のレスポンスを返します。
 
 Web 検索を無効にするには、`knowledge` で `web: false` を設定します。
 
 <Callout type="warn">
-  エージェントは、ソースから取得した内容をそのままドキュメントやプルリクエストに書き込む可能性があります。ドキュメントやプルリクエストの読者が閲覧してもよい情報のみを返し、それ以上の範囲にはアクセスできないトークンを使用してください。
+  ソースから取得したコンテンツは、ドキュメントやプルリクエストに含まれる可能性があります。それらの読者が閲覧してもよい内容のみを返し、必要以上の権限を持たないトークンを使用してください。
 </Callout>
+
+エージェントに読者からのフィードバックを読ませるには、[Factory Cloud のソース](https://factory.fumadocs.dev/docs/sdk#sources)を使用します。
 
 ### ネットワークアクセス [#network-access]
 
-実行時にアクセスできるのは[デフォルトのドメイン](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)のみで、ブロックされたドメインはエラーにそれぞれ表示されます。ソース、ツール、チェックによっては、追加のドメインへのアクセスやトークンが必要になる場合があります。
+実行時にアクセスできるのは、npm や公開されている GitHub のファイルなどの[デフォルトのドメイン](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)のみです。ソース、ツール、チェックで別のドメインやトークンが必要な場合は、Factory の実行環境に追加してください。
 
-* **GitHub Actions**: [ドメインを許可リストに追加](/docs/integrations/factory/hosting#github-workflow)し、エージェントに[トークンを渡します](/docs/integrations/factory/hosting#custom-jobs)。
-* **Factory Cloud**: ドメインを[ウェブサイト](https://factory.fumadocs.dev/docs/settings#knowledge)として追加し(送信されるのは `GET` および `HEAD` リクエストのみです)、トークンを[環境変数](https://factory.fumadocs.dev/docs/settings#environment-variables)として追加します。
+* **GitHub Actions**: [ドメインを許可](/docs/integrations/factory/hosting#github-workflow)し、エージェントに[トークンを渡します](/docs/integrations/factory/hosting#custom-jobs)。
+* **Factory Cloud**: ドメインを[ウェブサイト](https://factory.fumadocs.dev/docs/settings#knowledge)として追加するか、トークンを[シークレット](https://factory.fumadocs.dev/docs/settings#secrets)として追加します。シークレットとして追加すると、そのドメインも許可されます。
 
-リクエストの URL にコードが含まれる可能性があるため、コードを渡しても問題ないと信頼できるドメインのみを許可してください。
+許可したドメインへのリクエストにはコードが含まれる可能性があるため、信頼できるドメインのみを許可してください。
 
 ## ツール [#tools]
 
-それ以外の機能が必要な場合は、エージェントに [AI SDK ツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)を追加します。
+それ以外の機能が必要な場合は、エージェントに [AI SDK ツール](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)を追加してください。
 
 ```package-install
 npm i ai zod -D
@@ -221,28 +233,3 @@ export default defineConfig({
   }),
 });
 ```
-
-## プラグイン [#plugins]
-
-プラグインを使うと、`include`、`ignore`、`checks`、`knowledge`、`tools` を複数のリポジトリで再利用できます。また、プラグインではすべての実行に適用される `instructions` も設定できます。
-
-```ts title="factory.config.ts"
-import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
-import { source } from './lib/source';
-
-function acme(): FactoryPlugin {
-  return {
-    ignore: ['**/*.test.ts'],
-    checks: ['npm run lint'],
-    instructions: 'Write "sign in", never "log in".',
-  };
-}
-
-export default defineConfig({
-  source,
-  include: ['content/docs'],
-  plugins: [acme()],
-});
-```
-
-週次アップグレードでより多くのパッケージをアップグレードするには、`updates()` からエージェント向けのリクエストを返してください。パッケージがすでに最新の場合は、`undefined` を返してください。

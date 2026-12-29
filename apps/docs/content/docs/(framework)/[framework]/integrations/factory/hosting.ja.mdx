@@ -3,26 +3,26 @@ title: ホスティング
 description: GitHub Actions のワークフローのカスタマイズ、他の CI プラットフォームでの Factory の実行、カスタムホストとの統合について説明します。
 ---
 
-## GitHub Workflow [#github-workflow]
+## GitHub ワークフロー [#github-workflow]
 
-作成するワークフローは [Factory のワークフロー](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml)を呼び出します。このワークフローには次の入力があります。
+ワークフローからは [Factory のワークフロー](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory.yml)を呼び出します。このワークフローの入力は次のとおりです。
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
   install: pnpm i --frozen-lockfile
-  # ドキュメントでインポートしているワークスペースパッケージをビルドします
+  # ドキュメントがインポートしているワークスペースのパッケージをビルドします
   build: pnpm --filter @acme/sdk build
-  # エージェントが追加のドメインへのアクセスを要求できるようにします
+  # エージェントが追加のドメインをリクエストできるようにします
   websites: example.com,nextjs.org
-  # すべての `factory.config.ts` ではなく、1つのドキュメントサイトに限定して実行します
+  # すべての `factory.config.ts` ではなく、1つのドキュメントサイトだけを対象に実行します
   directory: apps/docs
 ```
 
-`websites` を指定しない場合、エージェントのシェルがアクセスできるのは、npm、公開されている GitHub のファイル、Google Fonts などの[デフォルトのドメイン](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)に限られます。また、エージェントは AI Gateway 経由で Web 検索を行うこともでき、その検索クエリは Parallel に送信されます。
+`websites` を指定しない場合、エージェントのシェルがアクセスできるのは、npm、公開されている GitHub ファイル、Google Fonts などの[デフォルトドメイン](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)のみです。また、エージェントは AI Gateway 経由で Web 検索を行うこともでき、その検索クエリは Parallel に送信されます。
 
 ### 手動セットアップ [#manual-setup]
 
-CLI を使わずにワークフローを追加する場合は、次のファイルをコピーし、ブランチ名と `install` コマンドを環境に合わせて変更してください。
+CLI を使わずにワークフローを追加するには、以下のファイルをコピーし、ブランチと `install` コマンドを環境に合わせて変更してください:
 
 ```yaml title=".github/workflows/docs-factory.yml"
 name: Fumadocs Factory
@@ -30,7 +30,7 @@ name: Fumadocs Factory
 on:
   push:
     branches: [main]
-    # これらのファイルは、ドキュメントに書かれたコードの内容には影響しません
+    # これらのファイルの変更は、ドキュメントに記載されたコードの説明には影響しません
     paths-ignore: ['**.md', '**.mdx', '**.lock', '**-lock.*', '**/package.json']
   issues:
     types: [labeled]
@@ -40,7 +40,7 @@ on:
     types: [submitted]
   pull_request_review_comment:
     types: [created]
-  # Fumadocs のアップグレード
+  # Fumadocs のアップグレードなど、期限が来たジョブを実行します
   schedule:
     - cron: '0 6 * * 1'
   repository_dispatch:
@@ -53,9 +53,9 @@ on:
       issue:
         description: Work on this issue
         type: number
-      upgrade:
-        description: Upgrade Fumadocs
-        type: boolean
+      job:
+        description: Do this job of factory.config.ts
+        type: string
 
 permissions:
   contents: write
@@ -73,7 +73,7 @@ jobs:
 
 ### 外部イベント [#external-events]
 
-`docs-factory` の repository dispatch イベントを使用すると、外部システムからワークフローの実行をトリガーできます。
+`docs-factory` の repository dispatch イベントを使用して、外部システムからワークフローの実行をトリガーできます。
 
 ```bash
 gh api repos/my-org/my-repo/dispatches \
@@ -83,11 +83,11 @@ gh api repos/my-org/my-repo/dispatches \
   -f 'client_payload[body]=The client retries failed requests up to 3 times.'
 ```
 
-同じ `id` を持つディスパッチは、オープン中の同じプルリクエストを更新します。
+同じ `id` を持つディスパッチは、オープン中の同一のプルリクエストを更新します。
 
-### 別のリポジトリのコード [#code-in-other-repositories]
+### 他のリポジトリのコード [#code-in-other-repositories]
 
-ドキュメントで別のリポジトリのコードも扱う場合は、そのリポジトリを `code` に追加してください：
+ドキュメントで他のリポジトリのコードも扱う場合は、次のようにそのリポジトリを `code` に追加してください。
 
 ```yaml title=".github/workflows/docs-factory.yml"
 with:
@@ -96,11 +96,11 @@ with:
   code: my-org/sdk
 secrets:
   AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
-  # プライベートなコードリポジトリ用の読み取り専用トークン
+  # プライベートコードリポジトリ用の読み取り専用トークン
   CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
 ```
 
-そのコードの変更時に実行を開始するには、該当リポジトリに次のワークフローを追加します。
+そのコードが変更されたときに実行が開始されるようにするには、次のワークフローを対象のリポジトリに追加してください。
 
 ```yaml title="my-org/sdk/.github/workflows/docs.yml"
 name: Docs
@@ -120,12 +120,12 @@ jobs:
             -f "client_payload[after]=$GITHUB_SHA"
         env:
           BEFORE: ${{ github.event.before }}
-          # my-org/docs の Contents への書き込み権限
+          # my-org/docs の contents への書き込み権限
           GH_TOKEN: ${{ secrets.DOCS_TOKEN }}
 ```
 
 <Callout type="warn">
-  ドキュメントのリポジトリが公開されている場合、そのプルリクエスト、ワークフローログ、アーティファクトからプライベートリポジトリのコードが漏洩するおそれがあります。
+  ドキュメントのリポジトリが公開されている場合、プルリクエストやワークフローのログ、アーティファクトからプライベートリポジトリのコードが漏洩するおそれがあります。
 </Callout>
 
 ### カスタムジョブ [#custom-jobs]
@@ -133,18 +133,18 @@ jobs:
 エージェントに CMS トークンを渡すなど、ジョブを変更するには次の手順に従います。
 
 1. `factory.yml` と [`factory-site.yml`](https://github.com/fuma-nama/fumadocs/blob/main/.github/workflows/factory-site.yml) をリポジトリにコピーし、`docs-factory.yml` と `factory.yml` 内の `uses` のパスを更新します。
-2. 両方のコピーで `on.workflow_call.secrets` の下に `CMS_TOKEN` を宣言し、`docs-factory.yml` と `factory.yml` で `AI_GATEWAY_API_KEY` と一緒に渡します。
-3. `factory-site.yml` で `awf.js` を実行するステップを見つけます。そのステップのコマンドに `--env CMS_TOKEN="$CMS_TOKEN"` を、`env` に `CMS_TOKEN: ${{ secrets.CMS_TOKEN }}` を追加します。
+2. コピーした両方のファイルで `on.workflow_call.secrets` に `CMS_TOKEN` を宣言し、`docs-factory.yml` と `factory.yml` で `AI_GATEWAY_API_KEY` と同様に渡します。
+3. `factory-site.yml` で `awf.js` を実行するステップを探します。そのコマンドに `--env CMS_TOKEN="$CMS_TOKEN"` を追加し、`env` に `CMS_TOKEN: ${{ secrets.CMS_TOKEN }}` を追加します。
 
 ## その他の CI [#other-ci]
 
-GitHub ワークフローを含めずに設定を生成するには、次のコマンドを実行します。
+GitHub ワークフローを含めずに設定を生成します。
 
 ```package-install
 npx @fumadocs/cli feature factory --no-workflow
 ```
 
-次に、エージェントがトークンに一切アクセスできないよう、Factory を 3 つのステージに分けて実行します。
+次に、エージェントがトークンに一切アクセスできないように、Factory を3つのステージに分けて実行します。
 
 <Mermaid
   chart="
@@ -165,19 +165,19 @@ npx --no @fumadocs/factory prepare --since origin/main --out /tmp/task.json
 
 この時点で `task.json` が存在しない場合は、以降のステージをスキップしてください。
 
-### [step] の実行 [#run]
+### [step] を実行する [#run]
 
-トークンを含まないコンテナと、モデルの API キーを付与するプロキシを使用してください。
+トークンを持たないコンテナと、モデルの API キーを付与するプロキシを使用します。
 
 ```bash
-# 任意。ドキュメントがインポートするワークスペースパッケージをビルドします
+# 任意：ドキュメントがインポートするワークスペースパッケージをビルドします
 export FUMADOCS_FACTORY_BUILD="pnpm --filter @acme/sdk build"
 npx --no @fumadocs/factory run /tmp/task.json --out /tmp/result.json
 ```
 
 ### 公開 [step] [#publish]
 
-`GITHUB_REPOSITORY` と、書き込み権限を持つ `GITHUB_TOKEN` を設定した別のマシンを使用してください。チェックアウトは不要です。
+`GITHUB_REPOSITORY` と、書き込み権限を持つ `GITHUB_TOKEN` を設定した別のマシンを使用します。チェックアウトは必要ありません:
 
 ```bash
 # ドキュメントディレクトリで `npx --no @fumadocs/factory --version` を実行したときに表示されるバージョン
@@ -187,12 +187,12 @@ node package/dist/publish.js /tmp/task.json /tmp/result.json
 ```
 
 <Callout type="warn">
-  `publish` には、サンドボックスからではなく、最初のステージから `task.json` を渡してください。このファイルには、エージェントが編集できるファイルの一覧が含まれています。
+  `publish` には、サンドボックスの `task.json` ではなく、最初のステージの `task.json` を渡してください。このファイルには、エージェントが編集できるファイルの一覧が含まれています。
 </Callout>
 
 ## プラットフォーム [#platforms]
 
-他の Git ホスト、イシュートラッカー、チャットツールに対応するには、`cli()` に `Platform` を渡します。
+別の Git ホスト、イシュートラッカー、チャットツールに対応させるには、`cli()` に `Platform` を渡します:
 
 ```ts title="factory.ts"
 import { cli } from '@fumadocs/factory';
@@ -217,17 +217,17 @@ CI では、`npx --no @fumadocs/factory` の代わりに `node factory.ts` を�
 `Platform` には、省略可能な 4 つのフックがあります。
 
 * `task()`: イベントまたは issue からタスクを読み取ります。
-* `pull()`: 前回の実行で作成された、オープン中のプルリクエストを検索します。
-* `publish()`: 編集内容をコミットし、プルリクエストを作成します。
+* `pull()`: 前回の実行で作成された、オープン状態のプルリクエストを検索します。
+* `publish()`: 変更をコミットし、プルリクエストを作成します。
 * `notify()`: 結果を報告します。
 
 ## セキュリティ [#security]
 
-Issue やウェブサイトにはプロンプトインジェクションが含まれている可能性があるため、GitHub ワークフローではエージェントが実行できる操作を制限しています。
+Issue や Web サイトにはプロンプトインジェクションが含まれている可能性があるため、GitHub ワークフローではエージェントが実行できる操作を制限しています。
 
 * エージェントはファイアウォールの内側で実行され、API キーやリポジトリへの書き込み権限は与えられません。
-* プルリクエストは別のジョブが作成し、含まれるのは[エージェントが編集できるファイル](/docs/integrations/factory/config#files)のみです。
+* プルリクエストは別のジョブが作成し、そのジョブには[エージェントが編集できるファイル](/docs/integrations/factory/config#files)のみが渡されます。
 
 <Callout type="warn">
-  それでもエージェントは、リポジトリの内容を許可されたドメインへ送信したり、Web 検索に含めたりできます。また、プレビューデプロイでは、レビュー前にエージェントのコードが実行される可能性があります。シークレットはどちらからもアクセスできないようにしてください。
+  それでもエージェントは、リポジトリの内容を許可されたドメインに送信したり、Web 検索に含めたりできます。また、プレビューデプロイでは、レビュー前にエージェントのコードが実行される可能性があります。どちらにもシークレットが渡らないようにしてください。
 </Callout>
