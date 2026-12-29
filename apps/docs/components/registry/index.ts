@@ -58,6 +58,11 @@ export const registry: Registry = {
       description: 'Ask AI dialog for your docs, default using OpenRouter',
       entry: 'lib/openrouter/route.ts',
     },
+    'ai/factory': {
+      title: 'AI Chat (Factory Cloud)',
+      description: 'Ask AI dialog for your docs, using Factory Cloud',
+      entry: ['components/factory/search.tsx', 'lib/factory/route.ts'],
+    },
     'ai/llmgateway': {
       title: 'AI Chat (LLMGateway)',
       description: 'Ask AI dialog for your docs, using LLMGateway',
@@ -77,13 +82,19 @@ export const registry: Registry = {
     'components/registry/layout/docs-min.tsx': { type: 'layout', target: '<dir>/docs/index.tsx' },
     'components/registry/layout/page-min.tsx': { type: 'layout', target: '<dir>/docs/page.tsx' },
     'components/registry/build-graph.ts': { type: 'lib' },
-    'components/{ai-sdk,inkeep}/search.tsx': { type: 'components', target: '<dir>/ai/search.tsx' },
+    'components/{ai-sdk,factory,inkeep}/search.tsx': {
+      type: 'components',
+      target: '<dir>/ai/search.tsx',
+    },
     'components/feedback/*': { type: 'components', target: '<dir>/feedback/*' },
     'components/blog/*': { type: 'components', target: '<dir>/blog/*' },
     'lib/blog.ts': { type: 'lib' },
     'components/changelog.tsx': { type: 'components' },
     'components/graph-view.tsx': { type: 'components' },
-    'lib/{openrouter,llmgateway,inkeep}/route.ts': { type: 'route-handler', route: 'api/chat' },
+    'lib/{openrouter,factory,llmgateway,inkeep}/route.ts': {
+      type: 'route-handler',
+      route: 'api/chat',
+    },
     'lib/inkeep/*': { type: 'lib', target: '<dir>/ai/*' },
     'lib/og/*': { type: 'lib', target: '<dir>/og/*' },
     'lib/cn.ts': { alias: '../../packages/ui/src/utils/cn' },

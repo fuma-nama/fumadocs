@@ -21,6 +21,11 @@ const codeSchema = z.object({
   range: rangeSchema.optional(),
 });
 
+/** a job of the config to do, with when it last ran */
+const jobRunSchema = z.object({ name: z.string(), since: z.iso.datetime().optional() });
+
+export type JobRun = z.infer<typeof jobRunSchema>;
+
 /** what to do, {@link prepare} and `publish()` run where no agent does */
 export const taskSchema = z.object({
   /** names the branch of the pull request, like `issue-12` */
@@ -28,6 +33,10 @@ export const taskSchema = z.object({
   title: z.string(),
   /** what to do, for a task that isn't only about commits */
   request: z.string().optional(),
+  /** jobs of the config to do */
+  jobs: z.array(jobRunSchema).optional(),
+  /** the cron expression of a trigger, its due jobs are the task */
+  cron: z.string().optional(),
   /** commits of this repository */
   range: rangeSchema.optional(),
   /** A fork PR can receive suggestions, never a commit to the base repository. */
@@ -73,6 +82,17 @@ export const taskSchema = z.object({
 
 export type Task = z.infer<typeof taskSchema>;
 
+/** The task for jobs of the config. They share a pull request, so a service starts each on its own. */
+export function jobsTask(jobs: JobRun[]): Task {
+  const names: string[] = [];
+  for (const { name } of jobs) names.push(name);
+  // it changes more files than other jobs
+  const kind = names.includes('upgrade') ? 'upgrade' : undefined;
+  if (names.length > 1) return { id: 'jobs', title: `Docs jobs: ${names.join(', ')}`, kind, jobs };
+  if (kind) return { id: 'upgrade', title: 'Upgrade Fumadocs', kind, jobs };
+  return { id: `job-${names[0]}`, title: `Docs job: ${names[0]}`, jobs };
+}
+
 /** a task with everything that the machine of the agent can't decide */
 export const preparedTaskSchema = taskSchema
   .required({ base: true, files: true, branch: true })
@@ -82,6 +102,10 @@ export const preparedTaskSchema = taskSchema
     change: z.string().optional(),
     /** the folder of the docs site relative to the root of the repository, `''` at the root */
     site: z.string().optional(),
+    /** what the hooks of plugins can write next to `files`, like translations that the agent leaves alone */
+    generated: z.array(z.string()).optional(),
+    /** the jobs of the config, with the milliseconds between their runs, for a service that starts them */
+    schedule: z.record(z.string(), z.number().nullable()).optional(),
     /** open the pull request as a draft */
     draft: z.boolean(),
     limits: z.strictObject({
@@ -154,6 +178,12 @@ export function matches(file: string, files: string[]): boolean {
 // Hosts can run CI before anyone reviews an edit, a `.gitignore` can't.
 export const canEdit = (file: string, files: string[]) =>
   !/(?:^|\/)\.git(?!ignore$)[^/]*(?:\/|$)/i.test(file) && matches(file, files);
+
+/** whether the agent or a hook of a plugin can change a file */
+export const canChange = (
+  file: string,
+  { files, generated = [] }: Pick<PreparedTask, 'files' | 'generated'>,
+) => canEdit(file, files) || canEdit(file, generated);
 
 /** the outcome of a run, from a machine that nothing trusts */
 export const resultSchema = z.object({

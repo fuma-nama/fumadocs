@@ -21,6 +21,7 @@
     "@fumadocs/ai-chat": "workspace:*",
     "@fumadocs/asyncapi": "workspace:*",
     "@fumadocs/changelog": "workspace:*",
+    "@fumadocs/factory": "workspace:*",
     "@fumadocs/graphql": "workspace:*",
     "@fumadocs/json-schema": "workspace:*",
     "@fumadocs/language": "workspace:*",

@@ -30,6 +30,9 @@ export function defuse(input: string): string {
   return markdown.stringify(tree).trimEnd();
 }
 
+/** for text that anyone can write, so a heading in it can't look like the request of a maintainer */
+export const quote = (text: string) => `> ${text.replace(/\r\n?|\n/g, '\n> ')}`;
+
 /** whether a Markdown text mentions `@fumadocs`. Quotes of others and code don't, nor do the packages of `@fumadocs/*`. */
 export function mentions(text: string): boolean {
   const walk = (node: Nodes): boolean =>

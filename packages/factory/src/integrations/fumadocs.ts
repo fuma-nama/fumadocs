@@ -3,7 +3,10 @@ import { check } from '../prompt';
 import { upgrade } from './upgrade';
 
 export const plugin: FactoryPlugin = {
-  updates: upgrade,
+  name: 'fumadocs',
+  jobs: {
+    upgrade: { every: 7 * 24 * 60 * 60 * 1000, task: ({ signal }) => upgrade(signal) },
+  },
   instructions:
     '`source` of `./factory.config`, if it has one, is the output of Fumadocs `loader()`.',
 };

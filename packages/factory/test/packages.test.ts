@@ -76,7 +76,7 @@ ${shared}
     'base-ui': `## @fumadocs/base-ui@17.2.0\n\n${shared}`,
   };
   await setup('17.2.0', '17.0.0', (name) => changelogs[name]);
-  const request = (await upgrade(signal))!;
+  const request = (await upgrade(signal))!.prompt;
   expect(request).toContain(
     '- fumadocs-core: 17.0.0 to 17.2.0\n- fumadocs-ui: 17.0.0 to 17.2.0\n\n',
   );
@@ -90,19 +90,19 @@ test('a major version brings its guides instead of the release notes', async () 
   const notes = (name: string) => `## fumadocs-${name}@18.0.0\n\n### Notes of ${name}\n`;
   const guides: Record<string, string> = { index: 'Steps', v17: 'To 17', v18: 'To 18' };
   await setup('18.0.0', '16.2.0', notes, (name) => guides[name]);
-  const request = (await upgrade(signal))!;
+  const request = (await upgrade(signal))!.prompt;
   expect(request).toMatch(/Steps\nTo 17\nTo 18/);
   expect(request).not.toContain('Notes of');
 
   // the notes stay until every version has a guide
   await setup('18.0.0', '16.2.0', notes, (name) => (name === 'v18' ? undefined : guides[name]));
-  expect(await upgrade(signal)).toMatch(/To 17[^]+### Notes of core/);
+  expect((await upgrade(signal))?.prompt).toMatch(/To 17[^]+### Notes of core/);
 
   // without the core as its own dependency
   await setup('18.0.0', '17.2.0', notes, (name) => guides[name]);
   const dependencies = { 'fumadocs-ui': 'npm:@fumadocs/base-ui@17.2.0' };
   await fs.writeFile('package.json', JSON.stringify({ dependencies }));
-  expect(await upgrade(signal)).toMatch(/Steps\nTo 18\n?$/);
+  expect((await upgrade(signal))?.prompt).toMatch(/Steps\nTo 18\n?$/);
 });
 
 test('a package without a new major version keeps its notes next to a guide', async () => {
@@ -112,7 +112,7 @@ test('a package without a new major version keeps its notes next to a guide', as
     '../node_modules/fumadocs-core/package.json',
     JSON.stringify({ name: 'fumadocs-core', version: '18.0.0-beta.1' }),
   );
-  const request = (await upgrade(signal))!;
+  const request = (await upgrade(signal))!.prompt;
   expect(request).toContain('Guide v18');
   expect(request).toContain('### Notes of core');
   expect(request).not.toContain('### Notes of base-ui');
@@ -130,7 +130,7 @@ test('guides are in the order of their versions', async () => {
     '../node_modules/fumadocs-ui/package.json',
     JSON.stringify({ name: '@fumadocs/base-ui', version: '16.2.0' }),
   );
-  expect(await upgrade(signal)).toMatch(/Guide index\nGuide v17\nGuide v18/);
+  expect((await upgrade(signal))?.prompt).toMatch(/Guide index\nGuide v17\nGuide v18/);
 });
 
 test('keeps the newest notes of each package when they are too long', async () => {
@@ -140,7 +140,7 @@ test('keeps the newest notes of each package when they are too long', async () =
     (name) =>
       `## ${name}@17.2.0\n\n### New in ${name}\n\n## ${name}@17.1.0\n\n### Old in ${name}\n\n${'- A change.\n'.repeat(6000)}`,
   );
-  const request = (await upgrade(signal))!;
+  const request = (await upgrade(signal))!.prompt;
   expect(request).toContain('### New in core\n');
   expect(request).toContain('### New in base-ui\n');
   expect(request).not.toContain('### Old');
@@ -152,7 +152,7 @@ test.each(['alpha.9', 'beta.1', 'canary.20261201', 'rc.0'])(
   async (prerelease) => {
     const changelog = `## fumadocs-core@17.0.0\n\n### Stable\n\n## fumadocs-core@17.0.0-${prerelease}\n\n### Installed already\n`;
     await setup('17.0.0', `17.0.0-${prerelease}`, () => changelog);
-    const request = (await upgrade(signal))!;
+    const request = (await upgrade(signal))!.prompt;
     expect(request).toContain(`- fumadocs-core: 17.0.0-${prerelease} to 17.0.0\n`);
     expect(request).toContain('### Stable');
     expect(request).not.toContain('Installed already');

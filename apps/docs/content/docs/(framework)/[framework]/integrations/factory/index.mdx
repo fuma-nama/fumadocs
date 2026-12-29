@@ -11,6 +11,9 @@ This guide runs Factory in GitHub Actions with your own API key. You can also us
   <Card title="Factory Cloud" href="https://factory.fumadocs.dev/docs">
     Run Factory on your GitHub repositories, without an API key or workflow.
   </Card>
+  <Card title="AI Chat" href="/docs/integrations/llms#ask-ai">
+    Answer the questions of your readers, only on Factory Cloud.
+  </Card>
 </Cards>
 
 ## Setup
@@ -57,12 +60,12 @@ Commit and push the generated files to your default branch.
 
 These events start a run:
 
-| Event                      | Result                                               |
-| -------------------------- | ---------------------------------------------------- |
-| Push to the default branch | A pull request that updates outdated pages.          |
-| Issue labeled `docs`       | A pull request that documents the issue.             |
-| Comment with `@fumadocs`   | The changes that the comment asks for.               |
-| Every Monday               | A pull request that upgrades your Fumadocs packages. |
+| Event                      | Result                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| Push to the default branch | A pull request that updates outdated pages.                                       |
+| Issue labeled `docs`       | A pull request that documents the issue.                                          |
+| Comment with `@fumadocs`   | The changes that the comment asks for.                                            |
+| Every Monday               | The [jobs](/docs/integrations/factory/jobs) that are due, like Fumadocs upgrades. |
 
 Labels and comments only work for people with write access to the repository. You can create the label with `gh label create docs`.
 
@@ -75,8 +78,8 @@ gh workflow run docs-factory.yml -f since=v1.2.0
 # write docs for a specific issue
 gh workflow run docs-factory.yml -f issue=42
 
-# upgrade Fumadocs packages
-gh workflow run docs-factory.yml -f upgrade=true
+# do a job of factory.config.ts
+gh workflow run docs-factory.yml -f job=upgrade
 ```
 
 ### Pull Requests
@@ -133,8 +136,8 @@ npx --no @fumadocs/factory run --request "document the retries option"
 # work on a GitHub issue or pull request, requires GITHUB_TOKEN
 npx --no @fumadocs/factory run --issue 42
 
-# upgrade Fumadocs packages
-npx --no @fumadocs/factory run --upgrade
+# do a job of factory.config.ts
+npx --no @fumadocs/factory run --job upgrade
 
 # update docs for code in other repositories, since their `main`
 npx --no @fumadocs/factory run --code ../sdk --code ../cli --since main
@@ -176,7 +179,7 @@ npm i @fumadocs/factory -D
 
 Then [add the workflow](/docs/integrations/factory/hosting#manual-setup) and [configure GitHub](#configure-github).
 
-Weekly upgrades only cover Fumadocs and Fumapress. For other packages, add a [plugin](/docs/integrations/factory/config#plugins) with `updates`.
+Weekly upgrades only cover Fumadocs and Fumapress. For other packages, add a [job](/docs/integrations/factory/jobs).
 
 ## Troubleshooting
 
@@ -188,6 +191,19 @@ Workflows from older versions don't have the event. Update `@fumadocs/factory`, 
 ```yaml title=".github/workflows/docs-factory.yml"
 pull_request_review:
   types: [submitted]
+```
+
+</Accordion>
+<Accordion title="`-f job` is an unexpected input">
+
+Workflows from older versions don't have the input. Add it under `workflow_dispatch`:
+
+```yaml title=".github/workflows/docs-factory.yml"
+workflow_dispatch:
+  inputs:
+    job:
+      description: Do this job of factory.config.ts
+      type: string
 ```
 
 </Accordion>

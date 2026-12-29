@@ -9,6 +9,7 @@ import type { Answer, ToolCalls } from './agent';
 import { formatResult, type Platform } from './platform';
 import { loadConfig } from './config';
 import { openGit, repositoryOf } from './git';
+import { dueJobs } from './jobs';
 import { branchScope, prepare, siteOf, sitesOf } from './prepare';
 import { publishResult } from './publish';
 import { finish, type RunState, start } from './round';
@@ -17,6 +18,7 @@ import { runScript } from './site';
 import { checkPages } from './source';
 import {
   isBranchOf,
+  jobsTask,
   otherSites,
   type PreparedTask,
   preparedTaskSchema,
@@ -46,7 +48,7 @@ Tasks, the event of the CI job by default:
   --since <ref>         the changes since a commit, with uncommitted ones
   --issue <id>          an issue, or a ticket of another platform
   --request <text>      your own words
-  --upgrade             update the packages of Fumadocs, and migrate the site
+  --job <name>          a job of the config, like \`upgrade\`
   --init                write the config, or make it load and review it
 
 Options:
@@ -78,7 +80,7 @@ function parse() {
         since: { type: 'string' },
         issue: { type: 'string' },
         request: { type: 'string' },
-        upgrade: { type: 'boolean' },
+        job: { type: 'string' },
         init: { type: 'boolean' },
         code: { type: 'string', multiple: true },
         model: { type: 'string' },
@@ -103,12 +105,12 @@ async function readJson(file: string | undefined): Promise<unknown> {
 type Values = ReturnType<typeof parse>['values'];
 
 async function readTask(
-  { since, issue, request, upgrade, init, code: dirs = [] }: Values,
+  { since, issue, request, job, init, code: dirs = [] }: Values,
   platforms: Platform[],
 ): Promise<Task | undefined> {
   // an empty one would leave the task to the event
-  if ([since, issue, request].includes(''))
-    throw new Error('`--since`, `--issue` and `--request` need a value');
+  if ([since, issue, request, job].includes(''))
+    throw new Error('`--since`, `--issue`, `--request` and `--job` need a value');
   const asked = since ? { from: since } : undefined;
   const code: NonNullable<Task['code']> = [];
   for (const dir of dirs) {
@@ -118,7 +120,7 @@ async function readTask(
   }
   const range = code.length > 0 ? undefined : asked;
   let task: Task | undefined;
-  if (upgrade) task = { id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade' };
+  if (job) task = jobsTask([{ name: job }]);
   else if (init) task = { id: 'setup', title: 'Set up Fumadocs Factory', kind: 'init' };
   else if (request) task = { id: 'request', title: 'Update the docs', request, range };
   else if (since) task = { id: 'changes', title: 'Update the docs for recent changes', range };
@@ -126,6 +128,10 @@ async function readTask(
     const git = await openGit();
     const others = otherSites(siteOf(git), await sitesOf(git));
     for (const platform of platforms) task ??= await platform.task?.(issue, others);
+    if (task?.cron) {
+      const due = dueJobs(task.cron, (await loadConfig()).jobs);
+      task = due.length > 0 ? jobsTask(due) : undefined;
+    }
   }
   if (!task && issue) throw new Error(`no platform knows the issue \`${issue}\``);
   // the clones of what the platform names, it doesn't know their folders

@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { json } from 'node:stream/consumers';
@@ -11,7 +12,15 @@ import { manifests } from '@/packages';
 import { prepare as prepareTask } from '@/prepare';
 import { finish as finishRound, type RunState, start } from '@/round';
 import { run } from '@/run';
-import { isBranchOf, isSiteConfig, matches, otherSites, prefixOf, type Task } from '@/task';
+import {
+  isBranchOf,
+  isSiteConfig,
+  jobsTask,
+  matches,
+  otherSites,
+  prefixOf,
+  type Task,
+} from '@/task';
 import { callTools } from '@/tools';
 import { config, createCode, createRepo, page, type Repo, source } from './utils';
 
@@ -191,6 +200,7 @@ test('edits the docs', async () => {
     target: 'main',
     draft: true,
     limits: { steps: 2000, minutes: 60, spend: 5 },
+    schedule: {},
   });
   const result = await run(prepared, { model });
 
@@ -331,7 +341,14 @@ test('ignored files start no run, and are never edited', async () => {
 
   const { files: allowed } = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
   // last, so that `ignore` can't drop the new versions
-  expect(allowed).toEqual(['site/**', '!src/api.ts', '!**/server.mdx', ...manifests, ...hosts]);
+  expect(allowed).toEqual([
+    'src/**',
+    'site/**',
+    '!src/api.ts',
+    '!**/server.mdx',
+    ...manifests,
+    ...hosts,
+  ]);
 });
 
 test('`ignore` decides after `include`', async () => {
@@ -547,11 +564,12 @@ test('looks things up in the sources of the config and its plugins', async () =>
       tickets: {
         description: 'Bugs, like \`T-42\`.',
         tickets: { 'T-42': { title: 'Rename the client' } },
-        search(query) { return Response.json({ query, ids: Object.keys(this.tickets) }); },
+        search({ query }) { return Response.json({ query, ids: Object.keys(this.tickets) }); },
         read(id) { return this.tickets[id] ?? new Response('', { status: 404 }); },
       },
     },
     plugins: [{
+      name: 'wiki',
       knowledge: {
         wiki: { description: 'Decisions.', read: () => 'a'.repeat(40_000) },
         tickets: { description: 'Old bugs.', search: () => 'old', read: () => 'old' },
@@ -577,6 +595,153 @@ test('looks things up in the sources of the config and its plugins', async () =>
     ...['bash', 'read', 'edit', 'write'],
     ...['read_wiki', 'search_tickets', 'read_tickets', delegate.name],
   ]);
+});
+
+test('hooks of plugins write files that the agent leaves alone', async () => {
+  const { task } = await setup(`
+    ignore: ['site/content/api', '**/*.de.mdx'],
+    checks: ['test -f content/client.de.mdx'],
+    plugins: [
+      {
+        name: 'api',
+        async beforeAgent({ changed, exec }) {
+          if (!changed('src/**')) return;
+          await exec('mkdir content/api && echo "# API" > content/api/client.mdx && echo > ../stray');
+        },
+      },
+      {
+        name: 'translate',
+        async afterAgent({ changed, exec }) {
+          if (changed('site/content/server.mdx')) throw new Error('changed another page');
+          if (!changed('site/content/client.mdx')) return;
+          await exec('! grep broken content/client.mdx');
+          await exec('sed s/Call/Rufe/ content/client.mdx > content/client.de.mdx; echo > ../log');
+        },
+      },
+    ],
+  `);
+  const { model, prompts } = script([
+    { tool: 'bash', input: { command: 'cat site/content/api/client.mdx' } },
+    edit('client.mdx', 'createClient', 'broken'),
+    'Rename the client\n\nDone.',
+    edit('client.mdx', 'broken', 'openClient'),
+    'Rename the client\n\nDone.',
+  ]);
+  const prepared = await prepare(task);
+  expect(prepared.generated).toContain('**/*.de.mdx');
+  const { files, checks, leftOut } = await run(prepared, { model });
+  expect(prompts[1]).toContain('# API');
+  expect(prompts[3]).toContain('The check `translate` fails');
+  const contents: Record<string, string | null> = {};
+  for (const { path, content } of files) contents[path] = decode(content);
+  expect(contents).toEqual({
+    'site/content/api/client.mdx': '# API\n',
+    'site/content/client.de.mdx': expect.stringContaining('Rufe `openClient()`.'),
+    'site/content/client.mdx': expect.stringContaining('Call `openClient()`.'),
+  });
+  expect(leftOut).toEqual(['stray', 'log']);
+  expect(checks).toEqual([
+    { name: 'translate' },
+    { name: check },
+    { name: 'test -f content/client.de.mdx' },
+  ]);
+});
+
+test('hooks have work after an agent without edits, unless it answered a question', async () => {
+  const { task } = await setup(`
+    ignore: ['site/public'],
+    checks: ['test -f public/shot.webp'],
+    plugins: [
+      {
+        name: 'shots',
+        beforeAgent: async ({ exec }) => void (await exec('mkdir public && echo > public/api.json')),
+        async afterAgent({ changed, exec }) {
+          if (changed('src')) await exec('mkdir -p public && echo > public/shot.webp');
+        },
+      },
+    ],
+  `);
+  const nothing = () => ({ model: script(['Nothing to do.']).model });
+  const prepared = await prepare(task);
+  const { files, checks, summary } = await run(prepared, nothing());
+  expect(summary).toBe('Nothing to do.');
+  expect(files.map((file) => file.path)).toEqual(['site/public/api.json', 'site/public/shot.webp']);
+  expect(checks).toEqual([
+    { name: 'shots' },
+    { name: check },
+    { name: 'test -f public/shot.webp' },
+  ]);
+  const thread = 'https://github.com/a/b/issues/3';
+  await fs.rm('public', { recursive: true });
+  expect((await run({ ...prepared, thread }, nothing())).files).toEqual(files);
+  await fs.rm('public', { recursive: true });
+  const question = await run({ ...prepared, thread, range: undefined }, nothing());
+  expect(question).toMatchObject({ files: [], checks: [] });
+});
+
+test('translates with General Translation', async () => {
+  const { repo, task } = await setup(`plugins: [generalTranslation()]`);
+  const configFile = 'site/factory.config.ts';
+  await repo.write({
+    [configFile]: `import { generalTranslation } from '${path.resolve(import.meta.dirname, '../dist/plugins.js')}';\n${await repo.read(configFile)}`,
+    'site/gt.config.json': JSON.stringify({ defaultLocale: 'en', locales: ['en', 'ja', 'zh-TW'] }),
+    // the CLI of General Translation
+    'node_modules/.bin/npx': `#!/bin/sh
+if [ "$1 $2" = "gt translate" ]; then
+  for locale in ja zh-TW; do cp content/client.mdx content/client.$locale.mdx; done
+  echo {} > gt-lock.json
+fi
+`,
+  });
+  await repo.commit('chore: translate');
+  const prepared = await prepare(task);
+  // English is the source
+  expect(prepared.generated).not.toContain('**/*.en.*');
+  const { model } = script([
+    edit('client.mdx', 'createClient', 'openClient'),
+    'Rename the client\n\nDone.',
+  ]);
+  const { files } = await run(prepared, { model });
+  expect(files.map((file) => file.path)).toEqual([
+    'site/content/client.ja.mdx',
+    'site/content/client.mdx',
+    'site/content/client.zh-TW.mdx',
+    'site/gt-lock.json',
+  ]);
+});
+
+test('a hook before the agent that fails ends the run', async () => {
+  const { task } = await setup(
+    `plugins: [{ name: 'api', beforeAgent: ({ exec }) => exec('echo no schema; exit 3') }]`,
+  );
+  const { model, prompts } = script([]);
+  await expect(run(await prepare(task), { model })).rejects.toThrow(/exit code 3\s+no schema/);
+  expect(prompts).toEqual([]);
+});
+
+test('does a job of the config', async () => {
+  await setup(`
+    jobs: {
+      upgrade: false,
+      feedback: {
+        every: 1000,
+        async task({ since }) {
+          return { prompt: 'Fix what readers report.', data: [{ since, text: 'typo' }] };
+        },
+      },
+      quiet: { task() {} },
+    }
+  `);
+  const since = '2026-01-01T00:00:00.000Z';
+  const prepared = await prepare(jobsTask([{ name: 'feedback', since }]));
+  expect(prepared.schedule).toEqual({ feedback: 1000, quiet: null });
+  const { model, prompts } = script(['Nothing to do.']);
+  await run(prepared, { model });
+  expect(prompts[0]).toContain('Fix what readers report.');
+  expect(prompts[0]).toContain(`> ${JSON.stringify([{ since, text: 'typo' }])}`);
+  expect(await run(await prepare(jobsTask([{ name: 'quiet' }])), { model })).toMatchObject({
+    summary: 'Everything is up to date.',
+  });
 });
 
 test('a source needs a name that providers accept', async () => {
@@ -1089,7 +1254,9 @@ test('catches delete/modify conflicts without markers and preserves auto-merged 
 });
 
 test('a scheduled upgrade resolves manifests before installing, building and checking', async () => {
-  const { repo } = await setup(`checks: ['echo check >> ../log; test -f fixed']`);
+  const { repo } = await setup(
+    `checks: ['echo check >> ../log; test -f fixed'], jobs: { upgrade: { task() {} } }`,
+  );
   const pull = await openPull(repo, 'upgrade', {
     'site/package.json': '{ "type": "module", "name": "pull" }\n',
   });
@@ -1100,7 +1267,7 @@ test('a scheduled upgrade resolves manifests before installing, building and che
   await writeNpm(repo, 'grep -q resolved site/package.json || exit 1\necho "$*" >> log');
   await repo.commit('rename the site');
   workspaceBuild('echo build >> ../log');
-  const task = await prepare({ id: 'upgrade', title: 'Upgrade Fumadocs', kind: 'upgrade', pull });
+  const task = await prepare({ ...jobsTask([{ name: 'upgrade' }]), pull });
   expect(task.pull?.conflicts).toEqual(['site/package.json']);
   const { model, prompts } = script([
     'Nothing to do.',
@@ -1116,7 +1283,7 @@ test('a scheduled upgrade resolves manifests before installing, building and che
     'Resolve the conflict\n\nKept the new name.',
   ]);
   const result = await run(task, { model });
-  expect(prompts[0]).toContain('Everything is up to date, only resolve the conflicts.');
+  expect(prompts[0]).toContain('Nothing else is left to do, only resolve the conflicts.');
   expect(prompts[1]).toContain('Resolve the conflicts in these files');
   expect(result.files.map(({ path }) => path)).toEqual(['site/fixed', 'site/package.json']);
   expect(await repo.read('log')).toBe('ci\nbuild\ncheck\ncheck\n');
@@ -1144,7 +1311,7 @@ test('conflicts anywhere wait for the agent before an installation reads them', 
   workspaceBuild('echo build >> ../log');
 
   // a comment, for a site that turned the weekly upgrades off
-  await repo.write({ 'site/factory.config.ts': config('upgrade: false') });
+  await repo.write({ 'site/factory.config.ts': config('jobs: { upgrade: false }') });
   const prepared = await prepare({
     id: 'pr-3',
     title: 'Upgrade Fumadocs',
@@ -1165,7 +1332,7 @@ test('conflicts anywhere wait for the agent before an installation reads them', 
 });
 
 test('a manifest conflict feeds deferred install failures back to the agent, and reports one that stays', async () => {
-  const { repo } = await setup();
+  const { repo } = await setup('jobs: { upgrade: { task() {} } }');
   const pull = await openPull(repo, 'upgrade', {
     'site/package.json': '{ "type": "module", "name": "pull" }\n',
   });
@@ -1247,8 +1414,8 @@ test('keeps a resolved merge when the time of the run ends its installation', as
   });
 });
 
-test('a scheduled upgrade with `upgrade: false` does not run on a conflicted upgrade pull request', async () => {
-  const { repo } = await setup('upgrade: false');
+test('a job that the config removed does not run on its conflicted pull request', async () => {
+  const { repo } = await setup('jobs: { upgrade: false }');
   const pull = await openPull(repo, 'upgrade', {
     'site/package.json': '{ "type": "module", "name": "pull" }\n',
   });
@@ -1260,7 +1427,7 @@ test('a scheduled upgrade with `upgrade: false` does not run on a conflicted upg
   const result = await run(task, { model });
   expect(prompts).toEqual([]);
   expect(result.files).toEqual([]);
-  expect(result.summary).toBe('The config turned upgrades off, with `upgrade: false`.');
+  expect(result.summary).toBe('`factory.config.ts` has no job `upgrade`.');
 });
 
 test('a comment on an upgrade pull request keeps its request and can edit manifests', async () => {
@@ -1666,7 +1833,14 @@ test('the files of other docs sites are no code of a site, like in prisma/web', 
   expect(branch).toMatch(/^docs-factory\/site\/changes\.\w+$/);
 
   const upgrade = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
-  expect(upgrade.files).toEqual(['site/**', '!apps/blog', '!site/v1', ...manifests, ...hosts]);
+  expect(upgrade.files).toEqual([
+    'site/content/**',
+    'site/**',
+    '!apps/blog',
+    '!site/v1',
+    ...manifests,
+    ...hosts,
+  ]);
 });
 
 test('a request sees the edits of the docs', async () => {
@@ -1788,7 +1962,7 @@ test('a setup writes the config of docs without a framework that Factory knows',
   expect(prompts[4]).not.toContain('getPages()');
   const upgrade = await prepare({ id: 'upgrade', title: 'Upgrade', kind: 'upgrade' });
   expect(await run(upgrade, { model })).toMatchObject({
-    summary: 'Everything is up to date.',
+    summary: '`factory.config.ts` has no job `upgrade`.',
     files: [],
   });
 });

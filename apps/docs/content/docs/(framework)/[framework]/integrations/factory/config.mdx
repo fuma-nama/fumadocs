@@ -20,6 +20,15 @@ export default defineConfig({
 
 <auto-type-table cwd path="../../packages/factory/src/config.ts" name="FactoryConfig" />
 
+<Cards>
+  <Card title="Jobs" href="/docs/integrations/factory/jobs">
+    Repeat work on your docs, like fixing broken examples.
+  </Card>
+  <Card title="Plugins" href="/docs/integrations/factory/plugins">
+    Share options across repositories, and run scripts around the agent.
+  </Card>
+</Cards>
+
 ## Content Source
 
 Set `source` to the output of [`loader()`](/docs/headless/source-api). Factory loads all pages from it to verify edits. Pass a function for lazy loaders, or an array for multiple loaders:
@@ -173,7 +182,7 @@ export default defineConfig({
   knowledge: {
     tickets: {
       description: 'Bugs and feature requests. Commits name them like `T-42`.',
-      search: (query) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
+      search: ({ query }) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
       read: (id) => fetch(`${api}/tickets/${encodeURIComponent(id)}`),
     },
   },
@@ -186,18 +195,20 @@ To turn the web search off, set `web: false` in `knowledge`.
 
 <Callout type="warn">
 
-The agent can write anything from a source into your docs and pull requests. Only return what their readers may see, and use a token that can't access more.
+Content from a source can end up in your docs and pull requests. Only return what their readers may see, and use a token that can't access more.
 
 </Callout>
 
+To let the agent read the feedback of your readers, use a [source of Factory Cloud](https://factory.fumadocs.dev/docs/sdk#sources).
+
 ### Network Access
 
-Runs can only reach the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), and an error names each domain that was blocked. Your sources, tools and checks may need access to more domains, and to tokens:
+Runs can only access the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), like npm and public GitHub files. If your sources, tools or checks need another domain or a token, add it where Factory runs:
 
-- **GitHub Actions**: [allowlist the domains](/docs/integrations/factory/hosting#github-workflow), and [pass the tokens](/docs/integrations/factory/hosting#custom-jobs) to the agent.
-- **Factory Cloud**: add the domains as [websites](https://factory.fumadocs.dev/docs/settings#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [environment variables](https://factory.fumadocs.dev/docs/settings#environment-variables).
+- **GitHub Actions**: [allow the domain](/docs/integrations/factory/hosting#github-workflow), and [pass the token](/docs/integrations/factory/hosting#custom-jobs) to the agent.
+- **Factory Cloud**: add the domain as a [website](https://factory.fumadocs.dev/docs/settings#knowledge), or the token as a [secret](https://factory.fumadocs.dev/docs/settings#secrets), which also allows its domain.
 
-Only allow domains that you trust with your code, because a request can carry it in the URL.
+Only allow domains that you trust, because requests to them can contain your code.
 
 ## Tools
 
@@ -229,28 +240,3 @@ export default defineConfig({
   }),
 });
 ```
-
-## Plugins
-
-Reuse `include`, `ignore`, `checks`, `knowledge`, and `tools` across repositories with plugins. A plugin can also set `instructions` for every run:
-
-```ts title="factory.config.ts"
-import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
-import { source } from './lib/source';
-
-function acme(): FactoryPlugin {
-  return {
-    ignore: ['**/*.test.ts'],
-    checks: ['npm run lint'],
-    instructions: 'Write "sign in", never "log in".',
-  };
-}
-
-export default defineConfig({
-  source,
-  include: ['content/docs'],
-  plugins: [acme()],
-});
-```
-
-To upgrade more packages in weekly upgrades, return a request for the agent from `updates()`, or `undefined` when they are up to date.

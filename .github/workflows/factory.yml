@@ -34,7 +34,7 @@ on:
 
 # one run at a time for each issue and pull request, because its runs share a branch
 concurrency:
-  group: docs-factory-${{ github.event.issue.number || github.event.pull_request.number || github.event.inputs.issue || github.event.client_payload.id || ((github.event_name == 'schedule' || github.event.inputs.upgrade == 'true') && 'upgrade') || 'changes' }}
+  group: docs-factory-${{ github.event.issue.number || github.event.pull_request.number || github.event.inputs.issue || github.event.client_payload.id || ((github.event_name == 'schedule' || github.event.inputs.job || github.event.inputs.upgrade == 'true') && 'upgrade') || 'changes' }}
   queue: max
 
 permissions: {}
@@ -105,8 +105,8 @@ jobs:
     if: needs.sites.outputs.directories
     strategy:
       fail-fast: false
-      # the docs sites of a thread can commit to one pull request, those of an upgrade do
-      max-parallel: ${{ (github.event.issue || github.event.pull_request || github.event.inputs.issue || github.event_name == 'schedule' || github.event.inputs.upgrade == 'true') && 1 || 256 }}
+      # the docs sites of a thread can commit to one pull request, those of a job do
+      max-parallel: ${{ (github.event.issue || github.event.pull_request || github.event.inputs.issue || github.event_name == 'schedule' || github.event.inputs.job || github.event.inputs.upgrade == 'true') && 1 || 256 }}
       matrix:
         directory: ${{ fromJSON(needs.sites.outputs.directories) }}
     permissions:
