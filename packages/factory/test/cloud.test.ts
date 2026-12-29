@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { convertArrayToReadableStream } from 'ai/test';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createFactory } from '@/cloud';
@@ -136,6 +137,7 @@ test('the chat looks things up in the app, and reports what it finds no answer t
       },
     },
     onUnanswered: (question) => questions.push(question),
+    reader: (request) => request.headers.get('x-user')!,
   });
   const response = await POST(
     ask(
@@ -149,7 +151,7 @@ test('the chat looks things up in the app, and reports what it finds no answer t
           ],
         },
       ],
-      { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' },
+      { 'x-user': 'ada' },
     ),
   );
   expect(await response.text()).toContain('The docs don’t say.');
@@ -159,7 +161,9 @@ test('the chat looks things up in the app, and reports what it finds no answer t
   const [{ url, headers, body }] = sent;
   expect(url).toBe(`${api}/chat/language-model`);
   expect(headers.get('authorization')).toBe('Bearer factory_test');
-  expect(headers.get('x-reader')).toMatch(/^[\da-f]{64}$/);
+  expect(headers.get('x-reader')).toBe(
+    createHmac('sha256', 'factory_test').update('ada').digest('hex'),
+  );
   const prompt = JSON.stringify(body.prompt);
   expect(prompt).toContain('The product is Acme.');
   expect(prompt).toContain('/docs/client');

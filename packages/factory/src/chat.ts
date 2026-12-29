@@ -20,6 +20,18 @@ export interface ChatOptions {
   instructions?: string;
   /** Gets each question that the sources have no answer to, like for a knowledge source that a job reads. */
   onUnanswered?: (question: string) => Awaitable<unknown>;
+  /**
+   * Tells readers apart for their daily limit, like by an IP address. Factory Cloud only gets a hash of it.
+   *
+   * Set it if your host passes on the `x-real-ip` and `x-forwarded-for` headers of a reader, who can then make them up.
+   *
+   * @defaultValue the address in `x-real-ip` or `x-forwarded-for`
+   */
+  reader?: (request: Request) => string;
+}
+
+function addressOf({ headers }: Request): string {
+  return headers.get('x-real-ip') ?? headers.get('x-forwarded-for')?.split(',')[0] ?? '';
 }
 
 const rules = `You answer the questions of readers on a documentation site.
@@ -35,7 +47,7 @@ const maxLength = 200_000;
 /** answers a request of `useChat()`. The tools run here, and Factory Cloud only calls the model. */
 export async function answer(
   request: Request,
-  { knowledge, instructions, onUnanswered }: ChatOptions,
+  { knowledge, instructions, onUnanswered, reader = addressOf }: ChatOptions,
   { apiKey, baseURL }: { apiKey: string; baseURL: string },
 ): Promise<Response> {
   const body = await request.text();
@@ -67,13 +79,10 @@ export async function answer(
         return 'reported';
       },
     });
-  const { headers } = request;
-  const ip = headers.get('x-real-ip') ?? headers.get('x-forwarded-for')?.split(',')[0] ?? '';
   const factory = createGateway({
     apiKey,
     baseURL,
-    // for the limit of each reader, Factory Cloud never gets their address
-    headers: { 'x-reader': createHmac('sha256', apiKey).update(ip).digest('hex') },
+    headers: { 'x-reader': createHmac('sha256', apiKey).update(reader(request)).digest('hex') },
   });
   const { stream } = streamText({
     // Factory Cloud chooses the model

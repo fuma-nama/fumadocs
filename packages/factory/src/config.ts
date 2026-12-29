@@ -106,6 +106,11 @@ export async function loadConfig(): Promise<LoadedConfig> {
     },
   );
   if (!config?.include) throw new Error(`\`${name}\` has no default export with \`include\``);
+  // it would upgrade the packages of a site that turned it off
+  if ('upgrade' in config)
+    throw new Error(
+      `\`upgrade\` of \`${name}\` is a job now: remove it, and set \`jobs: { upgrade: false }\` if it was \`false\``,
+    );
   return merge(config);
 }
 
