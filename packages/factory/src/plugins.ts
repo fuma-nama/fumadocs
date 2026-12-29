@@ -26,24 +26,3 @@ export function generalTranslation({
     },
   };
 }
-
-export interface ScreenshotsOptions {
-  /** The code that the screenshots show, relative to the root of the repository. Its changes take them again. */
-  of: string[];
-  /** @defaultValue `npm run screenshots` */
-  command?: string;
-}
-
-/** Takes the screenshots of the docs again when the app changed. `npx @fumadocs/cli feature screenshots` sets up the command. */
-export function screenshots({
-  of,
-  command = 'npm run screenshots',
-}: ScreenshotsOptions): FactoryPlugin {
-  return {
-    name: 'screenshots',
-    ignore: ['**/public/screenshots/**'],
-    async afterAgent({ changed, exec }) {
-      if (changed(...of)) await exec(command);
-    },
-  };
-}

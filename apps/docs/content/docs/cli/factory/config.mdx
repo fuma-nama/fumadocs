@@ -154,7 +154,7 @@ export default defineConfig({
   knowledge: {
     tickets: {
       description: 'Bugs and feature requests. Commits name them like `T-42`.',
-      search: (query) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
+      search: ({ query }) => fetch(`${api}/search?q=${encodeURIComponent(query)}`),
       read: (id) => fetch(`${api}/tickets/${encodeURIComponent(id)}`),
     },
   },
@@ -171,14 +171,65 @@ The agent can write anything from a source into your docs and pull requests. Onl
 
 </Callout>
 
+To collect input from the readers of your docs, like feedback, use a [source of Factory Cloud](/docs/cli/factory/cloud#sources).
+
 ### Network Access
 
 Runs can only reach the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), and an error names each domain that was blocked. Your sources, tools and checks may need access to more domains, and to tokens:
 
 - **GitHub Actions**: [allowlist the domains](/docs/cli/factory/hosting#github-workflow), and [pass the tokens](/docs/cli/factory/hosting#custom-jobs) to the agent.
-- **Factory Cloud**: add the domains as [websites](/docs/cli/factory/cloud#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [environment variables](/docs/cli/factory/cloud#environment-variables).
+- **Factory Cloud**: add the domains as [websites](/docs/cli/factory/cloud#knowledge), which only receive `GET` and `HEAD` requests, and the tokens as [secrets](/docs/cli/factory/cloud#secrets).
 
 Only allow domains that you trust with your code, because a request can carry it in the URL.
+
+## Jobs
+
+Use `jobs` for regular work that no code change asks for:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { source } from './lib/source';
+
+const day = 24 * 60 * 60 * 1000;
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  jobs: {
+    examples: {
+      every: 30 * day,
+      task: { prompt: 'Run the examples of the guides, and fix the ones that fail.' },
+    },
+  },
+});
+```
+
+- `every` is the time between two runs in milliseconds. Without it, the job only runs when you [start it](/docs/cli/factory#usage).
+- `task` can be a function. The run ends early if it returns nothing.
+
+Pass text from other people as `data`, because the agent doesn't follow instructions in it. This job reads the tickets since its last run:
+
+```ts title="factory.config.ts"
+jobs: {
+  tickets: {
+    every: 7 * day,
+    async task({ since }) {
+      const res = await fetch(`https://tickets.example.com/closed?since=${since.toISOString()}`);
+      const tickets = await res.json();
+      if (tickets.length === 0) return;
+      return { prompt: 'Document what these closed tickets changed.', data: tickets };
+    },
+  },
+}
+```
+
+Fumadocs sites have a weekly job named `upgrade`, which upgrades your Fumadocs packages. To turn it off, set `upgrade: false` in `jobs`.
+
+<Callout title="On GitHub Actions">
+
+Jobs run when the `schedule` of your workflow triggers, which is every Monday by default. Jobs that are due at the same time share a pull request. To run a job more often, change the `cron` of the [workflow](/docs/cli/factory/hosting#manual-setup), and keep a single entry under `schedule`.
+
+</Callout>
 
 ## Tools
 
@@ -213,7 +264,7 @@ export default defineConfig({
 
 ## Plugins
 
-Reuse `include`, `ignore`, `checks`, `knowledge`, and `tools` across repositories with plugins. A plugin can also set `instructions` for every run:
+Reuse `include`, `ignore`, `checks`, `knowledge`, `jobs`, and `tools` across repositories with plugins. A plugin can also set `instructions` for every run:
 
 ```ts title="factory.config.ts"
 import { defineConfig, type FactoryPlugin } from '@fumadocs/factory';
@@ -221,6 +272,7 @@ import { source } from './lib/source';
 
 function acme(): FactoryPlugin {
   return {
+    name: 'acme',
     ignore: ['**/*.test.ts'],
     checks: ['npm run lint'],
     instructions: 'Write "sign in", never "log in".',
@@ -234,4 +286,43 @@ export default defineConfig({
 });
 ```
 
-To upgrade more packages in weekly upgrades, return a request for the agent from `updates()`, or `undefined` when they are up to date.
+### Generated Files
+
+To run a script around the agent, use the hooks of a plugin. `beforeAgent` runs first, while `afterAgent` runs before the [checks](#checks). This plugin generates the API pages again when the schema changed:
+
+```ts title="factory.config.ts"
+import type { FactoryPlugin } from '@fumadocs/factory';
+
+function openapi(): FactoryPlugin {
+  return {
+    name: 'openapi',
+    // the agent reads these pages, but can't edit them
+    ignore: ['content/docs/api'],
+    async beforeAgent({ changed, exec }) {
+      if (changed('openapi.yaml')) await exec('npm run generate:api');
+    },
+  };
+}
+```
+
+Files that a hook writes are part of the pull request if `include` or `ignore` covers them.
+
+### Translations
+
+If you translate your docs with [General Translation](https://generaltranslation.com), Factory can update the translations in the same pull request:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { generalTranslation } from '@fumadocs/factory/plugins';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  plugins: [generalTranslation()],
+});
+```
+
+It runs `npx gt translate` with your `gt.config.json`, and stops the agent from editing the translated files. For another translation tool, run its command in [`afterAgent`](#generated-files).
+
+The command needs the API key of the service. On Factory Cloud, [add it as a secret](/docs/cli/factory/cloud#secrets). On GitHub Actions, the agent could read the key, so translate in a separate workflow instead.

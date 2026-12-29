@@ -163,18 +163,129 @@ Other agents can use the same URL if they support [Client ID Metadata Documents]
 
 ### API
 
-To start a run from a script or CI, create a key under **API keys** in the **Settings** of the docs site:
+To use Factory from a script, CI, or your app, create a key under **API keys** in the **Settings** of the docs site. Select only the scopes that it needs, like `runs:write` to start runs:
 
 ```bash
+# update the docs for the latest code
 curl -X POST https://factory.fumadocs.dev/api/v1/runs \
   -H "Authorization: Bearer $FACTORY_API_KEY"
+
+# do a job of factory.config.ts
+curl -X POST https://factory.fumadocs.dev/api/v1/runs \
+  -H "Authorization: Bearer $FACTORY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "job": "examples" }'
 ```
+
+To ask for something else, send a `prompt` instead of a `job`.
 
 <Cards>
   <Card title="API Reference" href="/docs/cli/factory/api/runs/startRun">
-    Manage the runs and websites of a docs site.
+    Manage the runs, sources and websites of a docs site.
   </Card>
 </Cards>
+
+## Your App
+
+`@fumadocs/factory/cloud` connects the app of your docs to Factory Cloud. Add the package to your `dependencies`, and set `FACTORY_API_KEY` to an [API key](#api) on your host:
+
+```package-install
+npm i @fumadocs/factory
+```
+
+### Sources
+
+Add text or JSON to a source from your server, like the [feedback](/docs/integrations/feedback) of your readers. The key needs the scope `sources:write`:
+
+```ts title="lib/factory.ts"
+import { createFactory } from '@fumadocs/factory/cloud';
+
+export const factory = createFactory();
+
+export const feedback = factory.source<{ url: string; message: string }>('feedback', {
+  description: 'What readers say about our docs.',
+});
+```
+
+```ts
+await feedback.add({ url: '/docs/cli', message: 'The `--json` flag is missing.' });
+```
+
+To let the agent look things up in it, pass the source to `knowledge`. A [job](/docs/cli/factory/config#jobs) can also work through new entries:
+
+```ts title="factory.config.ts"
+import { defineConfig } from '@fumadocs/factory';
+import { feedback } from './lib/factory';
+import { source } from './lib/source';
+
+export default defineConfig({
+  source,
+  include: ['content/docs'],
+  knowledge: { feedback },
+  jobs: {
+    feedback: {
+      every: 24 * 60 * 60 * 1000,
+      async task({ since }) {
+        const entries = await feedback.search({ since });
+        if (entries.length === 0) return;
+        return { prompt: 'Fix what readers miss in the docs.', data: entries };
+      },
+    },
+  },
+});
+```
+
+Runs on Factory Cloud can read your sources without a key. An entry can have up to 16 KB, and is deleted after 90 days.
+
+<Callout type="warn">
+
+The agent can quote entries in your docs and pull requests, so leave out personal data like email addresses.
+
+</Callout>
+
+### AI Chat
+
+Factory Cloud can also answer your readers. The key needs the scope `chat:write`, and `factory.chat()` returns a route handler for `useChat()` of the AI SDK, so it works with [Ask AI](/docs/integrations/llms#ask-ai) of Fumadocs:
+
+```ts title="app/api/chat/route.ts"
+import { createFromSource } from 'fumadocs-core/search/server';
+import { factory } from '@/lib/factory';
+import { source } from '@/lib/source';
+
+const docs = createFromSource(source);
+
+export const POST = factory.chat({
+  knowledge: {
+    docs: {
+      description: 'The pages of these docs.',
+      search: ({ query }) => docs.search(query),
+      // needs `includeProcessedMarkdown` in your collection
+      read: (url) => source.getPageByHref(url)?.page.data.getText('processed'),
+    },
+  },
+});
+```
+
+To learn what your docs are missing, collect the questions without an answer in a source:
+
+```ts
+const questions = factory.source<string>('questions', {
+  description: 'What readers asked, and the docs could not answer.',
+});
+
+export const POST = factory.chat({
+  knowledge: { docs: pages },
+  onUnanswered: (question) => questions.add(question),
+});
+```
+
+<Callout type="warn">
+
+Readers can get everything out of the `knowledge` of a chat, so only pass public sources.
+
+</Callout>
+
+The chat uses the credits of your plan. It stops when it used half of them in a month, so that runs can go on. Each reader also has a daily limit.
 
 ## Site Settings
 
@@ -194,6 +305,7 @@ Factory opens a pull request for you to review. To publish docs without a review
 Factory still opens a pull request in these cases:
 
 - The run upgrades Fumadocs.
+- The run read a [source](#sources), or your app asked for it with a `prompt`.
 - A check failed, or the run ended early.
 - Someone changed the same files during the run.
 - The rules of the branch refuse the push.
@@ -241,21 +353,26 @@ Details from these conversations can end up in the docs, pull requests and repli
 
 Every command of a run receives the **Environment variables**. Owners of the account and the agent can read their values.
 
-For a private package registry, select **Add variables**, then **Add a private registry token**. This `.npmrc` needs a token named `NPM_TOKEN` for the registry `npm.pkg.github.com`:
+#### Secrets
+
+For a value that the agent must not read, select **Add variables**, then **Add a secret**. Factory sends it only to the website of the secret, in the `Authorization` header.
+
+For example, a private package registry needs a token. This `.npmrc` needs a secret named `NPM_TOKEN` for `npm.pkg.github.com`:
 
 ```ini title=".npmrc"
 @acme:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
 ```
 
-The agent can't read registry tokens, because Factory adds them to the requests outside the sandbox. Enter `user:password` for a registry with basic auth.
+Enter `user:password` for a registry with basic auth.
 
 - For GitHub Packages, use a classic personal access token with `read:packages`.
+- To [translate your docs](/docs/cli/factory/config#translations), add `GT_API_KEY` for `api.gtx.dev`, and select **Runs can send data to this website**.
 - For registries in a private network or with short-lived credentials, like AWS CodeArtifact, use [GitHub Actions](/docs/cli/factory).
 
 <Callout type="warn">
 
-Use a read-only token. Anyone with push access can start a run, and a registry that returns request headers in its responses could expose it.
+Use a token that can do no more than it needs. Anyone with push access can start a run, and a website that returns request headers in its responses could expose it.
 
 </Callout>
 
@@ -266,11 +383,12 @@ Factory Cloud uses the [`factory.config.ts`](/docs/cli/factory/config) and the v
 - `model` and `agent` are ignored, because Factory Cloud chooses the model.
 - A push with only Markdown, tests, `package.json`, or hidden files doesn't start a run. The next run includes its changes.
 - When several runs in a row fail, pushes stop starting runs for a while. **Run again** and `@fumadocs` still work.
+- [Jobs](/docs/cli/factory/config#jobs) have their own runs, at most once an hour. **Settings** lists them, and can start each one.
 - `knowledge` and `tools` can't keep state in memory between calls.
 
 ## Credits
 
-Credits are in USD, and pay for the model and the sandbox of every run, including runs without changes. All repositories of a GitHub account share them:
+Credits are in USD, and pay for the [AI chat](#ai-chat), and for the model and the sandbox of every run, including runs without changes. All repositories of a GitHub account share them:
 
 <div className="not-prose flex dark:hidden justify-center rounded-xl border bg-linear-to-br from-fd-primary/10">
   ![The credits used this month by repository](/docs/factory/plan-light.webp)
@@ -285,12 +403,12 @@ To spend less, exclude paths with [`ignore`](/docs/cli/factory/config#files) or 
 
 ## Security & Privacy
 
-Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub, model, or registry tokens. A separate service publishes the edits, with only the [files that the agent can edit](/docs/cli/factory/config#files).
+Runs use an isolated [Vercel Sandbox](https://vercel.com/docs/sandbox), without your GitHub and model tokens or [secrets](#secrets). A separate service publishes the edits, with only the [files that the agent can edit](/docs/cli/factory/config#files).
 
-- **Network**: runs can only send `GET` and `HEAD` requests to the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), like npm, public GitHub files, and Google Fonts, and to the websites in your **Knowledge**.
+- **Network**: runs can only send `GET` and `HEAD` requests to the [default domains](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json), like npm, public GitHub files, and Google Fonts, and to the websites in your **Knowledge**. They can send data only to the website of a [secret](#secrets) that you allow it for.
 - **Web search**: the agent can search the web for facts about other tools. [Parallel](https://parallel.ai) gets its queries through Vercel AI Gateway, and doesn't store them.
 - **Code**: checkouts and agent transcripts are deleted after each run. Model providers don't store your code or train on it.
-- **Stored data**: registry tokens are encrypted, and run summaries are kept until you uninstall the GitHub App. See the [privacy policy](https://factory.fumadocs.dev/privacy).
+- **Stored data**: secrets are encrypted, entries of your [sources](#sources) are deleted after 90 days, and run summaries are kept until you uninstall the GitHub App. See the [privacy policy](https://factory.fumadocs.dev/privacy).
 
 <Callout type="warn">
 

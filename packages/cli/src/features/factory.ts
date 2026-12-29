@@ -90,7 +90,7 @@ on:
     types: [submitted]
   pull_request_review_comment:
     types: [created]
-  # upgrades Fumadocs
+  # does the jobs that are due, like the upgrade of Fumadocs
   schedule:
     - cron: '0 6 * * 1'
   repository_dispatch:
@@ -103,9 +103,9 @@ on:
       issue:
         description: Work on this issue
         type: number
-      upgrade:
-        description: Upgrade Fumadocs
-        type: boolean
+      job:
+        description: Do this job of factory.config.ts
+        type: string
 
 permissions:
   contents: write

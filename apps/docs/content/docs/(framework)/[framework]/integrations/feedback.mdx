@@ -324,6 +324,22 @@ Handle it in another endpoint like the one of page feedback, and parse the reque
 
 </Callout>
 
+### Integrating with Factory Cloud
+
+[Factory Cloud](/docs/cli/factory/cloud#sources) can update your docs from the feedback of your readers. Add the feedback to a source instead of logging it:
+
+```ts
+import { createFactory } from '@fumadocs/factory/cloud';
+
+const source = createFactory().source('feedback', {
+  description: 'What readers say about our docs.',
+});
+
+await source.add(feedback);
+```
+
+Then add a [job](/docs/cli/factory/cloud#sources) that reads the source.
+
 ### Integrating with GitHub Discussion
 
 To report your feedback to GitHub Discussion, you can copy this file as a starting point:

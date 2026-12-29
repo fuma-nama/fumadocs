@@ -648,25 +648,27 @@ test('hooks of plugins write files that the agent leaves alone', async () => {
 });
 
 test('hooks have work after an agent without edits, unless someone waits for its answer', async () => {
-  const { repo, task } = await setup(`
-    checks: ['test -f content/shot.webp'],
-    plugins: [screenshots({ of: ['src'], command: 'echo > public/screenshots/shot.webp' })],
+  const { task } = await setup(`
+    ignore: ['site/public/shot.webp'],
+    checks: ['test -f public/shot.webp'],
+    plugins: [
+      {
+        name: 'shots',
+        async afterAgent({ changed, exec }) {
+          if (changed('src')) await exec('mkdir -p public && echo > public/shot.webp');
+        },
+      },
+    ],
   `);
-  await repo.write({ 'site/public/screenshots/other.webp': 'a' });
-  const configFile = 'site/factory.config.ts';
-  await repo.write({
-    [configFile]: `import { screenshots } from '${path.resolve(import.meta.dirname, '../dist/plugins.js')}';\n${(await repo.read(configFile)).replace('content/shot', 'public/screenshots/shot')}`,
-  });
-  await repo.commit('chore: add screenshots');
   const nothing = () => ({ model: script(['Nothing to do.']).model });
   const prepared = await prepare(task);
   const { files, checks, summary } = await run(prepared, nothing());
   expect(summary).toBe('Nothing to do.');
-  expect(files.map((file) => file.path)).toEqual(['site/public/screenshots/shot.webp']);
+  expect(files.map((file) => file.path)).toEqual(['site/public/shot.webp']);
   expect(checks).toEqual([
-    { name: 'screenshots' },
+    { name: 'shots' },
     { name: check },
-    { name: 'test -f public/screenshots/shot.webp' },
+    { name: 'test -f public/shot.webp' },
   ]);
   const asked = await run({ ...prepared, thread: 'https://github.com/a/b/issues/3' }, nothing());
   expect(asked).toMatchObject({ files: [], checks: [] });

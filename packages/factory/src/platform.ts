@@ -13,6 +13,7 @@ export {
   branchPrefix,
   isBranchOf,
   isSiteConfig,
+  jobsTask,
   otherSites,
   prefixOf,
   type PreparedTask,
