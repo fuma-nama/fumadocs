@@ -9,7 +9,7 @@ export { AIChatPanel, AIChatTrigger, useAIChat } from '@fumadocs/ai-chat';
 export type ChatUIMessage = UIMessage<
   never,
   { client: AIChatClientData },
-  // named after the `docs` source in the chat route
+  // the search of `source` in the chat route
   { search_docs: { input: { query: string }; output: string } }
 >;
 

@@ -122,6 +122,27 @@ export const source = loader(docs.toFumadocsSource(), { baseUrl: '/docs' });`,
   );
 });
 
+test('ai: the route of Factory Cloud reads a source that loads at runtime', async () => {
+  const route = 'app/api/chat/route.ts';
+  const app = await project({
+    'package.json': pkg,
+    'app/layout.tsx': '',
+    'lib/source.ts': `export async function getSource() {
+  return loader(await content.getSource(), { baseUrl: '/docs' });
+}`,
+    // what the registry installs
+    [route]: await fs.readFile(
+      new URL('../../../apps/docs/lib/factory/route.ts', import.meta.url),
+      'utf8',
+    ),
+  });
+  expect(app.source.dynamic).toBe(true);
+  await run(ai, { provider: 'factory' }, app, ['ai/factory']);
+  const code = await read(app, route);
+  expect(code).toContain("import { getSource } from '@/lib/source';");
+  expect(code).toContain('.chat({ source: getSource })');
+});
+
 test('project: Astro', async () => {
   const files = {
     'package.json': JSON.stringify({ dependencies: { astro: '7.4.2' } }),

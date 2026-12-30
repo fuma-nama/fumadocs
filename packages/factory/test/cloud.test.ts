@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { convertArrayToReadableStream } from 'ai/test';
 import { afterEach, expect, test, vi } from 'vitest';
+import { loader } from 'fumadocs-core/source';
 import { createFactory } from '@/cloud';
 
 afterEach(() => {
@@ -170,6 +171,115 @@ test('the chat looks things up in the app, and reports what it finds no answer t
   for (const { headers, body } of sent)
     expect(JSON.stringify([...headers, body])).not.toContain('ada');
   expect(JSON.stringify(sent[1].body.prompt)).toContain('nothing about it');
+});
+
+/** asks the chat, which calls the tools in order, and returns what the model got from them */
+async function lookUp(
+  chat: (request: Request) => Promise<Response>,
+  calls: [tool: string, input: object][],
+  locale?: string,
+) {
+  const answers: Response[] = [];
+  for (const [i, [toolName, input]] of calls.entries())
+    answers.push(
+      stream('tool-calls', {
+        type: 'tool-call',
+        toolCallId: String(i),
+        toolName,
+        input: JSON.stringify(input),
+      }),
+    );
+  const sent = serve(...answers, stream('stop'));
+  const data = { location: '/', title: '', locale };
+  const parts = [
+    { type: 'data-client', data },
+    { type: 'text', text: 'Hi' },
+  ];
+  await (await chat(ask([{ id: 'a', role: 'user', parts }]))).text();
+  const results: string[] = [];
+  for (const { role, content } of sent.at(-1)!.body.prompt)
+    if (role === 'tool') for (const { output } of content) results.push(output.value);
+  return { results, tools: sent[0].body.tools };
+}
+
+test('the chat finds and reads the pages of `source`', async () => {
+  const long = `Intro.\n\n## Install\n\nRun npm.\n\n## Retries\n\nCalls wait for ${'a second '.repeat(100)}`;
+  const { results, tools } = await lookUp(
+    createFactory().chat({
+      source: [
+        loader(
+          {
+            files: [
+              {
+                type: 'page',
+                path: 'client.mdx',
+                data: { title: 'Client', description: 'Of the API', getText: async () => long },
+              },
+            ],
+          },
+          { baseUrl: '/docs' },
+        ),
+        // any other framework
+        () => ({ getPages: () => [{ url: '/', title: 'Home', getText: () => 'Welcome' }] }),
+        // a page that is generated, like of an OpenAPI schema
+        {
+          getPages: () => [
+            {
+              url: '/api',
+              data: {
+                title: 'Users',
+                structuredData: {
+                  headings: [{ id: 'list', content: 'List' }],
+                  contents: [{ heading: 'list', content: 'All accounts.' }],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    }),
+    [
+      ['search_docs', { query: 'retries' }],
+      ['read_docs', { target: 'https://acme.dev/docs/client?a=b#retries' }],
+      ['read_docs', { target: '/' }],
+      ['search_docs', { query: 'accounts' }],
+      ['read_docs', { target: '/api' }],
+      ['read_docs', { target: '/docs/missing' }],
+    ],
+  );
+  expect(tools.map(({ name }: { name: string }) => name)).toEqual(['search_docs', 'read_docs']);
+  const [found] = JSON.parse(results[0]);
+  expect(found).toMatchObject({ url: '/docs/client', title: 'Client' });
+  expect(found.content).toMatch(/^## Retries/);
+  expect(found.content.length).toBe(500);
+  expect(results[1]).toBe(long);
+  expect(results[2]).toBe('Welcome');
+  expect(JSON.parse(results[3])).toMatchObject([{ url: '/api', title: 'Users' }]);
+  expect(results[4]).toContain('## List\n\nAll accounts.');
+  expect(results[5]).toContain('there is no page at /docs/missing');
+});
+
+test('the chat answers in the language of the reader, and follows a source that changes', async () => {
+  let text = 'Alt';
+  let current = { getPages: () => pages('Alt') };
+  const pages = (de: string) => [
+    { url: '/start', title: 'Start', locale: 'en', getText: () => 'Begin' },
+    { url: '/start', title: 'Start', locale: 'de', getText: () => de },
+  ];
+  const chat = createFactory().chat({ source: () => current });
+  const calls: [string, object][] = [
+    ['search_docs', { query: 'Start' }],
+    ['read_docs', { target: '/start' }],
+  ];
+  const { results } = await lookUp(chat, calls, 'de');
+  expect(JSON.parse(results[0])).toHaveLength(1);
+  expect(results[0]).toContain(text);
+  expect(results[1]).toBe(text);
+  expect((await lookUp(chat, calls, 'en')).results[1]).toBe('Begin');
+
+  text = 'Neu';
+  current = { getPages: () => pages('Neu') };
+  expect((await lookUp(chat, calls, 'de')).results[1]).toBe(text);
 });
 
 test('the chat refuses other instructions and long conversations', async () => {
