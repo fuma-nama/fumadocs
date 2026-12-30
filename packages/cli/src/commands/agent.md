@@ -39,6 +39,7 @@ Write them in `content/docs`, in place of the sample pages:
 - Give each task that readers come for a page, the most common first. `index` is the quick start: what the product is for in one sentence, how to install it, and the shortest way to a useful result.
 - Put the options and commands that readers look up in a reference, generated from the code where step 5 has a tool for it.
 - Start a page with the smallest example that works, then add one variation at a time. Rare cases come last.
+- Give a code block a `title`: the path of a file, or `Output` for a result.
 - Show code instead of describing it. Keep a sentence only if readers would do something differently without it.
 - Take samples from the examples and tests of the product, or run them. Read the code to learn what an option does, and leave out what you can't confirm.
 - When the project has docs already, keep their terms and tone.
