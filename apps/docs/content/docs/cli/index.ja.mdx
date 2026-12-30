@@ -21,53 +21,53 @@ npx @fumadocs/cli
 npx @fumadocs/cli init
 ```
 
-アプリとの競合を避けるため、ドキュメントページは独自のプロバイダーとレイアウトを持つ専用のルートグループ (例: Next.js では `app/(docs)`) に追加され、検索 API などのルートハンドラーは[サンプル](https://github.com/fuma-nama/fumadocs/tree/dev/examples)に準拠します。既存のファイルへの変更はごくわずかです。
+アプリとの競合を避けるため、ドキュメントページは専用のルートグループ(Next.js では `app/(docs)` など)に、独自のプロバイダーおよびレイアウトとともに追加されます。検索 API などのルートハンドラーは [examples](https://github.com/fuma-nama/fumadocs/tree/dev/examples) に準拠します。既存のファイルへの変更は、次のわずかな箇所のみです。
 
 * フレームワーク設定への Fumadocs MDX プラグインの追加。
 * グローバル CSS への Fumadocs UI スタイルの追加。
-* テーマ切り替え用に、ルートレイアウトの `<html>` 要素への `suppressHydrationWarning` の追加。
+* テーマ切り替えのための、ルートレイアウトの `<html>` 要素への `suppressHydrationWarning` の追加。
 * `.gitignore` への `.source` の追加。
 
-`--i18n` を指定すると[国際化](/docs/internationalization)をセットアップできます。ドキュメントのルートにはロケールセグメント (ルーターが対応している場合、デフォルトロケールでは省略可能) が付与され、`lib/i18n.ts` 設定が追加されます。Next.js では、ドキュメントのルートに限定したプロキシも追加されます。その他の機能はプロジェクトの i18n 設定に従います。
+[国際化](/docs/internationalization)をセットアップするには、`--i18n` を指定してください。ドキュメントのルートにロケールセグメントが追加され(ルーターが対応していれば、デフォルトロケールでは省略可能)、`lib/i18n.ts` 設定ファイルが作成されます。Next.js の場合は、ドキュメントのルートのみを対象とするプロキシも作成されます。その他の機能は、プロジェクトの i18n 設定に従います。
 
-ファイルを上書きする前には確認が求められます。プロンプトをスキップするには `--yes` を、依存関係を `package.json` に書き込むだけにする (インストールしない) には `--no-install` を指定してください。
+ファイルを上書きする前には確認が行われます。確認をスキップするには `--yes` を、依存関係を `package.json` に書き込むだけにする(インストールは行わない)には `--no-install` を指定してください。
 
 ### 機能 [#features]
 
-プロジェクトで機能を設定すると、必要なコンポーネント &amp; ルートがインストールされ、アプリに自動で組み込まれます。
+プロジェクトに機能を設定すると、必要なコンポーネントとルートがインストールされ、アプリに組み込まれます。
 
 ```package-install
 npx @fumadocs/cli feature ai --provider openrouter
 ```
 
-| 機能            | 説明                                                                                            |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `docs`        | Fumadocs をセットアップします。`init` と同じです。                                                             |
-| `home`        | 書体を統一したデザイン済みのホームページです。`--template` を指定できます。                                                  |
-| `type-table`  | MDX 内で TypeScript の型から生成する[自動型テーブル](/docs/markdown/typescript)です。                             |
-| `twoslash`    | TypeScript のコードブロックで [Twoslash](/docs/markdown/twoslash) による型情報のホバー表示を行います。                   |
-| `ai`          | [AIに質問](/docs/integrations/llms#ask-ai)ダイアログです。`--provider` を指定できます。                          |
-| `llms`        | [LLM 用ルート](/docs/integrations/llms):`llms.txt`、`llms-full.txt`、およびページごとの Markdown です。         |
-| `mcp`         | ドキュメントの検索と閲覧ができる [MCP サーバー](/docs/integrations/llms#mcp-server)です。                            |
-| `webmcp`      | ブラウザ上の AIエージェント向けの [WebMCP](/docs/integrations/llms#webmcp) ツールです(実験的)。                       |
-| `og`          | Takumi または next/og(Next.js のみ)による Open Graph 画像の生成です。`--engine` を指定できます。                      |
-| `search`      | サードパーティの[検索ソリューション](/docs/search)です。`--provider` を指定できます。                                     |
-| `feedback`    | ドキュメントページに表示する[フィードバック](/docs/integrations/feedback)コンポーネントです。                                |
-| `epub`        | [EPUB をエクスポート](/docs/guides/export-epub)するためのルートです。                                           |
-| `lint`        | ESLint(Next.js のみ)、Biome、または Oxlint を設定します。`--linter` を指定できます。                                |
-| `screenshots` | アプリのライトモードとダークモードの[スクリーンショット](/docs/guides/screenshots)です。                                    |
-| `factory`     | ドキュメントを更新する AIエージェント [Factory](/docs/integrations/factory) です。`--workflow`、`--model` を指定できます。 |
+| 機能            | 説明                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `docs`        | Fumadocs をセットアップします。`init` と同じです。                                                     |
+| `home`        | 書体を統一してデザインされたホームページです。`--template`。                                                  |
+| `type-table`  | MDX 内で TypeScript の型から生成する[自動型テーブル](/docs/markdown/typescript)です。                     |
+| `twoslash`    | TypeScript のコードブロックで、[Twoslash](/docs/markdown/twoslash) による型情報をホバー表示します。             |
+| `ai`          | [AIに質問](/docs/integrations/llms#ask-ai)ダイアログです。`--provider`。                          |
+| `llms`        | [LLM 用ルート](/docs/integrations/llms):`llms.txt`、`llms-full.txt`、およびページごとの Markdown です。 |
+| `mcp`         | ドキュメントを検索・閲覧できる [MCP サーバー](/docs/integrations/llms#mcp-server)です。                     |
+| `webmcp`      | ブラウザ上の AIエージェント向けの [WebMCP](/docs/integrations/llms#webmcp) ツールです(実験的)。               |
+| `og`          | Takumi または next/og(Next.js のみ)による Open Graph 画像の生成です。`--engine`。                      |
+| `search`      | サードパーティ製の[検索ソリューション](/docs/search)です。`--provider`。                                    |
+| `feedback`    | ドキュメントページに表示する[フィードバック](/docs/integrations/feedback)コンポーネントです。                        |
+| `epub`        | [EPUB をエクスポート](/docs/guides/export-epub)するためのルートです。                                   |
+| `lint`        | ESLint(Next.js のみ)、Biome、または Oxlint を設定します。`--linter`。                                |
+| `screenshots` | ライトモードとダークモードでのアプリの[スクリーンショット](/docs/guides/screenshots)です。                           |
+| `factory`     | ドキュメントを更新する AIエージェント [Factory](/docs/integrations/factory) です。`--workflow`、`--model`。 |
 
-各機能はプロジェクトの構成に合わせて自動的に調整されます。
+各機能はプロジェクトの構成に応じて調整されます:
 
-* [Macro API](/docs/mdx/macro) を使用した Fumadocs MDX のコレクション:他のコンテンツソースでは `llms`、`mcp`、`epub` を使用できません。
+* [Macro API](/docs/mdx/macro) の Fumadocs MDX コレクション:その他のコンテンツソースでは `llms`、`mcp`、`epub` を使用できません。
 * ドキュメントの `baseUrl`、`src/` ディレクトリ、`next.config.ts`、i18n、静的エクスポート、SPA モード。
-* ファイルベースのルートを使用する React Router:代わりに、登録が必要なルートが出力されます。
-* `@fumadocs/astro` のコレクションを使用する Astro:`ai`、`mcp`、`epub` にはアダプターが必要です。
+* ファイルベースのルートを使用する React Router:代わりに、登録すべきルートが出力されます。
+* `@fumadocs/astro` コレクションを使用する Astro:`ai`、`mcp`、`epub` にはアダプターが必要です。
 
 ルートのパスは `lib/shared.ts` の定数として定義されます。
 
-利用可能なオプションはヘルプで確認できます。
+利用可能なオプションはヘルプで確認できます:
 
 ```package-install
 npx @fumadocs/cli feature -h
@@ -75,15 +75,13 @@ npx @fumadocs/cli feature -h
 
 ### エージェント [#agent]
 
-AIエージェントがドキュメントサイトを構築するためのガイドを出力します。ページの構成と執筆、デザイン、機能を扱います。
+AIエージェント向けに、ドキュメントをセットアップするためのガイドを出力します。空のフォルダーでも既存のプロジェクトでも使用できます。エージェントに次のように依頼してください。
 
-```package-install
-npx @fumadocs/cli agent
+```text
+`npx @fumadocs/cli agent` を使って、このプロジェクトにドキュメントをセットアップして
 ```
 
-また、プロジェクトを読み取り、サイドバーに表示されないページなど、よくあるミスについてのヒントも出力します。
-
-スキルをインストールすると、エージェントがこのコマンドを自律的に実行できるようになります。
+今後の変更でもエージェントの役に立つよう、スキルをインストールしてください：
 
 ```package-install
 npx skills add fuma-nama/fumadocs
@@ -108,7 +106,7 @@ npx @fumadocs/cli add banner files
 CLI は Fumadocs レジストリ (`https://fumadocs.dev/registry`) からコンポーネントの最新バージョンを取得します。
 そのため、インストールしたコンポーネントは常に最新の状態であることが保証されます。
 
-さらに、インポートパスの変換も行います。
+さらに、import パスの変換も行います。
 必ず最新バージョンの CLI を使用してください。
 
 > この仕組みは Shadcn UI から大きな影響を受けています。
@@ -121,11 +119,11 @@ Fumadocs のレイアウトを手軽にカスタマイズする方法です。
 npx @fumadocs/cli customize
 ```
 
-レイアウトを `layouts` にインストールし、ルートファイルのインポート先をそのレイアウトに変更します。
+レイアウトを `layouts` にインストールし、ルートファイルのインポート先をそのレイアウトに書き換えます。
 
 ### Shadcn UI [#shadcn-ui]
 
-`components.json` があるプロジェクトでは、CLI は Shadcn UI のエイリアスに従い、次の処理を行います。
+`components.json` があるプロジェクトでは、CLI は Shadcn UI のエイリアスに従い、次のように動作します。
 
 * `shadcn` プリセットをインストールし、Fumadocs UI にプロジェクトのテーマカラーを適用します。
 * `ui` ディレクトリ内の `button`、`popover`、`collapsible` を再利用します。これらは Shadcn UI と共通の API を持っています。
@@ -135,19 +133,19 @@ Fumadocs 版のコンポーネントは、プロジェクトにまだ存在し�
 
 ### Tree [#tree]
 
-ターミナルで `tree` コマンドを使い、Fumadocs UI の `Files` コンポーネント用のファイルツリーを生成します。
+ターミナルで `tree` コマンドを使用して、Fumadocs UI の `Files` コンポーネント用のファイルツリーを生成します。
 
 ```package-install
 npx @fumadocs/cli tree ./my-dir ./output.tsx
 ```
 
-MDX ファイルを出力することもできます:
+MDX ファイルを出力することもできます。
 
 ```package-install
 npx @fumadocs/cli tree ./my-dir ./output.mdx
 ```
 
-詳細については、ヘルプを参照してください:
+詳しくは、ヘルプを参照してください。
 
 ```package-install
 npx @fumadocs/cli tree -h
