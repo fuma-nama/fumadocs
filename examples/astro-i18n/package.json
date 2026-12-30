@@ -1,6 +1,6 @@
 {
   "name": "example-astro-i18n",
-  "version": "0.0.34",
+  "version": "0.0.35",
   "private": true,
   "type": "module",
   "scripts": {

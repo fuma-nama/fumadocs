@@ -1,3 +1,22 @@
+## @fumadocs/factory@0.2.1
+
+### Answer readers from your docs with `source`
+
+- Pass `source` to `factory.chat()`, like in `factory.config.ts`. It replaces the `docs` in `knowledge` that you had to write, with a search of its own.
+- `knowledge` is optional, for what readers can look up next to your docs.
+- Answers use the pages in the language of the reader.
+
+### Fix plugin hooks and combined jobs
+
+- `changed()` includes the files that earlier plugins wrote, and uncommitted changes with `--since`.
+- The agent can no longer change ignored files that a hook wrote.
+- Pull requests of the `upgrade` job together with other jobs handle comments like other upgrades.
+- A new docs site can have only pages from hooks.
+
+### Create docs sites with Fumapress
+
+Factory can write the docs, look and landing page of a new Fumapress site.
+
 ## @fumadocs/factory@0.2.0
 
 ### Link to the new location of the Factory docs

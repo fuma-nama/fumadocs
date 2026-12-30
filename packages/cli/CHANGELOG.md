@@ -1,3 +1,17 @@
+## @fumadocs/cli@1.12.1
+
+### Load the content of Astro sites with Factory again
+
+- Astro 7.5.2 moved a generated file, so `factory check` failed with "Unexpected error while rendering". Update `@fumadocs/astro` and replace `factory.vite.ts` with `export { default } from '@fumadocs/astro/vite'`.
+
+### Simpler AI chat route for Factory Cloud
+
+`fumadocs feature ai --provider factory` passes `source` to the chat, instead of a search and a reader for your pages.
+
+### Add more features to sites without a `source` loader
+
+`type-table`, `twoslash` and `home` only need your collections and Fumadocs UI now, so they work with Fumapress.
+
 ## @fumadocs/cli@1.12.0
 
 ### Factory Cloud as a provider of the AI chat

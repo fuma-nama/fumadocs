@@ -1,3 +1,9 @@
+## @fumadocs/ai-chat@0.2.2
+
+### Send the language of the reader
+
+The page of a question that `AIChatProvider` sends to your chat route includes its `locale`.
+
 ## @fumadocs/ai-chat@0.2.1
 
 ### Show the number of search results only when it's known
