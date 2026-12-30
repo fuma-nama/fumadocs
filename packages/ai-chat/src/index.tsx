@@ -7,6 +7,7 @@ import type { UIMessage } from 'ai';
 import Link from 'fumadocs-core/link';
 import type { Highlighter } from 'fumadocs-core/highlight';
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button';
 import {
   ArrowUpIcon,
@@ -44,6 +45,8 @@ import { cn } from './cn';
 export interface AIChatClientData {
   location: string;
   title: string;
+  /** the language of the page, on a site that has several */
+  locale?: string | null;
 }
 
 export interface AIChatOptions<Message extends UIMessage = UIMessage> {
@@ -89,6 +92,7 @@ export function AIChatProvider<Message extends UIMessage>({
   const openState = useMemo(() => ({ open, setOpen }), [open]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { chat, toMessage } = options as unknown as AIChatOptions;
+  const { locale } = useI18n();
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape' && open) {
@@ -123,6 +127,7 @@ export function AIChatProvider<Message extends UIMessage>({
                     data: {
                       location: location.href,
                       title: document.title,
+                      locale,
                     } satisfies AIChatClientData,
                   },
                   { type: 'text', text },

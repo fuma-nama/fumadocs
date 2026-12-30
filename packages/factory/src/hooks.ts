@@ -1,4 +1,5 @@
 import type { FactoryPlugin } from './config';
+import type { Edits } from './edits';
 import { changedFiles, type Git, snapshot } from './git';
 import { matches, type PreparedTask, type Result } from './task';
 import { within } from './time';
@@ -22,19 +23,19 @@ interface HookRun {
   log: (message: string) => void;
 }
 
-/**
- * Runs a hook of each plugin, one after the other.
- *
- * @param written - gets the files that the hooks write, with the hash of their content
- * @returns a check for each of them, with the error of one that failed
- */
+interface HookResult extends Pick<Edits, 'written'> {
+  /** one for each hook, with the error of those that failed */
+  checks: Result['checks'];
+}
+
+/** runs a hook of each plugin, one after the other */
 export async function runHooks(
   hook: 'beforeAgent' | 'afterAgent',
   { git, task, plugins, edits, signal, log }: HookRun,
-  written: Map<string, string>,
-): Promise<Result['checks']> {
+): Promise<HookResult> {
   const checks: Result['checks'] = [];
-  if (!plugins.some((plugin) => plugin[hook])) return checks;
+  const written: Edits['written'] = new Map();
+  if (!plugins.some((plugin) => plugin[hook])) return { checks, written };
   let tree = await snapshot(git);
   const changed = new Set(edits);
   if (task.range) {
@@ -71,5 +72,5 @@ export async function runHooks(
     }
     tree = next;
   }
-  return checks;
+  return { checks, written };
 }
