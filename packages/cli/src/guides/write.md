@@ -25,7 +25,7 @@ More than one row can apply: a TypeScript file has `twoslash` and a `title`.
 | A flow or an architecture                                               | Mermaid: https://fumadocs.dev/docs/{framework}/markdown/mermaid.md                                                     |
 | A formula                                                               | Math: https://fumadocs.dev/docs/{framework}/markdown/math.md                                                           |
 
-The descriptions and defaults of a generated table are the comments of the code. Check them: a comment that is wrong or missing is corrected in the code, or below the table when the product is not in this repository.
+The descriptions and defaults of a generated table are the comments of the code. Check them: a comment that is wrong or missing is corrected in the code, or below the table when the product is not in this repository. A type without fields of its own, like a `Record`, has an empty table: show an example of its value instead.
 
 These break a page:
 
@@ -57,6 +57,7 @@ Sending Messages
 - The page renders its `title`, so the content has no `#` heading.
 - A heading is a noun or a gerund that names its section in the words a reader searches for. Headings next to each other have the same form. A name from the code is inline code there too, like ``## `beforeRequest` ``.
 - A section that belongs to another task goes to the page of that task.
+- Every table, option and sample has one page. The other pages link to it, also when one of them is the reference.
 
 | Instead of                      | Write                                       |
 | ------------------------------- | ------------------------------------------- |

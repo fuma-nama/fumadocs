@@ -37,7 +37,7 @@ The time goes to what you do alone, and most of that to what you write. So hand 
    - the guide to follow, printed whole in one call in \`${site}\`: \`${agent} write\` for a page, \`${agent} design\` for the look. Its part "Checking" is not for them
    - "You have 5 minutes. Nobody checks your part after you, so take out what you can't confirm. Don't start or build the site, don't open a browser, and don't test Fumadocs itself."
 
-   The look is the name, the logo, the links, the color scheme, the layout of the docs and the landing page. The landing page keeps its design, and only its content is new. Tell the writer of the reference that type tables are set up: \`<auto-type-table path="./types.ts" name="ButtonProps" />\`, with a \`types.ts\` next to the page that has \`export type { ButtonProps } from 'the-package'\`.
+   The look is the name, the logo, the links, the color scheme, the layout of the docs and the landing page. The landing page keeps its design, and only its content is new. Tell every writer that Twoslash is set up: the language of a TypeScript sample is \`ts twoslash\`, and the checks report the ones that don't compile. Tell the writer of the reference that type tables are set up too: \`<auto-type-table path="./types.ts" name="ButtonProps" />\`, with a \`types.ts\` next to the page that has \`export type { ButtonProps } from 'the-package'\`.
 4. **Make the site agree with itself.** Run \`${agent}\` in the site and correct what it hints at. Read all pages and the \`home-page.tsx\` of the landing page in one call. Correct what two of them say differently, and links to pages that don't exist.
 
 Then finish, and leave the checks below to run after you. Say in your summary how to start the site.`;

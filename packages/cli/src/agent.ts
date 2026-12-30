@@ -27,7 +27,8 @@ export type GuideValues = {
 /** replace each `{name}` with its value */
 export function fillGuide(text: string, values: Record<string, string>): string {
   text = text.trim();
-  for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, value);
+  for (const [name, value] of Object.entries(values))
+    text = text.replaceAll(`{${name}}`, () => value);
   return text;
 }
 
@@ -54,17 +55,20 @@ export interface HintOptions {
   srcDir: string;
 }
 
+/** texts of every home page template */
+const placeholders = [
+  'Say what your product is for in one line.',
+  'Say who it is for, and what they get from it.',
+  'Say what the reader gets from it.',
+];
+
 /** what the agent left undone, and the build doesn't report */
 export async function findHints({ cwd, contentDir, srcDir }: HintOptions): Promise<string[]> {
   const hints: string[] = [];
 
   const homeFile = path.join(srcDir, 'components/home-page.tsx');
   const home = await fs.readFile(path.join(cwd, homeFile), 'utf-8').catch(() => '');
-  // texts of every template
-  if (
-    home.includes('Say what your product is for in one line.') ||
-    home.includes('Say what the reader gets from it.')
-  )
+  if (placeholders.some((text) => home.includes(text)))
     hints.push(`\`${homeFile}\` still has its placeholder text, set the \`content\` at its top.`);
 
   const files = await fs
@@ -79,12 +83,12 @@ export async function findHints({ cwd, contentDir, srcDir }: HintOptions): Promi
 /** pages that the `meta.json` of `dir` lists without a file, or doesn't list */
 async function findMetaHints(cwd: string, dir: string): Promise<string[]> {
   const file = path.join(dir, 'meta.json');
-  const { pages }: { pages?: string[] } = await fs
+  const pages: unknown = await fs
     .readFile(file, 'utf-8')
-    .then(JSON.parse)
+    .then((content) => JSON.parse(content).pages)
     // the build reports it
-    .catch(() => ({}));
-  if (!pages) return [];
+    .catch(() => undefined);
+  if (!Array.isArray(pages)) return [];
 
   const names = new Set<string>();
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
@@ -98,7 +102,9 @@ async function findMetaHints(cwd: string, dir: string): Promise<string[]> {
   const unlisted = new Set(names);
   unlisted.delete('index');
   const missing: string[] = [];
-  for (const item of pages) {
+  for (const entry of pages as string[]) {
+    // `./page` is `page`
+    const item = path.posix.normalize(entry);
     if (item === '...' || item === 'z...a') unlisted.clear();
     // `!page` and `...folder`
     else if (item.startsWith('!')) unlisted.delete(item.slice(1));

@@ -120,6 +120,7 @@ test('agent: hints', async () => {
         '[language]',
         '[Email](mailto:hi@acme.dev)',
         './guides/auth',
+        './usage',
         'missing',
       ],
     }),
@@ -130,6 +131,7 @@ test('agent: hints', async () => {
     'content/docs/api/internal.mdx': '',
     'content/docs/api/meta.json': JSON.stringify({ pages: ['!internal'] }),
     'content/docs/[language]/index.mdx': '',
+    'content/docs/[language]/meta.json': JSON.stringify({ pages: {} }),
   });
 
   expect(output.slice(output.indexOf('## Hints'))).toMatchInlineSnapshot(`
@@ -137,7 +139,7 @@ test('agent: hints', async () => {
 
     - \`components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
     - \`content/docs/meta.json\` lists \`missing\` in \`pages\`, but its folder has no page or folder of that name. Write it, or remove it from \`pages\` and from the links to it, unless a tool generates it.
-    - \`content/docs/meta.json\` sets \`pages\` without \`api\`, \`usage\`, so they are hidden from the sidebar. List them, or add \`"..."\` to include the rest.
+    - \`content/docs/meta.json\` sets \`pages\` without \`api\`, so they are hidden from the sidebar. List them, or add \`"..."\` to include the rest.
     - \`gitConfig\` in \`lib/shared.ts\` still points to the repository of Fumadocs. Set it to yours, and \`appName\` to the name of the site."
   `);
 });
