@@ -4,6 +4,10 @@ const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD'] as const;
 const redirectStatus = new Set([301, 302, 303, 307, 308]);
 const maxRedirects = 20;
 
+// describe the connection to your site, which a reverse proxy can set (e.g. `Connection: upgrade`
+// with Nginx). `fetch()` of Node.js refuses to send them
+const connectionHeaders = ['connection', 'expect', 'keep-alive', 'transfer-encoding', 'upgrade'];
+
 class ProxyError extends Error {
   constructor(
     message: string,
@@ -121,6 +125,7 @@ export function createProxy(options: CreateProxyOptions = {}): Proxy {
     const headers = new Headers(initial.headers);
     // set by `fetch()` from the body, Node.js appends it to a forwarded one (e.g. "5, 5")
     headers.delete('content-length');
+    for (const name of connectionHeaders) headers.delete(name);
     let body = initial.body ? await initial.arrayBuffer() : undefined;
 
     for (let redirects = 0; redirects <= maxRedirects; redirects++) {
