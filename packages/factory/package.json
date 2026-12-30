@@ -1,7 +1,7 @@
 {
   "name": "@fumadocs/factory",
   "version": "0.2.3",
-  "description": "An AI agent that updates your docs when the code changes",
+  "description": "An AI agent that writes and maintains your docs",
   "keywords": [
     "AI",
     "Docs",

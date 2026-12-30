@@ -20,7 +20,7 @@ import {
  *
  * It reads the config of the current checkout, so call it where no agent has edited files yet.
  *
- * @returns `undefined` when the commits change no code, and nothing else is asked for
+ * @returns `undefined` when the commits change no code, and nothing else is asked for, or when the config turns off `sync` for a push
  */
 export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const git = await openGit();
@@ -29,6 +29,7 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const base = await commit(git, task.base ?? 'HEAD');
   if (task.fork) await fetchFork(git, task.fork, task.range?.to);
   const config = await configFor(kind);
+  if (task.push && config.jobs.sync === false) return;
   let change = '';
   const read = async (git: Git, range: Range, ignore: string[], repository?: string) => {
     // all repositories share the room of a message

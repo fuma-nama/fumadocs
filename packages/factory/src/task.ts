@@ -37,6 +37,8 @@ export const taskSchema = z.object({
   jobs: z.array(jobRunSchema).min(1).optional(),
   /** the cron expression of a trigger, its due jobs are the task */
   cron: z.string().optional(),
+  /** whether a push started it, and nobody asked. The config can turn that off with `sync`. */
+  push: z.boolean().optional(),
   /** commits of this repository */
   range: rangeSchema.optional(),
   /** A fork PR can receive suggestions, never a commit to the base repository. */
@@ -82,6 +84,9 @@ export const taskSchema = z.object({
 
 export type Task = z.infer<typeof taskSchema>;
 
+/** the job `sync`, without the commits that it is about */
+export const syncTask = { id: 'changes', title: 'Update the docs for recent changes' };
+
 /** The task for jobs of the config. They share a pull request, so a service starts each on its own. */
 export function jobsTask(jobs: JobRun[]): Task {
   const names: string[] = [];
@@ -106,7 +111,7 @@ export const preparedTaskSchema = taskSchema
     site: z.string().optional(),
     /** what the hooks of plugins can write next to `files`, like translations that the agent leaves alone */
     generated: z.array(z.string()).optional(),
-    /** the jobs of the config, with the milliseconds between their runs, for a service that starts them */
+    /** The jobs of the config, with the milliseconds between their runs, for a service that starts them. `null` is for one that only starts by hand, like `sync` when it's off. */
     schedule: z.record(z.string(), z.number().nullable()).optional(),
     /** open the pull request as a draft */
     draft: z.boolean(),
