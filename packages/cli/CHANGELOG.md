@@ -1,3 +1,15 @@
+## @fumadocs/cli@1.12.3
+
+### Let your AI agent set up docs with `fumadocs agent`
+
+- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.
+- Sub commands like `fumadocs agent write` are removed.
+- The `@fumadocs/cli/agent` export is removed.
+
+### Import styles before other rules in `fumadocs init`
+
+The docs were unstyled in an app whose global CSS file has rules of its own.
+
 ## @fumadocs/cli@1.12.2
 
 ### Shorter hints in `fumadocs agent`
