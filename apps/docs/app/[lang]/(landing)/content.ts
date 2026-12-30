@@ -60,7 +60,7 @@ export const integrations: Record<string, string> = {
   asyncapi: 'Reference pages for your channels and messages.',
   blog: 'A blog with authors and tags, on the same site as your docs.',
   changelog: 'A timeline of your releases, from GitHub.',
-  factory: 'An AI agent that updates your docs when your code changes.',
+  factory: 'An AI agent that writes and maintains your docs.',
   feedback: 'Readers rate each page and tell you what is missing.',
   graphql: 'Reference pages generated from your GraphQL schema.',
   llms: 'Markdown and an MCP server for AI agents.',

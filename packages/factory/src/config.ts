@@ -40,7 +40,7 @@ export interface FactoryConfig {
   checks?: string[];
   /** What the agent can look things up in, next to the repository, by name. It can search the web with models of AI Gateway, unless `web` is `false`. */
   knowledge?: Knowledge;
-  /** Regular work on the docs, by name. Sites with Fumadocs have the weekly job `upgrade`, which upgrades its packages. */
+  /** Work on the docs that starts on its own, by name. `sync` updates them for each push, and sites with Fumadocs have the weekly job `upgrade`, which upgrades its packages. */
   jobs?: Jobs;
   /** More tools for the agent, next to its shell. Called once, when the agent starts. */
   tools?: () => Awaitable<ToolSet>;
@@ -111,7 +111,12 @@ export async function loadConfig(): Promise<LoadedConfig> {
     throw new Error(
       `\`upgrade\` of \`${name}\` is a job now: remove it, and set \`jobs: { upgrade: false }\` if it was \`false\``,
     );
-  return merge(config);
+  const loaded = await merge(config);
+  if (loaded.jobs.sync)
+    throw new Error(
+      `\`sync\` of \`${name}\` is the job for pushes: rename yours, or set \`jobs: { sync: false }\` to turn it off`,
+    );
+  return loaded;
 }
 
 async function merge({ plugins = [], ...own }: FactoryConfig): Promise<LoadedConfig> {

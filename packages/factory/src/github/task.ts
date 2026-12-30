@@ -1,6 +1,6 @@
 import type { GitHubOptions } from '../github';
 import { quote } from '../markdown';
-import { branchPrefix, jobsTask, type Range, type Task } from '../task';
+import { branchPrefix, jobsTask, type Range, syncTask, type Task } from '../task';
 import { connect, type Connection, isOwn, threadOf, tip } from './client';
 import {
   authorizeRequest,
@@ -82,10 +82,11 @@ async function pullTask(
 }
 
 /** @returns `undefined` for a new or a deleted branch */
-function changesTask(range: Range, repository?: string): Task | undefined {
+function pushTask(range: Range, repository?: string): Task | undefined {
   if (/^0+$/.test(range.from) || /^0+$/.test(range.to ?? '')) return;
-  const task = { id: 'changes', title: 'Update the docs for recent changes' };
-  return repository ? { ...task, code: [{ repository, range }] } : { ...task, range };
+  return repository
+    ? { ...syncTask, push: true, code: [{ repository, range }] }
+    : { ...syncTask, push: true, range };
 }
 
 /**
@@ -102,11 +103,12 @@ export async function taskFromEvent(
   switch (name) {
     case 'push':
       if (!event.before || !event.after) return;
-      return changesTask({ from: event.before, to: event.after });
+      return pushTask({ from: event.before, to: event.after });
     case 'workflow_dispatch':
       if (String(event.inputs?.upgrade) === 'true') return jobsTask([{ name: 'upgrade' }]);
-      if (event.inputs?.job) return jobsTask([{ name: event.inputs.job }]);
-      return changesTask({ from: event.inputs?.since || 'HEAD~1' });
+      if (event.inputs?.job && event.inputs.job !== 'sync')
+        return jobsTask([{ name: event.inputs.job }]);
+      return { ...syncTask, range: { from: event.inputs?.since || 'HEAD~1' } };
     case 'schedule':
       return { id: 'jobs', title: 'Docs jobs', cron: event.schedule };
     case 'repository_dispatch': {
@@ -116,7 +118,7 @@ export async function taskFromEvent(
           throw new Error(
             '`client_payload` with a `repository` needs `before` and `after`, the commits of its push',
           );
-        return changesTask({ from: before, to: after }, repository);
+        return pushTask({ from: before, to: after }, repository);
       }
       // of another platform
       if (id === undefined && title === undefined) return;
