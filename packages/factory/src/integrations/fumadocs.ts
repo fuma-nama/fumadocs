@@ -34,10 +34,10 @@ The time goes to what you do alone, and most of that to what you write. So hand 
 3. **Delegate all of it in one call**: one task for each page, and one for the look. A second call would wait for the first. Each task has at most 150 words:
    - the product in one sentence, the list of all pages, and which part is theirs
    - who reads it and what for, and which files and README parts to study
-   - the guide to follow, printed whole in one call in \`${site}\`: \`${agent} write\` for a page, \`${agent} design\` for the look. Its part "Checking" is not for them
+   - the guide to follow, printed whole in one call in \`${site}\`: \`${agent} write\` for a page, \`${agent} design\` for the look
    - "You have 5 minutes. Nobody checks your part after you, so take out what you can't confirm. Don't start or build the site, don't open a browser, and don't test Fumadocs itself."
 
-   The look is the name, the logo, the links, the color scheme, the layout of the docs and the landing page. The landing page keeps its design, and only its content is new. Tell every writer that Twoslash is set up: the language of a TypeScript sample is \`ts twoslash\`, and the checks report the ones that don't compile. Tell the writer of the reference that type tables are set up too: \`<auto-type-table path="./types.ts" name="ButtonProps" />\`, with a \`types.ts\` next to the page that has \`export type { ButtonProps } from 'the-package'\`.
-4. **Make the site agree with itself.** Run \`${agent}\` in the site and correct what it hints at. Read all pages and the \`home-page.tsx\` of the landing page in one call. Correct what two of them say differently, and links to pages that don't exist.
+   The look is the name, the logo, the links, the color scheme, the layout of the docs and the landing page, \`src/components/home-page.tsx\` or \`components/home-page.tsx\`. Everyone has your limits already. Tell every writer that Twoslash is set up: the language of a TypeScript sample is \`ts twoslash\`, and the checks report the ones that don't compile. Tell the writer of the reference that type tables are set up too: \`<auto-type-table path="./types.ts" name="ButtonProps" />\`, with a \`types.ts\` next to the page that has \`export type { ButtonProps } from 'the-package'\`.
+4. **Make the site agree with itself.** Run \`${agent}\` in the site and do what it lists as left to do. Read all pages and the \`home-page.tsx\` of the landing page in one call. Correct what two of them say differently, and links to pages that don't exist.
 
 Then finish, and leave the checks below to run after you. Say in your summary how to start the site.`;

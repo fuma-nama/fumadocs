@@ -16,7 +16,7 @@ const guides = ['plan', 'write', 'design', 'features'];
 const cli = 'npx @fumadocs/cli@latest';
 const [docs, ...optional] = features;
 
-/** print a guide for AI agents, with facts and hints read from the project */
+/** print a guide for AI agents, or the list of them with what is left to do in the project */
 export async function agent(guide?: string, configFile = './cli.json') {
   if (guide !== undefined && !guides.includes(guide))
     throw new Error(`unknown guide: ${guide}, available: ${guides.join(', ')}`);
@@ -32,7 +32,7 @@ export async function agent(guide?: string, configFile = './cli.json') {
     return;
   }
 
-  const { framework, baseDir, source } = project;
+  const { framework } = project;
   const docsUrl = `https://fumadocs.dev/docs/${framework}`;
   const values: GuideValues = {
     framework,
@@ -63,16 +63,20 @@ export async function agent(guide?: string, configFile = './cli.json') {
   else out.push(fillGuide(overview, values));
 
   out.push(describe(project));
-  const hints = await findHints({ cwd: project.cwd, contentDir: source.dir, srcDir: baseDir });
+  if (!guide) out.push(await leftToDo(project));
+
+  console.log(out.join('\n\n'));
+}
+
+async function leftToDo({ cwd, source, baseDir }: Project): Promise<string> {
+  const hints = await findHints({ cwd, contentDir: source.dir, srcDir: baseDir });
   const sharedFile = path.join(baseDir, 'lib/shared.ts');
-  const shared = await fs.readFile(path.join(project.cwd, sharedFile), 'utf-8').catch(() => '');
+  const shared = await fs.readFile(path.join(cwd, sharedFile), 'utf-8').catch(() => '');
   if (shared.includes("user: 'fuma-nama'"))
     hints.push(
       `\`gitConfig\` in \`${sharedFile}\` still points to the repository of Fumadocs. Set it to yours, and \`appName\` to the name of the site.`,
     );
-  if (hints.length > 0) out.push(`## Hints\n\n${hints.map((hint) => `- ${hint}`).join('\n')}`);
-
-  console.log(out.join('\n\n'));
+  return `## Left to Do\n\n${hints.length > 0 ? `- ${hints.join('\n- ')}` : 'Nothing found.'}`;
 }
 
 const favicons: Record<Project['framework'], string> = {

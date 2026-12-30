@@ -56,7 +56,7 @@ registerFeatureCommands(cli, createClientFromDir);
 cli
   .command(
     'agent [guide]',
-    'print a guide for AI agents to build the docs site (plan, write, design, features)',
+    'list the guides for AI agents, or print one (plan, write, design, features)',
   )
   .action((guide: string | undefined, options: { config?: string }) =>
     agent(guide, options.config),

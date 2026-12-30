@@ -1,21 +1,11 @@
-# Build a docs site with Fumadocs
+# Fumadocs
 
-The site is set up. What makes it a real docs site is still to do: content from the actual product, its brand, and the features it needs.
+Read the guide for the task at hand:
 
-Each part has a guide. Read a guide when you start its part:
-
-1. `{command} plan`: study what you document, and plan the pages.
-2. `{command} write`: the syntax and style of pages.
-3. `{command} design`: name, logo, colors and layout.
-4. `{command} features`: search, AI chat, Open Graph images and more.
-
-Find out what you can from the code and the web yourself. Ask the user only for what you can't find, like what to document when it isn't in this repository.
-
-After each part, build the site and run this command again. It reads the project every time, and prints hints on what is left to do:
-
-```bash
-{build}
-{command}
-```
-
-To upgrade Fumadocs, follow https://fumadocs.dev/docs/{framework}/upgrade.md
+- Planning new docs, and organizing the sidebar: `{command} plan`
+- Writing and editing pages: `{command} write`
+- Changing the logo, colors, layout and home page: `{command} design`
+- Customizing the UI, or using your own components: https://fumadocs.dev/docs/{framework}/guides/customize-ui.md
+- Adding features, like AI chat or Open Graph images: `{command} features`
+- Upgrading Fumadocs: https://fumadocs.dev/docs/{framework}/upgrade.md
+- Other tasks: https://fumadocs.dev/llms.txt lists every docs page.

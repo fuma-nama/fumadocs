@@ -43,7 +43,7 @@ test('agent: guide with project facts', async () => {
   const { dir, output } = await run(app);
   expect(output).toContain('agent plan');
   expect(output).toContain('- Framework: next');
-  expect(output).not.toContain('## Hints');
+  expect(output).toContain('Nothing found.');
   expect(await fs.readdir(dir)).not.toContain('cli.json');
 });
 
@@ -62,9 +62,8 @@ test('agent: features of the project', async () => {
 });
 
 test('agent: design guide lists the art styles', async () => {
-  const { output } = await run({ ...app, 'pnpm-lock.yaml': '' }, 'design');
+  const { output } = await run(app, 'design');
   expect(output).toContain('| ----- |\n| `minimal` | one short screen');
-  expect(output).toContain('pnpm run build\n');
   expect(output).not.toMatch(/\{[a-z-]+\}/);
 });
 
@@ -101,7 +100,7 @@ test('agent: unknown guide', async () => {
   await expect(agent('nope')).rejects.toThrow('available: plan, write, design, features');
 });
 
-test('agent: hints', async () => {
+test('agent: what is left to do', async () => {
   const { output } = await run({
     ...app,
     'lib/shared.ts': `export const appName = 'My App';\nexport const gitConfig = { user: 'fuma-nama' };`,
@@ -134,8 +133,8 @@ test('agent: hints', async () => {
     'content/docs/[language]/meta.json': JSON.stringify({ pages: {} }),
   });
 
-  expect(output.slice(output.indexOf('## Hints'))).toMatchInlineSnapshot(`
-    "## Hints
+  expect(output.slice(output.indexOf('## Left to Do'))).toMatchInlineSnapshot(`
+    "## Left to Do
 
     - \`components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
     - \`content/docs/meta.json\` lists \`missing\` in \`pages\`, but its folder has no page or folder of that name. Write it, or remove it from \`pages\` and from the links to it, unless a tool generates it.

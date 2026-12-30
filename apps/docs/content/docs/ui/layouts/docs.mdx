@@ -265,6 +265,73 @@ export function SidebarSeparator({ className, style, children, ...props }: Compo
 }
 ```
 
+### Your Own Sidebar
+
+`slots` replaces a part of the layout, like the `sidebar`. The components of `fumadocs-ui/components/sidebar/base` have the behaviour, like the drawer on phones, and no styles:
+
+```tsx tab="layout.tsx"
+import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { sidebar } from '@/components/sidebar';
+
+<DocsLayout
+  slots={{ sidebar }} // [!code ++]
+  // other props
+/>;
+```
+
+```tsx tab="components/sidebar.tsx"
+'use client';
+import * as Base from 'fumadocs-ui/components/sidebar/base';
+import { createPageTreeRenderer } from 'fumadocs-ui/components/sidebar/page-tree';
+import { type DocsSlots, useDocsLayout } from 'fumadocs-ui/layouts/docs';
+
+// give your own component for each part, like `SidebarItem` for a page
+const PageTree = createPageTreeRenderer({
+  SidebarFolder: Base.SidebarFolder,
+  SidebarFolderContent: Base.SidebarFolderContent,
+  SidebarFolderLink: Base.SidebarFolderLink,
+  SidebarFolderTrigger: Base.SidebarFolderTrigger,
+  SidebarItem: Base.SidebarItem,
+  SidebarSeparator: Base.SidebarSeparator,
+});
+
+function Sidebar() {
+  const { slots } = useDocsLayout();
+  const content = (
+    <>
+      {slots.searchTrigger && <slots.searchTrigger.full />}
+      <Base.SidebarViewport>
+        <PageTree />
+      </Base.SidebarViewport>
+    </>
+  );
+
+  return (
+    <>
+      <aside className="sticky top-(--fd-docs-row-1) flex h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] flex-col border-e p-4 [grid-area:sidebar] md:layout:[--fd-sidebar-width:240px] max-md:hidden">
+        {content}
+      </aside>
+      {/* on phones */}
+      <Base.SidebarDrawerOverlay className="fixed inset-0 z-40 bg-fd-overlay" />
+      <Base.SidebarDrawerContent className="fixed inset-y-0 inset-e-0 z-40 flex w-4/5 flex-col bg-fd-background p-4">
+        {content}
+      </Base.SidebarDrawerContent>
+    </>
+  );
+}
+
+export const sidebar: DocsSlots['sidebar'] = {
+  root: Sidebar,
+  provider: Base.SidebarProvider,
+  trigger: Base.SidebarTrigger,
+  useSidebar: Base.useSidebar,
+};
+```
+
+The sidebar takes its place in the [grid](#the-layout-system) with `grid-area`, and sets its width with `--fd-sidebar-width`.
+
+To start from the code of the default sidebar instead, run `npx @fumadocs/cli add layouts/docs/slots/sidebar`.
+
 ### References
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="SidebarProps" />

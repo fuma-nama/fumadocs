@@ -1,10 +1,10 @@
 # Build a docs site with Fumadocs
 
-There is no Fumadocs site in this folder yet. Do both steps.
+There is no Fumadocs site in this folder. When the site is in another one, like `apps/docs`, run the command there.
 
-## 1. Create the Site
+## New Site
 
-For a new site in a new folder:
+In a new folder:
 
 ```bash
 npx create-fumadocs-app@latest my-docs --template +next+fuma-docs-mdx --install --yes
@@ -14,7 +14,9 @@ npx create-fumadocs-app@latest my-docs --template +next+fuma-docs-mdx --install 
 - `--template` picks the framework: `+next+fuma-docs-mdx` (Next.js), `react-router`, `tanstack-start`, `waku` or `astro`. Use Next.js unless the user asks for another one.
 - The templates for static sites and the other options are listed in https://fumadocs.dev/docs/cli/create-fumadocs-app.md
 
-To add docs to an existing app instead, run this in the folder of the app:
+## Existing App
+
+Run this in the folder of the app:
 
 ```bash
 npx @fumadocs/cli@latest init
@@ -24,13 +26,10 @@ npx @fumadocs/cli@latest init
 - It asks before it overwrites a file. Without a terminal, it keeps the file and prints its name. Pass `--yes` only when every file it writes can be overwritten.
 - To merge a file that the CLI kept, follow the manual installation of the framework, like https://fumadocs.dev/docs/next/manual-installation.md
 
-## 2. Continue in the Site
+## Next
 
-The new site is still a template. Run this command again in the folder of the site:
+In the folder of the site, this lists the guides to plan and write pages, change the look and add features:
 
 ```bash
-cd my-docs
 npx @fumadocs/cli@latest agent
 ```
-
-It prints the guides for planning and writing the pages, design and features. Read them before you write any page.

@@ -1,16 +1,6 @@
-# Design the site
+# Change the look
 
-Choose from what Fumadocs has designed and tested: an art style, a color scheme and a layout that suit the product. With its name, logo and brand color, they make the site look like its product. Don't restyle the components, or build your own for the sidebar, the navbar or the search.
-
-## Find the Brand
-
-| What            | Where to look                                                                   |
-| --------------- | ------------------------------------------------------------------------------- |
-| The logo        | An SVG in the repository, the header of the website, or its favicon             |
-| The brand color | The fill of the logo, a `--primary` CSS variable, or the `theme-color` meta tag |
-| Light or dark   | The default look of the website                                                 |
-
-When the product has no brand, write its name as text and pick one accent color. Keep everything else neutral.
+These are the places for the common changes. The code of the site is yours, so anything else can change too, see "Components" below.
 
 ## Name and Logo
 
@@ -23,9 +13,9 @@ When the product has no brand, write its name as text and pick one accent color.
 
 Links in the navbar and other layout options: https://fumadocs.dev/docs/ui/layouts/links.md
 
-## Art Style
+## Home Page
 
-An art style is a designed home page, `components/home-page.tsx`, and the typefaces of the site, `theme.css`. `studio` also writes `components/home-graphics.tsx`, and shows the product itself on the first screen: a live demo, a picture or its code. Pick the one that suits the brand:
+The home page is a normal page of the app. To start from a designed one, an art style adds `components/home-page.tsx` and the typefaces of the site, `theme.css`:
 
 ```bash
 npx @fumadocs/cli@latest feature home --yes --template <template>
@@ -35,13 +25,7 @@ npx @fumadocs/cli@latest feature home --yes --template <template>
 | ---------------- | ----- |
 | {home-templates} |
 
-The command prints what is left to connect under "What is Next?". Then change only the `content` object at the top of `components/home-page.tsx`, and add the demo and the pictures it shows. The comment on each field says what to write, and `code` is a template string: write a backtick as `` \` `` and `${` as `\${`.
-
-- Show the real thing: a demo that the product already has as a component, copied with its stylesheet, a current screenshot from its repository or website, or code with the output that it printed.
-- Write no other components and styles, and no jokes or slogans that the product doesn't use itself.
-- Delete what is left of the template, like its texts, links and icon, and pictures that no page uses.
-
-When the product already has a website, redirect the home page to the docs and link the website in the navbar. The style still sets the typefaces of the docs.
+The `content` object at the top of the file has the texts, and the components below it are the design. `studio` also adds `components/home-graphics.tsx`, for a live demo, a picture or the code of the product.
 
 ## Colors
 
@@ -57,7 +41,7 @@ The global CSS file imports a color scheme, `fumadocs-ui/css/neutral.css`. Chang
 | `aspen`              | Tinted with olive green                                     |
 | `dusk`, `catppuccin` | Soft, bluish grays, with rose or violet                     |
 
-Set the primary color to the brand color after the imports, where it also replaces the color an art style sets in `theme.css`. It colors the active sidebar item, buttons and highlighted lines of code:
+The primary color is the one of the active sidebar item, buttons and highlighted lines of code. Set it after the imports, where it also replaces the color of an art style:
 
 ```css
 @theme {
@@ -71,7 +55,7 @@ Set the primary color to the brand color after the imports, where it also replac
 }
 ```
 
-Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. All variables: https://fumadocs.dev/docs/ui/theme.md
+`--color-fd-primary-foreground` is the text on buttons. All variables: https://fumadocs.dev/docs/ui/theme.md
 
 Open Graph images have their own color. In the file that imports `fumadocs-ui/og`, pass a translucent tint of the brand color as `primaryColor`, like `rgba(37, 99, 235, 0.3)`, and the logo as `icon`. With Next.js, also set `metadataBase` in the metadata of the root layout to the URL of the site. Without it, the images get a localhost URL outside Vercel.
 
@@ -86,11 +70,14 @@ Open Graph images have their own color. In the file that imports `fumadocs-ui/og
 
 To switch, change `fumadocs-ui/layouts/docs` in the docs layout file and `fumadocs-ui/layouts/docs/page` in the docs page file to the other layout, like `fumadocs-ui/layouts/notebook` and `fumadocs-ui/layouts/notebook/page`. Options: https://fumadocs.dev/docs/ui/layouts.md
 
-## Checking
+## Components
 
-```bash
-{build}
-{command}
-```
+| To change                                                    | Use                                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Parts of a layout, like a banner in the sidebar              | The props of the layout, which take JSX                                                          |
+| The code of a layout                                         | `npx @fumadocs/cli@latest add layouts/docs` copies it into the project. Import the copy instead  |
+| Its sidebar, header or search button                         | The `slots` of the layout take your own components: https://fumadocs.dev/docs/ui/layouts/docs.md |
+| The code of a component                                      | `npx @fumadocs/cli@latest add <component>`                                                       |
+| What Markdown renders, like headings, or your own components | The MDX components of the project                                                                |
 
-Then open the home page and a docs page in light and dark mode. The logo must be visible in both, and the primary color readable as text.
+More: https://fumadocs.dev/docs/{framework}/guides/customize-ui.md

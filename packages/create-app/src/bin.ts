@@ -310,7 +310,7 @@ async function main(defaultName: string | undefined, config: CliOptions): Promis
       commands.map((command) => styleText('cyan', command)).join('\n'),
       `Set your site name and GitHub repository in ${styleText('cyan', path.posix.join(src ? 'src' : appDir, 'lib/shared.ts'))}.`,
       ...notes,
-      styleText('dim', 'AGENTS.md links the Fumadocs docs for AI agents.'),
+      styleText('dim', 'AGENTS.md lists the Fumadocs guides for AI agents.'),
     ].join('\n\n'),
     'Next steps',
   );
