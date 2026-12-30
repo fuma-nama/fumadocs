@@ -125,6 +125,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://docs.tarostarot.com',
   },
   {
+    image: '/showcases/automatio.webp',
+    name: 'Automatio',
+    url: 'https://automatio.ai/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',
