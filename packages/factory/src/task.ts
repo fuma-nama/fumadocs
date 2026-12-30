@@ -122,6 +122,10 @@ export const preparedTaskSchema = taskSchema
 
 export type PreparedTask = z.infer<typeof preparedTaskSchema>;
 
+/** whether a run has to resolve the conflicts of its pull request */
+export const hasConflicts = ({ pull }: Pick<Task, 'pull'>): boolean =>
+  Boolean(pull?.conflicts?.length);
+
 /** of the branches that runs open pull requests from, like `docs-factory/issue-12.mb3k` */
 export const branchPrefix = 'docs-factory/';
 

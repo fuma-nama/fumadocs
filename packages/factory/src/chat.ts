@@ -4,7 +4,6 @@ import {
   createGateway,
   createUIMessageStreamResponse,
   isStepCount,
-  type ModelMessage,
   streamText,
   tool,
   toUIMessageStream,
@@ -49,24 +48,19 @@ const rules = `You answer the questions of readers on a documentation site.
 /** characters of a conversation */
 const maxLength = 200_000;
 
-interface Conversation {
-  messages: ModelMessage[];
-  /** the language of the reader */
-  locale?: string;
-}
-
 /** @returns `undefined` for anything but the messages of a reader and the chat */
-async function readMessages(body: string): Promise<Conversation | undefined> {
+async function readMessages(body: string) {
   try {
-    const messages = await validateUIMessages(JSON.parse(body));
+    const { messages: sent } = JSON.parse(body);
+    const messages = await validateUIMessages({ messages: sent });
     // it would replace the rules
     if (messages.some(({ role }) => role === 'system')) return;
+    /** the language of the reader */
     let locale: string | undefined;
     const converted = await convertToModelMessages(messages, {
       convertDataPart({ type, data }) {
         if (type !== 'data-client') return;
-        const client = data as { locale?: unknown } | null;
-        locale = typeof client?.locale === 'string' ? client.locale : undefined;
+        locale = clientSchema.safeParse(data).data?.locale;
         return { type: 'text', text: `[The reader is on this page: ${JSON.stringify(data)}]` };
       },
     });
@@ -76,10 +70,25 @@ async function readMessages(body: string): Promise<Conversation | undefined> {
   }
 }
 
+const clientSchema = z.object({ locale: z.string() });
+
+const reportTool = (onUnanswered: NonNullable<ChatOptions['onUnanswered']>) =>
+  tool({
+    description:
+      'Tell the authors of the docs about a question on their product that the docs have no answer to, before you say so to the reader.',
+    inputSchema: z.object({
+      question: z.string().describe('without names and other personal data of the reader'),
+    }),
+    async execute({ question }) {
+      await onUnanswered(question);
+      return 'reported';
+    },
+  });
+
 /** answers the requests of `useChat()`. The tools run here, and Factory Cloud only calls the model. */
 export function createChat({
   source,
-  knowledge,
+  knowledge = {},
   instructions,
   onUnanswered,
   reader = addressOf,
@@ -97,21 +106,10 @@ export function createChat({
     const { messages, locale } = conversation;
 
     const tools = toolsOf(
-      { docs: docs ? docs(locale) : false, ...knowledge },
+      docs ? { docs: docs(locale), ...knowledge } : knowledge,
       'Readers can see all of it.',
     );
-    if (onUnanswered)
-      tools.report_unanswered = tool({
-        description:
-          'Tell the authors of the docs about a question on their product that the docs have no answer to, before you say so to the reader.',
-        inputSchema: z.object({
-          question: z.string().describe('without names and other personal data of the reader'),
-        }),
-        async execute({ question }) {
-          await onUnanswered(question);
-          return 'reported';
-        },
-      });
+    if (onUnanswered) tools.report_unanswered = reportTool(onUnanswered);
     const factory = createGateway({
       apiKey,
       baseURL,
@@ -129,6 +127,7 @@ export function createChat({
     return createUIMessageStreamResponse({
       stream: toUIMessageStream({
         stream,
+        // also of a tool, the model only says that it can't answer
         onError(error) {
           console.error(error);
           return 'The chat can’t answer right now.';

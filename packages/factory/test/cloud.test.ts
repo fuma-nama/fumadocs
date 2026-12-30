@@ -256,7 +256,7 @@ test('the chat finds and reads the pages of `source`', async () => {
   expect(results[2]).toBe('Welcome');
   expect(JSON.parse(results[3])).toMatchObject([{ url: '/api', title: 'Users' }]);
   expect(results[4]).toContain('## List\n\nAll accounts.');
-  expect(results[5]).toContain('there is no page at /docs/missing');
+  expect(results[5]).toBe('There is no page at /docs/missing');
 });
 
 test('the chat answers in the language of the reader, and follows a source that changes', async () => {
@@ -280,6 +280,92 @@ test('the chat answers in the language of the reader, and follows a source that 
   text = 'Neu';
   current = { getPages: () => pages('Neu') };
   expect((await lookUp(chat, calls, 'de')).results[1]).toBe(text);
+});
+
+test('one broken page leaves the others to the chat', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  let isDown = true;
+  const chat = createFactory().chat({
+    source: {
+      getPages: () => [
+        { url: '/fine', title: 'Fine', getText: () => 'All good.' },
+        {
+          url: '/broken',
+          title: 'Broken',
+          getText() {
+            if (isDown) throw new Error('the CMS is down');
+            return 'Back again.';
+          },
+        },
+      ],
+    },
+  });
+  const calls: [string, object][] = [
+    ['search_docs', { query: 'broken' }],
+    ['read_docs', { target: '/fine' }],
+    ['read_docs', { target: '/broken' }],
+  ];
+  const { results } = await lookUp(chat, calls);
+  expect(JSON.parse(results[0])).toEqual([{ url: '/broken', title: 'Broken', content: '' }]);
+  expect(results.slice(1)).toEqual(['All good.', 'Error: the CMS is down']);
+  // for the page in the index, and for the tool
+  expect(errors).toHaveBeenCalledTimes(2);
+
+  isDown = false;
+  expect((await lookUp(chat, calls)).results[2]).toBe('Back again.');
+  errors.mockRestore();
+});
+
+test('the chat reads a page by every way to write its URL', async () => {
+  const page = (url: string) => ({ url, title: url, getText: () => `This is ${url}` });
+  const { results } = await lookUp(
+    createFactory().chat({
+      source: {
+        getPages: () => [page('/'), page('/docs/café'), page('https://manual.acme.dev/start')],
+      },
+    }),
+    [
+      ['read_docs', { target: 'https://acme.dev' }],
+      ['read_docs', { target: 'https://acme.dev/docs/caf%C3%A9/?a=b#c' }],
+      ['read_docs', { target: 'https://manual.acme.dev/start#install' }],
+      ['read_docs', { target: 'https://other.dev/start' }],
+    ],
+  );
+  expect(results).toEqual([
+    'This is /',
+    'This is /docs/café',
+    'This is https://manual.acme.dev/start',
+    'There is no page at https://other.dev/start',
+  ]);
+});
+
+test('a site with one language can name it in its UI only', async () => {
+  const { results } = await lookUp(
+    createFactory().chat({
+      source: { getPages: () => [{ url: '/start', title: 'Start', getText: () => '开始' }] },
+    }),
+    [['search_docs', { query: 'start' }]],
+    'cn',
+  );
+  expect(JSON.parse(results[0])).toHaveLength(1);
+});
+
+test('the chat loads a source again after it failed', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  let fails = true;
+  const chat = createFactory().chat({
+    source: {
+      getPages() {
+        if (fails) throw new Error('no connection');
+        return [{ url: '/start', title: 'Start', getText: () => 'Begin' }];
+      },
+    },
+  });
+  const calls: [string, object][] = [['read_docs', { target: '/start' }]];
+  expect((await lookUp(chat, calls)).results).toEqual(['Error: no connection']);
+  fails = false;
+  expect((await lookUp(chat, calls)).results).toEqual(['Begin']);
+  errors.mockRestore();
 });
 
 test('the chat refuses other instructions and long conversations', async () => {

@@ -26,24 +26,15 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
   const git = await openGit();
   const site = siteOf(git);
   const { id, kind } = task;
-  let { request } = task;
   const base = await commit(git, task.base ?? 'HEAD');
-  if (task.fork) {
-    if (!task.range?.to) throw new Error('a fork request needs the head commit');
-    await fetchPull(git, task.fork, task.range.to).catch((cause: unknown) => {
-      throw new Error(
-        `Could not verify the head of #${task.fork}. Ask again after the next push, or run Factory locally on the contributor's branch.`,
-        { cause },
-      );
-    });
-  }
+  if (task.fork) await fetchFork(git, task.fork, task.range?.to);
   const config = await configFor(kind);
   let change = '';
   const read = async (git: Git, range: Range, ignore: string[], repository?: string) => {
     // all repositories share the room of a message
     const room = maxPatches - change.length;
     // a request can be about the edits of the docs
-    const include = repository || request ? undefined : config.include;
+    const include = repository || task.request ? undefined : config.include;
     change += await describeChange(git, range, ignore, { include, room, repository });
     // refs like `HEAD~1` mean another commit after the run checks out a pull request
     return {
@@ -63,28 +54,16 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
       range: range && (await read(await openGit(dir), range, config.ignore, repository)),
     });
   }
-  if (!change && !request && !kind && (range || code.some(({ range }) => range))) return;
+  if (!change && !task.request && !kind && (range || code.some(({ range }) => range))) return;
 
   const files = task.fork ? [] : (task.files ?? filesOf(site, kind, config.include, ignore));
-  let pull = task.fork ? undefined : task.pull;
-  if (pull) await commit(git, pull.head);
-  if (pull?.own) {
-    const { conflicts, blocked } = await checkMerge(git, pull.head, base, files);
-    // a comment keeps working on its branch, while a push starts over from the base
-    if (blocked && id === `pr-${pull.number}`) {
-      pull = { ...pull, own: false };
-      request = `${request ? `${request}\n\n` : ''}This pull request conflicts with its base, and you can't merge them because ${blocked}. Say in your summary that a person has to resolve the conflicts.`;
-    } else if (blocked) pull = undefined;
-    else if (conflicts.length > 0) pull = { ...pull, conflicts };
-  }
   return preparedTaskSchema.parse({
     ...task,
-    request,
+    ...(await continuePull(git, task, base, files)),
     range,
     code,
     change: change || undefined,
     site,
-    pull,
     branch:
       task.branch ?? `${prefixOf(id, branchScope(kind, site, sites))}${Date.now().toString(36)}`,
     base,
@@ -98,6 +77,36 @@ export async function prepare(task: Task): Promise<PreparedTask | undefined> {
     draft: config.draft ?? true,
     limits: config.limits ?? {},
   });
+}
+
+async function fetchFork(git: Git, number: number, head: string | undefined): Promise<void> {
+  if (!head) throw new Error('a fork request needs the head commit');
+  await fetchPull(git, number, head).catch((cause: unknown) => {
+    throw new Error(
+      `Could not verify the head of #${number}. Ask again after the next push, or run Factory locally on the contributor's branch.`,
+      { cause },
+    );
+  });
+}
+
+/** decides whether the run goes on in the pull request of its task, and merges the base into it */
+async function continuePull(
+  git: Git,
+  { id, fork, pull, request }: Task,
+  base: string,
+  files: string[],
+): Promise<Pick<Task, 'pull' | 'request'>> {
+  if (!pull || fork) return { pull: undefined, request };
+  await commit(git, pull.head);
+  if (!pull.own) return { pull, request };
+  const { conflicts, blocked } = await checkMerge(git, pull.head, base, files);
+  if (!blocked) return { pull: conflicts.length > 0 ? { ...pull, conflicts } : pull, request };
+  // a push starts over from the base, while a comment keeps working on its branch
+  if (id !== `pr-${pull.number}`) return { pull: undefined, request };
+  return {
+    pull: { ...pull, own: false },
+    request: `${request ? `${request}\n\n` : ''}This pull request conflicts with its base, and you can't merge them because ${blocked}. Say in your summary that a person has to resolve the conflicts.`,
+  };
 }
 
 /** the conflicts of a merge that the agent can resolve, or the reason why it can't */

@@ -1,6 +1,6 @@
 ---
 packages:
-  '@fumadocs/factory': minor
+  '@fumadocs/factory': patch
 ---
 
 ### Answer readers from your docs with `source`
