@@ -73,7 +73,7 @@ Set the primary color to the brand color after the imports, where it also replac
 
 Set `--color-fd-primary-foreground` too when the text on buttons is hard to read. All variables: https://fumadocs.dev/docs/ui/theme.md
 
-Open Graph images have their own color. In the file that imports `fumadocs-ui/og`, pass a translucent tint of the brand color as `primaryColor`, like `rgba(37, 99, 235, 0.3)`, and the logo as `icon`.
+Open Graph images have their own color. In the file that imports `fumadocs-ui/og`, pass a translucent tint of the brand color as `primaryColor`, like `rgba(37, 99, 235, 0.3)`, and the logo as `icon`. With Next.js, also set `metadataBase` in the metadata of the root layout to the URL of the site. Without it, the images get a localhost URL outside Vercel.
 
 ## Layout
 
@@ -90,7 +90,7 @@ To switch, change `fumadocs-ui/layouts/docs` in the docs layout file and `fumado
 
 ```bash
 {build}
-npx @fumadocs/cli@latest agent
+{command}
 ```
 
 Then open the home page and a docs page in light and dark mode. The logo must be visible in both, and the primary color readable as text.

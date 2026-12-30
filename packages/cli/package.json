@@ -19,6 +19,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./agent": "./dist/agent.js",
     "./codemod": "./dist/codemod/index.js",
     "./config": "./dist/config.js",
     "./features": "./dist/features/index.js",

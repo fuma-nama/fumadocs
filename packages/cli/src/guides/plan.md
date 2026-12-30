@@ -19,14 +19,14 @@ Take every code sample, option, command and endpoint from the sources. Leave out
 
 Fumadocs generates these from the sources. Set up the ones that fit before you write, and never write by hand what a tool generates:
 
-| The product has                                    | Tool                                                                                | Set up                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| A TypeScript type for its options, props or config | `<auto-type-table>`: a table of its fields, with their types, defaults and comments | `npx @fumadocs/cli@latest feature type-table`                  |
-| Code samples in TypeScript                         | Twoslash: the build type-checks each sample, and the reader sees the types on hover | `npx @fumadocs/cli@latest feature twoslash`                    |
-| A UI that the reader works in                      | Screenshots of the running app, in light and dark mode                              | `npx @fumadocs/cli@latest feature screenshots`                 |
-| An OpenAPI schema                                  | An API reference with a playground                                                  | https://fumadocs.dev/docs/{framework}/integrations/openapi.md  |
-| A GraphQL schema                                   | A reference of its types and operations                                             | https://fumadocs.dev/docs/{framework}/integrations/graphql.md  |
-| An AsyncAPI schema                                 | A reference of its channels and messages                                            | https://fumadocs.dev/docs/{framework}/integrations/asyncapi.md |
+| The product has                                    | Tool                                                                                | Set up        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------- |
+| A TypeScript type for its options, props or config | `<auto-type-table>`: a table of its fields, with their types, defaults and comments | {type-table}  |
+| Code samples in TypeScript                         | Twoslash: the build type-checks each sample, and the reader sees the types on hover | {twoslash}    |
+| A UI that the reader works in                      | Screenshots of the running app, in light and dark mode                              | {screenshots} |
+| An OpenAPI schema                                  | An API reference with a playground                                                  | {openapi}     |
+| A GraphQL schema                                   | A reference of its types and operations                                             | {graphql}     |
+| An AsyncAPI schema                                 | A reference of its channels and messages                                            | {asyncapi}    |
 
 The tools read the product itself. When it is a package from npm and not in this repository, add it to the `devDependencies` of the site.
 
@@ -55,7 +55,7 @@ Most products need one flat set of pages. Use another structure only when the pr
 | Has SDKs in several programming languages, or runs on several frameworks, and the tasks are the same for each | One `[language]` folder: a page is written once and generated per language, with a switcher in the sidebar. See below                           |
 | Has parts with their own readers, like a dashboard, an API and a CLI                                          | A folder per part with `"root": true` in its `meta.json`: each part is a tab with its own sidebar. https://fumadocs.dev/docs/ui/layouts/docs.md |
 | Keeps older versions that people still use                                                                    | A folder per version with `"root": "version"`. https://fumadocs.dev/docs/{framework}/navigation.md                                              |
-| Is read in several human languages, and the user asked for translations                                       | Internationalization. https://fumadocs.dev/docs/{framework}/internationalization.md                                                             |
+| Is read in several human languages, and the user asked for translations                                       | Internationalization. {internationalization}                                                                                                    |
 
 Its meta file lists the values, and `root` makes the switcher:
 
@@ -130,4 +130,4 @@ A `meta.json` sets the order of a folder, and `---Name---` is a section label:
 
 More: https://fumadocs.dev/docs/headless/page-conventions.md
 
-Then write the pages one by one with `npx @fumadocs/cli@latest agent write`.
+Then write the pages one by one with `{command} write`.

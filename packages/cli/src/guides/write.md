@@ -6,24 +6,24 @@ Pages are MDX files in the content directory. Their syntax is at the end of this
 
 More than one row can apply: a TypeScript file has `twoslash` and a `title`.
 
-| To show                                                                 | Use                                                                                                                             |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Options, props or config with a TypeScript type                         | `<auto-type-table>`, set up by `npx @fumadocs/cli@latest feature type-table`. Never write it by hand, also not as `<TypeTable>` |
-| Options without a type, like CLI flags or the parameters of an endpoint | A Markdown table. Put a backslash before a pipe in a cell, also in inline code                                                  |
-| An install command                                                      | An `npm` code block, never tabs for package managers                                                                            |
-| A TypeScript sample                                                     | `ts twoslash` as the language, set up by `npx @fumadocs/cli@latest feature twoslash`: the build type-checks it                  |
-| A file that the reader creates or edits                                 | A code block with its path as the `title`. A snippet for the reader's own code has no title: never make up a file name          |
-| The result of a command or a request                                    | A code block titled `Output` or `Response`, right after it                                                                      |
-| A code file of this repository, like a tested example                   | `<include>`                                                                                                                     |
-| Alternatives of one step in code only, like languages                   | Code blocks with a `tab`, never a section for each                                                                              |
-| Alternatives of one step with text or images, like operating systems    | `<Tabs>`                                                                                                                        |
-| A procedure whose order matters                                         | `<Steps>`, whose headings are imperatives like `Install the CLI`                                                                |
-| Files and folders                                                       | `<Files>`                                                                                                                       |
-| Questions and answers, like troubleshooting                             | `<Accordions>`                                                                                                                  |
-| The one thing a reader must not miss                                    | `<Callout>`                                                                                                                     |
-| Pages that a reader picks from, like on `index`                         | `<Cards>`. The footer of a page already links the next one                                                                      |
-| A flow or an architecture                                               | Mermaid: https://fumadocs.dev/docs/{framework}/markdown/mermaid.md                                                              |
-| A formula                                                               | Math: https://fumadocs.dev/docs/{framework}/markdown/math.md                                                                    |
+| To show                                                                 | Use                                                                                                                    |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Options, props or config with a TypeScript type                         | `<auto-type-table>`, set up by {type-table}. Never write it by hand, also not as `<TypeTable>`                         |
+| Options without a type, like CLI flags or the parameters of an endpoint | A Markdown table. Put a backslash before a pipe in a cell, also in inline code                                         |
+| An install command                                                      | An `npm` code block, never tabs for package managers                                                                   |
+| A TypeScript sample                                                     | `ts twoslash` as the language, set up by {twoslash}: the build type-checks it                                          |
+| A file that the reader creates or edits                                 | A code block with its path as the `title`. A snippet for the reader's own code has no title: never make up a file name |
+| The result of a command or a request                                    | A code block titled `Output` or `Response`, right after it                                                             |
+| A code file of this repository, like a tested example                   | `<include>`                                                                                                            |
+| Alternatives of one step in code only, like languages                   | Code blocks with a `tab`, never a section for each                                                                     |
+| Alternatives of one step with text or images, like operating systems    | `<Tabs>`                                                                                                               |
+| A procedure whose order matters                                         | `<Steps>`, whose headings are imperatives like `Install the CLI`                                                       |
+| Files and folders                                                       | `<Files>`                                                                                                              |
+| Questions and answers, like troubleshooting                             | `<Accordions>`                                                                                                         |
+| The one thing a reader must not miss                                    | `<Callout>`                                                                                                            |
+| Pages that a reader picks from, like on `index`                         | `<Cards>`. The footer of a page already links the next one                                                             |
+| A flow or an architecture                                               | Mermaid: https://fumadocs.dev/docs/{framework}/markdown/mermaid.md                                                     |
+| A formula                                                               | Math: https://fumadocs.dev/docs/{framework}/markdown/math.md                                                           |
 
 The descriptions and defaults of a generated table are the comments of the code. Check them: a comment that is wrong or missing is corrected in the code, or below the table when the product is not in this repository.
 
@@ -54,7 +54,8 @@ Sending Messages
 
 - Order the sections by need: what most readers do first, then its variations, then the rare cases.
 - `##` is a topic, and `###` a part of it, like a variation, or an option that needs an example. Group related sections under one `##` instead of listing them all as `##`. A `##` with a single `###` needs no `###`.
-- A heading is a noun or a gerund that names its section in the words a reader searches for. Headings next to each other have the same form.
+- The page renders its `title`, so the content has no `#` heading.
+- A heading is a noun or a gerund that names its section in the words a reader searches for. Headings next to each other have the same form. A name from the code is inline code there too, like ``## `beforeRequest` ``.
 - A section that belongs to another task goes to the page of that task.
 
 | Instead of                      | Write                                       |
@@ -77,7 +78,7 @@ Sending Messages
 - Give complete examples that run when copied, with every import, lines like `'use client'`, and the real names of the product.
 - Show what has a form: the fields of an object, an option, a file or a command are a code block or a table, never a sentence that lists them.
 - The sentence before a code block says when or why to use the code. It never describes what the code shows: when there is nothing to add, the heading is enough.
-- Keep a sentence only if the reader would do something differently without it. Leave out how the product works inside, its history, and where you learned a fact.
+- Keep a sentence only if the reader would do something differently without it. Leave out how the product works inside, its history, and where you learned a fact, like "the schema says".
 - A paragraph makes one point, in one or two short sentences.
 - No introductions, summaries or conclusions, and no "Step 1:" or emoji in headings.
 
@@ -94,7 +95,7 @@ Sending Messages
 
 ```bash
 {build}
-npx @fumadocs/cli@latest agent
+{command}
 ```
 
-Look for errors in the output of the build, also when it passes. The second command prints hints on the content. Then read each page again as its reader, and delete what they would not miss.
+Look for errors in the output of the build, also when it passes. The second command prints hints on what is left to do. Then read each page again as its reader, and delete what they would not miss.
