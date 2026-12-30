@@ -3,7 +3,7 @@ import { defineConfig } from 'tsdown';
 
 export default defineConfig({
   entry: [
-    './src/{index,config,agent}.ts',
+    './src/{index,config}.ts',
     './src/registry/installer.ts',
     './src/{codemod,project}/index.ts',
     './src/features/*.ts',

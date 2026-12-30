@@ -8,7 +8,7 @@ import {
 } from 'fumadocs-ui/components/codeblock';
 import type { ComponentProps, CSSProperties } from 'react';
 
-// The text of the home page. Change it for your product, the design works as it is.
+// The text of the home page. The design is below, and yours to change too.
 export const content = {
   // the product's name: its first letter is drawn large as the page's picture
   name: 'Product',

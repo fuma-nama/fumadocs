@@ -7,7 +7,7 @@ import {
 } from 'fumadocs-ui/components/codeblock';
 import { DynamicCodeBlock } from 'fumadocs-ui/components/dynamic-codeblock';
 
-// The text of the home page. Change it for your product, the design works as it is.
+// The text of the home page. The design is below, and yours to change too.
 export const content = {
   // the product's name as people write it: the page draws it in constructed lettering
   name: 'Product',

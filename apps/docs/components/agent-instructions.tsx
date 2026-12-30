@@ -11,7 +11,7 @@ export function AgentInstructions({ framework }: { framework?: Framework }) {
       <p>
         AI agents: to set up Fumadocs{framework && ` on ${frameworkName(framework)}`}, run{' '}
         <code>npx @fumadocs/cli@latest agent</code> in the folder of the project, or in an empty
-        folder for a new site. Follow the guides it prints instead of the steps of this page.
+        folder for a new site. Follow the guide it prints instead of the steps of this page.
       </p>
     );
 
