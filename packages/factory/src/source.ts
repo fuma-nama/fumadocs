@@ -10,6 +10,12 @@ export type SourceInput = Source | (() => Awaitable<Source>);
 
 export interface SourcePage {
   url: string;
+  /** Its title, description and content in Markdown, for the chat. Pages of Fumadocs have them in `data`. */
+  title?: string;
+  description?: string;
+  getText?: () => Awaitable<string | undefined>;
+  /** the language of a site that has several */
+  locale?: string;
   /** its file, to name it when it fails */
   absolutePath?: string;
   /** loads the content, and throws for a mistake in it */
@@ -18,8 +24,11 @@ export interface SourcePage {
   data?: object;
 }
 
+export const loadSources = (input: SourceInput | SourceInput[]): Promise<Source[]> =>
+  Promise.all([input].flat().map(async (item) => (typeof item === 'function' ? item() : item)));
+
 /** loads all pages, and returns what fails */
-export async function checkPages(source: SourceInput | SourceInput[]): Promise<string> {
+export async function checkPages(input: SourceInput | SourceInput[]): Promise<string> {
   // the pages of a dynamic file often fail alike
   const problems = new Set<string>();
   const checks: Promise<void>[] = [];
@@ -34,10 +43,8 @@ export async function checkPages(source: SourceInput | SourceInput[]): Promise<s
       problems.add(`${absolutePath ?? url}: ${(error as Error).message}\n\n`);
     }
   };
-  for (const item of [source].flat()) {
-    const loaded = typeof item === 'function' ? await item() : item;
-    for (const page of await loaded.getPages()) checks.push(check(page));
-  }
+  for (const source of await loadSources(input))
+    for (const page of await source.getPages()) checks.push(check(page));
   await Promise.all(checks);
   return Array.from(problems).join('');
 }

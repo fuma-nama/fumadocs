@@ -132,7 +132,7 @@ function defaultBranch(cwd: string): string {
 export const factory = {
   id: 'factory',
   title: 'Fumadocs Factory',
-  description: 'an AI agent that updates your docs when the code changes',
+  description: 'an AI agent that writes and maintains your docs',
   options: {
     workflow: {
       message: 'Add a workflow that runs it in GitHub Actions?',

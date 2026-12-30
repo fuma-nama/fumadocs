@@ -265,6 +265,33 @@ export function SidebarSeparator({ className, style, children, ...props }: Compo
 }
 ```
 
+### Replace Sidebar
+
+To build your own sidebar, start from the default one with Fumadocs CLI:
+
+```bash
+npx @fumadocs/cli add layouts/docs/slots/sidebar
+```
+
+Edit the installed file, then pass its components to the `slots` option:
+
+```tsx title="layout.tsx"
+import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from '@/layouts/docs/slots/sidebar';
+
+<DocsLayout
+  slots={{
+    sidebar: {
+      root: Sidebar,
+      provider: SidebarProvider,
+      trigger: SidebarTrigger,
+      useSidebar,
+    },
+  }}
+  // other props
+/>;
+```
+
 ### References
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="SidebarProps" />

@@ -1,9 +1,35 @@
 ---
 title: Jobs
-description: Repeat work on your docs, like fixing broken examples.
+description: Work on your docs that starts on its own.
 ---
 
-Factory updates your docs when your code changes. For work that has to happen regularly instead, add a job to your config:
+Factory maintains your docs in jobs, which start after a push or on a schedule.
+
+## Built-in Jobs
+
+### Syncing with Code
+
+The job `sync` updates outdated pages when you push code to the default branch. To only [start it yourself](#starting-jobs), turn it off:
+
+```ts title="factory.config.ts"
+jobs: {
+  sync: false,
+}
+```
+
+### Upgrading Fumadocs
+
+On sites with Fumadocs or Fumapress, the weekly job `upgrade` upgrades the Fumadocs packages and migrates your code to the new versions. To turn it off:
+
+```ts title="factory.config.ts"
+jobs: {
+  upgrade: false,
+}
+```
+
+## Adding Jobs
+
+Describe other recurring work in your config:
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -24,7 +50,9 @@ export default defineConfig({
 });
 ```
 
-Factory opens a pull request with the edits. To start a job yourself:
+Factory opens a pull request with the edits. A job without `every` only runs when you start it.
+
+## Starting Jobs
 
 ```bash tab="GitHub Actions"
 gh workflow run docs-factory.yml -f job=examples
@@ -34,7 +62,9 @@ gh workflow run docs-factory.yml -f job=examples
 npx --no @fumadocs/factory run --job examples
 ```
 
-On Factory Cloud, select **Run** next to the job in the **Settings** of the docs site. A job without `every` only runs when you start it.
+With these commands, `sync` only covers the last commit. To cover more, add `-f since=v1.2.0` in GitHub Actions, or `--since v1.2.0` locally.
+
+On Factory Cloud, select **Run** next to the job in the **Settings** of the docs site.
 
 ## Using External Data
 
@@ -80,13 +110,3 @@ schedule:
 ```
 
 Keep a single `cron` for all jobs. Jobs that are due at the same time share a pull request.
-
-## Upgrading Fumadocs
-
-Sites with Fumadocs or Fumapress have a weekly job named `upgrade`. It upgrades the Fumadocs packages and migrates your code to the new versions. To turn it off:
-
-```ts title="factory.config.ts"
-jobs: {
-  upgrade: false,
-}
-```

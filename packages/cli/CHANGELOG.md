@@ -1,3 +1,40 @@
+## @fumadocs/cli@1.12.3
+
+### Let your AI agent set up docs with `fumadocs agent`
+
+- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.
+- Sub commands like `fumadocs agent write` are removed.
+- The `@fumadocs/cli/agent` export is removed.
+
+### Import styles before other rules in `fumadocs init`
+
+The docs were unstyled in an app whose global CSS file has rules of its own.
+
+## @fumadocs/cli@1.12.2
+
+### Shorter hints in `fumadocs agent`
+
+- The hints are on what is left to do, like a page that `meta.json` lists without its file. The rules on style are in the guide to write pages.
+- The project facts name no files that a site may not have.
+
+### Print the guides from your own CLI
+
+For frameworks on top of Fumadocs, `@fumadocs/cli/agent` has the guides to plan and write pages, and the hints.
+
+## @fumadocs/cli@1.12.1
+
+### Load the content of Astro sites with Factory again
+
+- Astro 7.5.2 moved a generated file, so `factory check` failed with "Unexpected error while rendering". Update `@fumadocs/astro` and replace `factory.vite.ts` with `export { default } from '@fumadocs/astro/vite'`.
+
+### Simpler AI chat route for Factory Cloud
+
+`fumadocs feature ai --provider factory` passes `source` to the chat, instead of a search and a reader for your pages.
+
+### Add more features to sites without a `source` loader
+
+`type-table`, `twoslash` and `home` only need your collections and Fumadocs UI now, so they work with Fumapress.
+
 ## @fumadocs/cli@1.12.0
 
 ### Factory Cloud as a provider of the AI chat

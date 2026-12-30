@@ -125,6 +125,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://docs.tarostarot.com',
   },
   {
+    image: '/showcases/automatio.webp',
+    name: 'Automatio',
+    url: 'https://automatio.ai/docs',
+  },
+  {
     image: '/showcases/gtm-engine.webp',
     name: 'GTM Engine Docs',
     url: 'https://docs.gtmengine.ai',

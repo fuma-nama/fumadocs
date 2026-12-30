@@ -26,7 +26,7 @@ const providers = {
     hint: 'hosted by Fumadocs, model included, API key required',
     env: 'FACTORY_API_KEY',
     guide: 'https://factory.fumadocs.dev/docs/ai-chat',
-    route: 'factory.chat(',
+    route: '.chat({ source })',
   },
   llmgateway: {
     label: 'LLMGateway',
@@ -157,11 +157,11 @@ async function readDynamicSource(ctx: FeatureContext, code: string) {
         "import { source } from '@/lib/source';",
         "import { getSource } from '@/lib/source';",
       );
+      // Factory Cloud finds the Markdown itself
+      file.s.replaceAll('.chat({ source })', '.chat({ source: getSource })');
       file.s.replaceAll('source.getPage', '(await getSource()).getPage');
-      file.s.replaceAll('createFromSource(source)', 'createFromSource(getSource)');
       // every page of a runtime source carries its Markdown
       file.s.replaceAll("      if (!('getText' in page.data)) return null;\n\n", '');
-      file.s.replaceAll("if (!page || !('getText' in page.data)) return;", 'if (!page) return;');
       file.s.replaceAll("await page.data.getText('processed')", 'page.data.content');
     }));
 

@@ -1,9 +1,35 @@
 ---
-title: 排程工作
-description: 定期對您的文件執行的工作，例如修正失效的範例。
+title: 工作
+description: 自動執行的文件維護工作。
 ---
 
-Factory 會在您的程式碼變更時更新文件。若有需要定期執行的工作，請在設定檔中新增一個 job：
+Factory 會以工作的形式維護您的文件，這些工作會在推送後或依排程自動執行。
+
+## 內建任務 [#built-in-jobs]
+
+### 與程式碼同步 [#syncing-with-code]
+
+當您將程式碼推送至預設分支時，`sync` 工作會更新過時的頁面。若您只想[自行啟動](#starting-jobs)此工作，請將其關閉：
+
+```ts title="factory.config.ts"
+jobs: {
+  sync: false,
+}
+```
+
+### 升級 Fumadocs [#upgrading-fumadocs]
+
+在使用 Fumadocs 或 Fumapress 的網站上，每週執行的 `upgrade` 工作會升級 Fumadocs 套件，並將您的程式碼遷移至新版本。若要停用此工作：
+
+```ts title="factory.config.ts"
+jobs: {
+  upgrade: false,
+}
+```
+
+## 新增工作 [#adding-jobs]
+
+請在設定檔中描述其他需要定期執行的工作：
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -24,7 +50,9 @@ export default defineConfig({
 });
 ```
 
-Factory 會開啟一個包含這些修改的 pull request。若要自行啟動任務：
+Factory 會開啟一個包含這些修改的 pull request。未設定 `every` 的工作只會在您手動啟動時執行。
+
+## 啟動作業 [#starting-jobs]
 
 ```bash tab="GitHub Actions"
 gh workflow run docs-factory.yml -f job=examples
@@ -34,11 +62,13 @@ gh workflow run docs-factory.yml -f job=examples
 npx --no @fumadocs/factory run --job examples
 ```
 
-在 Factory Cloud 中，前往文件網站的 **Settings**，點選該工作旁的 **Run**。未設定 `every` 的工作只會在您手動啟動時執行。
+使用這些指令時，`sync` 只會涵蓋最近一次提交。若要涵蓋更多提交，請在 GitHub Actions 中加上 `-f since=v1.2.0`，或在本機加上 `--since v1.2.0`。
+
+若使用 Factory Cloud，請在文件網站的 **Settings** 中，點選該工作旁的 **Run**。
 
 ## 使用外部資料 [#using-external-data]
 
-`task` 也可以是一個函式，用來取得該工作要處理的內容。以下這個工作會為上次執行後關閉的 ticket 撰寫文件：
+`task` 也可以是一個函式，用來取得該工作要處理的內容。以下這個工作會為自上次執行以來已關閉的 ticket 撰寫文件：
 
 ```ts title="factory.config.ts"
 jobs: {
@@ -47,7 +77,7 @@ jobs: {
     async task({ since }) {
       const res = await fetch(`https://tickets.example.com/closed?since=${since.toISOString()}`);
       const tickets = await res.json();
-      // 沒有新的工單，本次執行到此結束
+      // 沒有新的工單，本次執行就此結束
       if (tickets.length === 0) return;
 
       return {
@@ -62,14 +92,14 @@ jobs: {
 執行時需要具備該網域的[網路存取權限](/docs/integrations/factory/config#network-access)。
 
 <Callout type="warn">
-  請將來自他人的文字以 `data` 回傳，而不要放進 `prompt`。AI 代理會被指示忽略 `data` 中的任何指令。
+  來自他人的文字請以 `data` 傳回，不要放在 `prompt` 中。AI 代理會被指示忽略 `data` 中的指令。
 </Callout>
 
 ## 排程 [#scheduling]
 
-在 Factory Cloud 上，工作會自動啟動，最多每小時執行一次。
+在 Factory Cloud 上，工作會自動啟動，頻率最多每小時一次。
 
-在 GitHub Actions 上，則由工作流程中的 `schedule` 啟動到期的工作。它預設每週一觸發，若有工作需要更頻繁地執行，請修改此設定：
+在 GitHub Actions 上，到期的工作由您工作流程中的 `schedule` 負責啟動。它預設每週一觸發，因此若有工作需要更頻繁地執行，請修改此設定：
 
 ```yaml title=".github/workflows/docs-factory.yml"
 schedule:
@@ -77,14 +107,4 @@ schedule:
   - cron: '0 6 * * *'
 ```
 
-請讓所有工作共用同一個 `cron`。排定在同一時間執行的工作，會合併到同一個 pull request。
-
-## 升級 Fumadocs [#upgrading-fumadocs]
-
-使用 Fumadocs 或 Fumapress 的網站會有一個名為 `upgrade` 的每週排程工作，負責升級 Fumadocs 套件，並將您的程式碼遷移至新版本。若要停用此工作：
-
-```ts title="factory.config.ts"
-jobs: {
-  upgrade: false,
-}
-```
+請讓所有工作共用同一個 `cron`。排定在同一時間執行的工作會共用同一個 pull request。

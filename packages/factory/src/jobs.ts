@@ -6,8 +6,10 @@ import { textOf } from './text';
 
 /**
  * Jobs by name, in letters, digits, `-` and `_`. A job replaces the one of a plugin with the same name, and `false` only removes it.
+ *
+ * `sync` is built in: it updates the docs for each push, unless it's `false`. You can still start it yourself then.
  */
-export type Jobs = Record<string, Job | false>;
+export type Jobs = Record<string, Job | false> & { sync?: false };
 
 /** Work for the agent that no change of the code asks for. */
 export interface Job {
@@ -58,6 +60,8 @@ export async function requestOfJobs(
 export function scheduleOf(jobs: Jobs): NonNullable<PreparedTask['schedule']> {
   const schedule: NonNullable<PreparedTask['schedule']> = {};
   for (const [name, job] of Object.entries(jobs)) if (job) schedule[name] = job.every || null;
+  // the service starts it for pushes otherwise
+  if (jobs.sync === false) schedule.sync = null;
   return schedule;
 }
 

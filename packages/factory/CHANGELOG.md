@@ -1,3 +1,43 @@
+## @fumadocs/factory@0.2.4
+
+### Updates for pushes are the job `sync`
+
+- `jobs: { sync: false }` in `factory.config.ts` stops pushes from starting Factory.
+- `--job sync` and the `job` input of the workflow start it by hand.
+- The name `sync` is reserved, rename your own job if it has it.
+
+## @fumadocs/factory@0.2.3
+
+### Keep the built-in design when Factory creates a docs site
+
+New docs sites use the built-in layouts, components and landing page with your brand, unless you ask for something else.
+
+## @fumadocs/factory@0.2.2
+
+### Create sites with the guides of Fumapress
+
+- New sites with Fumapress follow `npx fumapress agent`, which describes the files and options they have.
+- The landing page of a new site keeps its design, and the agent writes its content.
+
+## @fumadocs/factory@0.2.1
+
+### Answer readers from your docs with `source`
+
+- Pass `source` to `factory.chat()`, like in `factory.config.ts`. It replaces the `docs` in `knowledge` that you had to write, with a search of its own.
+- `knowledge` is optional, for what readers can look up next to your docs.
+- Answers use the pages in the language of the reader.
+
+### Fix plugin hooks and combined jobs
+
+- `changed()` includes the files that earlier plugins wrote, and uncommitted changes with `--since`.
+- The agent can no longer change ignored files that a hook wrote.
+- Pull requests of the `upgrade` job together with other jobs handle comments like other upgrades.
+- A new docs site can have only pages from hooks.
+
+### Create docs sites with Fumapress
+
+Factory can write the docs, look and landing page of a new Fumapress site.
+
 ## @fumadocs/factory@0.2.0
 
 ### Link to the new location of the Factory docs

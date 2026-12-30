@@ -23,6 +23,7 @@ import {
   type PreparedTask,
   preparedTaskSchema,
   prefixOf,
+  syncTask,
   type Task,
   taskSchema,
 } from './task';
@@ -48,7 +49,7 @@ Tasks, the event of the CI job by default:
   --since <ref>         the changes since a commit, with uncommitted ones
   --issue <id>          an issue, or a ticket of another platform
   --request <text>      your own words
-  --job <name>          a job of the config, like \`upgrade\`
+  --job <name>          a job, like \`upgrade\`, or \`sync\` for the last commit or --since
   --init                write the config, or make it load and review it
 
 Options:
@@ -111,7 +112,9 @@ async function readTask(
   // an empty one would leave the task to the event
   if ([since, issue, request, job].includes(''))
     throw new Error('`--since`, `--issue`, `--request` and `--job` need a value');
-  const asked = since ? { from: since } : undefined;
+  // the same commit as in a workflow that is started by hand
+  const from = since ?? (job === 'sync' ? 'HEAD~1' : undefined);
+  const asked = from ? { from } : undefined;
   const code: NonNullable<Task['code']> = [];
   for (const dir of dirs) {
     const git = await openGit(dir);
@@ -120,10 +123,11 @@ async function readTask(
   }
   const range = code.length > 0 ? undefined : asked;
   let task: Task | undefined;
-  if (job) task = jobsTask([{ name: job }]);
+  if (job === 'sync') task = { ...syncTask, range };
+  else if (job) task = jobsTask([{ name: job }]);
   else if (init) task = { id: 'setup', title: 'Set up Fumadocs Factory', kind: 'init' };
   else if (request) task = { id: 'request', title: 'Update the docs', request, range };
-  else if (since) task = { id: 'changes', title: 'Update the docs for recent changes', range };
+  else if (since) task = { ...syncTask, range };
   else {
     const git = await openGit();
     const others = otherSites(siteOf(git), await sitesOf(git));
@@ -165,7 +169,7 @@ async function readPublishable(values: Values, platforms: Platform[]): Promise<T
   return task;
 }
 
-const noChange = 'the commits change no code, so there is nothing to do';
+const noChange = 'the commits change no code, or `sync` is off, so there is nothing to do';
 
 async function main(platforms: Platform[]): Promise<void> {
   const { values, positionals } = parse();

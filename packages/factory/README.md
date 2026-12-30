@@ -1,6 +1,6 @@
 # @fumadocs/factory
 
-An AI agent that updates your docs when the code changes. It runs in your GitHub Actions, and opens pull requests for you to review.
+An AI agent that writes and maintains your docs. It runs in your GitHub Actions.
 
 Set it up in the folder of your [Fumadocs](https://fumadocs.dev) site, or see the setup for [other frameworks](https://fumadocs.dev/docs/integrations/factory#other-frameworks):
 

@@ -12,6 +12,7 @@ import { getDefaultConfig } from '@/config';
 import { loadProject, type Project } from '@/project';
 import { type AnyFeature, runFeature } from '@/features';
 import { ai } from '@/features/ai';
+import { docs } from '@/features/docs';
 import { epub } from '@/features/epub';
 import { factory } from '@/features/factory';
 import { home } from '@/features/home';
@@ -120,6 +121,27 @@ export const source = loader(docs.toFumadocsSource(), { baseUrl: '/docs' });`,
   await expect(run(ai, { provider: 'openrouter' }, disabled)).rejects.toThrow(
     'includeProcessedMarkdown: false',
   );
+});
+
+test('ai: the route of Factory Cloud reads a source that loads at runtime', async () => {
+  const route = 'app/api/chat/route.ts';
+  const app = await project({
+    'package.json': pkg,
+    'app/layout.tsx': '',
+    'lib/source.ts': `export async function getSource() {
+  return loader(await content.getSource(), { baseUrl: '/docs' });
+}`,
+    // what the registry installs
+    [route]: await fs.readFile(
+      new URL('../../../apps/docs/lib/factory/route.ts', import.meta.url),
+      'utf8',
+    ),
+  });
+  expect(app.source.dynamic).toBe(true);
+  await run(ai, { provider: 'factory' }, app, ['ai/factory']);
+  const code = await read(app, route);
+  expect(code).toContain("import { getSource } from '@/lib/source';");
+  expect(code).toContain('.chat({ source: getSource })');
 });
 
 test('project: Astro', async () => {
@@ -937,4 +959,19 @@ export default { ...defaultMdxComponents };
 `);
   // its route reads `source`
   await expect(run(mcp, {}, app)).rejects.toThrow('requires');
+});
+
+test('docs: imports its styles before the rules of the app', async () => {
+  const app = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '16.0.0', tailwindcss: '4.0.0' } }),
+    'app/layout.tsx': `import './globals.css';\n`,
+    'app/globals.css': "@import 'tailwindcss';\n\na { color: red; }\n",
+  });
+  await run(docs, { i18n: false }, app);
+  expect(await read(app, 'app/globals.css')).toBe(`@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+a { color: red; }
+`);
 });

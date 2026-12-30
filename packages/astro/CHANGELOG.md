@@ -1,3 +1,9 @@
+## @fumadocs/astro@0.5.1
+
+### Load the content of Astro sites with Factory again
+
+- Astro 7.5.2 moved a generated file, so `factory check` failed with "Unexpected error while rendering". Update `@fumadocs/astro` and replace `factory.vite.ts` with `export { default } from '@fumadocs/astro/vite'`.
+
 ## @fumadocs/astro@0.5.0
 
 ### Fumadocs 17 support

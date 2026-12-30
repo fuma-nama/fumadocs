@@ -11,7 +11,7 @@ import { customise } from '@/commands/customise';
 import { add } from '@/commands/add';
 import { exportEpub } from '@/commands/export-epub';
 import { registerFeatureCommands } from '@/commands/feature';
-import { agent } from '@/commands/agent';
+import { getAgentGuide } from './commands/agent';
 import { HttpRegistryConnector, LocalRegistryConnector } from 'fuma-cli/registry/connector';
 
 // without a terminal, a spinner prints every frame, Clack's accessible mode prints plain lines instead
@@ -54,13 +54,8 @@ cli
 registerFeatureCommands(cli, createClientFromDir);
 
 cli
-  .command(
-    'agent [guide]',
-    'print a guide for AI agents to build the docs site (plan, write, design, features)',
-  )
-  .action((guide: string | undefined, options: { config?: string }) =>
-    agent(guide, options.config),
-  );
+  .command('agent', 'print the guide for AI agents to set up docs, from creating the site')
+  .action(() => console.log(getAgentGuide()));
 
 cli
   .command(

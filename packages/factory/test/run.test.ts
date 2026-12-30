@@ -2138,6 +2138,23 @@ test('creates the pages of a new site', async () => {
   expect(checks).toEqual([{ name: check }, { name: 'npm run build' }]);
 });
 
+test('a new site with Fumapress has the guides of Fumapress only', async () => {
+  const repo = await createSite();
+  await repo.write({
+    'site/package.json': JSON.stringify({
+      type: 'module',
+      scripts: { build: 'true' },
+      dependencies: { 'fumadocs-core': '17.0.0', fumapress: '2.3.0' },
+    }),
+  });
+  const { model, prompts } = script([newPage('index', 'Fine.'), 'A\n\nB']);
+  await run(await prepare({ id: 'setup', title: 'Create the docs site', kind: 'create' }), {
+    model,
+  });
+  expect(prompts[0]).toContain('npx fumapress agent');
+  expect(prompts[0]).not.toContain('@fumadocs/cli');
+});
+
 test('goes on with a new site that an earlier run left in its pull request', async () => {
   const repo = await createSite();
   const pull = await openPull(repo, 'setup', {
