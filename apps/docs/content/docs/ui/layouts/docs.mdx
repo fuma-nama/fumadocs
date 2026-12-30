@@ -265,16 +265,44 @@ export function SidebarSeparator({ className, style, children, ...props }: Compo
 }
 ```
 
-### Your Own Sidebar
+### References
 
-`slots` replaces a part of the layout, like the `sidebar`. The components of `fumadocs-ui/components/sidebar/base` have the behaviour, like the drawer on phones, and no styles:
+<auto-type-table cwd path="content/docs/ui/props.ts" name="SidebarProps" />
+
+## AI Chat
+
+Pass your chat panel to `aiChat` with its open state, the layout places it beside the page on wide screens, and floats it over the page on smaller ones.
+
+```tsx
+<DocsLayout aiChat={{ open, onOpenChange: setOpen, panel: <MyChat />, trigger: true }} />
+```
+
+The layout has no Ask AI button of its own: `trigger` adds a floating one.
+
+See [Ask AI](/docs/integrations/llms#ask-ai) for a pre-built chat.
+
+## Slots
+
+Use the `slots` option to replace a part of the layout with your own component. In addition to the shared slots (`navTitle`, `themeSwitch`, `searchTrigger`, `languageSelect`), Docs Layout has:
+
+| Slot        | Description                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `header`    | The navbar on mobile.                                                                    |
+| `sidebar`   | The sidebar system: `root` (desktop and mobile), `provider`, `trigger` and `useSidebar`. |
+| `container` | The container of the layout, see [The Layout System](#the-layout-system).                |
+
+### Custom Sidebar
+
+Build your own sidebar from the unstyled components in `fumadocs-ui/components/sidebar/base`, which handle folders and the drawer on mobile. To change only the items, use [Sidebar Components](#sidebar-components) instead.
 
 ```tsx tab="layout.tsx"
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { sidebar } from '@/components/sidebar';
 
 <DocsLayout
-  slots={{ sidebar }} // [!code ++]
+  // [!code ++:2]
+  sidebar={{ collapsible: false }}
+  slots={{ sidebar }}
   // other props
 />;
 ```
@@ -285,15 +313,8 @@ import * as Base from 'fumadocs-ui/components/sidebar/base';
 import { createPageTreeRenderer } from 'fumadocs-ui/components/sidebar/page-tree';
 import { type DocsSlots, useDocsLayout } from 'fumadocs-ui/layouts/docs';
 
-// give your own component for each part, like `SidebarItem` for a page
-const PageTree = createPageTreeRenderer({
-  SidebarFolder: Base.SidebarFolder,
-  SidebarFolderContent: Base.SidebarFolderContent,
-  SidebarFolderLink: Base.SidebarFolderLink,
-  SidebarFolderTrigger: Base.SidebarFolderTrigger,
-  SidebarItem: Base.SidebarItem,
-  SidebarSeparator: Base.SidebarSeparator,
-});
+// to style the items, replace the components: `{ ...Base, SidebarItem: MyItem }`
+const PageTree = createPageTreeRenderer(Base);
 
 function Sidebar() {
   const { slots } = useDocsLayout();
@@ -308,10 +329,11 @@ function Sidebar() {
 
   return (
     <>
-      <aside className="sticky top-(--fd-docs-row-1) flex h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] flex-col border-e p-4 [grid-area:sidebar] md:layout:[--fd-sidebar-width:240px] max-md:hidden">
+      {/* desktop */}
+      <aside className="[grid-area:sidebar] md:layout:[--fd-sidebar-width:240px] sticky top-(--fd-docs-row-1) flex h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] w-(--fd-sidebar-width) flex-col justify-self-end border-e p-4 max-md:hidden">
         {content}
       </aside>
-      {/* on phones */}
+      {/* mobile */}
       <Base.SidebarDrawerOverlay className="fixed inset-0 z-40 bg-fd-overlay" />
       <Base.SidebarDrawerContent className="fixed inset-y-0 inset-e-0 z-40 flex w-4/5 flex-col bg-fd-background p-4">
         {content}
@@ -328,25 +350,13 @@ export const sidebar: DocsSlots['sidebar'] = {
 };
 ```
 
-The sidebar takes its place in the [grid](#the-layout-system) with `grid-area`, and sets its width with `--fd-sidebar-width`.
+Your sidebar needs `[grid-area:sidebar]` and `--fd-sidebar-width` to take its place in [the layout](#the-layout-system).
 
-To start from the code of the default sidebar instead, run `npx @fumadocs/cli add layouts/docs/slots/sidebar`.
+You can start from the default implementation with Fumadocs CLI:
 
-### References
-
-<auto-type-table cwd path="content/docs/ui/props.ts" name="SidebarProps" />
-
-## AI Chat
-
-Pass your chat panel to `aiChat` with its open state, the layout places it beside the page on wide screens, and floats it over the page on smaller ones.
-
-```tsx
-<DocsLayout aiChat={{ open, onOpenChange: setOpen, panel: <MyChat />, trigger: true }} />
+```bash
+npx @fumadocs/cli add layouts/docs/slots/sidebar
 ```
-
-The layout has no Ask AI button of its own: `trigger` adds a floating one.
-
-See [Ask AI](/docs/integrations/llms#ask-ai) for a pre-built chat.
 
 ## Advanced
 

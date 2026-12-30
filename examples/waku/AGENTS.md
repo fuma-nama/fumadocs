@@ -1,12 +1,10 @@
 # Fumadocs
 
-This site is built with [Fumadocs](https://fumadocs.dev) on Waku. The APIs and conventions of Fumadocs may differ from your training data, so read the guide for the task at hand:
+This site is built with [Fumadocs](https://fumadocs.dev) on Waku. The APIs and conventions of Fumadocs may differ from your training data, so check its docs for the task at hand:
 
-- Planning new docs, and organizing the sidebar: `npx @fumadocs/cli@latest agent plan`
-- Writing and editing pages: `npx @fumadocs/cli@latest agent write`
-- Changing the logo, colors, layout and home page: `npx @fumadocs/cli@latest agent design`
-- Customizing the UI, or using your own components: https://fumadocs.dev/docs/waku/guides/customize-ui.md
-- Adding features, like AI chat or Open Graph images: `npx @fumadocs/cli@latest agent features`
-- Finishing a new site: `npx @fumadocs/cli@latest agent` shows what is left to do
+- Writing pages: https://fumadocs.dev/docs/waku/markdown.md
+- Organizing pages and folders: https://fumadocs.dev/docs/waku/page-conventions.md
+- Customizing the UI: https://fumadocs.dev/docs/waku/guides/customize-ui.md
+- Changing the theme and colors: https://fumadocs.dev/docs/ui/theme.md
 - Upgrading Fumadocs: https://fumadocs.dev/docs/waku/upgrade.md
 - Other tasks: https://fumadocs.dev/llms.txt lists every docs page.

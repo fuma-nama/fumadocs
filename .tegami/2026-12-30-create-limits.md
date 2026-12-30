@@ -3,6 +3,6 @@ packages:
   '@fumadocs/factory': patch
 ---
 
-### Keep the limits for new docs sites in Factory
+### Keep the built-in design when Factory creates a docs site
 
-The agents that create a docs site get their limits from Factory instead of the guides of `fumadocs agent`.
+New docs sites use the built-in layouts, components and landing page with your brand, unless you ask for something else.

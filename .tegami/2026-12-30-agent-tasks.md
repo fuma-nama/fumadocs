@@ -1,13 +1,10 @@
 ---
 packages:
   '@fumadocs/cli': patch
-  create-fumadocs-app: patch
 ---
 
-### Guides for AI agents by task
+### Let your AI agent set up docs with `fumadocs agent`
 
-`fumadocs agent` lists a guide for each task, to read in any order. The `AGENTS.md` of new sites has the same list.
-
-- The design guide covers your own layouts and components, and no longer tells agents to keep the default ones.
-- The writing guide follows the style of your existing pages first.
-- Only the list shows what is left to do in your project, not every guide.
+- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.
+- Sub commands like `fumadocs agent write` are removed.
+- The `@fumadocs/cli/agent` export is removed.

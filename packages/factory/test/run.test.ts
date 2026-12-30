@@ -2151,7 +2151,7 @@ test('a new site with Fumapress has the guides of Fumapress only', async () => {
   await run(await prepare({ id: 'setup', title: 'Create the docs site', kind: 'create' }), {
     model,
   });
-  expect(prompts[0]).toContain('npx fumapress agent plan');
+  expect(prompts[0]).toContain('npx fumapress agent');
   expect(prompts[0]).not.toContain('@fumadocs/cli');
 });
 
