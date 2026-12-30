@@ -3,19 +3,19 @@ title: Breadcrumb
 description: 位於畫面頂端的導覽元件
 ---
 
-用於在您的文件中實作 Breadcrumb 的 hook。它會根據指定的頁面樹，回傳該頁面的 Breadcrumb 項目。
+這個 hook 可用來在您的文件中實作 Breadcrumb，它會根據指定的頁面樹，回傳該頁面的 breadcrumb 項目。
 
 > 若資料夾有索引頁面，則會以該頁面作為項目。
 
 ## 使用方式 [#usage]
 
-它匯出一個 `useBreadcrumb` hook：
+此套件匯出了 `useBreadcrumb` hook：
 
 ```ts twoslash
 declare const tree: any;
 // ---cut---
 import { useBreadcrumb } from 'fumadocs-core/breadcrumb';
-// 或使用您的 React 框架所提供的 hook
+// 或使用您的 React 框架提供的 hook
 import { usePathname } from 'fumadocs-core/framework';
 
 const pathname = usePathname();
@@ -25,13 +25,13 @@ const items = useBreadcrumb(pathname, tree);
 
 ### 範例 [#example]
 
-以下是一個已套用樣式的範例。搭配對應的[框架 provider](/docs/headless#installation)，Fumadocs 的 `usePathname()` 與 `Link` 可在任何框架上運作。
+這是一個已套用樣式的範例。只要搭配對應的[框架提供者](/docs/headless#installation)，Fumadocs 的 `usePathname()` 與 `Link` 就能在任何框架上運作。
 
 ```tsx
 'use client';
 import { usePathname } from 'fumadocs-core/framework';
 import { useBreadcrumb } from 'fumadocs-core/breadcrumb';
-import type { PageTree } from 'fumadocs-core/page-tree';
+import type * as PageTree from 'fumadocs-core/page-tree';
 import { Fragment } from 'react';
 import { ChevronRight } from 'lucide-react';
 import Link from 'fumadocs-core/link';
