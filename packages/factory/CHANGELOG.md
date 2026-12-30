@@ -1,3 +1,11 @@
+## @fumadocs/factory@0.2.4
+
+### Updates for pushes are the job `sync`
+
+- `jobs: { sync: false }` in `factory.config.ts` stops pushes from starting Factory.
+- `--job sync` and the `job` input of the workflow start it by hand.
+- The name `sync` is reserved, rename your own job if it has it.
+
 ## @fumadocs/factory@0.2.3
 
 ### Keep the built-in design when Factory creates a docs site
