@@ -1,93 +1,68 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/ai-chat\":\n    type: patch\n---\n\n### Show the number of search results only when it's known\n\n- `<AIChatSearch />` without an `output` no longer shows \"0 results\".\n"
-    filename: 2026-12-29-ai-chat-result-count.md
+  - content: "---\npackages:\n  npm:@fumadocs/astro:\n    type: patch\n  npm:@fumadocs/cli:\n    type: patch\n---\n\n### Load the content of Astro sites with Factory again\n\n- Astro 7.5.2 moved a generated file, so `factory check` failed with \"Unexpected error while rendering\". Update `@fumadocs/astro` and replace `factory.vite.ts` with `export { default } from '@fumadocs/astro/vite'`.\n"
+    filename: 2026-12-30-astro-vite.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: minor\n  create-fumadocs-app:\n    type: minor\n---\n\n### Factory Cloud as a provider of the AI chat\n\n- Add an AI chat that uses the model of Factory Cloud with `feature ai --provider factory`, or with `--ai-chat factory` in new apps.\n"
-    filename: 2026-12-29-factory-ai-chat.md
+  - content: "---\npackages:\n  \"@fumadocs/ai-chat\":\n    type: patch\n---\n\n### Send the language of the reader\n\nThe page of a question that `AIChatProvider` sends to your chat route includes its `locale`.\n"
+    filename: 2026-12-30-chat-locale.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Link to the new location of the Factory docs\n\n- The docs of Factory are now at `https://fumadocs.dev/docs/integrations/factory`.\n"
-    filename: 2026-12-29-factory-docs-links.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Simpler AI chat route for Factory Cloud\n\n`fumadocs feature ai --provider factory` passes `source` to the chat, instead of a search and a reader for your pages.\n"
+    filename: 2026-12-30-cli-chat.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Start jobs from the Factory workflow\n\n- The workflow of `feature factory` has a `job` input, which starts a job of `factory.config.ts`.\n"
-    filename: 2026-12-29-factory-workflow-job.md
+  - content: "---\npackages:\n  npm:@fumadocs/cli:\n    type: patch\n---\n\n### Add more features to sites without a `source` loader\n\n`type-table`, `twoslash` and `home` only need your collections and Fumadocs UI now, so they work with Fumapress.\n"
+    filename: 2026-12-30-cli-collections.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Search headings without text in Algolia and Orama Cloud\n\n- Headings followed only by code blocks or subheadings are now searchable. Sync your indexes again to add them.\n"
-    filename: 2026-12-28-search-headings-without-text.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Answer readers from your docs with `source`\n\n- Pass `source` to `factory.chat()`, like in `factory.config.ts`. It replaces the `docs` in `knowledge` that you had to write, with a search of its own.\n- `knowledge` is optional, for what readers can look up next to your docs.\n- Answers use the pages in the language of the reader.\n"
+    filename: 2026-12-30-chat-source.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Include a section by its heading\n\n- Add a `heading` attribute to `<include>`: `<include heading=\"1. Install\">./a.mdx</include>` includes the section under `### 1. Install`.\n"
-    filename: 2026-12-29-include-heading.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Fix plugin hooks and combined jobs\n\n- `changed()` includes the files that earlier plugins wrote, and uncommitted changes with `--since`.\n- The agent can no longer change ignored files that a hook wrote.\n- Pull requests of the `upgrade` job together with other jobs handle comments like other upgrades.\n- A new docs site can have only pages from hooks.\n"
+    filename: 2026-12-30-factory-hooks.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: minor\n---\n\n### Jobs\n\n- Repeat work on your docs with `jobs`, like fixing broken examples every month.\n- Start a job with `run --job <name>`, or with the `job` input of the workflow. It replaces `run --upgrade`.\n- Weekly upgrades are the job `upgrade`. Replace `upgrade: false` with `jobs: { upgrade: false }`, and `updates` of plugins with a job.\n\n### Hooks for plugins\n\n- Generate files before or after the agent runs with `beforeAgent` and `afterAgent`.\n- Update translations of General Translation in the same pull request with `generalTranslation()` from `@fumadocs/factory/plugins`.\n- Plugins need a `name`.\n\n### SDK for Factory Cloud\n\n- Collect feedback, answer readers in an AI chat, and start runs from your app with `@fumadocs/factory/cloud`.\n\n### Refactored the input of knowledge sources\n\n- `search` takes `{ query }` instead of the query.\n"
-    filename: 2026-12-29-factory-jobs.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumari/image-size\":\n    type: patch\n---\n\n### Report the ICO variant with the largest area\n\n- `imageSize` no longer reports a wide but short ICO variant over a larger square variant.\n"
-    filename: 2026-12-29-ico-largest-variant.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Keep the text around note embeds\n\n- A paragraph with note embeds like `![[note]]` keeps its text in order, without repeating formatted text and links.\n"
-    filename: 2026-12-28-obsidian-embed-text.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Resolve links relative to their note\n\n- Links like `[Note](folder/note.md)` and `[[folder/note]]` resolve from the folder of their note when the vault has no such path, the format of Obsidian's \"Relative path to file\" setting.\n"
-    filename: 2026-12-28-obsidian-relative-links.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n  \"@fumadocs/radix-ui\":\n    type: patch\n---\n\n### Align wrapped button labels to the start\n\n- Labels that wrap onto several lines in Glass sidebar folders, `Files` folders and the inline table of contents trigger are now aligned to the start (left in LTR, right in RTL) instead of centered.\n"
-    filename: 2026-12-29-start-align-wrapped-triggers.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Reserve the sidebar column before the sidebar arrives\n\n- The main column of the docs, notebook and spacious layouts no longer slides right when a page paints before the sidebar placeholder arrives.\n"
-    filename: 2026-12-28-reserve-sidebar-width.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Keep search dialog controls independent from result selection\n\n- Pressing Enter on a button or link inside the search dialog now activates that control instead of opening the active search result.\n"
-    filename: 2026-12-28-search-close-button-enter.md
-    v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Show the active search option in forced colors\n\n- The selected option in the search dialog now gets an outline in forced-colors mode, where its background highlight is not visible.\n"
-    filename: 2026-12-28-search-forced-colors.md
+  - content: "---\npackages:\n  npm:@fumadocs/factory:\n    type: patch\n---\n\n### Create docs sites with Fumapress\n\nFactory can write the docs, look and landing page of a new Fumapress site.\n"
+    filename: 2026-12-30-new-sites.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-12-29-ai-chat-result-count.md
+      - 2026-12-30-astro-vite.md
+    id: npm:@fumadocs/astro
+    updated: true
+  - changelogIds:
+      - 2026-12-30-chat-locale.md
     id: npm:@fumadocs/ai-chat
     updated: true
-  - id: npm:@fumadocs/astro
+  - id: npm:@fumadocs/base-ui
     updated: false
   - id: npm:@fumadocs/asyncapi
     updated: false
-  - id: npm:@fumadocs/base-ui
-    updated: true
-  - changelogIds:
-      - 2026-12-29-factory-ai-chat.md
-      - 2026-12-29-factory-docs-links.md
-      - 2026-12-29-factory-workflow-job.md
-    id: npm:@fumadocs/cli
-    updated: true
   - id: npm:@fumadocs/changelog
     updated: false
+  - changelogIds:
+      - 2026-12-30-astro-vite.md
+      - 2026-12-30-cli-chat.md
+      - 2026-12-30-cli-collections.md
+    id: npm:@fumadocs/cli
+    updated: true
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - changelogIds:
-      - 2026-12-28-search-headings-without-text.md
-      - 2026-12-29-include-heading.md
-    id: npm:fumadocs-core
-    updated: true
-  - changelogIds:
-      - 2026-12-29-factory-ai-chat.md
-    id: npm:create-fumadocs-app
+  - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - id: npm:@fumadocs/graphql
+  - id: npm:fumadocs-core
     updated: false
   - changelogIds:
-      - 2026-12-29-factory-docs-links.md
-      - 2026-12-29-factory-jobs.md
+      - 2026-12-30-chat-source.md
+      - 2026-12-30-factory-hooks.md
+      - 2026-12-30-new-sites.md
     id: npm:@fumadocs/factory
     updated: true
-  - changelogIds:
-      - 2026-12-29-ico-largest-variant.md
-    id: npm:@fumari/image-size
-    updated: true
+  - id: npm:@fumari/image-size
+    updated: false
+  - id: npm:@fumadocs/graphql
+    updated: false
   - id: npm:@fumadocs/json-schema
     updated: false
   - id: npm:@fumadocs/language
@@ -106,12 +81,9 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/notion
     updated: false
-  - changelogIds:
-      - 2026-12-28-obsidian-embed-text.md
-      - 2026-12-28-obsidian-relative-links.md
-    id: npm:fumadocs-obsidian
-    updated: true
   - id: npm:fumadocs-openapi
+    updated: false
+  - id: npm:fumadocs-obsidian
     updated: false
   - id: npm:@fumadocs/openapi-standalone
     updated: false
@@ -121,16 +93,12 @@ core:packages:
     updated: false
   - id: npm:fumadocs-python
     updated: false
-  - changelogIds:
-      - 2026-12-29-start-align-wrapped-triggers.md
-    id: npm:@fumadocs/radix-ui
-    updated: true
+  - id: npm:@fumadocs/radix-ui
+    updated: false
   - id: npm:@fumadocs/sanity
     updated: false
-  - changelogIds:
-      - 2026-12-29-include-heading.md
-    id: npm:@fumadocs/satteri
-    updated: true
+  - id: npm:@fumadocs/satteri
+    updated: false
   - id: npm:shared-api
     updated: false
   - id: npm:@fumari/stf
@@ -143,33 +111,28 @@ core:packages:
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
-  - changelogIds:
-      - 2026-12-28-reserve-sidebar-width.md
-      - 2026-12-28-search-close-button-enter.md
-      - 2026-12-28-search-forced-colors.md
-      - 2026-12-29-start-align-wrapped-triggers.md
-    id: npm:fumadocs-ui
-    updated: true
   - id: npm:@fumadocs/vite
+    updated: false
+  - id: npm:fumadocs-ui
     updated: false
 npm:packages:
   - id: npm:@fumadocs/base-ui
   - id: npm:fumadocs-core
   - id: npm:@fumadocs/radix-ui
   - id: npm:fumadocs-ui
-  - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
+  - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/asyncapi
-  - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/changelog
+  - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
-  - id: npm:@fumadocs/graphql
   - id: npm:@fumadocs/factory
   - id: npm:@fumari/image-size
+  - id: npm:@fumadocs/graphql
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
@@ -179,8 +142,8 @@ npm:packages:
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
-  - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
+  - id: npm:fumadocs-obsidian
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
@@ -194,35 +157,7 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:example-obsidian
-  - id: npm:example-radix-ui
-  - id: npm:docs
   - id: npm:example-astro
   - id: npm:example-astro-i18n
   - id: npm:example-astro-min
-  - id: npm:example-asyncapi
-  - id: npm:example-content-collections
-  - id: npm:example-graphql
-  - id: npm:example-i18n
-  - id: npm:example-marble-cms
-  - id: npm:example-next
-  - id: npm:example-next-local-html
-  - id: npm:example-next-min
-  - id: npm:example-next-static
-  - id: npm:example-openapi
-  - id: npm:example-next-local-md
-  - id: npm:example-python
-  - id: npm:example-react-router
-  - id: npm:example-react-router-i18n
-  - id: npm:example-react-router-rsc
-  - id: npm:example-react-router-min
-  - id: npm:example-react-router-spa
-  - id: npm:example-tanstack-start
-  - id: npm:example-tanstack-start-i18n
-  - id: npm:example-tanstack-start-local-md
-  - id: npm:example-tanstack-start-min
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-tanstack-start-spa
-  - id: npm:example-tanstack-start-story
-  - id: npm:example-waku
-  - id: npm:example-waku-i18n
+  - id: npm:docs
