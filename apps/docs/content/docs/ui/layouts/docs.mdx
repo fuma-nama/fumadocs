@@ -265,6 +265,33 @@ export function SidebarSeparator({ className, style, children, ...props }: Compo
 }
 ```
 
+### Replace Sidebar
+
+To build your own sidebar, start from the default one with Fumadocs CLI:
+
+```bash
+npx @fumadocs/cli add layouts/docs/slots/sidebar
+```
+
+Edit the installed file, then pass its components to the `slots` option:
+
+```tsx title="layout.tsx"
+import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from '@/layouts/docs/slots/sidebar';
+
+<DocsLayout
+  slots={{
+    sidebar: {
+      root: Sidebar,
+      provider: SidebarProvider,
+      trigger: SidebarTrigger,
+      useSidebar,
+    },
+  }}
+  // other props
+/>;
+```
+
 ### References
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="SidebarProps" />
@@ -280,83 +307,6 @@ Pass your chat panel to `aiChat` with its open state, the layout places it besid
 The layout has no Ask AI button of its own: `trigger` adds a floating one.
 
 See [Ask AI](/docs/integrations/llms#ask-ai) for a pre-built chat.
-
-## Slots
-
-Use the `slots` option to replace a part of the layout with your own component. In addition to the shared slots (`navTitle`, `themeSwitch`, `searchTrigger`, `languageSelect`), Docs Layout has:
-
-| Slot        | Description                                                                              |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `header`    | The navbar on mobile.                                                                    |
-| `sidebar`   | The sidebar system: `root` (desktop and mobile), `provider`, `trigger` and `useSidebar`. |
-| `container` | The container of the layout, see [The Layout System](#the-layout-system).                |
-
-### Custom Sidebar
-
-Build your own sidebar from the unstyled components in `fumadocs-ui/components/sidebar/base`, which handle folders and the drawer on mobile. To change only the items, use [Sidebar Components](#sidebar-components) instead.
-
-```tsx tab="layout.tsx"
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { sidebar } from '@/components/sidebar';
-
-<DocsLayout
-  // [!code ++:2]
-  sidebar={{ collapsible: false }}
-  slots={{ sidebar }}
-  // other props
-/>;
-```
-
-```tsx tab="components/sidebar.tsx"
-'use client';
-import * as Base from 'fumadocs-ui/components/sidebar/base';
-import { createPageTreeRenderer } from 'fumadocs-ui/components/sidebar/page-tree';
-import { type DocsSlots, useDocsLayout } from 'fumadocs-ui/layouts/docs';
-
-// to style the items, replace the components: `{ ...Base, SidebarItem: MyItem }`
-const PageTree = createPageTreeRenderer(Base);
-
-function Sidebar() {
-  const { slots } = useDocsLayout();
-  const content = (
-    <>
-      {slots.searchTrigger && <slots.searchTrigger.full />}
-      <Base.SidebarViewport>
-        <PageTree />
-      </Base.SidebarViewport>
-    </>
-  );
-
-  return (
-    <>
-      {/* desktop */}
-      <aside className="[grid-area:sidebar] md:layout:[--fd-sidebar-width:240px] sticky top-(--fd-docs-row-1) flex h-[calc(var(--fd-docs-height)-var(--fd-docs-row-1))] w-(--fd-sidebar-width) flex-col justify-self-end border-e p-4 max-md:hidden">
-        {content}
-      </aside>
-      {/* mobile */}
-      <Base.SidebarDrawerOverlay className="fixed inset-0 z-40 bg-fd-overlay" />
-      <Base.SidebarDrawerContent className="fixed inset-y-0 inset-e-0 z-40 flex w-4/5 flex-col bg-fd-background p-4">
-        {content}
-      </Base.SidebarDrawerContent>
-    </>
-  );
-}
-
-export const sidebar: DocsSlots['sidebar'] = {
-  root: Sidebar,
-  provider: Base.SidebarProvider,
-  trigger: Base.SidebarTrigger,
-  useSidebar: Base.useSidebar,
-};
-```
-
-Your sidebar needs `[grid-area:sidebar]` and `--fd-sidebar-width` to take its place in [the layout](#the-layout-system).
-
-You can start from the default implementation with Fumadocs CLI:
-
-```bash
-npx @fumadocs/cli add layouts/docs/slots/sidebar
-```
 
 ## Advanced
 
