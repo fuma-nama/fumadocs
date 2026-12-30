@@ -1,9 +1,12 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Shorter hints in `fumadocs agent`\n\n- The hints are on what is left to do, like a page that `meta.json` lists without its file. The rules on style are in the guide to write pages.\n- The project facts name no files that a site may not have.\n\n### Print the guides from your own CLI\n\nFor frameworks on top of Fumadocs, `@fumadocs/cli/agent` has the guides to plan and write pages, and the hints.\n"
-    filename: 2026-12-30-cli-agent.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Let your AI agent set up docs with `fumadocs agent`\n\n- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.\n- Sub commands like `fumadocs agent write` are removed.\n- The `@fumadocs/cli/agent` export is removed.\n"
+    filename: 2026-12-30-agent-tasks.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Create sites with the guides of Fumapress\n\n- New sites with Fumapress follow `npx fumapress agent`, which describes the files and options they have.\n- The landing page of a new site keeps its design, and the agent writes its content.\n"
-    filename: 2026-12-30-factory-fumapress-agent.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Import styles before other rules in `fumadocs init`\n\nThe docs were unstyled in an app whose global CSS file has rules of its own.\n"
+    filename: 2026-12-30-init-styles.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Keep the built-in design when Factory creates a docs site\n\nNew docs sites use the built-in layouts, components and landing page with your brand, unless you ask for something else.\n"
+    filename: 2026-12-30-create-limits.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
@@ -17,7 +20,8 @@ core:packages:
   - id: npm:@fumadocs/changelog
     updated: false
   - changelogIds:
-      - 2026-12-30-cli-agent.md
+      - 2026-12-30-agent-tasks.md
+      - 2026-12-30-init-styles.md
     id: npm:@fumadocs/cli
     updated: true
   - id: npm:@fumadocs/content
@@ -30,12 +34,12 @@ core:packages:
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
-  - changelogIds:
-      - 2026-12-30-factory-fumapress-agent.md
-    id: npm:@fumadocs/factory
-    updated: true
   - id: npm:fumadocs-epub
     updated: false
+  - changelogIds:
+      - 2026-12-30-create-limits.md
+    id: npm:@fumadocs/factory
+    updated: true
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
@@ -50,9 +54,9 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
-  - id: npm:fumadocs-mdx
-    updated: false
   - id: npm:@fumadocs/local-md
+    updated: false
+  - id: npm:fumadocs-mdx
     updated: false
   - id: npm:@fumadocs/mdx-remote
     updated: false
@@ -86,9 +90,9 @@ core:packages:
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - id: npm:fumadocs-ui
-    updated: false
   - id: npm:fumadocs-typescript
+    updated: false
+  - id: npm:fumadocs-ui
     updated: false
   - id: npm:@fumadocs/vite
     updated: false
@@ -106,8 +110,8 @@ npm:packages:
   - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
-  - id: npm:@fumadocs/factory
   - id: npm:fumadocs-epub
+  - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
@@ -115,8 +119,8 @@ npm:packages:
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/local-html
-  - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/local-md
+  - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
   - id: npm:fumadocs-obsidian
