@@ -54,7 +54,8 @@ Sending Messages
 
 - Order the sections by need: what most readers do first, then its variations, then the rare cases.
 - `##` is a topic, and `###` a part of it, like a variation, or an option that needs an example. Group related sections under one `##` instead of listing them all as `##`. A `##` with a single `###` needs no `###`.
-- A heading is a noun or a gerund that names its section in the words a reader searches for. Headings next to each other have the same form.
+- The page renders its `title`, so the content has no `#` heading.
+- A heading is a noun or a gerund that names its section in the words a reader searches for. Headings next to each other have the same form. A name from the code is inline code there too, like ``## `beforeRequest` ``.
 - A section that belongs to another task goes to the page of that task.
 
 | Instead of                      | Write                                       |
@@ -77,7 +78,7 @@ Sending Messages
 - Give complete examples that run when copied, with every import, lines like `'use client'`, and the real names of the product.
 - Show what has a form: the fields of an object, an option, a file or a command are a code block or a table, never a sentence that lists them.
 - The sentence before a code block says when or why to use the code. It never describes what the code shows: when there is nothing to add, the heading is enough.
-- Keep a sentence only if the reader would do something differently without it. Leave out how the product works inside, its history, and where you learned a fact.
+- Keep a sentence only if the reader would do something differently without it. Leave out how the product works inside, its history, and where you learned a fact, like "the schema says".
 - A paragraph makes one point, in one or two short sentences.
 - No introductions, summaries or conclusions, and no "Step 1:" or emoji in headings.
 
@@ -97,4 +98,4 @@ Sending Messages
 {command}
 ```
 
-Look for errors in the output of the build, also when it passes. The second command prints hints on the content. Then read each page again as its reader, and delete what they would not miss.
+Look for errors in the output of the build, also when it passes. The second command prints hints on what is left to do. Then read each page again as its reader, and delete what they would not miss.

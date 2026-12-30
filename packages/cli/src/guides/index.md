@@ -11,7 +11,7 @@ Each part has a guide. Read a guide when you start its part:
 
 Find out what you can from the code and the web yourself. Ask the user only for what you can't find, like what to document when it isn't in this repository.
 
-After each part, build the site and run this command again. It reads the project every time, and prints hints on the mistakes it finds:
+After each part, build the site and run this command again. It reads the project every time, and prints hints on what is left to do:
 
 ```bash
 {build}
