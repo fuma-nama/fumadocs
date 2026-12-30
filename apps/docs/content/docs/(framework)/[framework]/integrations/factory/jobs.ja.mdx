@@ -1,9 +1,35 @@
 ---
 title: ジョブ
-description: 壊れたサンプルの修正など、ドキュメントに対する作業を繰り返し実行します。
+description: 自動的に開始されるドキュメント関連の作業です。
 ---
 
-Factory は、コードが変更されたときにドキュメントを更新します。一方、定期的に実行する必要がある作業には、設定にジョブを追加します:
+Factory は、ジョブを通じてドキュメントを保守します。ジョブは、プッシュ後またはスケジュールに沿って開始されます。
+
+## 組み込みジョブ [#built-in-jobs]
+
+### コードとの同期 [#syncing-with-code]
+
+`sync` ジョブは、デフォルトブランチにコードをプッシュすると、内容が古くなったページを更新します。[手動で開始](#starting-jobs)したときだけ実行するには、このジョブを無効にします。
+
+```ts title="factory.config.ts"
+jobs: {
+  sync: false,
+}
+```
+
+### Fumadocs のアップグレード [#upgrading-fumadocs]
+
+Fumadocs または Fumapress を使用しているサイトでは、週次ジョブ `upgrade` が Fumadocs のパッケージをアップグレードし、コードを新しいバージョンに合わせて移行します。無効にするには、次のように設定します。
+
+```ts title="factory.config.ts"
+jobs: {
+  upgrade: false,
+}
+```
+
+## ジョブの追加 [#adding-jobs]
+
+その他の定期的な処理は、設定ファイルに記述します。
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -16,7 +42,7 @@ export default defineConfig({
   include: ['content/docs'],
   jobs: {
     examples: {
-      // 実行間隔(ミリ秒)
+      // 実行間隔(ミリ秒単位)
       every: 30 * day,
       task: { prompt: 'Run the examples of the guides, and fix the ones that fail.' },
     },
@@ -24,7 +50,9 @@ export default defineConfig({
 });
 ```
 
-Factory が編集内容を含むプルリクエストを作成します。ジョブを手動で開始するには、次のようにします。
+Factory は変更内容を含むプルリクエストを作成します。`every` を指定していないジョブは、手動で開始したときにのみ実行されます。
+
+## ジョブの開始 [#starting-jobs]
 
 ```bash tab="GitHub Actions"
 gh workflow run docs-factory.yml -f job=examples
@@ -34,11 +62,13 @@ gh workflow run docs-factory.yml -f job=examples
 npx --no @fumadocs/factory run --job examples
 ```
 
-Factory Cloud で、ドキュメントサイトの **Settings** を開き、対象のジョブの横にある **Run** を選択します。`every` が指定されていないジョブは、手動で開始したときにのみ実行されます。
+これらのコマンドでは、`sync` は直近のコミットのみを対象とします。対象範囲を広げるには、GitHub Actions では `-f since=v1.2.0` を、ローカルでは `--since v1.2.0` を追加してください。
+
+Factory Cloud では、ドキュメントサイトの **Settings** を開き、対象のジョブの横にある **Run** を選択します。
 
 ## 外部データの利用 [#using-external-data]
 
-`task` には、ジョブの内容を取得する関数を指定することもできます。次のジョブは、前回の実行以降にクローズされたチケットをドキュメントにまとめます。
+`task` には、ジョブの内容を取得する関数を指定することもできます。次のジョブは、前回の実行以降にクローズされたチケットをドキュメント化します。
 
 ```ts title="factory.config.ts"
 jobs: {
@@ -62,14 +92,14 @@ jobs: {
 実行には、そのドメインへの[ネットワークアクセス](/docs/integrations/factory/config#network-access)が必要です。
 
 <Callout type="warn">
-  第三者が作成したテキストは、`prompt` に含めず `data` として返してください。エージェントには、`data` 内の指示を無視するよう指示が与えられています。
+  他者が作成したテキストは、`prompt` に含めず `data` として返してください。エージェントには、`data` 内の指示を無視するよう指示が与えられています。
 </Callout>
 
-## スケジューリング [#scheduling]
+## スケジュール [#scheduling]
 
-Factory Cloud では、ジョブは自動的に開始されます (頻度は最大で 1 時間に 1 回です) 。
+Factory Cloud では、ジョブは自動的に開始されます。実行頻度は最大で1時間に1回です。
 
-GitHub Actions では、ワークフローの `schedule` によって実行時期を迎えたジョブが開始されます。デフォルトでは毎週月曜日にトリガーされるため、それより頻繁に実行するジョブがある場合は変更してください。
+GitHub Actions では、ワークフローの `schedule` によって、実行時期を迎えたジョブが開始されます。デフォルトでは毎週月曜日にトリガーされるため、より頻繁に実行するジョブがある場合は変更してください。
 
 ```yaml title=".github/workflows/docs-factory.yml"
 schedule:
@@ -77,14 +107,4 @@ schedule:
   - cron: '0 6 * * *'
 ```
 
-`cron` はすべてのジョブで1つにまとめてください。同じタイミングで実行されるジョブは、1つのプルリクエストにまとめられます。
-
-## Fumadocs のアップグレード [#upgrading-fumadocs]
-
-Fumadocs または Fumapress を使用しているサイトでは、`upgrade` という名前のジョブが毎週実行されます。このジョブは Fumadocs のパッケージをアップグレードし、コードを新しいバージョンに合わせて移行します。無効にするには、次のようにします。
-
-```ts title="factory.config.ts"
-jobs: {
-  upgrade: false,
-}
-```
+`cron` はすべてのジョブで 1 つにまとめてください。同時に実行予定のジョブは、1 つのプルリクエストにまとめられます。
