@@ -1,4 +1,4 @@
-import type { ChatOptions } from './chat';
+import type { ChatOptions, createChat } from './chat';
 import type { KnowledgeSource } from './knowledge';
 
 export type { ChatOptions } from './chat';
@@ -32,7 +32,7 @@ export interface Factory {
   source: <T = unknown>(name: string, options: { description: string }) => CloudSource<T>;
   /** Starts a run: for a job of `factory.config.ts`, for a request in your words, or for the latest changes of the code. */
   run: (task?: { job: string } | { prompt: string }) => Promise<{ id: string }>;
-  /** A route handler for `useChat()` of the AI SDK, which answers the questions of readers. */
+  /** A route handler for `useChat()` of the AI SDK, which answers the questions of readers from the docs. */
   chat: (options: ChatOptions) => (request: Request) => Promise<Response>;
 }
 
@@ -75,10 +75,13 @@ export function createFactory({
       };
     },
     run: (task) => call('runs', task ?? {}),
-    chat: (options) => async (request) => {
-      // it needs the AI SDK, which the other features don't
-      const { answer } = await import('./chat');
-      return answer(request, options, { apiKey: keyOf(), baseURL: `${baseURL}/chat` });
+    chat(options) {
+      let chat: Promise<ReturnType<typeof createChat>> | undefined;
+      return async (request) => {
+        // it needs the AI SDK and a search engine, which the other features don't
+        chat ??= import('./chat').then(({ createChat }) => createChat(options));
+        return (await chat)(request, { apiKey: keyOf(), baseURL: `${baseURL}/chat` });
+      };
     },
   };
 }

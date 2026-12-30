@@ -48,14 +48,7 @@ ${check ? `  // commands that have to pass\n  checks: [${quote(check)}],\n` : ''
 /** for the content of the site, without the plugins of its framework */
 const viteConfig = ({ framework, source }: Project, sourceFile: string) =>
   framework === 'astro'
-    ? `import { sync } from 'astro';
-import { getViteConfig } from 'astro/config';
-
-// the content that \`astro dev\` reads
-const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
-await sync(astro);
-
-export default getViteConfig({}, astro);
+    ? `export { default } from '@fumadocs/astro/vite';
 `
     : `${source.collections ? "import { fumadocsMdx } from 'fumadocs-mdx/vite';\n" : ''}import { defineConfig } from 'vite';
 

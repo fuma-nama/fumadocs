@@ -67,14 +67,7 @@ export default defineConfig({
 Factory loads `factory.config.ts` using `factory.vite.ts`, which reads your Astro config, so you don't need to duplicate its plugins:
 
 ```ts title="factory.vite.ts"
-import { sync } from 'astro';
-import { getViteConfig } from 'astro/config';
-
-// the content that `astro dev` reads
-const astro = { cacheDir: './.astro', logLevel: 'silent' } as const;
-await sync(astro);
-
-export default getViteConfig({}, astro);
+export { default } from '@fumadocs/astro/vite';
 ```
 
 </show>

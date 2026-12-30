@@ -34,7 +34,7 @@ async function project(files: Record<string, string>, dir = '') {
   return loadProject(await getDefaultConfig(cwd), cwd);
 }
 
-const pkg = JSON.stringify({ dependencies: { next: '16.0.0' } });
+const pkg = JSON.stringify({ dependencies: { next: '16.0.0', 'fumadocs-ui': '17.0.0' } });
 
 /** a registry with the components of `names`, without files */
 function registry(names: string[]): RegistryConnector {
@@ -120,6 +120,27 @@ export const source = loader(docs.toFumadocsSource(), { baseUrl: '/docs' });`,
   await expect(run(ai, { provider: 'openrouter' }, disabled)).rejects.toThrow(
     'includeProcessedMarkdown: false',
   );
+});
+
+test('ai: the route of Factory Cloud reads a source that loads at runtime', async () => {
+  const route = 'app/api/chat/route.ts';
+  const app = await project({
+    'package.json': pkg,
+    'app/layout.tsx': '',
+    'lib/source.ts': `export async function getSource() {
+  return loader(await content.getSource(), { baseUrl: '/docs' });
+}`,
+    // what the registry installs
+    [route]: await fs.readFile(
+      new URL('../../../apps/docs/lib/factory/route.ts', import.meta.url),
+      'utf8',
+    ),
+  });
+  expect(app.source.dynamic).toBe(true);
+  await run(ai, { provider: 'factory' }, app, ['ai/factory']);
+  const code = await read(app, route);
+  expect(code).toContain("import { getSource } from '@/lib/source';");
+  expect(code).toContain('.chat({ source: getSource })');
 });
 
 test('project: Astro', async () => {
@@ -333,7 +354,7 @@ export default createMDX()(config);
     'src/lib/source.ts': macroSource,
   },
   astro: {
-    'package.json': JSON.stringify({ dependencies: { astro: '7.4.2' } }),
+    'package.json': JSON.stringify({ dependencies: { 'fumadocs-ui': '17.0.0', astro: '7.4.2' } }),
     'astro.config.mjs': `import { defineConfig } from 'astro/config';
 import fumadocs from '@fumadocs/astro';
 
@@ -849,7 +870,7 @@ test('factory: another content source, and Astro', async () => {
   });
   execFileSync('git', ['init', '-b', 'main'], { cwd: astro.cwd });
   await run(factory, { workflow: false }, astro);
-  expect(await read(astro, 'factory.vite.ts')).toContain('getViteConfig({}, astro)');
+  expect(await read(astro, 'factory.vite.ts')).toContain('@fumadocs/astro/vite');
 });
 
 test('home: connects the page of `create-fumadocs-app`', async () => {
@@ -906,4 +927,35 @@ test('home: the graphics of a template stand beside its page', async () => {
   const plain = await project(sites.next);
   await run(home, { template: 'minimal' }, plain);
   await expect(read(plain, 'components/home-graphics.tsx')).rejects.toThrow();
+});
+
+test('type-table, twoslash & home: collections without a `source` loader', async () => {
+  const app = await project({
+    'package.json': JSON.stringify({
+      dependencies: { waku: '1.0.0', 'fumadocs-ui': '17.0.0' },
+    }),
+    'package-lock.json': '',
+    'src/lib/source.ts': "export const docs = defineDocs({ dir: 'content' });",
+    'src/app.css': "@import 'tailwindcss';\n",
+    'src/components/mdx.tsx': `import defaultMdxComponents from 'fumadocs-ui/mdx';
+
+export default { ...defaultMdxComponents };
+`,
+  });
+  expect(app).toMatchObject({
+    framework: 'waku',
+    baseDir: 'src',
+    source: { collections: 'src/lib/source.ts', dir: 'content', loader: false },
+  });
+  expect((await run(typeTable, {}, app)).notes).toHaveLength(1);
+  expect((await run(twoslash, {}, app)).notes).toHaveLength(1);
+  await run(home, { template: 'minimal' }, app);
+  expect(await read(app, 'source.config.ts')).toContain('remarkPlugins: [remarkAutoTypeTable]');
+  expect(await read(app, 'src/components/mdx.tsx')).toContain('...Twoslash, TypeTable');
+  expect(await read(app, 'src/app.css')).toBe(`@import 'tailwindcss';
+@import 'fumadocs-twoslash/twoslash.css';
+@import './styles/theme.css';
+`);
+  // its route reads `source`
+  await expect(run(mcp, {}, app)).rejects.toThrow('requires');
 });

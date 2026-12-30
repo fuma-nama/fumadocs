@@ -1,12 +1,10 @@
 import type { Feature } from '@/features';
-import { docs } from './docs';
 import { addMdxComponents, addMdxPlugin, mdxOptionsInclude, requiresMdxConfig } from './utils';
 
 export const typeTable: Feature = {
   id: 'type-table',
   title: 'Auto Type Table',
   description: 'generate tables from TypeScript types in MDX with `<auto-type-table>`',
-  requires: [docs],
   supports: requiresMdxConfig,
   detect: (project) => mdxOptionsInclude(project, 'remarkAutoTypeTable'),
   async apply(ctx) {

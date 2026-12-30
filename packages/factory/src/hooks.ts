@@ -1,4 +1,5 @@
 import type { FactoryPlugin } from './config';
+import type { Edits } from './edits';
 import { changedFiles, type Git, snapshot } from './git';
 import { matches, type PreparedTask, type Result } from './task';
 import { within } from './time';
@@ -22,23 +23,26 @@ interface HookRun {
   log: (message: string) => void;
 }
 
-/**
- * Runs a hook of each plugin, one after the other.
- *
- * @param written - gets the files that the hooks write
- * @returns a check for each of them, with the error of one that failed
- */
+interface HookResult extends Pick<Edits, 'written'> {
+  /** one for each hook, with the error of those that failed */
+  checks: Result['checks'];
+}
+
+/** runs a hook of each plugin, one after the other */
 export async function runHooks(
   hook: 'beforeAgent' | 'afterAgent',
   { git, task, plugins, edits, signal, log }: HookRun,
-  written: Set<string>,
-): Promise<Result['checks']> {
+): Promise<HookResult> {
   const checks: Result['checks'] = [];
-  if (!plugins.some((plugin) => plugin[hook])) return checks;
+  const written: Edits['written'] = new Map();
+  if (!plugins.some((plugin) => plugin[hook])) return { checks, written };
+  let tree = await snapshot(git);
   const changed = new Set(edits);
   if (task.range) {
     const { from, to = 'HEAD' } = task.range;
     for (const { path } of await changedFiles(git, from, to)) changed.add(path);
+    // a local run can be about changes without a commit
+    for (const { path } of await changedFiles(git, 'HEAD', tree)) changed.add(path);
   }
   const context: HookContext = {
     signal,
@@ -49,7 +53,6 @@ export async function runHooks(
       return output;
     },
   };
-  const before = await snapshot(git);
   for (const plugin of plugins) {
     if (!plugin[hook]) continue;
     log(`${hook}: ${plugin.name}`);
@@ -58,10 +61,16 @@ export async function runHooks(
       await within(signal, Promise.resolve(plugin[hook](context)));
     } catch (error) {
       // the start of a run fails with it, so it can't be empty
-      output = (error as Error | undefined)?.message || String(error);
+      output =
+        (error as Error | undefined)?.message || String(error) || 'it failed without a message';
     }
     checks.push({ name: plugin.name, output });
+    const next = await snapshot(git);
+    for (const { path, blob } of await changedFiles(git, tree, next)) {
+      written.set(path, blob);
+      changed.add(path);
+    }
+    tree = next;
   }
-  for (const { path } of await changedFiles(git, before, await snapshot(git))) written.add(path);
-  return checks;
+  return { checks, written };
 }
