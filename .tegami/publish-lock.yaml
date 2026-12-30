@@ -1,43 +1,32 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Let your AI agent set up docs with `fumadocs agent`\n\n- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.\n- Sub commands like `fumadocs agent write` are removed.\n- The `@fumadocs/cli/agent` export is removed.\n"
-    filename: 2026-12-30-agent-tasks.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Import styles before other rules in `fumadocs init`\n\nThe docs were unstyled in an app whose global CSS file has rules of its own.\n"
-    filename: 2026-12-30-init-styles.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Keep the built-in design when Factory creates a docs site\n\nNew docs sites use the built-in layouts, components and landing page with your brand, unless you ask for something else.\n"
-    filename: 2026-12-30-create-limits.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Updates for pushes are the job `sync`\n\n- `jobs: { sync: false }` in `factory.config.ts` stops pushes from starting Factory.\n- `--job sync` and the `job` input of the workflow start it by hand.\n- The name `sync` is reserved, rename your own job if it has it.\n"
+    filename: 2026-12-30-factory-sync-job.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - id: npm:@fumadocs/asyncapi
+  - id: npm:@fumadocs/changelog
     updated: false
   - id: npm:@fumadocs/base-ui
     updated: false
-  - id: npm:@fumadocs/changelog
+  - id: npm:@fumadocs/asyncapi
     updated: false
-  - changelogIds:
-      - 2026-12-30-agent-tasks.md
-      - 2026-12-30-init-styles.md
-    id: npm:@fumadocs/cli
-    updated: true
-  - id: npm:@fumadocs/content
+  - id: npm:@fumadocs/cli
     updated: false
   - id: npm:@fumadocs/content-collections
     updated: false
-  - id: npm:fumadocs-core
+  - id: npm:@fumadocs/content
     updated: false
   - id: npm:create-fumadocs-app
     updated: true
-  - id: npm:create-fumadocs-versions
-    updated: true
+  - id: npm:fumadocs-core
+    updated: false
   - id: npm:fumadocs-epub
     updated: false
   - changelogIds:
-      - 2026-12-30-create-limits.md
+      - 2026-12-30-factory-sync-job.md
     id: npm:@fumadocs/factory
     updated: true
   - id: npm:@fumadocs/graphql
@@ -46,29 +35,27 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/json-schema
     updated: false
+  - id: npm:create-fumadocs-versions
+    updated: true
   - id: npm:@fumadocs/language
-    updated: false
-  - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-content
     updated: false
-  - id: npm:@fumadocs/local-html
+  - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-md
+    updated: false
+  - id: npm:@fumadocs/local-html
     updated: false
   - id: npm:fumadocs-mdx
     updated: false
   - id: npm:@fumadocs/mdx-remote
     updated: false
-  - id: npm:@fumadocs/notion
-    updated: false
-  - id: npm:fumadocs-obsidian
-    updated: false
   - id: npm:fumadocs-openapi
     updated: false
-  - id: npm:@fumadocs/openapi-standalone
-    updated: false
   - id: npm:@fumari/oxc-wasm
+    updated: false
+  - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:fumadocs-preview
     updated: false
@@ -86,15 +73,19 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/story
     updated: false
-  - id: npm:@fumadocs/tailwind
-    updated: false
   - id: npm:fumadocs-twoslash
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
   - id: npm:fumadocs-ui
     updated: false
+  - id: npm:@fumadocs/tailwind
+    updated: false
   - id: npm:@fumadocs/vite
+    updated: false
+  - id: npm:fumadocs-obsidian
+    updated: false
+  - id: npm:@fumadocs/notion
     updated: false
 npm:packages:
   - id: npm:@fumadocs/base-ui
@@ -103,30 +94,28 @@ npm:packages:
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
-  - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/changelog
+  - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/cli
-  - id: npm:@fumadocs/content
   - id: npm:@fumadocs/content-collections
+  - id: npm:@fumadocs/content
   - id: npm:create-fumadocs-app
-  - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
+  - id: npm:create-fumadocs-versions
   - id: npm:@fumadocs/language
-  - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
-  - id: npm:@fumadocs/local-html
+  - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-md
+  - id: npm:@fumadocs/local-html
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
-  - id: npm:@fumadocs/notion
-  - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
-  - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
+  - id: npm:@fumadocs/openapi-standalone
   - id: npm:fumadocs-preview
   - id: npm:fumadocs-python
   - id: npm:@fumadocs/sanity
@@ -134,8 +123,10 @@ npm:packages:
   - id: npm:shared-api
   - id: npm:@fumari/stf
   - id: npm:@fumadocs/story
-  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
+  - id: npm:@fumadocs/tailwind
   - id: npm:@fumadocs/vite
+  - id: npm:fumadocs-obsidian
+  - id: npm:@fumadocs/notion
   - id: npm:docs
