@@ -1,3 +1,14 @@
+## @fumadocs/cli@1.12.2
+
+### Shorter hints in `fumadocs agent`
+
+- The hints are on what is left to do, like a page that `meta.json` lists without its file. The rules on style are in the guide to write pages.
+- The project facts name no files that a site may not have.
+
+### Print the guides from your own CLI
+
+For frameworks on top of Fumadocs, `@fumadocs/cli/agent` has the guides to plan and write pages, and the hints.
+
 ## @fumadocs/cli@1.12.1
 
 ### Load the content of Astro sites with Factory again
