@@ -49,6 +49,8 @@ test('a service gets the time between the runs of each job', () => {
   expect(
     scheduleOf({ review: { every: day, task: work }, manual: { task: work }, upgrade: false }),
   ).toEqual({ review: day, manual: null });
+  // it's told when pushes don't start `sync`
+  expect(scheduleOf({ sync: false })).toEqual({ sync: null });
 });
 
 test('asks for what the jobs have to do', async () => {

@@ -87,6 +87,11 @@ test.each([
     'export default { include: [], upgrade: false };\n',
     'set `jobs: { upgrade: false }`',
   ],
+  [
+    'factory.config.ts',
+    "export default { include: [], jobs: { sync: { task: { prompt: 'a' } } } };\n",
+    'the job for pushes',
+  ],
   ['factory.config.ts', "import './nope';\n", /can't load `factory\.config\.ts`.*nope/s],
   ['factory.config.ts', null, 'no `factory.config.ts`'],
   ['factory.vite.ts', "import './gone';\n", /can't load `factory\.config\.ts`.*gone/s],

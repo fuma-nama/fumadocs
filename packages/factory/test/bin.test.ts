@@ -70,6 +70,7 @@ test('`prepare` writes the task of a push', async () => {
   expect(JSON.parse(await read('bin/task.json'))).toEqual({
     id: 'changes',
     title: 'Update the docs for recent changes',
+    push: true,
     range: { from: before, to: after },
     code: [],
     change: expect.stringContaining('+export const a = 1;'),
@@ -86,7 +87,7 @@ test('`prepare` writes the task of a push', async () => {
   await write({ 'site/content/index.mdx': page('Home', 'Shorter.') });
   const docs = await commit('docs: shorten');
   // the task from before isn't the answer to another event
-  const nothing = 'the commits change no code, so there is nothing to do\n';
+  const nothing = 'the commits change no code, or `sync` is off, so there is nothing to do\n';
   for (const [event, stdout] of [
     [{ before: after, after: docs }, nothing],
     [{}, 'the event asks for nothing\n'],
@@ -121,6 +122,22 @@ test('`prepare` writes the task of a push', async () => {
   const args = ['run', '--since', after, '--out', '../bin/result.json'];
   expect(await factory(args)).toMatchObject({ code: 0, stdout: nothing });
   await expect(read('bin/result.json')).rejects.toThrow('ENOENT');
+});
+
+test('a push starts nothing when `sync` is off, and it still starts by hand', async () => {
+  const { write, read, env } = await setupPush();
+  await write({
+    'site/factory.config.ts': config(`include: ['site/content'], jobs: { sync: false }`),
+  });
+  const args = ['prepare', '--out', '../bin/task.json'];
+  expect(await factory(args, env)).toMatchObject({ code: 0 });
+  await expect(read('bin/task.json')).rejects.toThrow('ENOENT');
+  expect(await factory([...args, '--job', 'sync'], env)).toMatchObject({ code: 0 });
+  expect(JSON.parse(await read('bin/task.json'))).toMatchObject({
+    id: 'changes',
+    change: expect.stringContaining('+export const a = 1;'),
+    schedule: { sync: null },
+  });
 });
 
 test('mixed pushes name existing documentation work but not ignored pages or other sites', async () => {

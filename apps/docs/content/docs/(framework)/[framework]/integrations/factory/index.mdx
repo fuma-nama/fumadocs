@@ -1,9 +1,9 @@
 ---
 title: Factory
-description: Update your docs automatically with an AI agent when code changes.
+description: Write and maintain your docs with an AI agent.
 ---
 
-Fumadocs Factory is an AI agent that keeps your docs in sync with your code. When your code changes, it opens a pull request that updates the outdated pages.
+Fumadocs Factory is an AI agent that writes and maintains your docs. It works on its own in [jobs](/docs/integrations/factory/jobs), or when you ask it to.
 
 This guide runs Factory in GitHub Actions with your own API key. You can also use the hosted version:
 
@@ -58,7 +58,7 @@ Commit and push the generated files to your default branch.
 
 ## Usage
 
-These events start a run:
+These events start Factory:
 
 | Event                      | Result                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- |
@@ -69,7 +69,7 @@ These events start a run:
 
 Labels and comments only work for people with write access to the repository. You can create the label with `gh label create docs`.
 
-To start a run yourself:
+To start it yourself:
 
 ```bash
 # update docs for changes since a commit or tag
@@ -78,13 +78,13 @@ gh workflow run docs-factory.yml -f since=v1.2.0
 # write docs for a specific issue
 gh workflow run docs-factory.yml -f issue=42
 
-# do a job of factory.config.ts
+# do a job
 gh workflow run docs-factory.yml -f job=upgrade
 ```
 
 ### Pull Requests
 
-Factory collects its updates in one open pull request until you merge it. To ask for changes, comment on any pull request:
+A job keeps adding its edits to the same pull request until you merge it. To ask for changes, comment on any pull request:
 
 ```md
 @fumadocs review the docs, without editing them
@@ -136,7 +136,7 @@ npx --no @fumadocs/factory run --request "document the retries option"
 # work on a GitHub issue or pull request, requires GITHUB_TOKEN
 npx --no @fumadocs/factory run --issue 42
 
-# do a job of factory.config.ts
+# do a job
 npx --no @fumadocs/factory run --job upgrade
 
 # update docs for code in other repositories, since their `main`
@@ -151,7 +151,7 @@ Local runs execute shell commands with your user permissions. Use a container or
 
 ## Other Frameworks
 
-Factory can also update docs built with other frameworks, like Docusaurus, Starlight, VitePress, or MkDocs. On [Factory Cloud](https://factory.fumadocs.dev/docs), the setup is the same for every framework.
+Factory can also maintain docs built with other frameworks, like Docusaurus, Starlight, VitePress, or MkDocs. On [Factory Cloud](https://factory.fumadocs.dev/docs), the setup is the same for every framework.
 
 With your own API key, let the agent create the config in your docs directory:
 

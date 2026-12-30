@@ -744,6 +744,12 @@ test('a workflow that is started by hand', async () => {
   for (const inputs of [undefined, { since: '', upgrade: 'false' }])
     expect(await start(inputs)).toMatchObject({ id: 'changes', range: { from: 'HEAD~1' } });
   expect(await start({ since: 'v1.2.0' })).toMatchObject({ range: { from: 'v1.2.0' } });
+  // by hand, so it also works when pushes don't start it
+  expect(await start({ job: 'sync' })).toEqual({
+    id: 'changes',
+    title: 'Update the docs for recent changes',
+    range: { from: 'HEAD~1' },
+  });
   expect(await start({ upgrade: 'true' })).toMatchObject({ kind: 'upgrade' });
 });
 
@@ -768,6 +774,7 @@ test('tasks of events', async () => {
   expect(await taskFromEvent('push', { before, after }, options)).toEqual({
     id: 'changes',
     title: 'Update the docs for recent changes',
+    push: true,
     range: { from: before, to: after },
   });
   expect(await taskFromEvent('push', { before: '0'.repeat(40), after }, options)).toBeUndefined();
@@ -826,6 +833,7 @@ test('tasks of events', async () => {
     taskFromEvent('repository_dispatch', { client_payload } as GitHubEvent, options);
   expect(await dispatch(push)).toMatchObject({
     id: 'changes',
+    push: true,
     code: [{ repository: 'acme/sdk', range: { from: before, to: after } }],
   });
   expect(await dispatch({ ...push, before: '0'.repeat(40) })).toBeUndefined();

@@ -3,7 +3,7 @@ title: 設定
 description: factory.config.ts 與 factory.vite.ts 的參考說明。
 ---
 
-請在每個文件目錄中各放置一個 `factory.config.ts` 檔案：
+請在每個文件目錄中放置一個 `factory.config.ts` 檔案：
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -22,7 +22,7 @@ export default defineConfig({
 
 <Cards>
   <Card title="工作" href="/docs/integrations/factory/jobs">
-    對您的文件反覆執行的工作，例如修正失效的範例。
+    停用內建工作，或新增您自己的工作。
   </Card>
 
   <Card title="外掛" href="/docs/integrations/factory/plugins">
@@ -32,7 +32,7 @@ export default defineConfig({
 
 ## 內容來源 [#content-source]
 
-將 `source` 設為 [`loader()`](/docs/headless/source-api) 的輸出結果。Factory 會從中載入所有頁面，藉此驗證編輯內容。若使用延遲載入的載入器，請傳入函式；若有多個載入器，請傳入陣列：
+將 `source` 設為 [`loader()`](/docs/headless/source-api) 的輸出結果。Factory 會從中載入所有頁面，藉此驗證編輯內容。若使用延遲載入的載入器，請傳入函式；若有多個載入器，則傳入陣列：
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -47,7 +47,7 @@ export default defineConfig({
 ### Vite 設定 [#vite-config]
 
 <show when={props.framework !== 'astro'}>
-  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。請在其中加入 `lib/source.ts` 所需的 Vite 外掛與路徑別名，但不要加入框架外掛：
+  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。請在其中加入 `lib/source.ts` 所需的 Vite 外掛與路徑別名，但不需加入框架外掛：
 
   ```ts title="factory.vite.ts"
   import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -62,7 +62,7 @@ export default defineConfig({
 </show>
 
 <show when={props.framework === 'astro'}>
-  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`，而 `factory.vite.ts` 會讀取您的 Astro 設定，因此您不必重複設定其中的外掛：
+  Factory 會透過 `factory.vite.ts` 載入 `factory.config.ts`。`factory.vite.ts` 會讀取您的 Astro 設定，因此您不必重複設定其中的外掛：
 
   ```ts title="factory.vite.ts"
   export { default } from '@fumadocs/astro/vite';
@@ -71,13 +71,13 @@ export default defineConfig({
 
 ### 驗證指令 [#verification-commands]
 
-請確認 Factory 能否載入您網站中的所有頁面 (AI 代理編輯完成後，也會自動執行相同的檢查) ：
+請確認 Factory 能夠載入您網站中的所有頁面 (AI 代理編輯內容後，也會自動執行相同的檢查) ：
 
 ```bash
 npx --no @fumadocs/factory check
 ```
 
-針對您網站的模組執行臨時指令碼，例如檢查從 `source` 產生的 OpenAPI 頁面：
+針對您網站的模組執行一次性的指令碼，例如檢查從 `source` 產生的 OpenAPI 頁面：
 
 ```bash
 npx --no @fumadocs/factory eval <<'END'
@@ -90,7 +90,7 @@ END
 
 未使用 Fumadocs 的網站不需要 `source`。若要找出有問題的頁面，請將網站的建置指令加入 [`checks`](#checks)。
 
-如果建置速度太慢，可以傳入一個會自行載入頁面的 `source`。以下範例會編譯所有 MDX 檔案：
+如果建置速度較慢，可以傳入一個會自行載入頁面的 `source`。以下範例會編譯所有 MDX 檔案：
 
 ```ts title="factory.config.ts"
 import { glob, readFile } from 'node:fs/promises';
@@ -103,7 +103,7 @@ const source: Source = {
     for await (const file of glob('docs/**/*.mdx')) {
       pages.push({
         url: file,
-        // 頁面有錯誤時會擲出例外
+        // 若頁面有錯誤則會拋出例外
         load: async () => compile(await readFile(file)),
       });
     }
@@ -120,21 +120,21 @@ export default defineConfig({
 
 ## 檔案 [#files]
 
-`include` 用來設定 AI 代理可以編輯的檔案與資料夾，`ignore` 則用來排除測試或自動產生的檔案等路徑。兩者皆相對於儲存庫根目錄；若某次 push 只變更這些路徑，就不會觸發執行。在 monorepo 中，同層的文件目錄會自動被忽略。
+`include` 用於設定 AI 代理可以編輯的檔案與資料夾，`ignore` 則用來排除測試或自動產生的檔案等路徑。兩者皆以儲存庫根目錄為基準；若推送只變更了這些路徑，就不會觸發執行。在 monorepo 中，同層級的文件目錄會自動被忽略。
 
 <Callout type="warn">
-  預覽部署會在審查前就建置 AI 代理的 pull request，因此請勿將 `package.json` 這類可執行的設定檔加入 `include`。`.github` 一律受到保護。
+  預覽部署會在審查前就建置 AI 代理建立的 pull request，因此請勿將 `package.json` 等可執行的設定檔加入 `include`。`.github` 一律受到保護。
 </Callout>
 
 ## 檢查 [#checks]
 
-AI 代理編輯檔案後，`checks` 中的指令會在 `factory.config.ts` 所在的目錄中執行，AI 代理則會反覆修正，直到檢查通過為止。建議在此加入[連結驗證](/docs/markdown/validate-links)指令碼，以找出失效的內部連結。
+AI 代理編輯檔案後，`checks` 中的命令會在 `factory.config.ts` 所在的目錄中執行，AI 代理會反覆修改，直到修正所有失敗項目。您可以在此加入[連結驗證](/docs/markdown/validate-links)指令碼，以找出失效的內部連結。
 
 ## 模型 [#models]
 
-在 GitHub Actions 中執行時，請求會透過 Vercel AI Gateway 轉送，而它也支援[使用您自己的供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
+GitHub Actions 的執行會經由 Vercel AI Gateway 路由，該服務也支援[使用您自己的供應商金鑰](https://vercel.com/docs/ai-gateway/authentication-and-byok/byok)。
 
-若是在本機執行或使用自訂 CI，您可以傳入任何 [AI SDK 模型](https://ai-sdk.dev/providers/ai-sdk-providers)：
+在本機執行或使用自訂 CI 時，您可以傳入任何 [AI SDK 模型](https://ai-sdk.dev/providers/ai-sdk-providers)：
 
 ```ts title="factory.config.ts"
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
@@ -156,7 +156,7 @@ export default defineConfig({
 
 ## 知識 [#knowledge]
 
-AI 代理會讀取您的儲存庫；若其模型在 AI Gateway 上執行，還會搜尋網路。您可以使用 `knowledge` 新增自己的來源，例如工單或 Wiki：
+AI 代理會讀取您的儲存庫；若其模型在 AI Gateway 上執行，還會搜尋網路。您可以使用 `knowledge` 加入自己的來源，例如工單或 Wiki：
 
 ```ts title="factory.config.ts"
 import { defineConfig } from '@fumadocs/factory';
@@ -177,28 +177,28 @@ export default defineConfig({
 });
 ```
 
-來源可提供 `search`、`read`，或兩者兼具。它們會回傳文字、JSON 資料，或 `fetch()` 的回應。
+每個來源可提供 `search`、`read` 或兩者兼具，並會回傳文字、JSON 資料，或 `fetch()` 的回應。
 
 若要關閉網路搜尋，請在 `knowledge` 中設定 `web: false`。
 
 <Callout type="warn">
-  來源中的內容可能會出現在您的文件與 pull request 中。請只回傳這些文件與 pull request 的讀者本來就能看到的內容，並使用權限不超出此範圍的 token。
+  來源中的內容可能會出現在您的文件與 pull request 中。請只回傳這些文件與 pull request 的讀者本來就能看到的內容，並使用權限不超出此範圍的權杖。
 </Callout>
 
 若要讓 AI 代理讀取讀者的意見回饋，請使用 [Factory Cloud 的來源](https://factory.fumadocs.dev/docs/sdk#sources)。
 
 ### 網路存取 [#network-access]
 
-每次執行只能存取[預設網域](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)，例如 npm 和公開的 GitHub 檔案。如果您的來源、工具或檢查需要其他網域或權杖，請在 Factory 的執行環境中加入：
+執行過程只能存取[預設網域](https://github.com/fuma-nama/fumadocs/blob/dev/packages/factory/awf.json)，例如 npm 與公開的 GitHub 檔案。若您的來源、工具或檢查需要其他網域或權杖，請在執行 Factory 的環境中加入：
 
 * **GitHub Actions**：[允許該網域](/docs/integrations/factory/hosting#github-workflow)，並[將權杖傳給](/docs/integrations/factory/hosting#custom-jobs) AI 代理。
-* **Factory Cloud**：將網域新增為[網站](https://factory.fumadocs.dev/docs/settings#knowledge)，或將權杖新增為[密鑰](https://factory.fumadocs.dev/docs/settings#secrets)，這樣也會一併允許其網域。
+* **Factory Cloud**：將網域新增為[網站](https://factory.fumadocs.dev/docs/settings#knowledge)，或將權杖新增為[密鑰](https://factory.fumadocs.dev/docs/settings#secrets)，後者也會一併允許其網域。
 
-請只允許您信任的網域，因為傳送至這些網域的請求可能包含您的程式碼。
+請只允許您信任的網域，因為傳送到這些網域的請求可能包含您的程式碼。
 
 ## 工具 [#tools]
 
-若有其他需求，您可以為 AI 代理提供額外的 [AI SDK 工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)：
+若有其他需求，可以為 AI 代理加入額外的 [AI SDK 工具](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling)：
 
 ```package-install
 npm i ai zod -D
