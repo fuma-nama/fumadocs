@@ -18,9 +18,8 @@ interface Content {
   links: { title: string; description: string; href: string }[];
 }
 
-// The text of the home page. Change it for your product, the design works as it is.
-// Take every claim and number from its README or docs, in their tone: no jokes or slogans of your own. A description is
-// up to 25 words on what the reader gains. In `sections` and `links`, code goes in backticks, like `--watch`, once at most
+// The text of the home page. The design is below, and yours to change too.
+// A description of up to 25 words fits best. In `sections` and `links`, code goes in backticks, like `--watch`
 export const content: Content = {
   // the product's name as people write it, set in letters as large as the product. A mark that is text fits too, like ⌘K
   name: 'Product',

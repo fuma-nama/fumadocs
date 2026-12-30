@@ -1,3 +1,16 @@
+## @fumadocs/factory@0.2.3
+
+### Keep the built-in design when Factory creates a docs site
+
+New docs sites use the built-in layouts, components and landing page with your brand, unless you ask for something else.
+
+## @fumadocs/factory@0.2.2
+
+### Create sites with the guides of Fumapress
+
+- New sites with Fumapress follow `npx fumapress agent`, which describes the files and options they have.
+- The landing page of a new site keeps its design, and the agent writes its content.
+
 ## @fumadocs/factory@0.2.1
 
 ### Answer readers from your docs with `source`

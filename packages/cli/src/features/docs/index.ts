@@ -19,12 +19,7 @@ import {
   sampleContentCn,
   templates,
 } from './templates';
-import { findCssEntry, findNextProxy, registerReactRouterRoutes } from '../utils';
-
-const cssImports = (preset: string) => [
-  `@import 'fumadocs-ui/css/${preset}.css';`,
-  `@import 'fumadocs-ui/css/preset.css';`,
-];
+import { addCssImport, findNextProxy, registerReactRouterRoutes } from '../utils';
 
 export const docs: Feature<{ i18n: boolean }> = {
   id: 'docs',
@@ -235,15 +230,14 @@ async function configureCollections(ctx: FeatureContext) {
 async function configureCss(ctx: FeatureContext) {
   const { cwd } = ctx.project;
   const preset = (await exists(path.join(cwd, 'components.json'))) ? 'shadcn' : 'neutral';
-  const entry = await findCssEntry(ctx.project);
-  if (entry && (await exists(path.join(cwd, entry)))) {
-    await ctx.append(entry, cssImports(preset));
-    return;
-  }
+  const styles = [`fumadocs-ui/css/${preset}.css`, 'fumadocs-ui/css/preset.css'];
+  let added = true;
+  for (const file of styles) added = await addCssImport(ctx, file);
 
-  ctx.note(
-    `Add the styles to your global CSS file (after \`@import 'tailwindcss'\`):\n  ${cssImports(preset).join('\n  ')}`,
-  );
+  if (!added)
+    ctx.note(
+      `Add the styles to your global CSS file (after \`@import 'tailwindcss'\`):\n  @import '${styles.join("';\n  @import '")}';`,
+    );
 }
 
 /** `next-themes` sets the theme class on `<html>`, React warns about the mismatch without this attribute */

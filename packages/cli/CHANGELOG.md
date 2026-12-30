@@ -1,3 +1,26 @@
+## @fumadocs/cli@1.12.3
+
+### Let your AI agent set up docs with `fumadocs agent`
+
+- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.
+- Sub commands like `fumadocs agent write` are removed.
+- The `@fumadocs/cli/agent` export is removed.
+
+### Import styles before other rules in `fumadocs init`
+
+The docs were unstyled in an app whose global CSS file has rules of its own.
+
+## @fumadocs/cli@1.12.2
+
+### Shorter hints in `fumadocs agent`
+
+- The hints are on what is left to do, like a page that `meta.json` lists without its file. The rules on style are in the guide to write pages.
+- The project facts name no files that a site may not have.
+
+### Print the guides from your own CLI
+
+For frameworks on top of Fumadocs, `@fumadocs/cli/agent` has the guides to plan and write pages, and the hints.
+
 ## @fumadocs/cli@1.12.1
 
 ### Load the content of Astro sites with Factory again

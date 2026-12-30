@@ -1,18 +1,20 @@
 ---
 name: fumadocs
-description: Build a docs site with Fumadocs. Use when creating a docs site, planning or writing its pages, applying the brand of a product to it, upgrading Fumadocs, or adding features like search, AI chat and Open Graph images.
+description: Set up, write and customize docs with Fumadocs. Use when creating a docs site, planning or writing its pages, changing its design, upgrading Fumadocs, or adding features like search, AI chat and Open Graph images.
 ---
 
 # Fumadocs
 
-Run this in the folder of the docs site, or in an empty folder to create a site:
+To set up docs, run this command and follow the guide it prints. It also covers creating the site:
 
 ```bash
 npx @fumadocs/cli@latest agent
 ```
 
-It prints the guide for each part of the work: planning the pages, writing them, design and features. It also reads the project and prints hints on common mistakes.
+On an existing site, read the docs for the task:
 
-Follow its output instead of writing Fumadocs code from memory, since the setup and APIs change between versions.
-
-To upgrade Fumadocs to a new version, follow https://fumadocs.dev/docs/upgrade.md
+- Writing pages: https://fumadocs.dev/docs/markdown.md
+- Organizing the sidebar: https://fumadocs.dev/docs/page-conventions.md
+- Customizing the UI: https://fumadocs.dev/docs/guides/customize-ui.md
+- Upgrading Fumadocs: https://fumadocs.dev/docs/upgrade.md
+- Everything else: https://fumadocs.dev/llms.txt lists every docs page.

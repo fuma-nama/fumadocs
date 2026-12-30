@@ -1,49 +1,34 @@
 core:changelogs:
-  - content: "---\npackages:\n  npm:@fumadocs/astro:\n    type: patch\n  npm:@fumadocs/cli:\n    type: patch\n---\n\n### Load the content of Astro sites with Factory again\n\n- Astro 7.5.2 moved a generated file, so `factory check` failed with \"Unexpected error while rendering\". Update `@fumadocs/astro` and replace `factory.vite.ts` with `export { default } from '@fumadocs/astro/vite'`.\n"
-    filename: 2026-12-30-astro-vite.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Let your AI agent set up docs with `fumadocs agent`\n\n- Ask your agent to run `npx @fumadocs/cli agent`. It prints one guide, from an empty folder to finished docs.\n- Sub commands like `fumadocs agent write` are removed.\n- The `@fumadocs/cli/agent` export is removed.\n"
+    filename: 2026-12-30-agent-tasks.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/ai-chat\":\n    type: patch\n---\n\n### Send the language of the reader\n\nThe page of a question that `AIChatProvider` sends to your chat route includes its `locale`.\n"
-    filename: 2026-12-30-chat-locale.md
+  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Import styles before other rules in `fumadocs init`\n\nThe docs were unstyled in an app whose global CSS file has rules of its own.\n"
+    filename: 2026-12-30-init-styles.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/cli\":\n    type: patch\n---\n\n### Simpler AI chat route for Factory Cloud\n\n`fumadocs feature ai --provider factory` passes `source` to the chat, instead of a search and a reader for your pages.\n"
-    filename: 2026-12-30-cli-chat.md
-    v: 0.0.0
-  - content: "---\npackages:\n  npm:@fumadocs/cli:\n    type: patch\n---\n\n### Add more features to sites without a `source` loader\n\n`type-table`, `twoslash` and `home` only need your collections and Fumadocs UI now, so they work with Fumapress.\n"
-    filename: 2026-12-30-cli-collections.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Answer readers from your docs with `source`\n\n- Pass `source` to `factory.chat()`, like in `factory.config.ts`. It replaces the `docs` in `knowledge` that you had to write, with a search of its own.\n- `knowledge` is optional, for what readers can look up next to your docs.\n- Answers use the pages in the language of the reader.\n"
-    filename: 2026-12-30-chat-source.md
-    v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Fix plugin hooks and combined jobs\n\n- `changed()` includes the files that earlier plugins wrote, and uncommitted changes with `--since`.\n- The agent can no longer change ignored files that a hook wrote.\n- Pull requests of the `upgrade` job together with other jobs handle comments like other upgrades.\n- A new docs site can have only pages from hooks.\n"
-    filename: 2026-12-30-factory-hooks.md
-    v: 0.0.0
-  - content: "---\npackages:\n  npm:@fumadocs/factory:\n    type: patch\n---\n\n### Create docs sites with Fumapress\n\nFactory can write the docs, look and landing page of a new Fumapress site.\n"
-    filename: 2026-12-30-new-sites.md
+  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Keep the built-in design when Factory creates a docs site\n\nNew docs sites use the built-in layouts, components and landing page with your brand, unless you ask for something else.\n"
+    filename: 2026-12-30-create-limits.md
     v: 0.0.0
 core:packages:
-  - changelogIds:
-      - 2026-12-30-astro-vite.md
-    id: npm:@fumadocs/astro
-    updated: true
-  - changelogIds:
-      - 2026-12-30-chat-locale.md
-    id: npm:@fumadocs/ai-chat
-    updated: true
-  - id: npm:@fumadocs/base-ui
+  - id: npm:@fumadocs/ai-chat
+    updated: false
+  - id: npm:@fumadocs/astro
     updated: false
   - id: npm:@fumadocs/asyncapi
+    updated: false
+  - id: npm:@fumadocs/base-ui
     updated: false
   - id: npm:@fumadocs/changelog
     updated: false
   - changelogIds:
-      - 2026-12-30-astro-vite.md
-      - 2026-12-30-cli-chat.md
-      - 2026-12-30-cli-collections.md
+      - 2026-12-30-agent-tasks.md
+      - 2026-12-30-init-styles.md
     id: npm:@fumadocs/cli
     updated: true
   - id: npm:@fumadocs/content
     updated: false
   - id: npm:@fumadocs/content-collections
+    updated: false
+  - id: npm:fumadocs-core
     updated: false
   - id: npm:create-fumadocs-app
     updated: true
@@ -51,17 +36,13 @@ core:packages:
     updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - id: npm:fumadocs-core
-    updated: false
   - changelogIds:
-      - 2026-12-30-chat-source.md
-      - 2026-12-30-factory-hooks.md
-      - 2026-12-30-new-sites.md
+      - 2026-12-30-create-limits.md
     id: npm:@fumadocs/factory
     updated: true
-  - id: npm:@fumari/image-size
-    updated: false
   - id: npm:@fumadocs/graphql
+    updated: false
+  - id: npm:@fumari/image-size
     updated: false
   - id: npm:@fumadocs/json-schema
     updated: false
@@ -81,9 +62,9 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/notion
     updated: false
-  - id: npm:fumadocs-openapi
-    updated: false
   - id: npm:fumadocs-obsidian
+    updated: false
+  - id: npm:fumadocs-openapi
     updated: false
   - id: npm:@fumadocs/openapi-standalone
     updated: false
@@ -111,17 +92,17 @@ core:packages:
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
-  - id: npm:@fumadocs/vite
-    updated: false
   - id: npm:fumadocs-ui
+    updated: false
+  - id: npm:@fumadocs/vite
     updated: false
 npm:packages:
   - id: npm:@fumadocs/base-ui
   - id: npm:fumadocs-core
   - id: npm:@fumadocs/radix-ui
   - id: npm:fumadocs-ui
-  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/ai-chat
+  - id: npm:@fumadocs/astro
   - id: npm:@fumadocs/asyncapi
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
@@ -131,8 +112,8 @@ npm:packages:
   - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
-  - id: npm:@fumari/image-size
   - id: npm:@fumadocs/graphql
+  - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
@@ -142,8 +123,8 @@ npm:packages:
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
-  - id: npm:fumadocs-openapi
   - id: npm:fumadocs-obsidian
+  - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-preview
@@ -157,7 +138,4 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:example-astro
-  - id: npm:example-astro-i18n
-  - id: npm:example-astro-min
   - id: npm:docs

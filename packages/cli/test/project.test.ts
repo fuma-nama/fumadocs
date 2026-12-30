@@ -12,6 +12,7 @@ import { getDefaultConfig } from '@/config';
 import { loadProject, type Project } from '@/project';
 import { type AnyFeature, runFeature } from '@/features';
 import { ai } from '@/features/ai';
+import { docs } from '@/features/docs';
 import { epub } from '@/features/epub';
 import { factory } from '@/features/factory';
 import { home } from '@/features/home';
@@ -958,4 +959,19 @@ export default { ...defaultMdxComponents };
 `);
   // its route reads `source`
   await expect(run(mcp, {}, app)).rejects.toThrow('requires');
+});
+
+test('docs: imports its styles before the rules of the app', async () => {
+  const app = await project({
+    'package.json': JSON.stringify({ dependencies: { next: '16.0.0', tailwindcss: '4.0.0' } }),
+    'app/layout.tsx': `import './globals.css';\n`,
+    'app/globals.css': "@import 'tailwindcss';\n\na { color: red; }\n",
+  });
+  await run(docs, { i18n: false }, app);
+  expect(await read(app, 'app/globals.css')).toBe(`@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+a { color: red; }
+`);
 });
