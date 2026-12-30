@@ -90,7 +90,7 @@ To switch, change `fumadocs-ui/layouts/docs` in the docs layout file and `fumado
 
 ```bash
 {build}
-npx @fumadocs/cli@latest agent
+{command}
 ```
 
 Then open the home page and a docs page in light and dark mode. The logo must be visible in both, and the primary color readable as text.

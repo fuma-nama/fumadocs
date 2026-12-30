@@ -102,6 +102,30 @@ test('agent: write guide has the Markdown page of the docs', async () => {
   expect(output).toContain('- Framework: next');
 });
 
+test('agent: only names the files that a site has', async () => {
+  const site = {
+    'package.json': JSON.stringify({ dependencies: { waku: '1.0.0' } }),
+    'src/lib/source.ts': 'export const source = loader(docs.toFumadocsSource(), {});',
+  };
+  const generated = await run(site, 'plan');
+  expect(generated.output).toContain('- App code is in `src/`');
+  expect(generated.output).not.toMatch(/_root\.tsx|shared\.ts/);
+
+  log.mockClear();
+  const { output } = await run({ ...site, 'src/pages/_root.tsx': '', 'src/lib/shared.ts': '' });
+  expect(output).toContain('`src/pages/_root.tsx`');
+  expect(output).toContain('`src/lib/shared.ts`');
+});
+
+test('agent: every placeholder has a value', async () => {
+  for (const guide of [undefined, 'plan', 'write', 'design', 'features']) {
+    log.mockClear();
+    const { output } = await run(app, guide);
+    // the path params of a sample
+    expect(output.replaceAll('/users/{id}', '')).not.toMatch(/\{[a-z]+(-[a-z]+)*\}/);
+  }
+});
+
 test('agent: unknown guide', async () => {
   await expect(agent('nope')).rejects.toThrow('available: plan, write, design, features');
 });
@@ -148,10 +172,10 @@ test('agent: hints', async () => {
 
     - \`lib/shared.ts\` still names the site "My App".
     - \`gitConfig\` in \`lib/shared.ts\` still points to the repository of Fumadocs: the navbar links to it, and so do the links to edit a page.
-    - \`components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
     - \`app/layout.tsx\` sets no \`metadataBase\`, so the Open Graph images of pages get a localhost URL outside Vercel. Set it to the URL of the site, read from an environment variable when the URL is not known yet.
     - \`app/layout.tsx\` loads a font, while \`styles/theme.css\` sets the typefaces of the site. Remove the font from \`app/layout.tsx\`.
     - \`app/global.css\` doesn't import \`styles/theme.css\`, so the typefaces of the site are not applied. Import it after the other imports.
+    - \`components/home-page.tsx\` still has its placeholder text, set the \`content\` at its top.
     - Still a sample page of the template: \`content/docs/index.mdx\`.
     - Starts with a \`# \` heading, while a page already renders its \`title\`: \`content/docs/install.mdx\`.
     - Tells the reader where a fact comes from, like "the schema says": \`content/docs/usage.mdx\`. State the fact itself, and leave out what the sources don't say.
