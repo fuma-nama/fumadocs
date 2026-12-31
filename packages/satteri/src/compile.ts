@@ -103,7 +103,7 @@ export async function compileMdx({
 }
 
 /** the end of a directive: the bracket closing its label, and its attributes */
-const labelEndRegex = /\](?:\{(?:"[^"]*"|'[^']*'|[^{}"'])*\})?$/;
+const labelEndRegex = /\](?:\{(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^"'\]])*\})?$/s;
 
 /** Sätteri drops directives without an element, which also match text like `10:30` or `localhost:3000` */
 function textDirectivePlugin(): MdastPluginDefinition {
@@ -118,8 +118,7 @@ function textDirectivePlugin(): MdastPluginDefinition {
 
       const raw = source.slice(place.start, place.end);
       const text = (value: string) => ({ type: 'text', value }) as const;
-      const labelEnd = node.children.length > 0 ? raw.search(labelEndRegex) : -1;
-      if (labelEnd === -1) {
+      if (node.children.length === 0) {
         ctx.replaceNode(node, text(raw));
         return;
       }
@@ -130,7 +129,7 @@ function textDirectivePlugin(): MdastPluginDefinition {
       ctx.replaceNode(node, [
         text(raw.slice(0, first ? first.start - place.start : `:${node.name}[`.length)),
         ...node.children,
-        text(raw.slice(last ? last.end - place.start : labelEnd)),
+        text(raw.slice(last ? last.end - place.start : raw.search(labelEndRegex))),
       ]);
     },
   });
