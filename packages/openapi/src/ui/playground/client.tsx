@@ -66,7 +66,7 @@ export interface PlaygroundClientOptions extends PlaygroundOptions {
 }
 
 /** files have no JSON form */
-const jsonMediaType = /[/+]json\s*(?:;|$)/i;
+const jsonMediaType = /^[^;]*[/+]json\s*(?:;|$)/i;
 
 export default function PlaygroundClient({
   authProviders,
