@@ -97,6 +97,22 @@ describe('remark-include', () => {
     );
   });
 
+  it.each([
+    '<include>./steps.mdx#install</include>',
+    '<include heading="Install">./steps.mdx</include>',
+  ])('extracts a section by the heading in a component: %s', async (value) => {
+    const { code } = await compile(value);
+
+    expect(code).toContain('install-marker');
+    expect(code).toContain('install-options-marker');
+    expect(code).not.toContain('configure-marker');
+    expect(code).not.toContain('after-marker');
+    // headings in components count towards duplicates, like in `remarkHeading`
+    expect((await compile('<include>./steps.mdx#configure-1</include>')).code).toContain(
+      'after-marker',
+    );
+  });
+
   it('extracts a section wrapped in a <section> tag', async () => {
     const { code } = await compile('<include>./sections.mdx#custom</include>');
 

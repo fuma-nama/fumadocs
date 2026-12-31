@@ -27,6 +27,18 @@ test('includes content, sections & code regions', async () => {
   await expect(await include(value)).toMatchFileSnapshot('fixtures/remark-include/index.out.mdx');
 });
 
+test.each([
+  '<include>./steps.mdx#install</include>',
+  '<include heading="Install">./steps.mdx</include>',
+])('ends a section with the component around its heading: %s', async (value) => {
+  const out = await include(value);
+
+  expect(out).toContain('install-marker');
+  expect(out).toContain('install-options-marker');
+  expect(out).not.toContain('configure-marker');
+  expect(await include('<include>./steps.mdx#configure-1</include>')).toContain('after-marker');
+});
+
 test('extracts a section by its heading ID', async () => {
   // a custom ID counts as a duplicate
   const out = await include('<include>./sections.md#usage-2</include>');
