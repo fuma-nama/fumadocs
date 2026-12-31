@@ -45,6 +45,12 @@ describe('Media Adapter Resolution', () => {
     }
   });
 
+  test('preserves XML strings and serializes XML objects', () => {
+    const adapter = resolveMediaAdapter('application/xml', defaultAdapters);
+    expect(adapter?.encode({ body: { item: { id: 7 } } })).toBe('<item>\n  <id>7</id>\n</item>');
+    expect(adapter?.encode({ body: '<id>7</id>' })).toBe('<id>7</id>');
+  });
+
   test('resolves text/plain with parameters', () => {
     const adapter = resolveMediaAdapter('text/plain; charset=utf-8', defaultAdapters);
     expect(adapter).toBe(defaultAdapters['text/plain']);
