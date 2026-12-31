@@ -263,6 +263,32 @@ test('llms: files of i18n & encoded URLs', async () => {
   expect(await text('/cn/docs/进阶/llms-full.txt')).toBe('# A\n\n# B');
 });
 
+test('llms: serve decoded section paths containing reserved URL characters', async () => {
+  const output = llms(
+    loader(
+      {
+        files: [
+          { type: 'page', path: 'c#/faq?/index.mdx', data: { title: 'FAQ' } },
+          { type: 'page', path: 'c#/faq?/setup.mdx', data: { title: 'Setup' } },
+        ],
+      },
+      { baseUrl: '/docs' },
+    ),
+    {
+      renderPage: (page) => `# ${page.data.title}`,
+      section: (folder) => (folder.index ? { collapse: true } : false),
+    },
+  );
+  const text = async (path: string) => (await output.serve(path))?.text();
+
+  await expect(output.files()).resolves.toContain('/docs/c%23/faq%3F/llms-full.txt');
+  expect(await text('/docs/c%23/faq%3F/llms-full.txt')).toBe('# FAQ\n\n# Setup');
+  expect(await text('/docs/c#/faq?/llms-full.txt')).toBe('# FAQ\n\n# Setup');
+  expect(await text('/docs/c#/faq?/llms.txt')).toContain(
+    '[All pages](/docs/c%23/faq%3F/llms-full.txt)',
+  );
+});
+
 test('llms: languages without the locale in URLs', async () => {
   const output = llms(
     loader(

@@ -1,3 +1,4 @@
+import { encodeSlug } from './plugins/slugs';
 import type { LoaderConfig, LoaderOutput } from './loader';
 import type * as PageTree from '@/page-tree';
 import type { Awaitable } from '@/types';
@@ -371,7 +372,7 @@ export function llms<C extends LoaderConfig = LoaderConfig>(
 
       return withLoader(async (loader) => {
         // generated URLs are URI encoded, routers may pass paths decoded
-        const encoded = encodeURI(path);
+        const encoded = encodeSlug(path);
         const text =
           (await renderFile(loader, path, lang)) ??
           (encoded === path ? undefined : await renderFile(loader, encoded, lang));
