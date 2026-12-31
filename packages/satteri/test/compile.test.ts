@@ -3,7 +3,9 @@ import type { MdastPluginInput } from 'satteri';
 import { compileMdx, type ExtraPluginHooks } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import { remarkLlms } from '@/remark-llms';
+import { createElement } from 'react';
 import * as JsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const source = '# Heading\n\nSome text.\n';
 const AsyncFunction: new (...args: string[]) => (...args: unknown[]) => Promise<unknown> =
@@ -124,5 +126,42 @@ describe('output-format aware exports', () => {
     const out = (await fn({ ...JsxRuntime })) as { toc?: unknown[]; frontmatter?: unknown };
     expect(out.toc).toEqual([]);
     expect(out.frontmatter).toEqual({ title: 'Empty' });
+  });
+});
+
+describe('text directives', () => {
+  async function render(source: string, options?: Parameters<typeof applySatteriPreset>[0]) {
+    const { code } = await compileMdx({
+      source,
+      filePath: '/tmp/doc.md',
+      environment: 'runtime',
+      options: await applySatteriPreset(options)('runtime'),
+    });
+    const fn = new AsyncFunction('opts', code);
+    const out = (await fn({ ...JsxRuntime })) as { default: () => null };
+    return renderToStaticMarkup(createElement(out.default));
+  }
+
+  test('keeps text that parses as a directive', async () => {
+    expect(await render('Open localhost:3000 at **10:30**, in 16:9.')).toBe(
+      '<p>Open localhost:3000 at <strong>10:30</strong>, in 16:9.</p>',
+    );
+    expect(await render(':abbr[HTML *5*]{title="x"}')).toBe(
+      '<p>:abbr[HTML <em>5</em>]{title=&quot;x&quot;}</p>',
+    );
+  });
+
+  test('keeps the element that a plugin gives a directive', async () => {
+    const html = await render('press :kbd[K] at 10:30', {
+      mdastPlugins: [
+        {
+          name: 'kbd',
+          textDirective(node, ctx) {
+            if (node.name === 'kbd') ctx.setProperty(node, 'data', { hName: 'kbd' });
+          },
+        },
+      ],
+    });
+    expect(html).toBe('<p>press <kbd>K</kbd> at 10:30</p>');
   });
 });

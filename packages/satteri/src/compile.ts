@@ -1,14 +1,17 @@
 import {
+  defineMdastPlugin,
   markdownToJs,
   mdxToJs,
   type Data,
   type HastPluginDefinition,
+  type MdastPluginDefinition,
   type MdxCompileOptions,
   type MdxToJsResult,
 } from 'satteri';
 import { pathToFileURL } from 'node:url';
 import { toJs } from 'estree-util-to-js';
 import { valueToEstree } from 'estree-util-value-to-estree';
+import { createStringifier } from './stringifier';
 
 export type DocumentFormat = 'md' | 'mdx';
 
@@ -73,7 +76,8 @@ export async function compileMdx({
 
   const compileOptions: MdxCompileOptions = {
     ...satteriOptions,
-    mdastPlugins,
+    // ordered last so it only sees the directives that no plugin handled
+    mdastPlugins: features.directive ? [...mdastPlugins, textDirectivePlugin()] : mdastPlugins,
     // ordered last so it runs after the plugins whose exports it collects
     hastPlugins: [...hastPlugins, exportsPlugin(plugins)],
     development: isDevelopment,
@@ -96,6 +100,31 @@ export async function compileMdx({
     data: result.data,
     frontmatter: result.frontmatter,
   };
+}
+
+/** Sätteri drops directives without an element, which also match text like `10:30` or `localhost:3000` */
+function textDirectivePlugin(): MdastPluginDefinition {
+  return defineMdastPlugin({
+    name: 'fd-text-directive',
+    options: { position: true },
+    textDirective(node, ctx) {
+      if ((node.data as { hName?: string } | undefined)?.hName) return;
+      const { source, range } = createStringifier(ctx);
+      const outer = range(node);
+      if (!outer) return;
+
+      const text = (start: number, end: number) =>
+        ({ type: 'text', value: source.slice(start, end) }) as const;
+      const first = node.children[0] && range(node.children[0]);
+      const last = first && range(node.children[node.children.length - 1]);
+      ctx.replaceNode(
+        node,
+        last
+          ? [text(outer.start, first.start), ...node.children, text(last.end, outer.end)]
+          : text(outer.start, outer.end),
+      );
+    },
+  });
 }
 
 /** Emits the exports declared via {@link ExtraPluginHooks.collectExports} once
