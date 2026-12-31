@@ -1,3 +1,9 @@
+## fumadocs-openapi@13.0.4
+
+### Fix the API proxy behind reverse proxies
+
+- The proxy of `createProxy()` no longer fails with "fetch failed" when a reverse proxy such as Nginx adds `Connection: upgrade` or `Transfer-Encoding` to requests.
+
 ## fumadocs-openapi@13.0.3
 
 ### Send form and text values as is in cURL examples

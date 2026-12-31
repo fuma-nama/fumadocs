@@ -10,12 +10,12 @@ preview: accordion
 
 > 在 Astro 中，請將[元件加入](/docs/astro/markdown#components) `src/components/mdx.tsx`，而不是在頁面中匯入。
 
-此元件以
+以
 [Base UI Accordion](https://base-ui.com/react/components/accordion) 為基礎，適合用於常見問題 (FAQ) 區塊。
 
 > 若使用 Radix UI 套件，則改以 [Radix UI Accordion](https://www.radix-ui.com/primitives/docs/components/accordion) 為基礎。
 
-您可以在 MDX 檔案中使用，也可以將它當作一般的 React 元件使用。
+您可以在 MDX 檔案中使用，也可以當作一般的 React 元件使用。
 
 ```mdx tab="MDX"
 ---
@@ -24,7 +24,7 @@ title: Hello World
 
 import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
-<Accordions type="single">
+<Accordions>
   <Accordion title="My Title">My Content</Accordion>
 </Accordions>
 ```
@@ -34,14 +34,14 @@ import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 export default function Page() {
   return (
-    <Accordions type="single">
+    <Accordions>
       <Accordion title="My Title">My Content</Accordion>
     </Accordions>
   );
 }
 ```
 
-### Accordions [#accordions]
+### 手風琴 [#accordions]
 
 <auto-type-table cwd path="content/docs/ui/props.ts" name="AccordionsProps" />
 
@@ -51,7 +51,7 @@ export default function Page() {
 
 ### 連結至手風琴 [#linking-to-accordion]
 
-您可以為手風琴指定 `id`。當使用者前往 hash 參數中帶有該 `id` 的頁面時，手風琴會自動展開。
+您可以為手風琴指定 `id`。當使用者造訪的頁面網址在 hash 參數中帶有指定的 `id` 時，該手風琴會自動展開。
 
 ```mdx
 <Accordions>
@@ -63,4 +63,4 @@ My Content
 </Accordions>
 ```
 
-> 手風琴的值預設與標題相同。若有指定 id，則會改以 id 作為其值。
+> 手風琴的值預設與標題相同。若有指定 id，則會改以 id 作為值。

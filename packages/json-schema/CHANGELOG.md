@@ -1,3 +1,9 @@
+## @fumadocs/json-schema@0.3.15
+
+### Keep required properties of composed schemas in request examples
+
+- Request body examples include properties that another member of `allOf`, `oneOf` or `anyOf` requires, like `allOf: [Base, { required: ['name'] }]`.
+
 ## @fumadocs/json-schema@0.3.14
 
 ### Sample `allOf` values with every member

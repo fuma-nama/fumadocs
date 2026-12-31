@@ -130,6 +130,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://automatio.ai/docs',
   },
   {
+    image: '/showcases/gtm-engine.webp',
+    name: 'GTM Engine Docs',
+    url: 'https://docs.gtmengine.ai',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',

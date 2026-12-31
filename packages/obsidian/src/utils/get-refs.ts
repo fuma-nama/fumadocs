@@ -4,13 +4,14 @@ import { slash } from '@/utils/slash';
 import { slug } from 'github-slugger';
 
 export function getFileHref(ref: ParsedFile, sourceFile: ParsedFile, heading?: string) {
-  if (ref.format === 'media' && ref.url) return ref.url;
-
   // `encodeURI` keeps `#` and `?`, which end the pathname
-  let url = encodeURI(getFilePath(ref, sourceFile)).replace(/[#?]/g, encodeURIComponent);
-  if (heading) url += `#${getHeadingHash(heading)}`;
+  const url =
+    (ref.format === 'media' && ref.url) ||
+    encodeURI(getFilePath(ref, sourceFile)).replace(/[#?]/g, encodeURIComponent);
 
-  return url;
+  if (!heading) return url;
+  // media have no headings, but fragments like `#page=3` of a PDF
+  return `${url}#${ref.format === 'media' ? heading : getHeadingHash(heading)}`;
 }
 
 export function getFilePath(ref: ParsedFile, sourceFile: ParsedFile) {

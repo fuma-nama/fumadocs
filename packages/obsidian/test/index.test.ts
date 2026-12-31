@@ -133,6 +133,23 @@ describe('obsidian source', () => {
     expect(html).toContain('href="#read-the-guide"');
   });
 
+  test.each([
+    ['[manual](guide.pdf#page=3)', '#page=3'],
+    ['[[guide.pdf#page=7|manual]]', '#page=7'],
+    ['[manual](guide.pdf)', ''],
+  ])('resolves media fragments in %s', async (link, hash) => {
+    const dir = await createTempDir();
+    await fs.writeFile(path.join(dir, 'guide.pdf'), '');
+    await fs.writeFile(path.join(dir, 'note.md'), link);
+
+    const source = await obsidian({ dir, url: (file) => `/media/${file}` }).staticSource();
+    const page = source.files.find((file) => file.path === 'note.md');
+    if (page?.type !== 'page') throw new Error('expected note.md');
+    const html = renderToStaticMarkup((await (await page.data.load()).render()).body);
+
+    expect(html).toContain(`href="/media/guide.pdf${hash}"`);
+  });
+
   test('encodes reserved characters in hrefs to vault notes', () => {
     // virtual paths, Windows cannot create a file with a question mark in its name
     const { files } = buildStorage([

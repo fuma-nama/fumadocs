@@ -10,7 +10,8 @@ preview: accordion
 
 > Astro では、ページ内でインポートするのではなく、`src/components/mdx.tsx` に[コンポーネントを追加](/docs/astro/markdown#components)してください。
 
-[Base UI Accordion](https://base-ui.com/react/components/accordion) をベースにしており、FAQ セクションなどに便利です。
+[Base UI Accordion](https://base-ui.com/react/components/accordion)
+をベースにしており、FAQ セクションに適しています。
 
 > Radix UI パッケージでは、代わりに [Radix UI Accordion](https://www.radix-ui.com/primitives/docs/components/accordion) をベースにしています。
 
@@ -23,7 +24,7 @@ title: Hello World
 
 import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
-<Accordions type="single">
+<Accordions>
   <Accordion title="My Title">My Content</Accordion>
 </Accordions>
 ```
@@ -33,7 +34,7 @@ import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 export default function Page() {
   return (
-    <Accordions type="single">
+    <Accordions>
       <Accordion title="My Title">My Content</Accordion>
     </Accordions>
   );
@@ -50,7 +51,7 @@ export default function Page() {
 
 ### アコーディオンへのリンク [#linking-to-accordion]
 
-アコーディオンには `id` を指定できます。URL のハッシュに指定した `id` を含むページへユーザーが移動すると、そのアコーディオンが自動的に開きます。
+アコーディオンには `id` を指定できます。ハッシュパラメーターに指定した `id` を含むURLでユーザーがページにアクセスすると、そのアコーディオンが自動的に開きます。
 
 ```mdx
 <Accordions>
@@ -62,4 +63,4 @@ My Content
 </Accordions>
 ```
 
-> デフォルトでは、アコーディオンの値はタイトルと同じです。id が指定されている場合は、代わりにその id が値として使われます。
+> アコーディオンの値は、デフォルトではタイトルと同じです。id が指定されている場合は、代わりに id が値として使用されます。

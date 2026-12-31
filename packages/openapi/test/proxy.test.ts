@@ -107,6 +107,22 @@ test('forwards request bodies', async () => {
   }
 });
 
+test.each([
+  ['connection', 'upgrade'],
+  ['expect', '100-continue'],
+  ['keep-alive', 'timeout=5'],
+  ['transfer-encoding', 'chunked'],
+  ['upgrade', 'h2c'],
+])('does not forward `%s: %s`', async (name, value) => {
+  const proxy = createProxy({ allowedOrigins: [`http://localhost:${port}`] });
+  const res = await request(proxy, `http://localhost:${port}`, {
+    method: 'POST',
+    headers: { [name]: value },
+    body: 'hello',
+  });
+  expect(await res.json()).toEqual({ method: 'POST', body: 'hello' });
+});
+
 test('sends the method of `method`, keeping it across redirects', async () => {
   const proxy = createProxy({ allowedOrigins: [`http://localhost:${port}`] });
   const res = await request(
