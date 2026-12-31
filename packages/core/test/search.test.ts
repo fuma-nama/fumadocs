@@ -810,6 +810,8 @@ test('Algolia and Orama Cloud: headings without text are searchable', async () =
     _id: '/a',
     id: '/a',
     title: 'A',
+    // like OpenAPI pages, the content has it too: only the anchored record is kept
+    description: 'Creates it.',
     url: '/a',
     structured: structure(
       '## Install\n\n```bash\nnpm i\n```\n\n## API\n\n### create\n\nCreates it.\n\n## Links',

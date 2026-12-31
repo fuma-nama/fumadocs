@@ -130,7 +130,8 @@ function toIndex(page: DocumentRecord): BaseIndex[] {
     };
   }
 
-  if (page.description) indexes.push(createIndex(undefined, undefined, page.description));
+  if (page.description && !page.structured.contents.some((p) => p.content === page.description))
+    indexes.push(createIndex(undefined, undefined, page.description));
   const { headings, contents } = page.structured;
 
   for (const { id, content } of headings) indexes.push(createIndex(content, id, content));
