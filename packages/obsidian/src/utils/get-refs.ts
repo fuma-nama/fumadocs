@@ -10,9 +10,8 @@ export function getFileHref(ref: ParsedFile, sourceFile: ParsedFile, heading?: s
     encodeURI(getFilePath(ref, sourceFile)).replace(/[#?]/g, encodeURIComponent);
 
   if (!heading) return url;
-  // Media fragments such as `page=3` are not note headings.
-  if (ref.format === 'media') return `${url.split('#', 1)[0]}#${heading}`;
-  return `${url}#${getHeadingHash(heading)}`;
+  // media have no headings, but fragments like `#page=3` of a PDF
+  return `${url}#${ref.format === 'media' ? heading : getHeadingHash(heading)}`;
 }
 
 export function getFilePath(ref: ParsedFile, sourceFile: ParsedFile) {
