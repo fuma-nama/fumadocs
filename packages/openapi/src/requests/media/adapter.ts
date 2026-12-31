@@ -10,8 +10,6 @@ import {
 import { formFields, inputToString, toSearchParams } from '@/requests/string-utils';
 import type { RequestData } from '@/requests/types';
 import { resolveMediaAdapter } from './resolve-adapter';
-// @ts-expect-error -- untyped
-import js2xml from 'xml-js/lib/js2xml';
 
 interface BaseContext {
   /**
@@ -80,10 +78,7 @@ export const defaultAdapters = {
   },
   'application/xml': {
     encode(data) {
-      return js2xml(data.body as Record<string, unknown>, {
-        compact: true,
-        spaces: 2,
-      });
+      return inputToString(data.body, 'application/xml');
     },
     generateExample(data, ctx) {
       return str(data.body, 'application/xml', ctx);
