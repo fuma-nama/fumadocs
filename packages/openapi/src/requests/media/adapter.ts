@@ -216,6 +216,22 @@ export const defaultAdapters = {
   },
 } satisfies Record<string, MediaAdapter>;
 
+/** write the body as text, a file in it would be lost */
+const textAdapters = new Set<MediaAdapter | undefined>([
+  defaultAdapters['application/json'],
+  defaultAdapters['application/xml'],
+  defaultAdapters['application/x-ndjson'],
+  defaultAdapters['text/plain'],
+  defaultAdapters['application/x-www-form-urlencoded'],
+]);
+
+/**
+ * Whether the fields of a body in the given media type can be files.
+ */
+export function supportsFiles(mediaType: string, adapters: Record<string, MediaAdapter>): boolean {
+  return !textAdapters.has(resolveMediaAdapter(mediaType, adapters));
+}
+
 /**
  * Generate the code that inits a `body` variable for the request body, `undefined` when unsupported.
  */

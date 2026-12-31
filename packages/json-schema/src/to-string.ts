@@ -1,5 +1,6 @@
 import type { JsonSchema } from './types';
 import { dereference } from './dereference';
+import { isBinary } from './match';
 
 export interface StringifyOptions {
   /**
@@ -90,7 +91,7 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
     }
 
     if (schema.not) return `not (${run(schema.not, alias)})`;
-    if (schema.type === 'string' && schema.format === 'binary') return 'file';
+    if (isBinary(schema)) return 'file';
 
     if (typeof schema.type === 'string') {
       return schema.type;

@@ -54,6 +54,7 @@ function inferType(schema: JsonSchema): TypeName | undefined {
     maxLength: 'string',
     minLength: 'string',
     pattern: 'string',
+    contentMediaType: 'string',
     items: 'array',
     maxItems: 'array',
     minItems: 'array',
