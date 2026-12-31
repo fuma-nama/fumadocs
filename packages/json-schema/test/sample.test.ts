@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { sample } from '@/sample';
+import type { JsonSchema } from '@/types';
 import { createMagicProxy } from '@scalar/json-magic/magic-proxy';
 
 test('additional property examples leave declared keys for their own schemas', () => {
@@ -144,4 +145,125 @@ test('sample a recursive allOf', () => {
   const node: { allOf: object[] } = { allOf: [{ title: 'Node' }] };
   node.allOf.push({ type: 'array', items: node });
   expect(sample({ type: 'object', properties: { node } })).toEqual({ node: [[]] });
+});
+
+const user = {
+  type: 'object',
+  properties: { name: { type: 'string' }, age: { type: 'integer' } },
+} as const;
+
+test.each([
+  ['a member of `allOf`', { allOf: [user, { required: ['name'] }] }],
+  ['the parent of `allOf`', { allOf: [user], required: ['name'] }],
+  ['a nested `allOf`', { allOf: [{ allOf: [user] }, { allOf: [{ required: ['name'] }] }] }],
+  [
+    'the sampled member of `oneOf`',
+    { ...user, oneOf: [{ required: ['name'] }, { required: ['age'] }] },
+  ],
+  [
+    'the sampled member of `anyOf`',
+    { ...user, anyOf: [{ required: ['name'] }, { required: ['age'] }] },
+  ],
+  ['the parent of `oneOf`', { required: ['name'], oneOf: [user] }],
+  ['a union in `allOf`', { allOf: [user, { oneOf: [{ required: ['name'] }] }] }],
+] as [string, JsonSchema][])('sample a property required by %s', (_, schema) => {
+  expect(sample(schema, { skipNonRequired: true })).toEqual({ name: 'string' });
+});
+
+test('sample a property required next to a $ref', () => {
+  const doc = createMagicProxy({
+    $defs: { User: user, Create: { $ref: '#/$defs/User', required: ['name'] } },
+  }) as any;
+
+  expect(sample({ allOf: [doc.$defs.Create] }, { skipNonRequired: true })).toEqual({
+    name: 'string',
+  });
+});
+
+test('sample a property required by another schema from all its declarations', () => {
+  const kind = { type: 'string', enum: ['cat'] } as const;
+  const described = { properties: { kind: { description: 'The kind' } } };
+
+  for (const allOf of [
+    [{ properties: { kind } }, described, { required: ['kind'] }],
+    // the member declaring it requires it
+    [{ properties: { kind }, required: ['kind'] }, described],
+  ]) {
+    expect(sample({ allOf }, { skipNonRequired: true })).toEqual({ kind: 'cat' });
+  }
+});
+
+test('required properties apply to their own object only', () => {
+  const schema = {
+    allOf: [
+      { type: 'object', properties: { name: { type: 'string' }, owner: user } },
+      { required: ['name', 'owner'] },
+    ],
+  } as const;
+
+  expect(sample(schema, { skipNonRequired: true })).toEqual({ name: 'string', owner: {} });
+});
+
+test('required properties of other schemas do not change the sampled values', () => {
+  const options = { skipNonRequired: true };
+  const named = { properties: { name: { type: 'string' } } } as const;
+  const examples = [{ id: 1, name: 'Bob' }];
+
+  expect(
+    sample({ allOf: [{ type: 'object', examples }, named, { required: ['name'] }] }, options),
+  ).toEqual({ id: 1, name: 'Bob' });
+  // the example of the whole schema is kept as is
+  expect(
+    sample({ examples: [{ id: 1 }], allOf: [named, { required: ['name'] }] }, options),
+  ).toEqual({ id: 1 });
+
+  const member = { type: 'object', examples: [{ id: 1 }] } as const;
+  expect(sample({ ...named, required: ['name'], oneOf: [member] }, options)).toEqual({
+    id: 1,
+    name: 'string',
+  });
+  expect(member.examples).toEqual([{ id: 1 }]);
+});
+
+test('skip a read-only property required by another schema', () => {
+  const id = { type: 'string', readOnly: true } as const;
+  const described = { properties: { id: { type: 'string', description: 'User ID' } } } as const;
+  const options = { skipNonRequired: true, skipReadOnly: true };
+
+  expect(
+    sample({ allOf: [{ properties: { id } }, described, { required: ['id'] }] }, options),
+  ).toEqual({});
+  expect(sample({ allOf: [{ properties: { id }, required: ['id'] }, described] }, options)).toEqual(
+    {},
+  );
+  // composed by different levels
+  const inner = {
+    allOf: [{ properties: { id: { type: 'string' } } }, { required: ['id'] }],
+  } as const;
+  expect(sample({ allOf: [inner, { properties: { id } }] }, options)).toEqual({});
+});
+
+test('sample the required properties of schemas composing each other', () => {
+  const doc = createMagicProxy({
+    $defs: {
+      Pet: {
+        type: 'object',
+        properties: { type: { type: 'string' }, name: { type: 'string' } },
+        required: ['type'],
+        oneOf: [{ $ref: '#/$defs/Cat' }, { $ref: '#/$defs/Dog' }],
+      },
+      Cat: { allOf: [{ $ref: '#/$defs/Pet' }, { required: ['name'] }] },
+      Dog: {
+        allOf: [
+          { $ref: '#/$defs/Pet' },
+          { properties: { bark: { type: 'boolean' } }, required: ['bark'] },
+        ],
+      },
+    },
+  }) as any;
+
+  const cat = { type: 'string', name: 'string' };
+  expect(sample(doc.$defs.Pet, { skipNonRequired: true })).toEqual(cat);
+  expect(sample(doc.$defs.Cat, { skipNonRequired: true })).toEqual(cat);
+  expect(sample(doc.$defs.Dog, { skipNonRequired: true })).toEqual({ type: 'string', bark: true });
 });
