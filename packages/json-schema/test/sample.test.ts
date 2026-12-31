@@ -165,6 +165,7 @@ test.each([
     { ...user, anyOf: [{ required: ['name'] }, { required: ['age'] }] },
   ],
   ['the parent of `oneOf`', { required: ['name'], oneOf: [user] }],
+  ['a nested member of `anyOf`', { anyOf: [{ ...user, anyOf: [{ required: ['name'] }] }] }],
   ['a union in `allOf`', { allOf: [user, { oneOf: [{ required: ['name'] }] }] }],
 ] as [string, JsonSchema][])('sample a property required by %s', (_, schema) => {
   expect(sample(schema, { skipNonRequired: true })).toEqual({ name: 'string' });

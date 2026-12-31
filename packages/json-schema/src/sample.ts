@@ -2,7 +2,6 @@
  * inspired by https://github.com/Redocly/openapi-sampler (MIT)
  */
 import type { JsonSchema } from './types';
-import { dereference } from './dereference';
 import { mergeAllOf } from './merge';
 import { mergeDeep, setOwn } from './utils/deep-merge';
 import { isPlainObject } from './utils/is-plain-object';
@@ -364,7 +363,7 @@ interface TraverseContext {
   /** Defaults to 1 when omitted */
   depth?: number;
   isAllOfChild?: boolean;
-  /** the schema is composed into another one, which adds the required properties missing in the sample */
+  /** a member of a composition, the outermost schema adds the missing required properties */
   isComposed?: boolean;
 }
 
@@ -400,7 +399,7 @@ function allOfSample(
   options: ResolvedOptions,
   context: TraverseContext | undefined,
 ): TraverseResult {
-  const res = traverse(into, options, { isComposed: context?.isComposed });
+  const res = traverse(into, options, { isComposed: true });
   const subSamples: unknown[] = [];
 
   for (const subSchema of children) {
@@ -411,6 +410,7 @@ function allOfSample(
         ...context,
         depth: context?.depth ?? 1,
         isAllOfChild: true,
+        isComposed: true,
       },
     );
     if (res.type && type && type !== res.type) {
@@ -440,46 +440,29 @@ function allOfSample(
   return { ...res, value: last != null ? last : res.value };
 }
 
-/**
- * Add the properties required by another schema than the one declaring them, like `name` in
- * `allOf: [Base, { required: ['name'] }]`, the schemas are sampled with their own `required` only.
- */
-function addComposedRequired(
-  root: Exclude<JsonSchema, boolean>,
+/** Add the properties required by another schema than the one declaring them, like `allOf: [Base, { required: ['name'] }]` */
+function addRequired(
+  schema: JsonSchema,
   result: TraverseResult,
   options: ResolvedOptions,
   context: TraverseContext | undefined,
 ): TraverseResult {
-  if (!options.skipNonRequired || context?.isComposed) return result;
-  if (!isPlainObject(result.value) || inferExample(root) !== undefined) return result;
+  if (!options.skipNonRequired || context?.isComposed || !isPlainObject(result.value))
+    return result;
 
-  const visited = new Set<unknown>();
-  const declarations = new Map<string, JsonSchema[]>();
-  const required = new Set<string>();
-
-  const visit = (raw: JsonSchema) => {
-    const schema = dereference(raw) as JsonSchema;
-    if (!isSchemaObject(schema) || visited.has(schema)) return;
-    visited.add(schema);
-
-    for (const [name, property] of Object.entries(schema.properties ?? {})) {
-      declarations.set(name, [...(declarations.get(name) ?? []), property]);
-    }
-    if (Array.isArray(schema.required)) for (const name of schema.required) required.add(name);
-
-    schema.allOf?.forEach(visit);
-    const union = schema.oneOf?.length ? schema.oneOf : schema.anyOf;
-    // a parent can list the schemas extending it
-    if (union?.length && !union.some((item) => visited.has(dereference(item)))) visit(union[0]);
-  };
-  visit(root);
+  let merged = mergeAllOf({ allOf: [schema] });
+  while (isSchemaObject(merged)) {
+    // the first member is sampled
+    const member: JsonSchema | undefined = merged.oneOf?.[0] ?? merged.anyOf?.[0];
+    if (member === undefined) break;
+    merged = member;
+  }
+  if (!isSchemaObject(merged) || !merged.properties) return result;
 
   const value = { ...result.value };
-  for (const name of required) {
-    const list = declarations.get(name);
-    if (!list || Object.hasOwn(value, name)) continue;
-
-    const sample = traverse(list.length === 1 ? list[0] : { allOf: list }, options, {
+  for (const name of merged.required ?? []) {
+    if (Object.hasOwn(value, name) || !Object.hasOwn(merged.properties, name)) continue;
+    const sample = traverse(merged.properties[name], options, {
       propertyName: name,
       depth: (context?.depth ?? 1) + 1,
     });
@@ -511,12 +494,13 @@ function traverseOneOrAnyOf(
   const inferred = tryInferExample(parent);
   if (inferred !== undefined) return inferred;
 
+  const composed = { ...context, isComposed: true };
   const localExample = traverse(
     { ...parent, oneOf: undefined, anyOf: undefined },
     options,
-    context,
+    composed,
   );
-  const subExample = traverse(selectedSubSchema, options, context);
+  const subExample = traverse(selectedSubSchema, options, composed);
 
   if (
     typeof localExample.value === 'object' &&
@@ -524,11 +508,10 @@ function traverseOneOrAnyOf(
     typeof subExample.value === 'object' &&
     subExample.value !== null
   ) {
-    const mergedExample = mergeDeep(localExample.value, subExample.value);
-    return { ...subExample, value: mergedExample };
+    subExample.value = mergeDeep(localExample.value, subExample.value);
   }
 
-  return subExample;
+  return addRequired(parent, subExample, options, context);
 }
 
 // `isPlainObject()` narrows schema objects to `Record<string, unknown>` instead
@@ -596,8 +579,6 @@ function traverse(
     return result;
   }
 
-  const composed = options.skipNonRequired ? { ...context, isComposed: true } : context;
-
   if (schema.allOf !== undefined) {
     const merged = mergeAllOf(schema);
     const type = inferType(merged);
@@ -611,9 +592,9 @@ function traverse(
     popStack(context);
     return (
       tryInferExample(schema) ??
-      addComposedRequired(
+      addRequired(
         schema,
-        allOfSample({ ...schema, allOf: undefined }, schema.allOf, options, composed),
+        allOfSample({ ...schema, allOf: undefined }, schema.allOf, options, context),
         options,
         context,
       )
@@ -632,12 +613,7 @@ function traverse(
       },
       schema.oneOf[0],
     );
-    return addComposedRequired(
-      schema,
-      traverseOneOrAnyOf(schema, firstOneOf, options, composed),
-      options,
-      context,
-    );
+    return traverseOneOrAnyOf(schema, firstOneOf, options, context);
   }
 
   if (Array.isArray(schema.anyOf) && schema.anyOf.length > 0) {
@@ -649,12 +625,7 @@ function traverse(
       },
       schema.anyOf[0],
     );
-    return addComposedRequired(
-      schema,
-      traverseOneOrAnyOf(schema, firstAnyOf, options, composed),
-      options,
-      context,
-    );
+    return traverseOneOrAnyOf(schema, firstAnyOf, options, context);
   }
 
   if (schema.if && schema.then) {
