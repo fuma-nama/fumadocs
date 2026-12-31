@@ -149,6 +149,9 @@ describe('text directives', () => {
     expect(await render(':abbr[HTML *5*]{title="x"}')).toBe(
       '<p>:abbr[HTML <em>5</em>]{title=&quot;x&quot;}</p>',
     );
+    expect(await render('a:b[ *x* ] :c[] :d[]{} :e{x=1} :f[a [b] c]')).toBe(
+      '<p>a:b[ <em>x</em> ] :c[] :d[]{} :e{x=1} :f[a [b] c]</p>',
+    );
   });
 
   test('keeps the element that a plugin gives a directive', async () => {
@@ -163,5 +166,30 @@ describe('text directives', () => {
       ],
     });
     expect(html).toBe('<p>press <kbd>K</kbd> at 10:30</p>');
+  });
+
+  test('keeps the elements that a plugin puts at the edges of a label', async () => {
+    const options: Parameters<typeof applySatteriPreset>[0] = {
+      mdastPlugins: [
+        {
+          name: 'kbd',
+          textDirective(node, ctx) {
+            if (node.name !== 'kbd') return;
+            // generated, so it has no position
+            ctx.replaceNode(node, {
+              type: 'mdxJsxTextElement',
+              name: 'kbd',
+              attributes: [],
+              children: [{ type: 'text', value: 'K' }],
+            });
+          },
+        },
+      ],
+    };
+
+    expect(await render(':foo[:kbd[K]]', options)).toBe('<p>:foo[<kbd>K</kbd>]</p>');
+    expect(await render(':foo[:kbd[K]{a="b"} or *x* :kbd[K]]{title="a ] }"}', options)).toBe(
+      '<p>:foo[<kbd>K</kbd> or <em>x</em> <kbd>K</kbd>]{title=&quot;a ] }&quot;}</p>',
+    );
   });
 });
