@@ -1,7 +1,7 @@
 'use client';
 import { createContext, type ReactNode, use, useMemo, useSyncExternalStore } from 'react';
 import { useTranslations } from '@fuma-translate/react';
-import { sample } from '@fumadocs/json-schema';
+import { isBinary, sample } from '@fumadocs/json-schema';
 import { joinURL } from 'shared-api/utils/url';
 import { getRaw } from '@scalar/json-magic/magic-proxy';
 import type {
@@ -166,9 +166,18 @@ const OperationContext = createContext<OperationState | null>(null);
 const parameterLocations = ['path', 'query', 'header', 'cookie'] as const;
 
 /** a sequential media type with only `itemSchema` has the array of its items as its content (OpenAPI 3.2) */
-function resolveMedia(media: MediaTypeObject): MediaTypeObject {
-  if (media.schema || !media.itemSchema) return media;
-  return { ...media, schema: { type: 'array', items: media.itemSchema } };
+function resolveMedia(mediaType: string, media: MediaTypeObject): MediaTypeObject {
+  const { schema, itemSchema } = media;
+  if (!schema && itemSchema) return { ...media, schema: { type: 'array', items: itemSchema } };
+  // the schema of raw binary is empty, only its media type describes it (OpenAPI 3.1)
+  if (
+    typeof schema === 'object' &&
+    !('$ref' in schema) &&
+    !schema.type &&
+    isBinary({ contentMediaType: mediaType })
+  )
+    return { ...media, schema: { contentMediaType: mediaType, ...schema } };
+  return media;
 }
 
 export function OperationProvider({
@@ -189,7 +198,7 @@ export function OperationProvider({
     if (body?.content && Object.keys(body.content).length > 0) {
       const content: Record<string, MediaTypeObject> = {};
       for (const [mediaType, item] of Object.entries(body.content)) {
-        content[mediaType] = resolveMedia(resolve(item));
+        content[mediaType] = resolveMedia(mediaType, resolve(item));
       }
       requestBody = { description: body.description, required: body.required, content };
     }
@@ -232,7 +241,7 @@ export function OperationProvider({
       const response = resolve(item);
       const content: Record<string, MediaTypeObject> = {};
       for (const [mediaType, media] of Object.entries(response.content ?? {})) {
-        content[mediaType] = resolveMedia(resolve(media));
+        content[mediaType] = resolveMedia(mediaType, resolve(media));
       }
       responses.push({ status, response, content });
     }

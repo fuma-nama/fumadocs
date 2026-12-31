@@ -544,3 +544,17 @@ test('`transform` changes the data of every schema', () => {
   const age = root.type === 'object' ? refs[root.props[0].$type] : undefined;
   expect(age?.infoTags).toEqual([{ id: 'range', label: 'Range', value: '[0, 18]' }]);
 });
+
+test('raw binary is a file', () => {
+  expect(stringify({ type: 'string', format: 'binary' })).toBe('file');
+  // OpenAPI 3.1
+  expect(stringify({ contentMediaType: 'application/octet-stream' })).toBe('file');
+  // encoded as text
+  expect(stringify({ contentMediaType: 'application/json' })).not.toBe('file');
+  expect(
+    stringify({
+      contentMediaType: 'application/octet-stream',
+      contentEncoding: 'base64',
+    }),
+  ).not.toBe('file');
+});

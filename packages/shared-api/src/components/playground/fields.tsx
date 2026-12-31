@@ -26,6 +26,7 @@ import {
 import { isPlainObject, stringifyFieldKey } from '@fumari/stf/lib/utils';
 import {
   dereference,
+  isBinary,
   type JsonSchema,
   matches,
   matchesType,
@@ -573,7 +574,7 @@ function FieldValue({ id, fieldName, field }: { id: string; fieldName: FieldKey;
   if (field.type === 'null')
     return <span className="flex flex-1 items-center px-3 font-mono text-xs">null</span>;
 
-  if (field.type === 'string' && field.format === 'binary') {
+  if (isBinary(field)) {
     return (
       <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3">
         <Upload className="size-3.5 shrink-0 text-fd-muted-foreground" />

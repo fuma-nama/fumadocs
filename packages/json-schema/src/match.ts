@@ -26,6 +26,25 @@ export function matchesType(value: unknown, type: string): boolean {
   return actual === type || (type === 'number' && actual === 'integer');
 }
 
+const binaryMediaType = /^(?:(?:image|audio|video)\/|application\/(?:octet-stream|pdf|zip)$)/;
+
+/**
+ * Whether the schema describes raw binary, like a file: `format: binary` in OpenAPI 3.0, `contentMediaType` in 3.1.
+ */
+export function isBinary({
+  type,
+  format,
+  contentMediaType,
+  contentEncoding,
+}: Exclude<JsonSchema, boolean>): boolean {
+  if (type !== undefined) return type === 'string' && format === 'binary';
+  return (
+    contentMediaType !== undefined &&
+    contentEncoding === undefined &&
+    binaryMediaType.test(contentMediaType)
+  );
+}
+
 /** Best-effort check of whether `value` structurally belongs to `schema`. */
 export function matches(schema: JsonSchema, value: unknown): boolean {
   return match(schema, value, new Map());
