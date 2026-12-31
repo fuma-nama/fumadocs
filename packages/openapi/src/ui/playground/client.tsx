@@ -65,6 +65,9 @@ export interface PlaygroundClientOptions extends PlaygroundOptions {
   renderBodyField?: (fieldName: 'body', info: RequestBodyInfo) => ReactNode;
 }
 
+/** files have no JSON form */
+const jsonMediaType = /[/+]json\s*(?:;|$)/i;
+
 export default function PlaygroundClient({
   authProviders,
   transformAuthInputs,
@@ -97,6 +100,7 @@ export default function PlaygroundClient({
         readOnly={false}
         Markdown={Markdown}
         transform={schemaUI?.transform}
+        allowFiles={!jsonMediaType.test(playground.body?.mediaType ?? '')}
       >
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <EndpointBar method={method} route={path} deprecated={operation.deprecated} {...rest}>

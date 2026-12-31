@@ -569,12 +569,13 @@ export function ValueRow({
 /** the input of a primitive field */
 function FieldValue({ id, fieldName, field }: { id: string; fieldName: FieldKey; field: Schema }) {
   const [value, setValue] = useFieldValue(fieldName);
+  const { allowFiles } = useSchemaContext();
   const t = useTranslations({ note: 'playground' });
 
   if (field.type === 'null')
     return <span className="flex flex-1 items-center px-3 font-mono text-xs">null</span>;
 
-  if (isBinary(field)) {
+  if (allowFiles && isBinary(field)) {
     return (
       <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3">
         <Upload className="size-3.5 shrink-0 text-fd-muted-foreground" />

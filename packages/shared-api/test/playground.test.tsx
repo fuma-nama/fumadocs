@@ -187,7 +187,7 @@ test('renders a file input for raw binary of OpenAPI 3.1', () => {
     properties: { file: { contentMediaType: 'application/octet-stream' } },
   };
 
-  function Harness() {
+  function Harness({ allowFiles }: { allowFiles?: boolean }) {
     const stf = useStf({ defaultValues: { body: { file: 'string' } } });
 
     return h(
@@ -195,7 +195,7 @@ test('renders a file input for raw binary of OpenAPI 3.1', () => {
       { value: stf, children: null },
       h(
         SchemaProvider,
-        { docRoot: {} as never, writeOnly: true, readOnly: false, children: null },
+        { docRoot: {} as never, writeOnly: true, readOnly: false, allowFiles, children: null },
         h(FieldRows, {
           entry: { fieldName: ['body'], name: 'body', schema: schema as never },
           onNavigate() {},
@@ -205,4 +205,8 @@ test('renders a file input for raw binary of OpenAPI 3.1', () => {
   }
 
   expect(renderToString(h(Harness))).toContain('type="file"');
+  // like in a JSON body
+  const text = renderToString(h(Harness, { allowFiles: false }));
+  expect(text).not.toContain('type="file"');
+  expect(text).toContain('type="text"');
 });

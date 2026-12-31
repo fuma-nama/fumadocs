@@ -26,7 +26,8 @@ export function matchesType(value: unknown, type: string): boolean {
   return actual === type || (type === 'number' && actual === 'integer');
 }
 
-const binaryMediaType = /^(?:(?:image|audio|video)\/|application\/(?:octet-stream|pdf|zip)$)/;
+const binaryMediaType =
+  /^\s*(?:(?:image|audio|video)\/|application\/(?:octet-stream|pdf|zip)\s*(?:;|$))/i;
 
 /**
  * Whether the schema describes raw binary, like a file: `format: binary` in OpenAPI 3.0, `contentMediaType` in 3.1.
