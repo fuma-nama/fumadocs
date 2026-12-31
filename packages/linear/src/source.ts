@@ -218,10 +218,12 @@ export function createLinear({
 }
 
 function slugify(value: string): string {
+  // only accents are dropped, marks of other scripts are part of the letter, like in `ガ` or `हि`
   return value
     .normalize('NFKD')
-    .replaceAll(/\p{M}/gu, '')
+    .replaceAll(/(?<=[\p{Script=Latin}\p{Script=Greek}\p{N}])\p{M}+/gu, '')
+    .normalize('NFC')
     .toLowerCase()
-    .replaceAll(/[^\p{L}\p{N}]+/gu, '-')
+    .replaceAll(/(?:[^\p{L}\p{M}\p{N}]+\p{M}*)+/gu, '-')
     .replaceAll(/^-|-$/g, '');
 }
