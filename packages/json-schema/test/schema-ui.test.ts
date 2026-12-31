@@ -550,6 +550,8 @@ test('raw binary is a file', () => {
   // OpenAPI 3.1
   expect(stringify({ contentMediaType: 'application/octet-stream' })).toBe('file');
   expect(stringify({ contentMediaType: 'Application/Octet-Stream; charset=binary' })).toBe('file');
+  // `bytes` of FastAPI
+  expect(stringify({ type: 'string', contentMediaType: 'application/octet-stream' })).toBe('file');
   // encoded as text
   expect(stringify({ contentMediaType: 'application/json' })).not.toBe('file');
   expect(

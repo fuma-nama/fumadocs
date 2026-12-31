@@ -33,12 +33,11 @@ const binaryMediaType =
  * Whether the schema describes raw binary, like a file: `format: binary` in OpenAPI 3.0, `contentMediaType` in 3.1.
  */
 export function isBinary({
-  type,
   format,
   contentMediaType,
   contentEncoding,
 }: Exclude<JsonSchema, boolean>): boolean {
-  if (type !== undefined) return type === 'string' && format === 'binary';
+  if (format === 'binary') return true;
   return (
     contentMediaType !== undefined &&
     contentEncoding === undefined &&
