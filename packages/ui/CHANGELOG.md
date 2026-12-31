@@ -1,3 +1,11 @@
+## fumadocs-ui@17.0.9
+
+### Redesign the navigation menu of Home Layout
+
+- The popover flows out of its trigger, covers it, and glides between triggers.
+- Menus are sized to their items instead of the full navbar width.
+- Items display their icon next to the text, in a more compact layout.
+
 ## fumadocs-ui@17.0.8
 
 ### Reserve the sidebar column before the sidebar arrives
