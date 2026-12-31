@@ -3,7 +3,9 @@ import type { MdastPluginInput } from 'satteri';
 import { compileMdx, type ExtraPluginHooks } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import { remarkLlms } from '@/remark-llms';
+import { createElement } from 'react';
 import * as JsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const source = '# Heading\n\nSome text.\n';
 const AsyncFunction: new (...args: string[]) => (...args: unknown[]) => Promise<unknown> =
@@ -124,5 +126,73 @@ describe('output-format aware exports', () => {
     const out = (await fn({ ...JsxRuntime })) as { toc?: unknown[]; frontmatter?: unknown };
     expect(out.toc).toEqual([]);
     expect(out.frontmatter).toEqual({ title: 'Empty' });
+  });
+});
+
+describe('text directives', () => {
+  async function render(source: string, options?: Parameters<typeof applySatteriPreset>[0]) {
+    const { code } = await compileMdx({
+      source,
+      filePath: '/tmp/doc.md',
+      environment: 'runtime',
+      options: await applySatteriPreset(options)('runtime'),
+    });
+    const fn = new AsyncFunction('opts', code);
+    const out = (await fn({ ...JsxRuntime })) as { default: () => null };
+    return renderToStaticMarkup(createElement(out.default));
+  }
+
+  test('keeps text that parses as a directive', async () => {
+    expect(await render('Open localhost:3000 at **10:30**, in 16:9.')).toBe(
+      '<p>Open localhost:3000 at <strong>10:30</strong>, in 16:9.</p>',
+    );
+    expect(await render(':abbr[HTML *5*]{title="x"}')).toBe(
+      '<p>:abbr[HTML <em>5</em>]{title=&quot;x&quot;}</p>',
+    );
+    expect(await render('a:b[ *x* ] :c[] :d[]{} :e{x=1} :f[a [b] c]')).toBe(
+      '<p>a:b[ <em>x</em> ] :c[] :d[]{} :e{x=1} :f[a [b] c]</p>',
+    );
+  });
+
+  test('keeps the element that a plugin gives a directive', async () => {
+    const options: Parameters<typeof applySatteriPreset>[0] = {
+      mdastPlugins: [
+        {
+          name: 'kbd',
+          textDirective(node, ctx) {
+            if (node.name === 'kbd') ctx.setProperty(node, 'data', { hName: 'kbd' });
+          },
+        },
+      ],
+    };
+
+    expect(await render('press :kbd[K] at 10:30', options)).toBe(
+      '<p>press <kbd>K</kbd> at 10:30</p>',
+    );
+    expect(await render(String.raw`:foo[:kbd[K]]{a="b\"c"} :foo[:kbd[K]]{a=b{c}`, options)).toBe(
+      String.raw`<p>:foo[<kbd>K</kbd>]{a=&quot;b\&quot;c&quot;} :foo[<kbd>K</kbd>]{a=b{c}</p>`,
+    );
+  });
+
+  test('keeps the elements that a plugin puts in a label', async () => {
+    const options: Parameters<typeof applySatteriPreset>[0] = {
+      mdastPlugins: [
+        {
+          name: 'kbd',
+          textDirective(node, ctx) {
+            if (node.name !== 'kbd') return;
+            // generated, so it has no position
+            ctx.replaceNode(node, {
+              type: 'mdxJsxTextElement',
+              name: 'kbd',
+              attributes: [],
+              children: [{ type: 'text', value: 'K' }],
+            });
+          },
+        },
+      ],
+    };
+
+    expect(await render(':foo[:kbd[K]]', options)).toBe('<p>:foo[<kbd>K</kbd>]</p>');
   });
 });
