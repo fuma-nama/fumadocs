@@ -7,7 +7,7 @@ import type { MdastNode, MdastPluginDefinition, MdastVisitorContext, Features } 
 import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { extractCodeRegion } from 'fumadocs-core/mdx-plugins/remark-include';
 import { embedSource, replaceNode } from '@/stringifier';
-import { flattenNode } from '@/utils';
+import { defaultFeatures, flattenNode } from '@/utils';
 import { headingIdRegex, headingSource } from '../../shared/heading-id';
 import type { Code, Heading, RootContent } from 'mdast';
 
@@ -47,7 +47,7 @@ const INCLUDE_TYPES = new Set([
   'textDirective',
 ]);
 
-const PARSE_FEATURES = { gfm: true, directive: true, headingAttributes: true };
+const PARSE_FEATURES: Features = { ...defaultFeatures, headingAttributes: true };
 
 /**
  * Sätteri port of fumadocs-mdx's `remark-include`: embed other documents with

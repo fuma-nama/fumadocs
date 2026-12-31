@@ -176,6 +176,8 @@ Remark and rehype plugins don't run on Sätteri. Fumadocs ports its plugins to `
 
 The preset applies the same plugins as on unified. GFM and directives are parser `features` enabled by default, and `features: { math: true }` also renders [math](/docs/markdown/math) with KaTeX.
 
+Text directives like `:kbd[K]` are disabled because they also match text like `10:30`. To handle them in your plugins, set `features: { directive: true }`.
+
 The global `compiler` option only selects the compiler of MDX files outside collections.
 
 ## Source Map

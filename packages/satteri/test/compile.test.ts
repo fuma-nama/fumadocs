@@ -142,57 +142,27 @@ describe('text directives', () => {
     return renderToStaticMarkup(createElement(out.default));
   }
 
-  test('keeps text that parses as a directive', async () => {
-    expect(await render('Open localhost:3000 at **10:30**, in 16:9.')).toBe(
-      '<p>Open localhost:3000 at <strong>10:30</strong>, in 16:9.</p>',
+  test('are text by default', async () => {
+    expect(await render('## At 10:30\n\nOpen localhost:3000, :abbr[*x*]{title="x"}')).toBe(
+      '<h2 id="at-1030">At 10:30</h2>\n<p>Open localhost:3000, :abbr[<em>x</em>]{title=&quot;x&quot;}</p>',
     );
-    expect(await render(':abbr[HTML *5*]{title="x"}')).toBe(
-      '<p>:abbr[HTML <em>5</em>]{title=&quot;x&quot;}</p>',
-    );
-    expect(await render('a:b[ *x* ] :c[] :d[]{} :e{x=1} :f[a [b] c]')).toBe(
-      '<p>a:b[ <em>x</em> ] :c[] :d[]{} :e{x=1} :f[a [b] c]</p>',
-    );
+    expect(
+      await render('![at 10:30](https://example.com/a.png)', { remarkImageOptions: false }),
+    ).toContain('alt="at 10:30"');
   });
 
-  test('keeps the element that a plugin gives a directive', async () => {
+  test('can be enabled', async () => {
     const options: Parameters<typeof applySatteriPreset>[0] = {
+      features: { directive: true },
       mdastPlugins: [
         {
           name: 'kbd',
           textDirective(node, ctx) {
-            if (node.name === 'kbd') ctx.setProperty(node, 'data', { hName: 'kbd' });
+            ctx.setProperty(node, 'data', { hName: 'kbd' });
           },
         },
       ],
     };
-
-    expect(await render('press :kbd[K] at 10:30', options)).toBe(
-      '<p>press <kbd>K</kbd> at 10:30</p>',
-    );
-    expect(await render(String.raw`:foo[:kbd[K]]{a="b\"c"} :foo[:kbd[K]]{a=b{c}`, options)).toBe(
-      String.raw`<p>:foo[<kbd>K</kbd>]{a=&quot;b\&quot;c&quot;} :foo[<kbd>K</kbd>]{a=b{c}</p>`,
-    );
-  });
-
-  test('keeps the elements that a plugin puts in a label', async () => {
-    const options: Parameters<typeof applySatteriPreset>[0] = {
-      mdastPlugins: [
-        {
-          name: 'kbd',
-          textDirective(node, ctx) {
-            if (node.name !== 'kbd') return;
-            // generated, so it has no position
-            ctx.replaceNode(node, {
-              type: 'mdxJsxTextElement',
-              name: 'kbd',
-              attributes: [],
-              children: [{ type: 'text', value: 'K' }],
-            });
-          },
-        },
-      ],
-    };
-
-    expect(await render(':foo[:kbd[K]]', options)).toBe('<p>:foo[<kbd>K</kbd>]</p>');
+    expect(await render('press :kbd[K]', options)).toBe('<p>press <kbd>K</kbd></p>');
   });
 });

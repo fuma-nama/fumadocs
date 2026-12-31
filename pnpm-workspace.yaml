@@ -66,5 +66,7 @@ catalog:
 # the docs lint passes the Rolldown plugin of fumadocs-mdx to unrun, both need the same Rolldown
 overrides:
   unrun>rolldown: 'catalog:'
+  # until Astro uses 0.12: https://github.com/withastro/astro/pull/19142
+  '@astrojs/markdown-satteri>satteri': ^0.12.0
 patchedDependencies:
   next@16.5.0: patches/next@16.5.0.patch
