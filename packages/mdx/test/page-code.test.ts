@@ -215,6 +215,54 @@ test('the outputs of a collection with its own options read the props', async ()
   }
 });
 
+test.each(['mdx', 'satteri'] as const)(
+  '%s extracts reference-style links in order',
+  async (compiler) => {
+    const dir = await fs.mkdtemp(path.join(import.meta.dirname, '.references-'));
+    const file = path.join(dir, 'index.mdx');
+    try {
+      await fs.writeFile(
+        file,
+        `[Full][A   REF] and [Inline](/inline).
+
+<show when={props.visible}>
+
+[Collapsed][] and [Shortcut].
+
+</show>
+
+> [a ref]: /first
+
+- [collapsed]: /collapsed
+
+[A REF]: /duplicate
+[shortcut]: /shortcut
+[unused]: /unused
+`,
+      );
+      const { core } = await coreOf(dir, {
+        dir,
+        ...(compiler === 'satteri' ? { compiler } : { mdxOptions: applyMdxPreset() }),
+        postprocess: { extractLinkReferences: true },
+      });
+      const { extractedReferences } = await run(
+        createRolldownEvaluator(dir),
+        file,
+        await load(core, file),
+      );
+      expect([
+        extractedReferences({ visible: false }),
+        extractedReferences({ visible: true }),
+      ]).toEqual([
+        [{ href: '/first' }, { href: '/inline' }],
+        [{ href: '/first' }, { href: '/inline' }, { href: '/collapsed' }, { href: '/shortcut' }],
+      ]);
+    } finally {
+      await fs.rm(dir, { recursive: true });
+    }
+  },
+);
+
 test('a compile of the previous config is not cached after the config changes', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'page-code-'));
   const file = path.join(dir, 'index.mdx');

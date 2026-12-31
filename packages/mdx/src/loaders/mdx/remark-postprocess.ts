@@ -6,6 +6,7 @@ import { parse } from '@fumari/oxc-wasm';
 import type { MdxjsEsm } from 'mdast-util-mdx';
 import { frontmatterValue } from './code';
 import { listCode } from '../../../../shared/code-output';
+import { linkReferences } from '../../../../shared/link-references';
 import { walkBranches } from '../../../../shared/show';
 import { remarkLLMs } from 'fumadocs-core/mdx-plugins/remark-llms';
 
@@ -49,10 +50,12 @@ export function remarkPostprocess({
     file.data['mdx-export'] ??= [];
 
     if (extractLinkReferences) {
-      const items: { code: string; when: string[] }[] = [];
+      const references = linkReferences<string[]>();
       walkBranches<Nodes>(tree, (node, when) => {
-        if (node.type === 'link') items.push({ code: JSON.stringify({ href: node.url }), when });
+        if (node.type === 'definition') references.definition(node);
+        else if (node.type === 'link' || node.type === 'linkReference') references.link(node, when);
       });
+      const items = references.resolve((href, when) => ({ code: JSON.stringify({ href }), when }));
       tree.children.unshift({
         type: 'mdxjsEsm',
         value: '',
