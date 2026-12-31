@@ -24,6 +24,41 @@ describe('createNotion', () => {
     );
   });
 
+  it('generates slugs from titles of any language', async () => {
+    const titles = [
+      'Établir ❤️ Fumadocs',
+      'バス',
+      'パス',
+      '설치 가이드',
+      'हिन्दी गाइड',
+      'Начальный гайд',
+    ];
+    const client = {
+      dataSources: {
+        query: vi.fn().mockResolvedValue({
+          results: titles.map((title, i) =>
+            page({
+              id: String(i),
+              properties: { Name: { id: 'title', type: 'title', title: [richText(title)] } },
+            }),
+          ),
+          has_more: false,
+          next_cursor: null,
+        }),
+      },
+    } as unknown as Client;
+    const files = await createNotion({ client, dataSourceId }).dynamicSource().files();
+
+    expect(files.map((file) => file.path)).toEqual([
+      'etablir-fumadocs.mdx',
+      'バス.mdx',
+      'パス.mdx',
+      '설치-가이드.mdx',
+      'हिन्दी-गाइड.mdx',
+      'начальный-гайд.mdx',
+    ]);
+  });
+
   it('fails when Notion reports an incomplete data source query', async () => {
     const client = {
       dataSources: {

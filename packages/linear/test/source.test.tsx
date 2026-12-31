@@ -84,6 +84,19 @@ describe('dynamicSource', () => {
     ]);
   });
 
+  it('names pages by titles of any language', async () => {
+    const { client } = createClient(
+      ['Établir ❤️ Fumadocs', 'バス', 'パス', '설치 가이드', 'हिन्दी गाइड', 'Начальный гайд'].map(
+        (title, i) => doc(String(i), title, { sortOrder: i }),
+      ),
+    );
+    const files = await createLinear({ client }).dynamicSource({ filter: {} }).files();
+
+    expect(files.at(-1)?.data).toEqual({
+      pages: ['etablir-fumadocs', 'バス', 'パス', '설치-가이드', 'हिन्दी-गाइड', 'начальный-гайд'],
+    });
+  });
+
   it('names each page apart from its siblings and the index of its folder', async () => {
     const { client } = createClient([
       doc('a', 'Guide'),
