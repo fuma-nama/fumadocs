@@ -350,37 +350,32 @@ function extractSectionRaw(
   }
 
   const slugger = new Slugger();
-  const nodes = findHeadingSection(children as IncludeNode[], (node) =>
+  const nodes = findHeadingSection(children, (node) =>
     heading ? headingSource(source, node) === heading : headingId(node, slugger) === section,
   );
   return sliceByPosition(
     source,
-    nodes?.[0]?.position?.start.offset,
+    nodes?.[0].position?.start.offset,
     nodes?.at(-1)?.position?.end.offset,
   );
 }
 
 /** the matched heading & the content under it, without leaving its container (e.g. `<Step>`) */
 function findHeadingSection(
-  nodes: IncludeNode[],
+  nodes: RootContent[],
   matches: (heading: Heading) => boolean,
-): IncludeNode[] | undefined {
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i]!;
-    if (node.type !== 'heading') {
-      if (!Array.isArray(node.children)) continue;
-      const found = findHeadingSection(node.children as IncludeNode[], matches);
-      if (found) return found;
-      continue;
+): RootContent[] | undefined {
+  for (const [i, node] of nodes.entries()) {
+    if (node.type === 'heading') {
+      if (!matches(node)) continue;
+      // a section ends at the next heading of the same or a higher level
+      const end = nodes.findIndex(
+        (next, j) => j > i && next.type === 'heading' && next.depth <= node.depth,
+      );
+      return nodes.slice(i, end === -1 ? undefined : end);
     }
 
-    const heading = node as unknown as Heading;
-    if (!matches(heading)) continue;
-    // a section ends at the next heading of the same or a higher level
-    const end = nodes.findIndex(
-      (next, j) =>
-        j > i && next.type === 'heading' && (next as unknown as Heading).depth <= heading.depth,
-    );
-    return nodes.slice(i, end === -1 ? undefined : end);
+    const found = 'children' in node && findHeadingSection(node.children, matches);
+    if (found) return found;
   }
 }
