@@ -207,28 +207,21 @@ function extractSection(
 ): RootContent[] | undefined {
   const slugger = new Slugger();
   let nodes: RootContent[] | undefined;
-  let capturing = false;
-  let depth = 0;
 
-  walk<Nodes>(tree, (node) => {
-    if (nodes && !capturing) return 'skip';
+  walk<Nodes>(tree, (node, index, parent) => {
+    if (nodes) return 'skip';
 
     if (node.type === 'heading') {
-      // a section ends at the next heading of the same or a higher level
-      if (capturing && node.depth > depth) nodes!.push(node);
-      else if (capturing) capturing = false;
-      else if (
-        heading ? headingSource(source, node) === heading : headingId(node, slugger) === section
-      ) {
-        nodes = [node];
-        capturing = true;
-        depth = node.depth;
-      }
-      return 'skip';
-    }
-
-    if (capturing) {
-      nodes!.push(node as RootContent);
+      const found = heading
+        ? headingSource(source, node) === heading
+        : headingId(node, slugger) === section;
+      if (!found || !parent) return 'skip';
+      const siblings = parent.children as RootContent[];
+      // a section ends with its container (e.g. `<Step>`), or at the next heading of the same or a higher level
+      const end = siblings.findIndex(
+        (next, i) => i > index! && next.type === 'heading' && next.depth <= node.depth,
+      );
+      nodes = siblings.slice(index, end === -1 ? undefined : end);
       return 'skip';
     }
 
