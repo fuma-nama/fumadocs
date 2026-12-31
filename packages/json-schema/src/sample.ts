@@ -363,6 +363,8 @@ interface TraverseContext {
   /** Defaults to 1 when omitted */
   depth?: number;
   isAllOfChild?: boolean;
+  /** a member of a composition, the outermost schema adds the missing required properties */
+  isComposed?: boolean;
 }
 
 type ResolvedOptions = typeof defaultOptions & SampleOptions;
@@ -397,7 +399,7 @@ function allOfSample(
   options: ResolvedOptions,
   context: TraverseContext | undefined,
 ): TraverseResult {
-  const res = traverse(into, options);
+  const res = traverse(into, options, { isComposed: true });
   const subSamples: unknown[] = [];
 
   for (const subSchema of children) {
@@ -408,6 +410,7 @@ function allOfSample(
         ...context,
         depth: context?.depth ?? 1,
         isAllOfChild: true,
+        isComposed: true,
       },
     );
     if (res.type && type && type !== res.type) {
@@ -437,6 +440,39 @@ function allOfSample(
   return { ...res, value: last != null ? last : res.value };
 }
 
+/** Add the properties required by another schema than the one declaring them, like `allOf: [Base, { required: ['name'] }]` */
+function addRequired(
+  schema: JsonSchema,
+  result: TraverseResult,
+  options: ResolvedOptions,
+  context: TraverseContext | undefined,
+): TraverseResult {
+  if (!options.skipNonRequired || context?.isComposed || !isPlainObject(result.value))
+    return result;
+
+  let merged = mergeAllOf({ allOf: [schema] });
+  while (isSchemaObject(merged)) {
+    // the first member is sampled
+    const member: JsonSchema | undefined = merged.oneOf?.[0] ?? merged.anyOf?.[0];
+    if (member === undefined) break;
+    merged = member;
+  }
+  if (!isSchemaObject(merged) || !merged.properties) return result;
+
+  const value = { ...result.value };
+  for (const name of merged.required ?? []) {
+    if (Object.hasOwn(value, name) || !Object.hasOwn(merged.properties, name)) continue;
+    const sample = traverse(merged.properties[name], options, {
+      propertyName: name,
+      depth: (context?.depth ?? 1) + 1,
+    });
+    if (options.skipReadOnly && sample.readOnly) continue;
+    if (options.skipWriteOnly && sample.writeOnly) continue;
+    setOwn(value, name, sample.value);
+  }
+  return { ...result, value };
+}
+
 const typeSamplers: Record<
   string,
   (schema: JsonSchema, options: ResolvedOptions, context: TraverseContext | undefined) => unknown
@@ -458,12 +494,13 @@ function traverseOneOrAnyOf(
   const inferred = tryInferExample(parent);
   if (inferred !== undefined) return inferred;
 
+  const composed = { ...context, isComposed: true };
   const localExample = traverse(
     { ...parent, oneOf: undefined, anyOf: undefined },
     options,
-    context,
+    composed,
   );
-  const subExample = traverse(selectedSubSchema, options, context);
+  const subExample = traverse(selectedSubSchema, options, composed);
 
   if (
     typeof localExample.value === 'object' &&
@@ -471,11 +508,10 @@ function traverseOneOrAnyOf(
     typeof subExample.value === 'object' &&
     subExample.value !== null
   ) {
-    const mergedExample = mergeDeep(localExample.value, subExample.value);
-    return { ...subExample, value: mergedExample };
+    subExample.value = mergeDeep(localExample.value, subExample.value);
   }
 
-  return subExample;
+  return addRequired(parent, subExample, options, context);
 }
 
 // `isPlainObject()` narrows schema objects to `Record<string, unknown>` instead
@@ -556,7 +592,12 @@ function traverse(
     popStack(context);
     return (
       tryInferExample(schema) ??
-      allOfSample({ ...schema, allOf: undefined }, schema.allOf, options, context)
+      addRequired(
+        schema,
+        allOfSample({ ...schema, allOf: undefined }, schema.allOf, options, context),
+        options,
+        context,
+      )
     );
   }
 
