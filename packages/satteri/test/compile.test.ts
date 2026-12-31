@@ -197,6 +197,10 @@ describe('text directives', () => {
     expect(await render(String.raw`:foo[:kbd[K]]{a="b\"]c"} :foo[:kbd[K]]{a=b{c}`, options)).toBe(
       String.raw`<p>:foo[<kbd>K</kbd>]{a=&quot;b\&quot;]c&quot;} :foo[<kbd>K</kbd>]{a=b{c}</p>`,
     );
+    expect(await render(':foo[:kbd[K]]{a=b]c}', options)).toBe('<p>:foo[<kbd>K</kbd>]{a=b]c}</p>');
+    expect(await render(String.raw`:foo[a [b\]] :kbd[K]]{x}`, options)).toBe(
+      '<p>:foo[a [b]] <kbd>K</kbd>]{x}</p>',
+    );
     expect(await render(':foo[:kbd[K]{a="b"} or *x* :kbd[K]]{title="a ] }"}', options)).toBe(
       '<p>:foo[<kbd>K</kbd> or <em>x</em> <kbd>K</kbd>]{title=&quot;a ] }&quot;}</p>',
     );
