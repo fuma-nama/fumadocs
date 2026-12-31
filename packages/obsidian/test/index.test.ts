@@ -319,6 +319,19 @@ describe('obsidian source', () => {
     expect(html).toContain('href="./bad.md"');
   });
 
+  test('keeps notes with empty properties', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(
+      path.join(dir, 'note.md'),
+      '---\ndescription:\nicon:\nfull:\naliases:\n---\n\nNote',
+    );
+
+    const { files } = await obsidian({ dir }).staticSource();
+
+    expect(files).toHaveLength(1);
+    expect(files[0].data).toMatchObject({ title: 'note', description: undefined, frontmatter: {} });
+  });
+
   test('renders block IDs with hyphens', async () => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'page.md'), 'A paragraph. ^my-block\n');

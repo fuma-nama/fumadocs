@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * Vault notes are often loosely structured, tolerate scalar titles like
- * `title: 2024` instead of rejecting the page.
+ * Vault notes are often loosely structured, tolerate empty properties and
+ * scalars like `title: 2024` instead of rejecting the page.
  */
 const looseString = z.preprocess((value) => {
   if (value == null) return undefined;
@@ -13,10 +13,16 @@ const looseString = z.preprocess((value) => {
 export const frontmatterSchema = z
   .object({
     title: looseString,
-    description: z.string().optional(),
-    icon: z.string().optional(),
-    full: z.boolean().optional(),
-    aliases: z.union([z.string().transform((alias) => [alias]), z.array(z.string())]).optional(),
+    description: looseString,
+    icon: looseString,
+    full: z
+      .boolean()
+      .nullish()
+      .transform((full) => full ?? undefined),
+    aliases: z
+      .union([z.string().transform((alias) => [alias]), z.array(z.string())])
+      .nullish()
+      .transform((aliases) => aliases ?? undefined),
     _openapi: z.record(z.string(), z.unknown()).optional(),
   })
   .loose();
