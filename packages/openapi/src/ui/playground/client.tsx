@@ -19,7 +19,6 @@ import {
 } from 'shared-api/components/playground/panels';
 import { type FieldKey, StfProvider, useFieldValue } from '@fumari/stf';
 import type { ParameterObject } from '@/types';
-import { supportsFiles } from '@/requests/media/adapter';
 import { useTranslations } from '@fuma-translate/react';
 import {
   type Playground,
@@ -75,7 +74,7 @@ export default function PlaygroundClient({
   renderBodyField,
   ...rest
 }: PlaygroundClientProps) {
-  const { doc, mediaAdapters } = useOpenAPI();
+  const { doc } = useOpenAPI();
   const { schemaUI } = useRenderContext();
   const { path, method, operation } = useOperation();
   const providers = useMemo(
@@ -98,7 +97,7 @@ export default function PlaygroundClient({
         readOnly={false}
         Markdown={Markdown}
         transform={schemaUI?.transform}
-        allowFiles={!playground.body || supportsFiles(playground.body.mediaType, mediaAdapters)}
+        allowFiles={playground.body?.allowFiles}
       >
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <EndpointBar method={method} route={path} deprecated={operation.deprecated} {...rest}>

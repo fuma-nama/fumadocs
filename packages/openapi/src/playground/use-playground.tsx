@@ -13,6 +13,7 @@ import {
 import type { JsonSchema } from '@fumadocs/json-schema';
 import { useExampleRequests, useOperation } from '@/operation';
 import { pathnameFromRequest } from '@/requests/generators';
+import { supportsFiles } from '@/requests/media/adapter';
 import { encodeRequestData } from '@/requests/media/encode';
 import type { RawRequestData } from '@/requests/types';
 import { useOpenAPI } from '@/utils/create-page';
@@ -81,6 +82,8 @@ export interface RequestBodyInfo {
   /** the preferred one of its media types */
   mediaType: string;
   schema: JsonSchema;
+  /** whether its fields can be files */
+  allowFiles: boolean;
 }
 
 export interface PlaygroundAuth {
@@ -155,7 +158,11 @@ export function usePlayground({
   let body: RequestBodyInfo | undefined;
   if (requestBody) {
     const mediaType = getPreferredType(requestBody.content)!;
-    body = { mediaType, schema: requestBody.content[mediaType].schema ?? true };
+    body = {
+      mediaType,
+      schema: requestBody.content[mediaType].schema ?? true,
+      allowFiles: supportsFiles(mediaType, mediaAdapters),
+    };
   }
 
   const defaultValues = useMemo(() => {
