@@ -1,47 +1,61 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/factory\":\n    type: patch\n---\n\n### Updates for pushes are the job `sync`\n\n- `jobs: { sync: false }` in `factory.config.ts` stops pushes from starting Factory.\n- `--job sync` and the `job` input of the workflow start it by hand.\n- The name `sync` is reserved, rename your own job if it has it.\n"
-    filename: 2026-12-30-factory-sync-job.md
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Keep required properties of composed schemas in request examples\n\n- Request body examples include properties that another member of `allOf`, `oneOf` or `anyOf` requires, like `allOf: [Base, { required: ['name'] }]`.\n"
+    filename: 2026-12-31-sample-composed-required.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/notion\":\n    type: patch\n  \"@fumadocs/linear\":\n    type: patch\n---\n\n### Fix slugs generated from non-Latin titles\n\n- Pages titled in languages such as Japanese, Korean, Hindi, Thai or Russian keep every letter in their URL: `ガイド` was `/カイト`, and pages named `バス` and `パス` had the same path. The URLs of these pages change unless they have a `Slug` in Notion.\n"
+    filename: 2026-12-31-slugs-of-non-latin-titles.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Links to attachments\n\n- Keep the requested page when following Markdown links and wikilinks to a PDF.\n"
+    filename: 2026-12-30-obsidian-media-fragments.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Fix the API proxy behind reverse proxies\n\n- The proxy of `createProxy()` no longer fails with \"fetch failed\" when a reverse proxy such as Nginx adds `Connection: upgrade` or `Transfer-Encoding` to requests.\n"
+    filename: 2026-12-30-openapi-proxy-connection-headers.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Redesign the navigation menu of Home Layout\n\n- The popover flows out of its trigger, covers it, and glides between triggers.\n- Menus are sized to their items instead of the full navbar width.\n- Items display their icon next to the text, in a more compact layout.\n"
+    filename: 2026-12-31-home-navigation-menu.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
   - id: npm:@fumadocs/astro
     updated: false
-  - id: npm:@fumadocs/changelog
-    updated: false
   - id: npm:@fumadocs/base-ui
-    updated: false
+    updated: true
   - id: npm:@fumadocs/asyncapi
+    updated: false
+  - id: npm:@fumadocs/changelog
     updated: false
   - id: npm:@fumadocs/cli
     updated: false
-  - id: npm:@fumadocs/content-collections
-    updated: false
   - id: npm:@fumadocs/content
     updated: false
+  - id: npm:@fumadocs/content-collections
+    updated: false
+  - id: npm:fumadocs-core
+    updated: true
   - id: npm:create-fumadocs-app
     updated: true
-  - id: npm:fumadocs-core
-    updated: false
+  - id: npm:create-fumadocs-versions
+    updated: true
   - id: npm:fumadocs-epub
     updated: false
-  - changelogIds:
-      - 2026-12-30-factory-sync-job.md
-    id: npm:@fumadocs/factory
-    updated: true
+  - id: npm:@fumadocs/factory
+    updated: false
   - id: npm:@fumadocs/graphql
     updated: false
   - id: npm:@fumari/image-size
     updated: false
-  - id: npm:@fumadocs/json-schema
-    updated: false
-  - id: npm:create-fumadocs-versions
+  - changelogIds:
+      - 2026-12-31-sample-composed-required.md
+    id: npm:@fumadocs/json-schema
     updated: true
   - id: npm:@fumadocs/language
     updated: false
+  - changelogIds:
+      - 2026-12-31-slugs-of-non-latin-titles.md
+    id: npm:@fumadocs/linear
+    updated: true
   - id: npm:@fumadocs/local-content
-    updated: false
-  - id: npm:@fumadocs/linear
     updated: false
   - id: npm:@fumadocs/local-md
     updated: false
@@ -51,41 +65,49 @@ core:packages:
     updated: false
   - id: npm:@fumadocs/mdx-remote
     updated: false
-  - id: npm:fumadocs-openapi
+  - changelogIds:
+      - 2026-12-31-slugs-of-non-latin-titles.md
+    id: npm:@fumadocs/notion
+    updated: true
+  - changelogIds:
+      - 2026-12-30-obsidian-media-fragments.md
+    id: npm:fumadocs-obsidian
+    updated: true
+  - changelogIds:
+      - 2026-12-30-openapi-proxy-connection-headers.md
+    id: npm:fumadocs-openapi
+    updated: true
+  - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:@fumari/oxc-wasm
     updated: false
-  - id: npm:@fumadocs/openapi-standalone
+  - id: npm:fumadocs-python
     updated: false
   - id: npm:fumadocs-preview
     updated: false
-  - id: npm:fumadocs-python
-    updated: false
   - id: npm:@fumadocs/radix-ui
-    updated: false
+    updated: true
   - id: npm:@fumadocs/sanity
     updated: false
   - id: npm:@fumadocs/satteri
     updated: false
   - id: npm:shared-api
-    updated: false
+    updated: true
   - id: npm:@fumari/stf
     updated: false
   - id: npm:@fumadocs/story
+    updated: false
+  - id: npm:@fumadocs/tailwind
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
   - id: npm:fumadocs-typescript
     updated: false
-  - id: npm:fumadocs-ui
-    updated: false
-  - id: npm:@fumadocs/tailwind
-    updated: false
+  - changelogIds:
+      - 2026-12-31-home-navigation-menu.md
+    id: npm:fumadocs-ui
+    updated: true
   - id: npm:@fumadocs/vite
-    updated: false
-  - id: npm:fumadocs-obsidian
-    updated: false
-  - id: npm:@fumadocs/notion
     updated: false
 npm:packages:
   - id: npm:@fumadocs/base-ui
@@ -94,39 +116,70 @@ npm:packages:
   - id: npm:fumadocs-ui
   - id: npm:@fumadocs/ai-chat
   - id: npm:@fumadocs/astro
-  - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/asyncapi
+  - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
-  - id: npm:@fumadocs/content-collections
   - id: npm:@fumadocs/content
+  - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
+  - id: npm:create-fumadocs-versions
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
   - id: npm:@fumari/image-size
   - id: npm:@fumadocs/json-schema
-  - id: npm:create-fumadocs-versions
   - id: npm:@fumadocs/language
-  - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/linear
+  - id: npm:@fumadocs/local-content
   - id: npm:@fumadocs/local-md
   - id: npm:@fumadocs/local-html
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
+  - id: npm:@fumadocs/notion
+  - id: npm:fumadocs-obsidian
   - id: npm:fumadocs-openapi
-  - id: npm:@fumari/oxc-wasm
   - id: npm:@fumadocs/openapi-standalone
-  - id: npm:fumadocs-preview
+  - id: npm:@fumari/oxc-wasm
   - id: npm:fumadocs-python
+  - id: npm:fumadocs-preview
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
   - id: npm:@fumari/stf
   - id: npm:@fumadocs/story
+  - id: npm:@fumadocs/tailwind
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
-  - id: npm:@fumadocs/tailwind
   - id: npm:@fumadocs/vite
-  - id: npm:fumadocs-obsidian
-  - id: npm:@fumadocs/notion
+  - id: npm:example-obsidian
+  - id: npm:example-openapi
+  - id: npm:example-tanstack-start-openapi
+  - id: npm:example-radix-ui
   - id: npm:docs
+  - id: npm:example-astro
+  - id: npm:example-astro-i18n
+  - id: npm:example-astro-min
+  - id: npm:example-asyncapi
+  - id: npm:example-content-collections
+  - id: npm:example-i18n
+  - id: npm:example-marble-cms
+  - id: npm:example-graphql
+  - id: npm:example-next
+  - id: npm:example-next-local-html
+  - id: npm:example-next-local-md
+  - id: npm:example-next-static
+  - id: npm:example-next-min
+  - id: npm:example-python
+  - id: npm:example-react-router
+  - id: npm:example-react-router-min
+  - id: npm:example-react-router-i18n
+  - id: npm:example-react-router-rsc
+  - id: npm:example-react-router-spa
+  - id: npm:example-tanstack-start
+  - id: npm:example-tanstack-start-i18n
+  - id: npm:example-tanstack-start-local-md
+  - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-spa
+  - id: npm:example-tanstack-start-story
+  - id: npm:example-waku-i18n
+  - id: npm:example-waku

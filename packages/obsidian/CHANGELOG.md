@@ -1,3 +1,9 @@
+## fumadocs-obsidian@1.2.9
+
+### Links to attachments
+
+- Keep the requested page when following Markdown links and wikilinks to a PDF.
+
 ## fumadocs-obsidian@1.2.8
 
 ### Keep the text around note embeds
