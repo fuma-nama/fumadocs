@@ -247,8 +247,12 @@ function prefixLines(text: string, prefix: string): string {
   return text.replace(/^.*$/gm, (line) => (line.length === 0 ? empty : prefix + line));
 }
 
+/** remove extra blank lines, except in fenced code blocks */
 function collapse(text: string): string {
-  return text.replace(/\n{3,}/g, '\n\n');
+  return text.replace(
+    /^[-+*>\d.) \t]*(`{3,}|~{3,}(?!~))[^`\n]*$[^]*?^[ \t>]*\1|\n{3,}/gm,
+    (match, fence) => (fence ? match : '\n\n'),
+  );
 }
 
 /**
