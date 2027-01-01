@@ -138,6 +138,7 @@ describe('obsidian source', () => {
     ['[manual](guide.pdf#page=3)', '#page=3'],
     ['[[guide.pdf#page=7|manual]]', '#page=7'],
     ['[manual](guide.pdf)', ''],
+    ['[manual][pdf]\n\n[pdf]: guide.pdf#page=3', '#page=3'],
   ])('resolves media fragments in %s', async (link, hash) => {
     const dir = await createTempDir();
     await fs.writeFile(path.join(dir, 'guide.pdf'), '');
@@ -423,6 +424,7 @@ describe('obsidian source', () => {
 
   test.each([
     ['[a](sub/note.md)', './sub/note.md'],
+    ['[a][note]\n\n[note]: sub/note.md', './sub/note.md'],
     ['[[sub/note]]', './sub/note.md'],
     // a note of the same name is in another folder
     ['[a](note.md)', './note.md'],

@@ -67,7 +67,7 @@ export function remarkConvert({ resolver }: RemarkConvertOptions): Transformer<R
         return;
       }
 
-      if (node.type === 'link' || node.type === 'image') {
+      if (node.type === 'link' || node.type === 'image' || node.type === 'definition') {
         if (node.type === 'link' && node.data?.isWikiLink) return 'skip';
 
         let url = node.url;
@@ -77,7 +77,7 @@ export function remarkConvert({ resolver }: RemarkConvertOptions): Transformer<R
         } catch {
           // not percent-encoded, resolve the href as written
         }
-        if (node.type === 'link' && url.startsWith('#')) {
+        if (node.type !== 'image' && url.startsWith('#')) {
           const heading = url.slice(1);
           node.url = `#${getHeadingHash(heading)}`;
         } else {
