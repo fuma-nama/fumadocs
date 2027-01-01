@@ -589,6 +589,7 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
 }
 
 function linkDestination(url: string): string {
+  url = url.trim();
   return url.includes(' ') ? `<${url}>` : url;
 }
 

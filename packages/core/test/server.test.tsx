@@ -511,6 +511,7 @@ describe('host elements', () => {
       <p>
         <a href={href}>Guide</a>
         <img src={src} alt="Setup" />
+        <a href="https://example.com ">Site</a>
       </p>,
     );
 
@@ -518,6 +519,7 @@ describe('host elements', () => {
       children: [
         { type: 'link', url: href },
         { type: 'image', url: src },
+        { type: 'link', url: 'https://example.com' },
       ],
     });
   });
