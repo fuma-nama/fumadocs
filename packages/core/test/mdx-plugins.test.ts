@@ -366,6 +366,28 @@ test('Remark Image: `publicDir` with URL', async () => {
   );
 });
 
+test('Remark Image: measure a local image with a query and fragment', async () => {
+  const url = '/test.png?v=2#preview';
+  const processor = remark().use(remarkImage, {
+    publicDir: path.resolve(cwd, './fixtures'),
+    useImport: false,
+  });
+  const result = await processor.run(processor.parse(`![image](${url})`));
+  expect(result.children[0]).toMatchObject({
+    children: [{ data: { hProperties: { src: url, width: '1299', height: '731' } } }],
+  });
+});
+
+test('Remark Image: keep an unmeasurable SVG with a query', async () => {
+  const url = '/missing.svg?v=2';
+  const processor = remark().use(remarkImage, {
+    publicDir: path.resolve(cwd, './fixtures'),
+    useImport: false,
+  });
+  const result = await processor.run(processor.parse(`![image](${url})`));
+  expect(result.children[0]).toMatchObject({ children: [{ type: 'image', url }] });
+});
+
 test('Remark Image: data URL', async () => {
   const url = 'data:image/png,%89PNG';
   const processor = remark().use(remarkImage, { publicDir: path.resolve(cwd, './fixtures') });
@@ -401,6 +423,12 @@ test('Remark Image: percent-encoded URLs', async () => {
       async () => new Response(await fs.readFile(path.resolve(cwd, './fixtures/test.png'))),
     );
   try {
+    const cdn = await run('/logo.png?v=2#preview', { publicDir: 'https://example.com/images' });
+    expect(cdn.children[0]).toMatchObject({
+      children: [
+        { data: { hProperties: { src: 'https://example.com/images/logo.png?v=2#preview' } } },
+      ],
+    });
     for (const url of ['https://example.com/100%25-green', 'https://example.com/100%-green']) {
       expect((await run(url)).children[0]).toMatchObject({
         children: [{ type: 'image', data: { hProperties: { src: url } } }],

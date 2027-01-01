@@ -92,6 +92,27 @@ describe('remark-image', () => {
     expect(code).toContain('height: "1"');
   });
 
+  it('measures a local image with a query and fragment', async () => {
+    const { code } = await compile(
+      '![image](/img.png?v=2#preview)',
+      [remarkImage({ useImport: false, publicDir: fixtures })],
+      path.join(fixtures, 'page.mdx'),
+    );
+
+    expect(code).toContain('src: "/img.png?v=2#preview"');
+    expect(code).toContain('width: "1"');
+  });
+
+  it('keeps an unmeasurable SVG with a query', async () => {
+    const { code } = await compile(
+      '![image](/missing.svg?v=2)',
+      [remarkImage({ useImport: false, publicDir: fixtures })],
+      path.join(fixtures, 'page.mdx'),
+    );
+
+    expect(code).toContain('src: "/missing.svg?v=2"');
+  });
+
   it('throws for missing images when sizes are resolved', async () => {
     await expect(
       compile(
@@ -124,6 +145,8 @@ describe('remark-image', () => {
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () => new Response(await fs.readFile(`${fixtures}/img.png`)));
     try {
+      const cdn = await run('/logo.png?v=2#preview', { publicDir: 'https://example.com/images' });
+      expect(cdn.code).toContain('src: "https://example.com/images/logo.png?v=2#preview"');
       const { code } = await run('https://example.com/100%25-green');
       expect(code).toContain('src: "https://example.com/100%25-green"');
     } finally {

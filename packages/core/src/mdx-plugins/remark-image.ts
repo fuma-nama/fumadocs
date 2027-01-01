@@ -74,6 +74,8 @@ type Source =
   | {
       type: 'file';
       file: string;
+      /** the query and fragment, not part of the file name */
+      suffix: string;
     };
 
 interface ImageSize {
@@ -113,7 +115,7 @@ export function remarkImage({
 
         importsToInject.push({
           variableName,
-          importPath: getImportPath(src.file, file.dirname),
+          importPath: getImportPath(src.file, file.dirname) + src.suffix,
         });
 
         const out: MdxJsxFlowElement = {
@@ -196,7 +198,7 @@ export function remarkImage({
 
       const task = updateImage(node).catch((e) => {
         // ignore SVG as it is not always needed
-        if (onError === 'ignore' || node.url.endsWith('.svg')) {
+        if (onError === 'ignore' || /\.svg(?:[?#]|$)/.test(node.url)) {
           return;
         }
 
@@ -283,7 +285,7 @@ function decodePath(src: string): string {
  * @param dir - dir to resolve relative paths
  */
 function parseSrc(src: string, publicDir: string, dir?: string): Source | undefined {
-  if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
+  if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src), suffix: '' };
 
   if (EXTERNAL_URL_REGEX.test(src)) {
     return {
@@ -292,18 +294,21 @@ function parseSrc(src: string, publicDir: string, dir?: string): Source | undefi
     };
   }
 
+  const [pathname] = src.split(/[?#]/, 1);
+  const suffix = src.slice(pathname.length);
   if (src.startsWith('/')) {
     if (EXTERNAL_URL_REGEX.test(publicDir)) {
       const url = new URL(publicDir);
-      const segs = [...url.pathname.split('/'), ...src.split('/')].filter((v) => v.length > 0);
+      const segs = [...url.pathname.split('/'), ...pathname.split('/')].filter((v) => v.length > 0);
 
       url.pathname = `/${segs.join('/')}`;
-      return { type: 'url', url };
+      return { type: 'url', url: new URL(suffix, url) };
     }
 
     return {
       type: 'file',
-      file: path.join(publicDir, decodePath(src)),
+      file: path.join(publicDir, decodePath(pathname)),
+      suffix,
     };
   }
 
@@ -316,7 +321,8 @@ function parseSrc(src: string, publicDir: string, dir?: string): Source | undefi
 
   return {
     type: 'file',
-    file: path.join(dir, decodePath(src)),
+    file: path.join(dir, decodePath(pathname)),
+    suffix,
   };
 }
 
