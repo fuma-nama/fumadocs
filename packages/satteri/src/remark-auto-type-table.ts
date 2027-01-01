@@ -150,6 +150,7 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
 
       const props: TypeTableProps = {};
       const attributes: (MdxJsxAttribute | MdxJsxExpressionAttribute)[] = [];
+      let customId: string | undefined;
       for (const attr of node.attributes) {
         if (attr.type !== 'mdxJsxAttribute') {
           attributes.push(attr);
@@ -163,6 +164,10 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
           case 'name':
           case 'type':
             if (typeof attr.value === 'string') props[attr.name] = attr.value;
+            break;
+          case 'id':
+            if (typeof attr.value === 'string') customId = attr.value;
+            else attributes.push(attr);
             break;
           default:
             attributes.push(attr);
@@ -178,12 +183,9 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
         basePath,
       });
 
-      const customId = attributes.find(
-        (attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'id',
-      )?.value;
       const children: MdxJsxFlowElement[] = [];
       for (const doc of output) {
-        const id = typeof customId === 'string' ? customId : `type-table-${doc.id}`;
+        const id = customId ?? `type-table-${doc.id}`;
         children.push({
           type: 'mdxJsxFlowElement',
           name: outputName,
