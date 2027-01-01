@@ -199,6 +199,13 @@ describe('remark-include', () => {
     expect(code).not.toContain('blockquote');
   });
 
+  it('keeps a section on one line in a paragraph', async () => {
+    const { code } = await compile('<include>./mixed-section.mdx#inline</include>');
+    const { code: expected } = await compile('An *inline* section.');
+
+    expect(code).toBe(expected);
+  });
+
   it('keeps the indentation of code indented less than its section', async () => {
     const { code } = await compile('<include>./mixed-section.mdx#mixed</include>');
 
