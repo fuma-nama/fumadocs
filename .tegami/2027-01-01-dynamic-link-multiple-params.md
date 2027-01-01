@@ -3,6 +3,7 @@ packages:
   'fumadocs-core': patch
 ---
 
-### Fix links with multiple dynamic parameters
+### Fix Dynamic Link with multiple params
 
-- Resolve each route parameter independently instead of dropping multiple segments.
+- `<DynamicLink href="/[lang]/[version]/docs">` now fills every param instead of dropping the segments between them.
+- Brackets in the query and hash that aren't params are kept, like `?filter[name]=x`.

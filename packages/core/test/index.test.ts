@@ -331,20 +331,23 @@ test('Dynamic Link: update href', () => {
   // relative -> relative
   expect(updateHref('[lang]/test', {})).toBe('test');
 });
-test('Dynamic Link: resolve multiple route parameters', () => {
-  expect(updateHref('/[lang]/[version]/test', { lang: 'en', version: 'v2' })).toBe('/en/v2/test');
-});
 
-test('Dynamic Link: omit only the missing parameter', () => {
+test('Dynamic Link: multiple params', () => {
+  const params = { lang: 'en', version: 'v2' };
+  expect(updateHref('/[lang]/[version]/test', params)).toBe('/en/v2/test');
+  expect(updateHref('/[lang]/docs/[lang]', params)).toBe('/en/docs/en');
   expect(updateHref('/[lang]/[version]/test', { version: 'v2' })).toBe('/v2/test');
-});
-
-test('Dynamic Link: expand array parameters with other parameters', () => {
   expect(updateHref('/[lang]/[version]/test', { lang: ['en', 'us'], version: 'v2' })).toBe(
     '/en/us/v2/test',
   );
+  expect(updateHref('/[lang]/[version]/test', { lang: [], version: 'v2' })).toBe('/v2/test');
 });
 
-test('Dynamic Link: resolve repeated parameters', () => {
-  expect(updateHref('/[lang]/docs/[lang]', { lang: 'en' })).toBe('/en/docs/en');
+test('Dynamic Link: query & hash', () => {
+  const params = { lang: 'en', version: 'v2' };
+  expect(updateHref('/[lang]/docs?v=[version]#[version]', params)).toBe('/en/docs?v=v2#v2');
+  // brackets that aren't params
+  expect(updateHref('/[lang]/docs?filter[name]=x&ids[]=1#a[0]', params)).toBe(
+    '/en/docs?filter[name]=x&ids[]=1#a[0]',
+  );
 });

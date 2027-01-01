@@ -21,13 +21,15 @@ export function DynamicLink({ href, ref, ...props }: DynamicLinkProps) {
 }
 
 export function updateHref(href: string, params: Record<string, string | string[]>) {
-  return href.replace(/\[(.*?)]\/?/g, (match, key) => {
-    const hasEndingSlash = match[match.length - 1] === '/';
-    const value = key in params ? params[key] : undefined;
-    if (!value) return '';
+  const pathEnd = href.search(/[?#]/);
 
-    const replacement = typeof value === 'string' ? value : value.join('/');
-    return hasEndingSlash ? `${replacement}/` : replacement;
+  return href.replace(/\[([^\]/]+)]\/?/g, (match, key: string, offset: number) => {
+    const value = Object.hasOwn(params, key) ? params[key] : undefined;
+    const text = Array.isArray(value) ? value.join('/') : value;
+    // a missing param leaves the path, other brackets are literal (e.g. `?filter[name]=x`)
+    if (!text) return pathEnd !== -1 && offset > pathEnd ? match : '';
+
+    return match.endsWith('/') ? `${text}/` : text;
   });
 }
 
