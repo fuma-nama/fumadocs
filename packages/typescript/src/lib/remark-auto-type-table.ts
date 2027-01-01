@@ -233,9 +233,13 @@ export function remarkAutoTypeTable(
       ...generateOptions,
       basePath,
     });
+    const customId = attributes.find(
+      (attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'id',
+    )?.value;
     const rendered: MdxJsxFlowElement[] = [];
 
     for (const doc of output) {
+      const id = typeof customId === 'string' ? customId : `type-table-${doc.id}`;
       rendered.push({
         type: 'mdxJsxFlowElement',
         name: outputName,
@@ -243,7 +247,7 @@ export function remarkAutoTypeTable(
           {
             type: 'mdxJsxAttribute',
             name: 'id',
-            value: `type-table-${doc.id}`,
+            value: id,
           },
           {
             type: 'mdxJsxAttribute',
@@ -270,7 +274,7 @@ export function remarkAutoTypeTable(
         children: [],
         data: {
           structuredData: {
-            contents: typeTableToStructuredData(`type-table-${doc.id}`, doc.entries),
+            contents: typeTableToStructuredData(id, doc.entries),
           },
         },
       });

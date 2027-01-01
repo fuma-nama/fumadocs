@@ -178,9 +178,12 @@ export function remarkAutoTypeTable(config: RemarkAutoTypeTableOptions = {}) {
         basePath,
       });
 
+      const customId = attributes.find(
+        (attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'id',
+      )?.value;
       const children: MdxJsxFlowElement[] = [];
       for (const doc of output) {
-        const id = `type-table-${doc.id}`;
+        const id = typeof customId === 'string' ? customId : `type-table-${doc.id}`;
         children.push({
           type: 'mdxJsxFlowElement',
           name: outputName,
