@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import type { Meilisearch } from 'meilisearch';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { expect, test, vi } from 'vitest';
 import { structure } from '@/mdx-plugins';
 import { createSearchAPI } from '@/search/server';
 import { flexsearch } from '@/search/flexsearch';
-import type { UseSearchReturn } from '@/search/use-search';
+import { useHighlightQuery, type UseSearchReturn } from '@/search/use-search';
 import { useMeilisearch } from '@/search/client/meilisearch';
 import { useFlexsearchStatic } from '@/search/client/flexsearch-static';
 import { useStaticSearch } from '@/search/client/orama-static';
@@ -67,5 +68,42 @@ test.each(['Ops,EMEA', '', []])('static search finds the page with the tag %j', 
     expect(error).toBeUndefined();
     expect(data?.items.length).toBeGreaterThan(0);
   }
+  vi.unstubAllGlobals();
+});
+
+test.each([
+  ['cafe', 'Café, CAFÉ and cafe\u0301s', ['Café', 'CAFÉ', 'cafe']],
+  ['Übersicht', 'Ubersicht', ['Ubersicht']],
+  ['cai dat', 'Cài đặt', ['Cài', 'đặt']],
+  ['lodz', 'Łódź', ['Łódź']],
+  ['calistirma', 'Çalıştırma', ['Çalıştırma']],
+  ['αθηνα', 'Αθήνα', ['Αθήνα']],
+  ['اعداد', 'إعداد المشروع', ['إعداد']],
+  ['елка', 'Ёлка', ['Ёлка']],
+  ['가', '가격, 각도', ['가']],
+  ['か', 'かが', ['か']],
+  ['கெ', 'கெ கொ', ['கெ']],
+  ['c++', 'C++ & é', ['C++']],
+])('highlights %j in %j', (query, text, expected) => {
+  const highlights = new Map<string, Set<StaticRange>>();
+  vi.stubGlobal('Highlight', Set);
+  vi.stubGlobal('CSS', { highlights });
+  const element = document.createElement('p');
+  element.textContent = text;
+  const root = createRoot(document.createElement('div'));
+  let ref!: (element: Element) => () => void;
+  function Highlighted() {
+    ref = useHighlightQuery(query);
+    return null;
+  }
+
+  flushSync(() => root.render(<Highlighted />));
+  const clean = ref(element);
+  const ranges = [...highlights.get('fd-search')!];
+  expect(ranges.map((range) => text.slice(range.startOffset, range.endOffset))).toEqual(expected);
+
+  clean();
+  expect(highlights.get('fd-search')!.size).toBe(0);
+  root.unmount();
   vi.unstubAllGlobals();
 });
