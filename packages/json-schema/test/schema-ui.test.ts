@@ -492,7 +492,7 @@ test('`const` schemas print their value', () => {
   );
 });
 
-test('unions with untyped members print a type', () => {
+test('schemas with untyped subschemas print a type', () => {
   // `PATCH /repos/{owner}/{repo}/code-scanning/alerts/{alert_number}` of GitHub
   const body = {
     type: 'object',
@@ -502,6 +502,9 @@ test('unions with untyped members print a type', () => {
   expect(stringify(body)).toBe('object');
   expect(stringify({ type: 'array', items: body })).toBe('array<object>');
   expect(stringify({ ...body, type: ['object', 'null'] })).toBe('object | null');
+
+  expect(stringify({ type: 'object', not: { required: ['state'] } })).toBe('object');
+  expect(stringify({ not: { type: 'string' } })).toBe('not (string)');
 
   // `Any | None` of Pydantic
   expect(stringify({ anyOf: [{}, { type: 'null' }] })).toBe('unknown');

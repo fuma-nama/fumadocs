@@ -85,11 +85,12 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
     const anyOf = schema.anyOf && union(schema.anyOf, ' | ');
     if (oneOf && anyOf) return `(${oneOf}) & (${anyOf})`;
 
-    // members without a type, like `{ required: ['a'] }`, leave it to the type of this schema
+    // subschemas without a type, like `{ required: ['a'] }`, leave it to the type of this schema
     const composed = oneOf || anyOf || (schema.allOf && union(schema.allOf, ' & '));
     if (composed) return composed;
 
-    if (schema.not) return `not (${run(schema.not, alias)})`;
+    const not = schema.not ? run(schema.not, alias) : 'unknown';
+    if (not !== 'unknown') return `not (${not})`;
     if (isBinary(schema)) return 'file';
 
     if (typeof schema.type === 'string') {
