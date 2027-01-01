@@ -12,7 +12,7 @@ import { rehypeCodeFromHighlighter } from 'fumadocs-core/mdx-plugins/rehype-code
 import {
   createGenerator,
   type DocEntry,
-  type RawTag,
+  parseTags,
   type RemarkAutoTypeTableOptions,
   type TypeTableProps,
   typeTableToMarkdown,
@@ -24,35 +24,6 @@ import { jsxToSource } from './utils';
 export type { RemarkAutoTypeTableOptions } from 'fumadocs-typescript';
 
 type RenderHast = (value: string) => Nodes | Promise<Nodes>;
-
-function parseTags(tags: RawTag[]) {
-  const typed: {
-    default?: string;
-    params?: { name: string; description?: string }[];
-    returns?: string;
-  } = {};
-
-  for (const { name: key, text } of tags) {
-    if (key === 'default' || key === 'defaultValue') {
-      typed.default = text;
-      continue;
-    }
-
-    if (key === 'param') {
-      const sepIdx = text.indexOf('-');
-      typed.params ??= [];
-      typed.params.push({
-        name: sepIdx === -1 ? text.trim() : text.slice(0, sepIdx).trim(),
-        description: sepIdx === -1 ? '' : text.slice(sepIdx + 1).trim(),
-      });
-      continue;
-    }
-
-    if (key === 'returns') typed.returns = text;
-  }
-
-  return typed;
-}
 
 async function buildTypeProp(
   entries: DocEntry[],
