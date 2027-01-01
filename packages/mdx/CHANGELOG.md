@@ -1,3 +1,16 @@
+## fumadocs-mdx@16.2.0
+
+### Include reference-style links in graph views
+
+- Reference-style Markdown links now appear in graph views alongside inline links.
+
+### Sätteri 0.12
+
+- `satteri` ^0.12.0 is required.
+- Text like `10:30`, `16:9` or `localhost:3000` no longer loses the part after the colon, including in heading IDs and image descriptions.
+- Text directives like `:kbd[K]` are disabled by default. Set `features: { directive: true }` to use them in your plugins.
+- `::leaf` and `:::container` directives work as before.
+
 ## fumadocs-mdx@16.1.7
 
 ### Fix Base UI hydration in Vite development

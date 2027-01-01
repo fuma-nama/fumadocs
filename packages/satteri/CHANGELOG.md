@@ -1,3 +1,45 @@
+## @fumadocs/satteri@0.11.0
+
+### Include sections by headings in components
+
+- `<include>./page.mdx#heading</include>` of a heading in a component like `<Step>` no longer includes the steps after it.
+- Sätteri finds headings inside components.
+
+### Sätteri 0.12
+
+- `satteri` ^0.12.0 is required.
+- Text like `10:30`, `16:9` or `localhost:3000` no longer loses the part after the colon, including in heading IDs and image descriptions.
+- Text directives like `:kbd[K]` are disabled by default. Set `features: { directive: true }` to use them in your plugins.
+- `::leaf` and `:::container` directives work as before.
+
+### Keep earlier Markdown edits of a node
+
+- `s.stringify(node)` in `replaceSource()` now applies the edits other plugins made to the node before it.
+- Including a file with `<include lang="npm">` or `lang="mermaid"` now gives its code block in processed Markdown.
+- Including a `<section id>` written on one line keeps its content in a paragraph.
+
+### Local images with queries and fragments
+
+- Fix image sizing for URLs like `/logo.png?v=2` when `useImport` is disabled.
+- Keep queries and fragments in image URLs served from a CDN.
+- Ignore SVG files that can't be measured when their URL has a query or fragment too.
+
+### Embed included content like the unified compiler
+
+- A multi-line `<include>` in a list item or blockquote of an included file no longer splits the list or fails the build.
+- Including an indented section keeps the nesting of its lists.
+- An included code file no longer ends with an empty line.
+- Included files are parsed on their own: link definitions aren't shared between them, and an `<include>` in the middle of a paragraph replaces the paragraph.
+
+### Sätteri type tables
+
+- Keep parameter names and descriptions separate when `@param` has no hyphen.
+- Export `parseTags()` from `fumadocs-typescript`, `@fumadocs/satteri` needs its version 6.0.3 or later.
+
+### Type table search results
+
+- Link search results to the right prop when `<auto-type-table>` has a custom ID.
+
 ## @fumadocs/satteri@0.10.2
 
 ### Include a section by its heading

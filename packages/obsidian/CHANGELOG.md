@@ -1,3 +1,9 @@
+## fumadocs-obsidian@1.2.10
+
+### Keep notes with empty properties
+
+- Notes with empty properties are no longer skipped, including the properties of your own `frontmatterSchema`.
+
 ## fumadocs-obsidian@1.2.9
 
 ### Links to attachments
