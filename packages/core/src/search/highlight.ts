@@ -1,17 +1,24 @@
-/** letters with a stroke have no decomposition in Unicode */
-const letters: Record<string, string> = { Đ: 'D', Ł: 'L', Ø: 'O' };
+/** letters that Unicode doesn't decompose */
+const baseLetters: Record<string, string> = {
+  đ: 'd',
+  Đ: 'D',
+  ł: 'l',
+  Ł: 'L',
+  ø: 'o',
+  Ø: 'O',
+  ı: 'i',
+};
 
 /**
- * Remove accents, search engines find words without them. Offsets in the result are the same as in `text`.
+ * Replace accented letters with their base letter, like search engines do. Offsets stay the same.
+ *
+ * Only for alphabets where accents are optional: the marks of Indic scripts, Kana and Hangul make other letters.
  */
 export function foldAccents(text: string): string {
-  return text.replace(/[\u0080-\uffff]/g, (char) => {
-    const base = char
-      .toUpperCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f\u0653-\u0655]/g, '');
-    return letters[base] ?? (base.length === 1 ? base : char);
-  });
+  return text.replace(
+    /[\u00c0-\u06ff\u1e00-\u1fff]/g,
+    (char) => baseLetters[char] ?? char.normalize('NFD')[0],
+  );
 }
 
 export function buildRegexFromQuery(query: string): RegExp | null {
