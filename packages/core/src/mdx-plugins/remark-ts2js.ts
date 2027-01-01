@@ -2,6 +2,7 @@ import type { Transformer } from 'unified';
 import type { Nodes, Root } from 'mdast';
 import { stripTypes } from '@fumari/oxc-wasm';
 import { generateCodeBlockTabs, parseCodeBlockAttributes } from '@/mdx-plugins/codeblock-utils';
+import { replaceSource } from './stringifier';
 import { walk } from './utils';
 
 export interface TypeScriptToJavaScriptOptions {
@@ -44,8 +45,8 @@ export function remarkTypeScriptToJavaScript({
   disableTrigger = false,
 }: TypeScriptToJavaScriptOptions = {}): Transformer<Root> {
   return (tree, file) => {
-    walk<Nodes>(tree, (node) => {
-      if (node.type !== 'code') return;
+    walk<Nodes>(tree, (node, idx, parent) => {
+      if (node.type !== 'code' || typeof idx !== 'number' || !parent) return;
       const lang = node.lang;
       if (lang !== 'ts' && lang !== 'tsx') return;
 
@@ -61,7 +62,9 @@ export function remarkTypeScriptToJavaScript({
         return file.fail(error as Error, node);
       }
 
-      const replacement = generateCodeBlockTabs({
+      // the tabs are generated, their Markdown is the authored code block
+      replaceSource(file, node, (s) => s.stringify(node));
+      parent.children[idx] = generateCodeBlockTabs({
         persist,
         defaultValue,
         triggers: [
@@ -100,7 +103,6 @@ export function remarkTypeScriptToJavaScript({
         ],
       });
 
-      Object.assign(node, replacement);
       return 'skip';
     });
   };

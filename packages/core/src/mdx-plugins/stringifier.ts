@@ -280,8 +280,8 @@ export function createStringifier(
       let end = (last && lift(last, range)?.end) ?? range.start;
       // a first or last child replaced by a plugin has no position, its edit gives its place. Other edits outside the
       // children are of the node's own syntax, like the URL of a link
-      const before = children.length > 0 && !edge([children[0]], false);
-      const after = children.length > 0 && !edge([children[children.length - 1]], true);
+      const before = children.length > 0 && !s.range(children[0]);
+      const after = children.length > 0 && !s.range(children[children.length - 1]);
       if (before || after) {
         const list = getEdits();
         for (let i = search(list, range.start + 1); i < list.length; i++) {

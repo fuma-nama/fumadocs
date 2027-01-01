@@ -5,6 +5,8 @@ import { createElement, type FC, type ReactNode } from 'react';
 import { asMarkdown, md, renderToMarkdown } from 'fumadocs-core/server';
 import { compileMdx } from '@/compile';
 import { applySatteriPreset } from '@/preset';
+import { remarkDirectiveAdmonition } from '@/remark-directive-admonition';
+import { remarkTs2js } from '@/remark-ts2js';
 import { remarkInclude } from '@/remark-include';
 import { remarkLlms } from '@/remark-llms';
 import { type Replacement, replaceSource, type Stringifier } from '@/stringifier';
@@ -120,6 +122,28 @@ test('remark-llms function output keeps replaced content in elements', async () 
   // the code block replaced by `remarkNpm`
   expect(result.code).toContain('children: "\\n```npm\\nnpm i fumadocs-core\\n```\\n"');
 });
+
+test.each(['```ts ts2js\nconst port: number = 3000\n```', ':::tip[Setup]\nRun the app.\n:::'])(
+  'remark-llms keeps %s inside a step',
+  async (block) => {
+    const options = await applySatteriPreset({
+      rehypeCodeOptions: false,
+      mdastPlugins: [
+        remarkTs2js(),
+        remarkDirectiveAdmonition(),
+        remarkLlms({ output: 'function' }),
+      ],
+    })('bundler');
+
+    const result = await compileMdx({
+      source: `<Step>\n\n${block}\n\n</Step>`,
+      filePath: '/doc.mdx',
+      options,
+    });
+
+    expect(result.code).toContain(`children: ${JSON.stringify('\n' + block + '\n')}`);
+  },
+);
 
 test('remark-llms composes nested edits', async () => {
   type Node = Parameters<Stringifier['inner']>[0] & { name?: string | null };
