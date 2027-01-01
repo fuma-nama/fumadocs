@@ -92,3 +92,24 @@ test('Remark LLMs: URLs of imported images', async () => {
   const Md = (await load('function')) as FC;
   await expect(renderToMarkdown(<Md />)).resolves.toBe(expected);
 });
+
+test('Remark LLMs: blank lines in code blocks', async () => {
+  const code = 'import os\n\n\ndef a():\n    pass';
+  const value = [
+    `\`\`\`python\n${code}\n\`\`\``,
+    `<Tab>\n~~~~python\n${code}\n~~~\n\n\nend\n~~~~\n</Tab>`,
+    `- \`\`\`python\n  ${code.replace(/\n(?!\n)/g, '\n  ')}\n  \`\`\``,
+    '```\n```',
+    '```text\n```not-closing\n\n\nend\n```',
+    'Ending `` ``` `` paragraph.',
+  ].join('\n\n');
+  const compiled = String(
+    await compile(value, { remarkPlugins: [[remarkLLMs, { output: 'function' }]] }),
+  );
+  const evalFile = path.resolve(cwd, './fixtures/remark-llms-code.out.js');
+  await fs.writeFile(evalFile, compiled.replace('"fumadocs-core/server"', '"../../src/server.ts"'));
+  const { _markdown: Md } = (await import(evalFile)) as { _markdown: FC };
+  await fs.rm(evalFile);
+
+  await expect(renderToMarkdown(<Md />)).resolves.toBe(value);
+});

@@ -216,6 +216,33 @@ describe('components', () => {
     );
   });
 
+  it('keeps the blank lines of code blocks', async () => {
+    const code = 'a:\n\n\n- b\n\n- c';
+    const block = (
+      <pre>
+        <code>{code}</code>
+      </pre>
+    );
+
+    expect(await renderToMarkdown(block)).toBe(`\`\`\`\n${code}\n\`\`\``);
+    expect(await renderToMarkdown(<blockquote>{block}</blockquote>)).toBe(
+      '> ```\n> a:\n>\n>\n> - b\n>\n> - c\n> ```',
+    );
+    expect(
+      await renderToMarkdown(
+        <ul>
+          <li>
+            <p>item</p>
+            {block}
+            <ul>
+              <li>nested</li>
+            </ul>
+          </li>
+        </ul>,
+      ),
+    ).toBe('- item\n\n  ```\n  a:\n\n\n  - b\n\n  - c\n  ```\n  - nested');
+  });
+
   it("renderRoute returns undefined for pages that don't opt in", async () => {
     function Plain() {
       return <p>html</p>;
