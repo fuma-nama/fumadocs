@@ -115,11 +115,14 @@ export function buildStorage(
 }
 
 function toRawFrontmatter(data: unknown): RawFrontmatter {
-  if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
-    return data as RawFrontmatter;
-  }
+  const out: RawFrontmatter = {};
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return out;
 
-  return {};
+  // an empty property in Obsidian is unset, but `null` in YAML
+  for (const [key, value] of Object.entries(data)) {
+    if (value !== null) out[key] = value;
+  }
+  return out;
 }
 
 function normalize(filePath: string): string {
