@@ -5,4 +5,4 @@ packages:
 
 ### Keep notes with empty properties
 
-- Notes with an empty `description`, `icon`, `full` or `aliases` property are no longer skipped.
+- Notes with empty properties are no longer skipped, including the properties of your own `frontmatterSchema`.
