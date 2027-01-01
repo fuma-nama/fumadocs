@@ -39,11 +39,13 @@ function parseTags(tags: RawTag[]) {
     }
 
     if (key === 'param') {
-      const sepIdx = text.indexOf('-');
+      // `name description` or `name - description`
+      const [, name = '', description = ''] = /^\s*(\S*)\s*(?:-(?:\s+|$))?(.*)$/s.exec(text) ?? [];
+
       typed.params ??= [];
       typed.params.push({
-        name: sepIdx === -1 ? text.trim() : text.slice(0, sepIdx).trim(),
-        description: sepIdx === -1 ? '' : text.slice(sepIdx + 1).trim(),
+        name,
+        description: description.trim(),
       });
       continue;
     }
