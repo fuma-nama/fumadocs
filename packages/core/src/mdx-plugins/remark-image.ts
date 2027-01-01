@@ -75,7 +75,7 @@ type Source =
       type: 'file';
       file: string;
       /** the query and fragment, not part of the file name */
-      suffix?: string;
+      suffix: string;
     };
 
 interface ImageSize {
@@ -115,7 +115,7 @@ export function remarkImage({
 
         importsToInject.push({
           variableName,
-          importPath: getImportPath(src.file, file.dirname) + (src.suffix ?? ''),
+          importPath: getImportPath(src.file, file.dirname) + src.suffix,
         });
 
         const out: MdxJsxFlowElement = {
@@ -285,7 +285,7 @@ function decodePath(src: string): string {
  * @param dir - dir to resolve relative paths
  */
 function parseSrc(src: string, publicDir: string, dir?: string): Source | undefined {
-  if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
+  if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src), suffix: '' };
 
   if (EXTERNAL_URL_REGEX.test(src)) {
     return {

@@ -26,7 +26,7 @@ type Source =
       type: 'file';
       file: string;
       /** the query and fragment, not part of the file name */
-      suffix?: string;
+      suffix: string;
     };
 
 export function remarkImage({
@@ -103,7 +103,7 @@ async function updateImage(
 
     const imports = (ctx.data._imageImports ??= []);
     const variableName = `__img${imports.length}`;
-    const importPath = getImportPath(src.file, options.dir) + (src.suffix ?? '');
+    const importPath = getImportPath(src.file, options.dir) + src.suffix;
     imports.push(`import ${variableName} from ${JSON.stringify(importPath)};`);
 
     const out: MdxJsxFlowElement = {
@@ -179,7 +179,7 @@ function decodePath(src: string): string {
 }
 
 function parseSrc(src: string, publicDir: string, dir?: string): Source | undefined {
-  if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
+  if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src), suffix: '' };
   if (EXTERNAL_URL_REGEX.test(src)) return { type: 'url', url: new URL(src) };
 
   const [pathname] = src.split(/[?#]/, 1);
