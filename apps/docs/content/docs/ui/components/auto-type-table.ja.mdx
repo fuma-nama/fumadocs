@@ -40,7 +40,7 @@ options?: Partial<{ a: unknown }>;
   クライアントコンポーネントでは使用できません。代わりに[ビルド時のMDXインテグレーション](/docs/markdown/typescript#mdx-integration)をお試しください。
 </Callout>
 
-TypeScriptの型定義をもとに、ドキュメント用の型テーブルを生成します。
+TypeScriptの型定義をもとに、ドキュメント用のテーブルを生成します。
 
 ## 使い方 [#usage]
 
@@ -48,7 +48,7 @@ TypeScriptの型定義をもとに、ドキュメント用の型テーブルを�
 npm i fumadocs-typescript
 ```
 
-TypeScript コンパイラを初期化し、MDX コンポーネントとして追加します。
+TypeScriptコンパイラを初期化し、MDXコンポーネントとして追加します。
 
 ```tsx title="components/mdx.tsx"
 import defaultComponents from 'fumadocs-ui/mdx';
@@ -73,7 +73,7 @@ export function getMDXComponents(components?: MDXComponents) {
 }
 ```
 
-これで、MDX コンテンツ内で `<AutoTypeTable />` を使用できるようになりました。
+これで、MDX コンテンツ内で `<AutoTypeTable />` を使用できます。
 
 その他の使い方については、[TypeScript DocGen](/docs/markdown/typescript) を参照してください。
 
@@ -91,17 +91,17 @@ export interface MyInterface {
 <AutoTypeTable path="./path/to/file.ts" name="MyInterface" />
 ```
 
-パスはプロジェクトディレクトリ(`cwd`)からの相対パスで指定します。`AutoTypeTable` は React のサーバーコンポーネントであり、MDX ファイルのパスなどのビルド時の情報にはアクセスできないためです。
+パスはプロジェクトディレクトリ (`cwd`) からの相対パスです。`AutoTypeTable` は React サーバーコンポーネントであるため、MDX ファイルのパスといったビルド時の情報にはアクセスできません。
 
 ### 型から生成 [#from-type]
 
-実際の TypeScript ファイルを用意しなくても、生成対象の型を直接指定できます。
+実際の TypeScript ファイルを用意しなくても、生成する型を直接指定できます。
 
 ```mdx title="content.mdx"
 <AutoTypeTable type="{ hello: string }" />
 ```
 
-`path` を指定した場合は、TypeScript ファイルと同じコンテキストが使用されます。
+`path` を指定した場合は、TypeScript ファイルと同じコンテキストが共有されます。
 
 ```ts title="file.ts"
 export type A = { hello: string };
@@ -136,7 +136,7 @@ export interface MyInterface {
 
 ## TypeScript コンパイラ [#typescript-compiler]
 
-内部では [Typescript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API) を使用して型情報を抽出します。
+内部では [Typescript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API) を使用して型情報を抽出しています。
 現在の作業ディレクトリにある `tsconfig.json` ファイルが読み込まれます。
 
 コンパイラの設定は [`createGenerator()`](/docs/markdown/typescript) で変更できます。
@@ -146,15 +146,19 @@ import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typesc
 
 const generator = createGenerator({
   tsconfigPath: './tsconfig.json',
-  // 相対パスを解決する際の基準ディレクトリ(通常は cwd)
-  basePath: './',
   // その他のオプション...
 });
 ```
 
+`path` prop の解決の基準となる場所を変更するには、代わりにコンポーネントに `basePath` を渡します。
+
+```tsx
+<AutoTypeTable {...props} generator={generator} options={{ basePath: './' }} />
+```
+
 ### ファイルシステム [#file-system]
 
-このコンポーネントはファイルシステムに依存しているため、このコンポーネントを使用するページは**ビルド時**に生成する必要があります。サーバーレスランタイムでコンポーネントをレンダリングすると、問題が発生する可能性があります。
+このコンポーネントはファイルシステムに依存するため、このコンポーネントを使用するページは**ビルド時**にビルドする必要があります。サーバーレスランタイム上でコンポーネントをレンダリングすると、問題が発生する可能性があります。
 
 ## リファレンス [#references]
 
