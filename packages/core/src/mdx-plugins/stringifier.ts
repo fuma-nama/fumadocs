@@ -35,8 +35,8 @@ interface Range {
 interface Edit {
   start: number;
   end: number;
-  text: Replacement;
-  node: Nodes | undefined;
+  /** the last one applies, and covers the ones before it */
+  texts: Replacement[];
   /** the range of the node that a range edit goes with */
   owner: Range | undefined;
 }
@@ -161,22 +161,24 @@ export function createStringifier(
   const embeds = doc?.embeds ?? [];
   const source = String(file) + (doc?.embedded ?? '');
   // the edits of plugins first, so the stringifier's own win
-  const replaced = new Map<Nodes, Replacement>();
+  const replaced = new Map<Nodes, Replacement[]>();
+  function replace(node: Nodes, text: Replacement) {
+    const texts = replaced.get(node);
+    if (texts) texts.push(text);
+    else replaced.set(node, [text]);
+  }
   for (const edit of doc?.replacements ?? [])
-    if (edit.namespace === undefined || edit.namespace === namespace)
-      replaced.set(edit.node, edit.text);
+    if (edit.namespace === undefined || edit.namespace === namespace) replace(edit.node, edit.text);
   const own: Edit[] = [];
-  // nodes whose replacement is running, it doesn't apply inside itself
-  const active = new Set<Nodes>();
   let edits: Edit[] | undefined;
 
   function getEdits(): Edit[] {
     if (edits) return edits;
     edits = own.slice();
-    for (const [node, text] of replaced) {
+    for (const [node, texts] of replaced) {
       const range = s.range(node);
       if (range && range.end > range.start)
-        edits.push({ start: range.start, end: range.end, text, node, owner: undefined });
+        edits.push({ start: range.start, end: range.end, texts, owner: undefined });
     }
 
     // an outer edit comes first
@@ -206,7 +208,8 @@ export function createStringifier(
       const edit = list[i];
       if (edit.start > end) break;
       if (edit.start < appliedEnd || edit.end > end) continue;
-      if (edit.node && active.has(edit.node)) continue;
+      let text = edit.texts.at(-1);
+      if (text === undefined) continue;
 
       const owner = edit.owner;
       // only with its whole node, when it isn't replaced
@@ -218,11 +221,12 @@ export function createStringifier(
       )
         continue;
 
-      let text = edit.text;
       if (typeof text !== 'string') {
-        active.add(edit.node!);
-        text = text(s);
-        active.delete(edit.node!);
+        // it doesn't apply inside itself, the ones before it do
+        edit.texts.pop();
+        const replacement = text;
+        text = replacement(s);
+        edit.texts.push(replacement);
       }
 
       out += source.slice(cursor, edit.start);
@@ -252,11 +256,11 @@ export function createStringifier(
     source,
     range: (node) => ranges?.get(node) ?? getRange(node),
     replace(node, text) {
-      replaced.set(node, text);
+      replace(node, text);
       edits = undefined;
     },
     edit(start, end, text, node) {
-      own.push({ start, end, text, node: undefined, owner: node && s.range(node) });
+      own.push({ start, end, texts: [text], owner: node && s.range(node) });
       edits = undefined;
     },
     slice(start, end) {

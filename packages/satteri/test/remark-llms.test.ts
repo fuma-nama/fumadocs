@@ -151,6 +151,12 @@ test('remark-llms composes nested edits', async () => {
   expect(
     await stringify([replace('Item', () => 'Before.'), wrap, replace('Item', () => 'After.')]),
   ).toBe('[After.]\n\nAfter.\n');
+
+  // a function applies the edits made to its node before it
+  const append = (text: string) => replace('Outer', (node) => (s) => s.stringify(node) + text);
+  expect(await stringify([outer, append(' Second.'), append(' Third.')])).toBe(
+    'Outer. Second. Third.\n\n<Item />\n',
+  );
 });
 
 test('remark-llms keeps replacements inside their containers', async () => {

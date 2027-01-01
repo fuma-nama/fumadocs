@@ -249,7 +249,8 @@ function extractSection(
   if (element) {
     const nodes = element.children as RootContent[];
     // the content on the line of its tag is inline
-    return nodes[0]?.position?.start.line === element.position?.start.line
+    return element.type !== 'containerDirective' &&
+      nodes[0]?.position?.start.line === element.position?.start.line
       ? [{ type: 'paragraph', children: nodes as PhrasingContent[] }]
       : nodes;
   }

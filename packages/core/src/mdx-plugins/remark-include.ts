@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import Slugger from 'github-slugger';
-import type { Code, Heading, Nodes, Root, RootContent } from 'mdast';
+import type { Code, Heading, Nodes, PhrasingContent, Root, RootContent } from 'mdast';
 import type { Processor, Transformer } from 'unified';
 import type { VFile } from 'vfile';
 import { frontmatter } from '@/content/md/frontmatter';
@@ -232,6 +232,12 @@ function extractSection(
       parseElementAttributes(node).id === section
     ) {
       nodes = node.children as RootContent[];
+      // the content on the line of its tag is inline
+      if (
+        node.type !== 'containerDirective' &&
+        nodes[0]?.position?.start.line === node.position?.start.line
+      )
+        nodes = [{ type: 'paragraph', children: node.children as PhrasingContent[] }];
       return 'skip';
     }
   });

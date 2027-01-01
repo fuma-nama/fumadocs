@@ -772,6 +772,15 @@ test('Remark LLMs: nested replacements', async () => {
       replaceSource(file, item, 'After.');
     }),
   ).toBe(':::note\n# Inner [#inner]\n\nAfter.\n:::\n\n<Item />\n');
+  // and the edits made to its node before it
+  expect(
+    await stringify((tree, file) => {
+      const outer = find(tree, 'Outer')[0];
+      replaceSource(file, outer, 'Outer.');
+      replaceSource(file, outer, (s) => `${s.stringify(outer)} Second.`);
+      replaceSource(file, outer, (s) => `${s.stringify(outer)} Third.`);
+    }),
+  ).toBe('Outer. Second. Third.\n\n<Item />\n');
   // or picks the children it needs
   expect(
     await stringify((tree, file) => {
