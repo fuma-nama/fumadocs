@@ -506,8 +506,8 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
       const c = await children({ inline: true });
       // anchor links in headings (e.g. fumadocs headings), search has the text of links
       if (!href || state.target === 'search' || (state.heading && href.startsWith('#'))) return c;
-      const text = c.trim();
-      return text.length === 0 ? `<${href}>` : `[${text}](${linkDestination(href)})`;
+      const url = markdownUrl(href);
+      return `[${c.trim() || url}](${url})`;
     }
     case 'strong':
     case 'b':
@@ -562,7 +562,7 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
     case 'img': {
       if (typeof props.src !== 'string') return '';
       const alt = typeof props.alt === 'string' ? props.alt : '';
-      const image = `![${alt}](${linkDestination(props.src)})`;
+      const image = `![${alt}](${markdownUrl(props.src)})`;
       return state.inline ? image : `\n${image}\n\n`;
     }
     case 'hr':
@@ -588,9 +588,9 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
   return c.length === 0 ? '' : `\n${c}\n\n`;
 }
 
-function linkDestination(url: string): string {
-  url = url.trim();
-  return url.includes(' ') ? `<${url}>` : url;
+/** encoded like browsers do, the characters end the URL in Markdown */
+function markdownUrl(url: string): string {
+  return url.trim().replace(/[\s<>]/g, encodeURIComponent);
 }
 
 function wrap(text: string, marker: string): string {

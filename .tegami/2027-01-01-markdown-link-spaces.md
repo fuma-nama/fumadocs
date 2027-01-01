@@ -5,4 +5,5 @@ packages:
 
 ### Links and images in Markdown output
 
-- Keep links and images with spaces in their filenames when rendering React elements to Markdown.
+- Encode spaces and angle brackets in the URLs of links and images when rendering React elements to Markdown.
+- Keep links without text, such as icon links, as Markdown links.
