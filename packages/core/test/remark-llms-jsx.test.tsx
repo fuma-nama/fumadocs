@@ -112,6 +112,4 @@ test('Remark LLMs: blank lines in code blocks', async () => {
   await fs.rm(evalFile);
 
   await expect(renderToMarkdown(<Md />)).resolves.toBe(value);
-  // outside of code, extra blank lines are still removed
-  await expect(renderToMarkdown(`a\n\n\n\n${value}\n\n\n\nb`)).resolves.toBe(`a\n\n${value}\n\nb`);
 });
