@@ -503,6 +503,32 @@ describe('jsxComponents', () => {
 });
 
 describe('host elements', () => {
+  it('encodes the URLs of links and images', async () => {
+    expect(
+      await renderToMarkdown(
+        <p>
+          <a href="/files/Getting Started.pdf">Guide</a>{' '}
+          <img src="/images/Setup <Screen>.png" alt="Setup" />{' '}
+          <a href=" https://example.com/Foo_(bar)?q=a%20b ">Site</a>
+        </p>,
+      ),
+    ).toBe(
+      '[Guide](/files/Getting%20Started.pdf) ![Setup](/images/Setup%20%3CScreen%3E.png) [Site](https://example.com/Foo_(bar)?q=a%20b)',
+    );
+  });
+
+  it('shows the URL of links without text', async () => {
+    expect(
+      await renderToMarkdown(
+        <p>
+          <a href="/docs">
+            <svg />
+          </a>
+        </p>,
+      ),
+    ).toBe('[/docs](/docs)');
+  });
+
   it('converts compiled MDX output', async () => {
     const tree = (
       <>
