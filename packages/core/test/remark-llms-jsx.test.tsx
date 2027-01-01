@@ -100,6 +100,7 @@ test('Remark LLMs: blank lines in code blocks', async () => {
     `<Tab>\n~~~~python\n${code}\n~~~\n\n\nend\n~~~~\n</Tab>`,
     `- \`\`\`python\n  ${code.replace(/\n(?!\n)/g, '\n  ')}\n  \`\`\``,
     '```\n```',
+    '```text\n```not-closing\n\n\nend\n```',
     'Ending `` ``` `` paragraph.',
   ].join('\n\n');
   const compiled = String(

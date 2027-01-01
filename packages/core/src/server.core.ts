@@ -250,7 +250,7 @@ function prefixLines(text: string, prefix: string): string {
 /** remove extra blank lines, except in fenced code blocks */
 function collapse(text: string): string {
   return text.replace(
-    /^[-+*>\d.) \t]*(`{3,}|~{3,}(?!~))[^`\n]*$[^]*?^[ \t>]*\1|\n{3,}/gm,
+    /^[-+*>\d.) \t]*(`{3,}|~{3,}(?!~))[^`\n]*$[^]*?^[ \t>]*\1[`~ \t]*$|\n{3,}/gm,
     (match, fence) => (fence ? match : '\n\n'),
   );
 }
