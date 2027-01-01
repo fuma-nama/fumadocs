@@ -331,3 +331,20 @@ test('Dynamic Link: update href', () => {
   // relative -> relative
   expect(updateHref('[lang]/test', {})).toBe('test');
 });
+test('Dynamic Link: resolve multiple route parameters', () => {
+  expect(updateHref('/[lang]/[version]/test', { lang: 'en', version: 'v2' })).toBe('/en/v2/test');
+});
+
+test('Dynamic Link: omit only the missing parameter', () => {
+  expect(updateHref('/[lang]/[version]/test', { version: 'v2' })).toBe('/v2/test');
+});
+
+test('Dynamic Link: expand array parameters with other parameters', () => {
+  expect(updateHref('/[lang]/[version]/test', { lang: ['en', 'us'], version: 'v2' })).toBe(
+    '/en/us/v2/test',
+  );
+});
+
+test('Dynamic Link: resolve repeated parameters', () => {
+  expect(updateHref('/[lang]/docs/[lang]', { lang: 'en' })).toBe('/en/docs/en');
+});
