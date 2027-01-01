@@ -20,6 +20,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { remark } from 'remark';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { asMarkdown, jsxComponents, md, renderRoute, renderToMarkdown } from '@/server';
 import * as reactServer from '@/server.react-server';
@@ -503,6 +504,24 @@ describe('jsxComponents', () => {
 });
 
 describe('host elements', () => {
+  it('keeps links and images with spaces in their filenames', async () => {
+    const href = '/files/Getting Started.pdf';
+    const src = '/images/Setup Screen.png';
+    const markdown = await renderToMarkdown(
+      <p>
+        <a href={href}>Guide</a>
+        <img src={src} alt="Setup" />
+      </p>,
+    );
+
+    expect(remark().parse(markdown).children[0]).toMatchObject({
+      children: [
+        { type: 'link', url: href },
+        { type: 'image', url: src },
+      ],
+    });
+  });
+
   it('converts compiled MDX output', async () => {
     const tree = (
       <>
