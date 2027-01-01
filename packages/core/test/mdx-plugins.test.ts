@@ -378,6 +378,16 @@ test('Remark Image: measure a local image with a query and fragment', async () =
   });
 });
 
+test('Remark Image: keep an unmeasurable SVG with a query', async () => {
+  const url = '/missing.svg?v=2';
+  const processor = remark().use(remarkImage, {
+    publicDir: path.resolve(cwd, './fixtures'),
+    useImport: false,
+  });
+  const result = await processor.run(processor.parse(`![image](${url})`));
+  expect(result.children[0]).toMatchObject({ children: [{ type: 'image', url }] });
+});
+
 test('Remark Image: data URL', async () => {
   const url = 'data:image/png,%89PNG';
   const processor = remark().use(remarkImage, { publicDir: path.resolve(cwd, './fixtures') });

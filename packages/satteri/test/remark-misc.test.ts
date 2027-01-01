@@ -103,6 +103,16 @@ describe('remark-image', () => {
     expect(code).toContain('width: "1"');
   });
 
+  it('keeps an unmeasurable SVG with a query', async () => {
+    const { code } = await compile(
+      '![image](/missing.svg?v=2)',
+      [remarkImage({ useImport: false, publicDir: fixtures })],
+      path.join(fixtures, 'page.mdx'),
+    );
+
+    expect(code).toContain('src: "/missing.svg?v=2"');
+  });
+
   it('throws for missing images when sizes are resolved', async () => {
     await expect(
       compile(

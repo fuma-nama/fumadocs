@@ -198,7 +198,7 @@ export function remarkImage({
 
       const task = updateImage(node).catch((e) => {
         // ignore SVG as it is not always needed
-        if (onError === 'ignore' || node.url.endsWith('.svg')) {
+        if (onError === 'ignore' || /\.svg(?:[?#]|$)/.test(node.url)) {
           return;
         }
 

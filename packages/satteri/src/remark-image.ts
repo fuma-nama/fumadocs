@@ -67,7 +67,7 @@ export function remarkImage({
         });
       } catch (error) {
         // svg sizes often can't be determined, always keep the node untouched
-        if (onError === 'ignore' || node.url.endsWith('.svg')) {
+        if (onError === 'ignore' || /\.svg(?:[?#]|$)/.test(node.url)) {
           return;
         } else if (onError === 'hide') {
           replaceSource(ctx, node, '');
