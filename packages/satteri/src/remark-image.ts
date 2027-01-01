@@ -20,7 +20,14 @@ export interface RemarkImageOptions {
   external?: ExternalImageOptions;
 }
 
-type Source = { type: 'url'; url: URL } | { type: 'file'; file: string };
+type Source =
+  | { type: 'url'; url: URL }
+  | {
+      type: 'file';
+      file: string;
+      /** the query and fragment, not part of the file name */
+      suffix?: string;
+    };
 
 export function remarkImage({
   placeholder = 'none',
@@ -96,7 +103,7 @@ async function updateImage(
 
     const imports = (ctx.data._imageImports ??= []);
     const variableName = `__img${imports.length}`;
-    const importPath = getImportPath(src.file, options.dir);
+    const importPath = getImportPath(src.file, options.dir) + (src.suffix ?? '');
     imports.push(`import ${variableName} from ${JSON.stringify(importPath)};`);
 
     const out: MdxJsxFlowElement = {
@@ -175,18 +182,20 @@ function parseSrc(src: string, publicDir: string, dir?: string): Source | undefi
   if (src.startsWith('file:///')) return { type: 'file', file: fileURLToPath(src) };
   if (EXTERNAL_URL_REGEX.test(src)) return { type: 'url', url: new URL(src) };
 
+  const [pathname] = src.split(/[?#]/, 1);
+  const suffix = src.slice(pathname.length);
   if (src.startsWith('/')) {
     if (EXTERNAL_URL_REGEX.test(publicDir)) {
       const url = new URL(publicDir);
-      const segs = [...url.pathname.split('/'), ...src.split('/')].filter((v) => v.length > 0);
+      const segs = [...url.pathname.split('/'), ...pathname.split('/')].filter((v) => v.length > 0);
       url.pathname = `/${segs.join('/')}`;
-      return { type: 'url', url };
+      return { type: 'url', url: new URL(suffix, url) };
     }
-    return { type: 'file', file: path.join(publicDir, decodePath(src)) };
+    return { type: 'file', file: path.join(publicDir, decodePath(pathname)), suffix };
   }
 
   if (!dir) return;
-  return { type: 'file', file: path.join(dir, decodePath(src)) };
+  return { type: 'file', file: path.join(dir, decodePath(pathname)), suffix };
 }
 
 function getSizeCacheKey(src: Source, onExternal: ExternalImageOptions): string {
