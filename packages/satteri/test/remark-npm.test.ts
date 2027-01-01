@@ -24,6 +24,23 @@ describe('remark-npm', () => {
     expect(code).toContain('bun add fumadocs-core');
   });
 
+  it('prefixes package names that start with npm or npx', async () => {
+    for (const pkg of ['npm-check-updates', 'npx-cli', 'npm']) {
+      const code = await compile(`\`\`\`package-install\n${pkg}\n\`\`\``);
+
+      expect(code).toContain(`npm install ${pkg}`);
+      expect(code).toContain(`pnpm add ${pkg}`);
+    }
+
+    const command = await compile('```package-install\nnpm i fumadocs-core\n```');
+    expect(command).toContain('npm i fumadocs-core');
+    expect(command).not.toContain('npm install npm i');
+
+    const npxCommand = await compile('```package-install\nnpx create-next-app\n```');
+    expect(npxCommand).toContain('npx create-next-app');
+    expect(npxCommand).not.toContain('npm install npx create-next-app');
+  });
+
   it('keeps full npm commands as-is', async () => {
     const code = await compile('```npm\nnpx create-next-app\n```');
 

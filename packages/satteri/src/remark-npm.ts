@@ -38,7 +38,7 @@ export function remarkNpm({
       switch (node.lang) {
         case 'package-install':
           code = node.value;
-          if (!code.startsWith('npm') && !code.startsWith('npx')) {
+          if (!/^np[mx][ \t]/.test(code)) {
             code = `npm install ${code}`;
           }
           break;

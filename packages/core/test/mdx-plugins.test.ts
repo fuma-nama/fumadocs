@@ -1495,3 +1495,25 @@ test('Remark TS to JS', async () => {
     path.resolve(cwd, './fixtures/ts2js.output.jsx'),
   );
 });
+
+test('Remark Npm: prefix package names starting with npm or npx', async () => {
+  for (const pkg of ['npm-check-updates', 'npx-cli', 'npm']) {
+    const result = String(
+      await createProcessor({ remarkPlugins: [remarkNpm], jsx: true }).process(
+        `\`\`\`package-install\n${pkg}\n\`\`\``,
+      ),
+    );
+    expect(result).toContain(`npm install ${pkg}`);
+    expect(result).toContain(`pnpm add ${pkg}`);
+  }
+
+  for (const cmd of ['npm i fumadocs-core', 'npx create-next-app']) {
+    const result = String(
+      await createProcessor({ remarkPlugins: [remarkNpm], jsx: true }).process(
+        `\`\`\`package-install\n${cmd}\n\`\`\``,
+      ),
+    );
+    expect(result).toContain(cmd);
+    expect(result).not.toContain(`npm install ${cmd}`);
+  }
+});
