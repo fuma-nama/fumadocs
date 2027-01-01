@@ -199,6 +199,12 @@ describe('remark-include', () => {
     expect(code).not.toContain('blockquote');
   });
 
+  it('keeps the indentation of code indented less than its section', async () => {
+    const { code } = await compile('<include>./mixed-section.mdx#mixed</include>');
+
+    expect(code).toContain('\\n  print(');
+  });
+
   it('rejects circular includes instead of hanging', async () => {
     await expect(compile('<include>./cycle-a.mdx</include>')).rejects.toThrow(/Circular include/);
   });

@@ -304,7 +304,9 @@ function parseSpecifier(specifier: string): { file: string; section?: string } {
 
 function sliceByPosition(source: string, start?: number, end?: number) {
   if (start === undefined || end === undefined) return undefined;
-  return dedent(source, start, source.slice(start, end));
+  const text = source.slice(start, end);
+  // a line without indentation, the prefix of the first line isn't shared by all
+  return /\n[^\s>]/.test(text) ? text : dedent(source, start, text);
 }
 
 /** the ID of the authored text of a heading, or its custom ID */
