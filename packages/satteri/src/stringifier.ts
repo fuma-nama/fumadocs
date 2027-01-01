@@ -234,9 +234,15 @@ export function createStringifier(
       if (edit.start > end) break;
       if (edit.start < appliedEnd || edit.end > end || active.has(edit)) continue;
 
-      // the last edit of a range wins
+      // the last edit of a range wins, the ones before it apply inside it
       const next = i + 1 < list.length ? list[i + 1] : undefined;
-      if (edit.end > edit.start && next && next.start === edit.start && next.end === edit.end)
+      if (
+        edit.end > edit.start &&
+        next &&
+        next.start === edit.start &&
+        next.end === edit.end &&
+        !active.has(next)
+      )
         continue;
 
       const owner = edit.owner;

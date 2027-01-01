@@ -3,7 +3,9 @@ import type { MdastPluginInput } from 'satteri';
 import { compileMdx, type ExtraPluginHooks } from '@/compile';
 import { applySatteriPreset } from '@/preset';
 import { remarkLlms } from '@/remark-llms';
+import { createElement } from 'react';
 import * as JsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const source = '# Heading\n\nSome text.\n';
 const AsyncFunction: new (...args: string[]) => (...args: unknown[]) => Promise<unknown> =
@@ -124,5 +126,43 @@ describe('output-format aware exports', () => {
     const out = (await fn({ ...JsxRuntime })) as { toc?: unknown[]; frontmatter?: unknown };
     expect(out.toc).toEqual([]);
     expect(out.frontmatter).toEqual({ title: 'Empty' });
+  });
+});
+
+describe('text directives', () => {
+  async function render(source: string, options?: Parameters<typeof applySatteriPreset>[0]) {
+    const { code } = await compileMdx({
+      source,
+      filePath: '/tmp/doc.md',
+      environment: 'runtime',
+      options: await applySatteriPreset(options)('runtime'),
+    });
+    const fn = new AsyncFunction('opts', code);
+    const out = (await fn({ ...JsxRuntime })) as { default: () => null };
+    return renderToStaticMarkup(createElement(out.default));
+  }
+
+  test('are text by default', async () => {
+    expect(await render('## At 10:30\n\nOpen localhost:3000, :abbr[*x*]{title="x"}')).toBe(
+      '<h2 id="at-1030">At 10:30</h2>\n<p>Open localhost:3000, :abbr[<em>x</em>]{title=&quot;x&quot;}</p>',
+    );
+    expect(
+      await render('![at 10:30](https://example.com/a.png)', { remarkImageOptions: false }),
+    ).toContain('alt="at 10:30"');
+  });
+
+  test('can be enabled', async () => {
+    const options: Parameters<typeof applySatteriPreset>[0] = {
+      features: { directive: true },
+      mdastPlugins: [
+        {
+          name: 'kbd',
+          textDirective(node, ctx) {
+            ctx.setProperty(node, 'data', { hName: 'kbd' });
+          },
+        },
+      ],
+    };
+    expect(await render('press :kbd[K]', options)).toBe('<p>press <kbd>K</kbd></p>');
   });
 });

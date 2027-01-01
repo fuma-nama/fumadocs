@@ -1,3 +1,20 @@
+## @fumadocs/astro@0.5.2
+
+### Include reference-style links in graph views
+
+- Reference-style Markdown links now appear in graph views alongside inline links.
+
+### Sätteri 0.12
+
+- `satteri` ^0.12.0 is required.
+- Text like `10:30`, `16:9` or `localhost:3000` no longer loses the part after the colon, including in heading IDs and image descriptions.
+- Text directives like `:kbd[K]` are disabled by default. Set `features: { directive: true }` to use them in your plugins.
+- `::leaf` and `:::container` directives work as before.
+
+### Processed Markdown with recent Astro
+
+- `getText('processed')` no longer returns an empty string for pages with components on recent versions of Astro.
+
 ## @fumadocs/astro@0.5.1
 
 ### Load the content of Astro sites with Factory again

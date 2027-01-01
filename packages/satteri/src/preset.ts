@@ -10,6 +10,7 @@ import { rehypeCode, type RehypeCodeOptions } from '@/rehype-code';
 import { rehypeToc, type RehypeTocOptions } from '@/rehype-toc';
 import { rehypeTable } from '@/rehype-table';
 import { rehypeKatex, type RehypeKatexOptions } from '@/rehype-katex';
+import { defaultFeatures } from '@/utils';
 import type { MdastPluginInput } from 'satteri';
 
 type ResolvePlugins<T> = readonly T[] | ((plugins: T[]) => T[]);
@@ -140,8 +141,7 @@ export function applySatteriPreset(
       },
       outputFormat: environment === 'runtime' ? 'function-body' : rest.outputFormat,
       features: {
-        gfm: true,
-        directive: true,
+        ...defaultFeatures,
         ...features,
       },
       mdastPlugins: resolvedMdast,

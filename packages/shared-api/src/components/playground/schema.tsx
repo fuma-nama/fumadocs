@@ -15,6 +15,8 @@ interface SchemaContextType extends SchemaScope, Pick<GenerateSchemaUIOptions, '
   docRoot: Exclude<JsonSchema, boolean>;
   /** renders the descriptions of fields */
   Markdown?: FC<{ md: string }>;
+  /** whether files can be sent, binary fields are edited as text otherwise (default: true) */
+  allowFiles?: boolean;
 }
 
 export interface SchemaScope {
@@ -55,13 +57,14 @@ export function SchemaProvider({
   docRoot,
   Markdown,
   transform,
+  allowFiles = true,
   children,
 }: SchemaContextType & { children: ReactNode }) {
   return (
     <SchemaContext.Provider
       value={useMemo(
-        () => ({ readOnly, writeOnly, docRoot, Markdown, transform }),
-        [docRoot, readOnly, writeOnly, Markdown, transform],
+        () => ({ readOnly, writeOnly, docRoot, Markdown, transform, allowFiles }),
+        [docRoot, readOnly, writeOnly, Markdown, transform, allowFiles],
       )}
     >
       {children}

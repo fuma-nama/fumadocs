@@ -1,5 +1,6 @@
 import type { JsonSchema } from './types';
 import { dereference } from './dereference';
+import { isBinary } from './match';
 
 export interface StringifyOptions {
   /**
@@ -18,19 +19,23 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
     const members = new Set();
     const out: string[] = [];
     let nullable = false;
+    let unknown = false;
 
     for (const item of union) {
       const result = run(item, true);
 
       if (result === 'null') {
         nullable = true;
-      } else if (result !== 'unknown' && !members.has(result)) {
+      } else if (result === 'unknown') {
+        unknown = true;
+      } else if (!members.has(result)) {
         out.push(result);
         members.add(result);
       }
     }
 
-    if (nullable) out.push('null');
+    // `unknown | null` is not only `null`
+    if (nullable && (out.length > 0 || !unknown)) out.push('null');
     return out.join(sep);
   }
 
@@ -76,21 +81,17 @@ export function stringify(value: JsonSchema, { alias = false }: StringifyOptions
     if (schema.type === 'array')
       return `array<${schema.items ? run(schema.items, true) : 'unknown'}>`;
 
-    if (schema.oneOf && schema.anyOf) {
-      return `(${union(schema.oneOf, ' | ')}) & (${union(schema.anyOf, ' | ')})`;
-    }
+    const oneOf = schema.oneOf && union(schema.oneOf, ' | ');
+    const anyOf = schema.anyOf && union(schema.anyOf, ' | ');
+    if (oneOf && anyOf) return `(${oneOf}) & (${anyOf})`;
 
-    const or = schema.oneOf ?? schema.anyOf;
-    if (or) {
-      return union(or, ' | ');
-    }
+    // subschemas without a type, like `{ required: ['a'] }`, leave it to the type of this schema
+    const composed = oneOf || anyOf || (schema.allOf && union(schema.allOf, ' & '));
+    if (composed) return composed;
 
-    if (schema.allOf) {
-      return union(schema.allOf, ' & ');
-    }
-
-    if (schema.not) return `not (${run(schema.not, alias)})`;
-    if (schema.type === 'string' && schema.format === 'binary') return 'file';
+    const not = schema.not ? run(schema.not, alias) : 'unknown';
+    if (not !== 'unknown') return `not (${not})`;
+    if (isBinary(schema)) return 'file';
 
     if (typeof schema.type === 'string') {
       return schema.type;

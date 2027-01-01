@@ -1,6 +1,6 @@
 {
   "name": "fumadocs-mdx",
-  "version": "16.1.7",
+  "version": "16.2.0",
   "description": "The built-in source for Fumadocs",
   "keywords": [
     "Docs",
@@ -84,7 +84,7 @@
     "remark-math": "^6.0.0",
     "remark-mdx": "^3.1.1",
     "rolldown": "catalog:",
-    "satteri": "^0.11.7",
+    "satteri": "^0.12.0",
     "tsconfig": "workspace:*",
     "tsdown": "0.23.8",
     "vite": "^8.4.5",
@@ -101,7 +101,7 @@
     "next": "^15.3.0 || ^16.0.0",
     "react": "^19.2.0",
     "rolldown": "*",
-    "satteri": "^0.11.7",
+    "satteri": "^0.12.0",
     "vite": "7.x.x || 8.x.x"
   },
   "peerDependenciesMeta": {

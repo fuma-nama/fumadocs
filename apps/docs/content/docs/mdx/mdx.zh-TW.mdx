@@ -5,17 +5,17 @@ description: 自訂 MDX 處理器的預設設定。
 
 Fumadocs MDX 提供 MDX 預設組合，可簡化**語法突顯**等功能的設定。
 
-它預設使用 unified 編譯。您也可以讓集合改用 [Sätteri](#satteri) 編譯，Sätteri 同樣提供包含相同外掛的預設組合。
+它預設使用 unified 進行編譯。您也可以讓集合改用 [Sätteri](#satteri) 編譯，Sätteri 同樣提供包含相同外掛的預設組合。
 
-## 預設 Preset [#default-preset]
+## 預設設定組合 [#default-preset]
 
-這是專為文件網站設計的 preset，在全域 MDX 選項中預設為啟用。
+這是專為文件網站設計的設定組合，在全域 MDX 選項中預設為啟用。
 
-如需覆寫預設值，可傳入一個繼承自 [`ProcessorOptions`](https://mdxjs.com/packages/mdx/#processoroptions) 的介面：
+若要覆寫預設值，可傳入一個繼承自 [`ProcessorOptions`](https://mdxjs.com/packages/mdx/#processoroptions) 的介面：
 
 ### Remark 外掛 [#remark-plugins]
 
-以下外掛預設會套用：
+以下外掛會預設套用：
 
 * Remark GFM - [GitHub Flavored Markdown](https://github.github.com/gfm)。
 * [Remark Heading](/docs/headless/mdx/headings) - 擷取目錄。
@@ -24,7 +24,7 @@ Fumadocs MDX 提供 MDX 預設組合，可簡化**語法突顯**等功能的設�
 * [Remark NPM](/docs/headless/mdx/remark-npm) - 套件管理器指令。
 * [Remark Structure](/docs/headless/mdx/structure) - 產生搜尋索引。
 
-[引入](/docs/mdx/include)功能一律啟用，即使不在預設組合中也是如此。
+[引入](/docs/mdx/include)功能一律啟用，即使不使用此預設組合也是如此。
 
 您可以透過以下方式加入其他 remark 外掛：
 
@@ -64,7 +64,7 @@ export const blog = defineCollections({
 * [Rehype Code](/docs/headless/mdx/rehype-code) - 語法突顯。
 * [Rehype 目錄](/docs/headless/mdx/headings#rehype-toc) - 匯出目錄。
 
-如同 remark 外掛，您可以傳入陣列或函式來加入其他 rehype 外掛。
+與 remark 外掛相同，您可以傳入陣列或函式，以新增其他 rehype 外掛。
 
 ```ts tab="Global Config" title="source.config.ts"
 import { defineConfig } from 'fumadocs-mdx/config';
@@ -104,7 +104,7 @@ export default defineConfig({
       // 選項
     },
     remarkImageOptions: {
-      // 將圖片佔位效果設為 `blur`（僅適用於 Next.js）
+      // 將圖片預留位置設為 `blur`（僅在 Next.js 上有效）
       placeholder: 'blur',
     },
     remarkHeadingOptions: {
@@ -137,13 +137,13 @@ export const blog = defineCollections({
 
 ## Sätteri [#satteri]
 
-[Sätteri](https://github.com/bruits/satteri) 是一款具備獨立外掛模型的編譯器。請先安裝：
+[Sätteri](https://github.com/bruits/satteri) 是一款擁有獨立外掛模型的編譯器。請執行以下指令安裝：
 
 ```package-install
 @fumadocs/satteri satteri
 ```
 
-請在[集合](/docs/mdx/collections#compiler)中設定 `compiler: 'satteri'`。這樣一來，它會讀取全域的 `satteriOptions`，而非 `mdxOptions`：
+在[集合](/docs/mdx/collections#compiler)中設定 `compiler: 'satteri'`。這樣它會讀取全域的 `satteriOptions`，而不是 `mdxOptions`：
 
 ```ts tab="lib/source.ts"
 import { defineDocs } from 'fumadocs-mdx/macro';
@@ -172,15 +172,17 @@ export default defineConfig({
 });
 ```
 
-remark 與 rehype 外掛無法在 Sätteri 上執行。Fumadocs 已將自家外掛移植至 `@fumadocs/satteri/<name>`，例如 `@fumadocs/satteri/remark-steps`。這兩個外掛選項都與 `mdxOptions` 一樣，可接受陣列或函式。
+remark 與 rehype 外掛無法在 Sätteri 上執行。Fumadocs 已將其外掛移植至 `@fumadocs/satteri/<name>`，例如 `@fumadocs/satteri/remark-steps`。這兩個外掛選項都接受陣列或函式，用法與 `mdxOptions` 相同。
 
-預設組合所套用的外掛與 unified 上的相同。GFM 與 directives 屬於預設啟用的剖析器 `features`，此外，設定 `features: { math: true }` 也會透過 KaTeX 算繪[數學公式](/docs/markdown/math)。
+預設組合會套用與 unified 上相同的外掛。GFM 與指令 (directives) 是預設啟用的剖析器 `features`，設定 `features: { math: true }` 還會以 KaTeX 算繪[數學公式](/docs/markdown/math)。
 
-全域的 `compiler` 選項只會決定集合以外 MDX 檔案所使用的編譯器。
+`:kbd[K]` 這類文字指令已停用，因為它們也會比對到 `10:30` 之類的文字。若要在您的外掛中處理這類指令，請設定 `features: { directive: true }`。
+
+全域的 `compiler` 選項只會決定集合以外的 MDX 檔案所使用的編譯器。
 
 ## Source Map [#source-map]
 
-在 unified 中，source map 預設為停用，因為產生 source map 會拖慢編譯速度。
+由於產生 source map 會拖慢編譯速度，因此 unified 預設停用 source map。
 
 若要啟用，請安裝 `source-map`，並將其產生器傳入 MDX 選項：
 
@@ -213,4 +215,4 @@ export const blog = defineCollections({
 });
 ```
 
-編譯後內容所拋出的錯誤，現在可以追溯回原始的 Markdown 檔案。
+現在，編譯後內容所拋出的錯誤，可以追溯回原始的 Markdown 檔案。

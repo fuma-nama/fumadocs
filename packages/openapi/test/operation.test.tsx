@@ -17,6 +17,7 @@ import {
   useOperation,
   useResponseExamples,
 } from '@/operation';
+import { stringify } from '@fumadocs/json-schema';
 import { DataEngine } from '@fumari/stf';
 import { useAuthFields, usePlaygroundAuth } from '@/playground/auth';
 import { createCodeUsageGeneratorRegistry } from '@/requests/generators';
@@ -566,4 +567,69 @@ test('lists parameters described with `content`', () => {
   );
 
   expect(names).toEqual(['limit', 'filter']);
+});
+
+test('keeps the files of request bodies', async () => {
+  const { bundled } = await loadDocument({
+    openapi: '3.0.0',
+    info: { title: 'Files', version: '1.0.0' },
+    paths: {
+      '/form': {
+        post: {
+          requestBody: {
+            content: {
+              'multipart/form-data': {
+                schema: {
+                  type: 'object',
+                  required: ['file'],
+                  properties: { file: { type: 'string', format: 'binary' } },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/raw': {
+        post: {
+          requestBody: {
+            content: {
+              'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
+            },
+          },
+        },
+      },
+    },
+  } as never);
+  const curl: Record<string, string | undefined> = {};
+  const types: Record<string, string> = {};
+  const OpenAPIPage = createOpenAPIRenderer({
+    codeUsages: registerDefault(createCodeUsageGeneratorRegistry()),
+    components: {
+      ...components,
+      Operation: (props) => (
+        <OperationProvider {...props}>
+          <Harness />
+        </OperationProvider>
+      ),
+    },
+  });
+  function Harness() {
+    const { path, requestBody } = useOperation();
+    curl[path] = useCodeUsage('curl');
+    types[path] = stringify(Object.values(requestBody!.content)[0].schema!);
+    return null;
+  }
+
+  renderToString(
+    <OpenAPIPage
+      payload={{ bundled }}
+      operations={[
+        { path: '/form', method: 'post' },
+        { path: '/raw', method: 'post' },
+      ]}
+    />,
+  );
+
+  expect(curl['/form']).toContain("--form-string 'file=string'");
+  expect(types['/raw']).toBe('file');
 });

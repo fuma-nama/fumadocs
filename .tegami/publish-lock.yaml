@@ -1,42 +1,104 @@
 core:changelogs:
-  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Keep required properties of composed schemas in request examples\n\n- Request body examples include properties that another member of `allOf`, `oneOf` or `anyOf` requires, like `allOf: [Base, { required: ['name'] }]`.\n"
-    filename: 2026-12-31-sample-composed-required.md
+  - content: "---\npackages:\n  fumadocs-mdx:\n    type: patch\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Include reference-style links in graph views\n\n- Reference-style Markdown links now appear in graph views alongside inline links.\n"
+    filename: 2026-12-31-extract-reference-style-links.md
     v: 0.0.0
-  - content: "---\npackages:\n  \"@fumadocs/notion\":\n    type: patch\n  \"@fumadocs/linear\":\n    type: patch\n---\n\n### Fix slugs generated from non-Latin titles\n\n- Pages titled in languages such as Japanese, Korean, Hindi, Thai or Russian keep every letter in their URL: `ガイド` was `/カイト`, and pages named `バス` and `パス` had the same path. The URLs of these pages change unless they have a `Slug` in Notion.\n"
-    filename: 2026-12-31-slugs-of-non-latin-titles.md
+  - content: "---\npackages:\n  \"@fumadocs/satteri\":\n    type: minor\n  fumadocs-mdx:\n    type: minor\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Sätteri 0.12\n\n- `satteri` ^0.12.0 is required.\n- Text like `10:30`, `16:9` or `localhost:3000` no longer loses the part after the colon, including in heading IDs and image descriptions.\n- Text directives like `:kbd[K]` are disabled by default. Set `features: { directive: true }` to use them in your plugins.\n- `::leaf` and `:::container` directives work as before.\n"
+    filename: 2026-12-31-satteri-text-directives.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Links to attachments\n\n- Keep the requested page when following Markdown links and wikilinks to a PDF.\n"
-    filename: 2026-12-30-obsidian-media-fragments.md
+  - content: "---\npackages:\n  \"@fumadocs/astro\":\n    type: patch\n---\n\n### Processed Markdown with recent Astro\n\n- `getText('processed')` no longer returns an empty string for pages with components on recent versions of Astro.\n"
+    filename: 2027-01-01-astro-markdown-jsx-nodes.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Fix the API proxy behind reverse proxies\n\n- The proxy of `createProxy()` no longer fails with \"fetch failed\" when a reverse proxy such as Nginx adds `Connection: upgrade` or `Transfer-Encoding` to requests.\n"
-    filename: 2026-12-30-openapi-proxy-connection-headers.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Remove duplicated descriptions in Algolia and Orama Cloud\n\n- The description of OpenAPI pages is no longer listed twice in search results. Sync your indexes again to remove the duplicates.\n"
+    filename: 2026-12-31-cloud-search-duplicate-description.md
     v: 0.0.0
-  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Redesign the navigation menu of Home Layout\n\n- The popover flows out of its trigger, covers it, and glides between triggers.\n- Menus are sized to their items instead of the full navbar width.\n- Items display their icon next to the text, in a more compact layout.\n"
-    filename: 2026-12-31-home-navigation-menu.md
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Include sections by headings in components\n\n- `<include>./page.mdx#heading</include>` of a heading in a component like `<Step>` no longer includes the steps after it.\n- Sätteri finds headings inside components.\n"
+    filename: 2026-12-31-include-component-heading.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Fix Markdown section URLs\n\n- Serve `llms.txt` and `llms-full.txt` files when routers decode section paths containing `#` or `?`.\n"
+    filename: 2026-12-31-llms-decoded-section-paths.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Keep earlier Markdown edits of a node\n\n- `s.stringify(node)` in `replaceSource()` now applies the edits other plugins made to the node before it.\n- Including a file with `<include lang=\"npm\">` or `lang=\"mermaid\"` now gives its code block in processed Markdown.\n- Including a `<section id>` written on one line keeps its content in a paragraph.\n"
+    filename: 2027-01-01-compose-markdown-edits.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Fix Dynamic Link with multiple params\n\n- `<DynamicLink href=\"/[lang]/[version]/docs\">` now fills every param instead of dropping the segments between them.\n- Brackets in the query and hash that aren't params are kept, like `?filter[name]=x`.\n"
+    filename: 2027-01-01-dynamic-link-multiple-params.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Local images with queries and fragments\n\n- Fix image sizing for URLs like `/logo.png?v=2` when `useImport` is disabled.\n- Keep queries and fragments in image URLs served from a CDN.\n- Ignore SVG files that can't be measured when their URL has a query or fragment too.\n"
+    filename: 2027-01-01-image-query.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Keep blank lines of code blocks in Markdown output\n\n- Code blocks with two or more blank lines in a row, common in Python, now keep them in `getText('processed')`, `llms-full.txt` and `.md` pages, also in lists.\n"
+    filename: 2027-01-01-markdown-code-blank-lines.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Links and images in Markdown output\n\n- Encode spaces and angle brackets in the URLs of links and images when rendering React elements to Markdown.\n- Keep links without text, such as icon links, as Markdown links.\n"
+    filename: 2027-01-01-markdown-link-spaces.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-core:\n    type: patch\n---\n\n### Highlight search matches with accents\n\n- Searching `cafe` now highlights \"Café\" in the results, which was already found but not highlighted.\n"
+    filename: 2027-01-01-search-highlight-accents.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n  fumadocs-openapi:\n    type: patch\n---\n\n### Show files of OpenAPI 3.0 as files again\n\n- `format: binary` fields have a file input in the playground, are typed `file`, and are part of code examples.\n"
+    filename: 2026-12-31-openapi-file-uploads.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/json-schema\":\n    type: patch\n---\n\n### Print the type of schemas with untyped subschemas\n\n- An object with `anyOf: [{ required: [...] }]` or `not: { required: [...] }` prints `object` instead of an empty or unknown type name.\n- `Any | None` of Pydantic prints `unknown` instead of `null`.\n"
+    filename: 2026-12-31-stringify-untyped-members.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/notion\":\n    type: patch\n---\n\n### Fix links to Notion pages\n\n- Links in text to other Notion pages open the page in Notion, instead of a path of your site that doesn't exist.\n"
+    filename: 2026-12-31-notion-page-links.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-obsidian:\n    type: patch\n---\n\n### Keep notes with empty properties\n\n- Notes with empty properties are no longer skipped, including the properties of your own `frontmatterSchema`.\n"
+    filename: 2026-12-31-obsidian-empty-properties.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-openapi:\n    type: patch\n---\n\n### Fix XML string bodies in the playground\n\n- An XML request body given as a string is no longer split into one element per character.\n"
+    filename: 2026-12-31-openapi-xml-string-body.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Embed included content like the unified compiler\n\n- A multi-line `<include>` in a list item or blockquote of an included file no longer splits the list or fails the build.\n- Including an indented section keeps the nesting of its lists.\n- An included code file no longer ends with an empty line.\n- Included files are parsed on their own: link definitions aren't shared between them, and an `<include>` in the middle of a paragraph replaces the paragraph.\n"
+    filename: 2027-01-01-satteri-include-source.md
+    v: 0.0.0
+  - content: "---\npackages:\n  \"@fumadocs/satteri\":\n    type: patch\n  fumadocs-typescript:\n    type: patch\n---\n\n### Sätteri type tables\n\n- Keep parameter names and descriptions separate when `@param` has no hyphen.\n- Export `parseTags()` from `fumadocs-typescript`, `@fumadocs/satteri` needs its version 6.0.3 or later.\n"
+    filename: 2027-01-01-satteri-param-tags.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-typescript:\n    type: patch\n  \"@fumadocs/satteri\":\n    type: patch\n---\n\n### Type table search results\n\n- Link search results to the right prop when `<auto-type-table>` has a custom ID.\n"
+    filename: 2027-01-01-type-table-search-id.md
+    v: 0.0.0
+  - content: "---\npackages:\n  fumadocs-ui:\n    type: patch\n---\n\n### Open rows of type tables from links on the page\n\n- A link to a row of a `TypeTable` with an `id` opens the row when the page is already loaded, like `Tabs` and `Accordions`.\n"
+    filename: 2026-12-31-type-table-hash.md
     v: 0.0.0
 core:packages:
   - id: npm:@fumadocs/ai-chat
     updated: false
-  - id: npm:@fumadocs/astro
-    updated: false
-  - id: npm:@fumadocs/base-ui
+  - changelogIds:
+      - 2026-12-31-extract-reference-style-links.md
+      - 2026-12-31-satteri-text-directives.md
+      - 2027-01-01-astro-markdown-jsx-nodes.md
+    id: npm:@fumadocs/astro
     updated: true
   - id: npm:@fumadocs/asyncapi
     updated: false
+  - id: npm:@fumadocs/base-ui
+    updated: true
   - id: npm:@fumadocs/changelog
     updated: false
   - id: npm:@fumadocs/cli
     updated: false
   - id: npm:@fumadocs/content
     updated: false
-  - id: npm:@fumadocs/content-collections
-    updated: false
-  - id: npm:fumadocs-core
+  - changelogIds:
+      - 2026-12-31-cloud-search-duplicate-description.md
+      - 2026-12-31-include-component-heading.md
+      - 2026-12-31-llms-decoded-section-paths.md
+      - 2027-01-01-compose-markdown-edits.md
+      - 2027-01-01-dynamic-link-multiple-params.md
+      - 2027-01-01-image-query.md
+      - 2027-01-01-markdown-code-blank-lines.md
+      - 2027-01-01-markdown-link-spaces.md
+      - 2027-01-01-search-highlight-accents.md
+    id: npm:fumadocs-core
     updated: true
   - id: npm:create-fumadocs-app
     updated: true
   - id: npm:create-fumadocs-versions
     updated: true
+  - id: npm:@fumadocs/content-collections
+    updated: false
   - id: npm:fumadocs-epub
     updated: false
   - id: npm:@fumadocs/factory
@@ -46,51 +108,62 @@ core:packages:
   - id: npm:@fumari/image-size
     updated: false
   - changelogIds:
-      - 2026-12-31-sample-composed-required.md
+      - 2026-12-31-openapi-file-uploads.md
+      - 2026-12-31-stringify-untyped-members.md
     id: npm:@fumadocs/json-schema
     updated: true
   - id: npm:@fumadocs/language
     updated: false
-  - changelogIds:
-      - 2026-12-31-slugs-of-non-latin-titles.md
-    id: npm:@fumadocs/linear
-    updated: true
-  - id: npm:@fumadocs/local-content
+  - id: npm:@fumadocs/linear
     updated: false
-  - id: npm:@fumadocs/local-md
+  - id: npm:@fumadocs/local-content
     updated: false
   - id: npm:@fumadocs/local-html
     updated: false
-  - id: npm:fumadocs-mdx
+  - id: npm:@fumadocs/local-md
     updated: false
+  - changelogIds:
+      - 2026-12-31-extract-reference-style-links.md
+      - 2026-12-31-satteri-text-directives.md
+    id: npm:fumadocs-mdx
+    updated: true
   - id: npm:@fumadocs/mdx-remote
     updated: false
   - changelogIds:
-      - 2026-12-31-slugs-of-non-latin-titles.md
+      - 2026-12-31-notion-page-links.md
     id: npm:@fumadocs/notion
     updated: true
   - changelogIds:
-      - 2026-12-30-obsidian-media-fragments.md
+      - 2026-12-31-obsidian-empty-properties.md
     id: npm:fumadocs-obsidian
     updated: true
   - changelogIds:
-      - 2026-12-30-openapi-proxy-connection-headers.md
+      - 2026-12-31-openapi-file-uploads.md
+      - 2026-12-31-openapi-xml-string-body.md
     id: npm:fumadocs-openapi
     updated: true
   - id: npm:@fumadocs/openapi-standalone
     updated: false
   - id: npm:@fumari/oxc-wasm
     updated: false
-  - id: npm:fumadocs-python
-    updated: false
   - id: npm:fumadocs-preview
+    updated: false
+  - id: npm:fumadocs-python
     updated: false
   - id: npm:@fumadocs/radix-ui
     updated: true
   - id: npm:@fumadocs/sanity
     updated: false
-  - id: npm:@fumadocs/satteri
-    updated: false
+  - changelogIds:
+      - 2026-12-31-include-component-heading.md
+      - 2026-12-31-satteri-text-directives.md
+      - 2027-01-01-compose-markdown-edits.md
+      - 2027-01-01-image-query.md
+      - 2027-01-01-satteri-include-source.md
+      - 2027-01-01-satteri-param-tags.md
+      - 2027-01-01-type-table-search-id.md
+    id: npm:@fumadocs/satteri
+    updated: true
   - id: npm:shared-api
     updated: true
   - id: npm:@fumari/stf
@@ -101,10 +174,13 @@ core:packages:
     updated: false
   - id: npm:fumadocs-twoslash
     updated: false
-  - id: npm:fumadocs-typescript
-    updated: false
   - changelogIds:
-      - 2026-12-31-home-navigation-menu.md
+      - 2027-01-01-satteri-param-tags.md
+      - 2027-01-01-type-table-search-id.md
+    id: npm:fumadocs-typescript
+    updated: true
+  - changelogIds:
+      - 2026-12-31-type-table-hash.md
     id: npm:fumadocs-ui
     updated: true
   - id: npm:@fumadocs/vite
@@ -120,9 +196,9 @@ npm:packages:
   - id: npm:@fumadocs/changelog
   - id: npm:@fumadocs/cli
   - id: npm:@fumadocs/content
-  - id: npm:@fumadocs/content-collections
   - id: npm:create-fumadocs-app
   - id: npm:create-fumadocs-versions
+  - id: npm:@fumadocs/content-collections
   - id: npm:fumadocs-epub
   - id: npm:@fumadocs/factory
   - id: npm:@fumadocs/graphql
@@ -131,8 +207,8 @@ npm:packages:
   - id: npm:@fumadocs/language
   - id: npm:@fumadocs/linear
   - id: npm:@fumadocs/local-content
-  - id: npm:@fumadocs/local-md
   - id: npm:@fumadocs/local-html
+  - id: npm:@fumadocs/local-md
   - id: npm:fumadocs-mdx
   - id: npm:@fumadocs/mdx-remote
   - id: npm:@fumadocs/notion
@@ -140,8 +216,8 @@ npm:packages:
   - id: npm:fumadocs-openapi
   - id: npm:@fumadocs/openapi-standalone
   - id: npm:@fumari/oxc-wasm
-  - id: npm:fumadocs-python
   - id: npm:fumadocs-preview
+  - id: npm:fumadocs-python
   - id: npm:@fumadocs/sanity
   - id: npm:@fumadocs/satteri
   - id: npm:shared-api
@@ -151,35 +227,35 @@ npm:packages:
   - id: npm:fumadocs-twoslash
   - id: npm:fumadocs-typescript
   - id: npm:@fumadocs/vite
-  - id: npm:example-obsidian
-  - id: npm:example-openapi
-  - id: npm:example-tanstack-start-openapi
-  - id: npm:example-radix-ui
   - id: npm:docs
   - id: npm:example-astro
   - id: npm:example-astro-i18n
   - id: npm:example-astro-min
   - id: npm:example-asyncapi
   - id: npm:example-content-collections
+  - id: npm:example-graphql
   - id: npm:example-i18n
   - id: npm:example-marble-cms
-  - id: npm:example-graphql
   - id: npm:example-next
   - id: npm:example-next-local-html
   - id: npm:example-next-local-md
-  - id: npm:example-next-static
   - id: npm:example-next-min
+  - id: npm:example-next-static
+  - id: npm:example-obsidian
+  - id: npm:example-openapi
   - id: npm:example-python
   - id: npm:example-react-router
-  - id: npm:example-react-router-min
   - id: npm:example-react-router-i18n
+  - id: npm:example-react-router-min
   - id: npm:example-react-router-rsc
   - id: npm:example-react-router-spa
   - id: npm:example-tanstack-start
   - id: npm:example-tanstack-start-i18n
   - id: npm:example-tanstack-start-local-md
   - id: npm:example-tanstack-start-min
+  - id: npm:example-tanstack-start-openapi
   - id: npm:example-tanstack-start-spa
   - id: npm:example-tanstack-start-story
-  - id: npm:example-waku-i18n
   - id: npm:example-waku
+  - id: npm:example-waku-i18n
+  - id: npm:example-radix-ui

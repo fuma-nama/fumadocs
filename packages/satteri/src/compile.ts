@@ -2,6 +2,7 @@ import {
   markdownToJs,
   mdxToJs,
   type Data,
+  type Features,
   type HastPluginDefinition,
   type MdxCompileOptions,
   type MdxToJsResult,
@@ -9,6 +10,7 @@ import {
 import { pathToFileURL } from 'node:url';
 import { toJs } from 'estree-util-to-js';
 import { valueToEstree } from 'estree-util-value-to-estree';
+import { defaultFeatures } from '@/utils';
 
 export type DocumentFormat = 'md' | 'mdx';
 
@@ -63,7 +65,7 @@ export async function compileMdx({
   environment = 'bundler',
   options: { mdastPlugins = [], hastPlugins = [], ...satteriOptions },
 }: CompileMdxOptions): Promise<CompileMdxResult> {
-  const features = { gfm: true, frontmatter: false, directive: true, ...satteriOptions.features };
+  const features: Features = { ...defaultFeatures, frontmatter: false, ...satteriOptions.features };
   const data: Data = { ...satteriOptions.data, _features: features };
   if (frontmatter) data.frontmatter = frontmatter;
   const plugins = [...mdastPlugins, ...hastPlugins] as ExtraPluginHooks[];

@@ -15,6 +15,7 @@ import {
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { features, loaders, root } from 'virtual:fumadocs/config';
 import { hasFrontmatterCode, metaModule } from '../../shared/frontmatter-code';
+import { linkReferences } from '../../shared/link-references';
 import { frontmatterQuery, metaQuery } from './shared';
 import type { ExtractedReference } from './source';
 
@@ -232,15 +233,17 @@ function withSet(store: Store, set: Store['set']): Store {
 }
 
 function getReferences(source: string): ExtractedReference[] {
-  const out: ExtractedReference[] = [];
+  const references = linkReferences<void>();
   const stack: MdastNode[] = [mdxToMdast(source, { features })];
   let node: MdastNode | undefined;
   while ((node = stack.pop())) {
-    if (node.type === 'link') out.push({ href: node.url });
+    if (node.type === 'definition') references.definition(node);
+    else if (node.type === 'link' || node.type === 'linkReference')
+      references.link(node, undefined);
     if ('children' in node)
       for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]);
   }
-  return out;
+  return references.resolve((href) => ({ href }));
 }
 
 /** the git history of a directory, its file paths are relative to it */

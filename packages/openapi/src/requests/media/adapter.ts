@@ -10,8 +10,6 @@ import {
 import { formFields, inputToString, toSearchParams } from '@/requests/string-utils';
 import type { RequestData } from '@/requests/types';
 import { resolveMediaAdapter } from './resolve-adapter';
-// @ts-expect-error -- untyped
-import js2xml from 'xml-js/lib/js2xml';
 
 interface BaseContext {
   /**
@@ -80,10 +78,7 @@ export const defaultAdapters = {
   },
   'application/xml': {
     encode(data) {
-      return js2xml(data.body as Record<string, unknown>, {
-        compact: true,
-        spaces: 2,
-      });
+      return inputToString(data.body, 'application/xml');
     },
     generateExample(data, ctx) {
       return str(data.body, 'application/xml', ctx);
@@ -220,6 +215,22 @@ export const defaultAdapters = {
     },
   },
 } satisfies Record<string, MediaAdapter>;
+
+/** write the body as text, a file in it would be lost */
+const textAdapters = new Set<MediaAdapter | undefined>([
+  defaultAdapters['application/json'],
+  defaultAdapters['application/xml'],
+  defaultAdapters['application/x-ndjson'],
+  defaultAdapters['text/plain'],
+  defaultAdapters['application/x-www-form-urlencoded'],
+]);
+
+/**
+ * Whether the fields of a body in the given media type can be files.
+ */
+export function supportsFiles(mediaType: string, adapters: Record<string, MediaAdapter>): boolean {
+  return !textAdapters.has(resolveMediaAdapter(mediaType, adapters));
+}
 
 /**
  * Generate the code that inits a `body` variable for the request body, `undefined` when unsupported.

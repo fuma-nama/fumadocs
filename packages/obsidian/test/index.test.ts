@@ -5,9 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { z } from 'zod';
 import { remarkInclude } from 'fumadocs-core/mdx-plugins/remark-include';
 import { buildStorage } from '@/build-storage';
-import { obsidian } from '@/index';
+import { frontmatterSchema, obsidian } from '@/index';
 import { getFileHref } from '@/utils/get-refs';
 import * as ObsidianComponents from '@/ui';
 
@@ -317,6 +318,22 @@ describe('obsidian source', () => {
     expect(bad?.data.title).toBe('2024');
     const html = renderToStaticMarkup((await (await good.data.load()).render()).body);
     expect(html).toContain('href="./bad.md"');
+  });
+
+  test('keeps notes with empty properties', async () => {
+    const dir = await createTempDir();
+    await fs.writeFile(
+      path.join(dir, 'note.md'),
+      '---\ndescription:\nicon:\nfull:\naliases:\ntags:\n---\n\nNote',
+    );
+
+    const { files } = await obsidian({
+      dir,
+      frontmatterSchema: frontmatterSchema.extend({ tags: z.array(z.string()).optional() }),
+    }).staticSource();
+
+    expect(files).toHaveLength(1);
+    expect(files[0].data).toMatchObject({ title: 'note', frontmatter: {} });
   });
 
   test('renders block IDs with hyphens', async () => {

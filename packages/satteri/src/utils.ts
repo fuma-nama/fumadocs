@@ -1,7 +1,7 @@
 import { jsx, toJs } from 'estree-util-to-js';
 import type { Element, Nodes, Root, RootContent } from 'hast';
 import { defaultHandlers, type Handle, toEstree } from 'hast-util-to-estree';
-import { defineHastPlugin, type MdastNode, type MdastVisitorContext } from 'satteri';
+import { defineHastPlugin, type Features, type MdastNode, type MdastVisitorContext } from 'satteri';
 import type { Program } from 'estree-jsx';
 import { parse as parseCode } from '@fumari/oxc-wasm';
 import { applyHeadingHooks, type HeadingHookContext } from '../../shared/heading-id';
@@ -17,6 +17,9 @@ import {
   type CodeOutputOptions,
 } from '../../shared/code-output';
 import { createStringifier, type PositionedNode } from './stringifier';
+
+/** text directives also match text like `10:30` or `localhost:3000`, so they are opt-in */
+export const defaultFeatures: Features = { gfm: true, directive: { text: false } };
 
 /**
  * Flatten a node's text content by walking it in JavaScript.

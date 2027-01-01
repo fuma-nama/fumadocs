@@ -135,6 +135,11 @@ export const showcases: ShowcaseObject[] = [
     url: 'https://docs.gtmengine.ai',
   },
   {
+    image: '/showcases/capawesome.webp',
+    name: 'Capawesome',
+    url: 'https://capawesome.io/docs',
+  },
+  {
     image: '/showcases/comfydeploy.png',
     name: 'ComfyDeploy',
     url: 'https://comfydeploy.com',

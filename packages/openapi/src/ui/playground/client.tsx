@@ -97,6 +97,7 @@ export default function PlaygroundClient({
         readOnly={false}
         Markdown={Markdown}
         transform={schemaUI?.transform}
+        allowFiles={playground.body?.allowFiles}
       >
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <EndpointBar method={method} route={path} deprecated={operation.deprecated} {...rest}>

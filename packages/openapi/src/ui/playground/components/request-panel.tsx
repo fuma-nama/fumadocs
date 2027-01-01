@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import type { FieldKey } from '@fumari/stf';
 import { stringifyFieldKey } from '@fumari/stf/lib/utils';
-import type { JsonSchema } from '@fumadocs/json-schema';
+import { isBinary, type JsonSchema } from '@fumadocs/json-schema';
 import { useTranslations } from '@fuma-translate/react';
 import { anyFields, useResolvedSchema } from 'shared-api/components/playground/schema';
 import {
@@ -346,10 +346,7 @@ function BodySection({
   const [mode, setMode] = useState('form');
   const root = useResolvedSchema(body.schema);
   const entry: FieldEntry = { fieldName: ['body'], name: 'body', schema: body.schema };
-  const allowJson =
-    !renderBodyField &&
-    body.mediaType !== 'multipart/form-data' &&
-    !(root.type === 'string' && root.format === 'binary');
+  const allowJson = !renderBodyField && body.mediaType !== 'multipart/form-data' && !isBinary(root);
 
   let content: ReactNode;
   if (renderBodyField) content = renderBodyField('body', body);

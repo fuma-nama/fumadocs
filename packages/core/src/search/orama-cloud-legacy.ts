@@ -137,7 +137,8 @@ function toIndex(page: OramaDocument): OramaIndex[] {
     };
   }
 
-  if (page.description) indexes.push(createIndex(undefined, undefined, page.description));
+  if (page.description && !page.structured.contents.some((p) => p.content === page.description))
+    indexes.push(createIndex(undefined, undefined, page.description));
 
   for (const { id, content } of page.structured.headings)
     indexes.push(createIndex(content, id, content));

@@ -146,10 +146,14 @@ import { createGenerator, createFileSystemGeneratorCache } from 'fumadocs-typesc
 
 const generator = createGenerator({
   tsconfigPath: './tsconfig.json',
-  // where to resolve relative paths (normally cwd)
-  basePath: './',
   // other options...
 });
+```
+
+To change where the `path` prop is resolved from, pass `basePath` to the component instead:
+
+```tsx
+<AutoTypeTable {...props} generator={generator} options={{ basePath: './' }} />
 ```
 
 ### File System

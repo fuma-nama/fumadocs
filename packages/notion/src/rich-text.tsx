@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import type { NotionPageIcon } from './blocks';
 import { colorAttribute, getNotionColorClassName } from './colors';
-import { getSafeHref } from './url';
+import { getTextHref } from './url';
 
 export interface NotionRichTextProps {
   value: RichTextItemResponse[];
@@ -27,7 +27,7 @@ function RichTextItem({ item }: { item: RichTextItemResponse }) {
   if (annotations.strikethrough) node = <s>{node}</s>;
   if (annotations.underline) node = <u>{node}</u>;
 
-  const href = getSafeHref(item.href);
+  const href = getTextHref(item.href);
   if (href) {
     node = (
       <a className="font-medium text-fd-primary underline underline-offset-4" href={href}>

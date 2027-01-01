@@ -223,6 +223,7 @@ export function remarkAutoTypeTable(
     file: VFile,
     props: TypeTableProps,
     attributes: (MdxJsxAttribute | MdxJsxExpressionAttribute)[],
+    customId?: string,
   ) {
     let basePath = props.cwd ? file.cwd : generateOptions.basePath;
     if (file.dirname) {
@@ -236,6 +237,7 @@ export function remarkAutoTypeTable(
     const rendered: MdxJsxFlowElement[] = [];
 
     for (const doc of output) {
+      const id = customId ?? `type-table-${doc.id}`;
       rendered.push({
         type: 'mdxJsxFlowElement',
         name: outputName,
@@ -243,7 +245,7 @@ export function remarkAutoTypeTable(
           {
             type: 'mdxJsxAttribute',
             name: 'id',
-            value: `type-table-${doc.id}`,
+            value: id,
           },
           {
             type: 'mdxJsxAttribute',
@@ -270,7 +272,7 @@ export function remarkAutoTypeTable(
         children: [],
         data: {
           structuredData: {
-            contents: typeTableToStructuredData(`type-table-${doc.id}`, doc.entries),
+            contents: typeTableToStructuredData(id, doc.entries),
           },
         },
       });
@@ -286,6 +288,7 @@ export function remarkAutoTypeTable(
       if (node.type !== 'mdxJsxFlowElement' || node.name !== name) return;
       const props: TypeTableProps = {};
       const attributes: (MdxJsxAttribute | MdxJsxExpressionAttribute)[] = [];
+      let customId: string | undefined;
 
       const onError = (message: string, cause?: Error) => {
         const location = node.position
@@ -317,13 +320,17 @@ export function remarkAutoTypeTable(
               );
             }
             break;
+          case 'id':
+            if (typeof attr.value === 'string') customId = attr.value;
+            else attributes.push(attr);
+            break;
           default:
             attributes.push(attr);
         }
       }
 
       queue.push(
-        generate(file, props, attributes)
+        generate(file, props, attributes, customId)
           .then(({ output, rendered }) => {
             let markdown = '';
             for (const doc of output)

@@ -102,6 +102,19 @@ describe('NotionRenderer', () => {
     expect(html).toContain('>reference</code></strong></a></span>');
   });
 
+  it.each([
+    ['/1c7b35e6e67f8096bf3ffe0f5b1c1b4c', 'https://www.notion.so/1c7b35e6e67f8096bf3ffe0f5b1c1b4c'],
+    [
+      '/1c7b35e6e67f8096bf3ffe0f5b1c1b4c?pvs=25#1c7b35e6e67f80a2b1f3c5d7e9f0a1b2',
+      'https://www.notion.so/1c7b35e6e67f8096bf3ffe0f5b1c1b4c?pvs=25#1c7b35e6e67f80a2b1f3c5d7e9f0a1b2',
+    ],
+    ['/docs/install', '/docs/install'],
+    ['/1c7b35e6e67f8096bf3ffe0f5b1c1b4c/install', '/1c7b35e6e67f8096bf3ffe0f5b1c1b4c/install'],
+  ])('links %s in text to %s', (href, expected) => {
+    const html = renderToStaticMarkup(<NotionRichText value={[{ ...richText('Page'), href }]} />);
+    expect(html).toContain(`href="${expected}"`);
+  });
+
   it('leaves uncolored rich text unwrapped', () => {
     const html = renderToStaticMarkup(<NotionRichText value={[richText('Plain')]} />);
     expect(html).toBe('Plain');

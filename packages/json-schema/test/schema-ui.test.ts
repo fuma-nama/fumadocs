@@ -492,6 +492,25 @@ test('`const` schemas print their value', () => {
   );
 });
 
+test('schemas with untyped subschemas print a type', () => {
+  // `PATCH /repos/{owner}/{repo}/code-scanning/alerts/{alert_number}` of GitHub
+  const body = {
+    type: 'object',
+    properties: { state: { type: 'string' }, assignees: { type: 'array' } },
+    anyOf: [{ required: ['state'] }, { required: ['assignees'] }],
+  } as const;
+  expect(stringify(body)).toBe('object');
+  expect(stringify({ type: 'array', items: body })).toBe('array<object>');
+  expect(stringify({ ...body, type: ['object', 'null'] })).toBe('object | null');
+
+  expect(stringify({ type: 'object', not: { required: ['state'] } })).toBe('object');
+  expect(stringify({ not: { type: 'string' } })).toBe('not (string)');
+
+  // `Any | None` of Pydantic
+  expect(stringify({ anyOf: [{}, { type: 'null' }] })).toBe('unknown');
+  expect(stringify({ anyOf: [{}, { type: 'string' }, { type: 'null' }] })).toBe('string | null');
+});
+
 test('enum values keep their descriptions by value or index', () => {
   const generate = (schema: object) =>
     generateSchemaUI({
@@ -543,4 +562,21 @@ test('`transform` changes the data of every schema', () => {
   const root = refs[$root];
   const age = root.type === 'object' ? refs[root.props[0].$type] : undefined;
   expect(age?.infoTags).toEqual([{ id: 'range', label: 'Range', value: '[0, 18]' }]);
+});
+
+test('raw binary is a file', () => {
+  expect(stringify({ type: 'string', format: 'binary' })).toBe('file');
+  // OpenAPI 3.1
+  expect(stringify({ contentMediaType: 'application/octet-stream' })).toBe('file');
+  expect(stringify({ contentMediaType: 'Application/Octet-Stream; charset=binary' })).toBe('file');
+  // `bytes` of FastAPI
+  expect(stringify({ type: 'string', contentMediaType: 'application/octet-stream' })).toBe('file');
+  // encoded as text
+  expect(stringify({ contentMediaType: 'application/json' })).not.toBe('file');
+  expect(
+    stringify({
+      contentMediaType: 'application/octet-stream',
+      contentEncoding: 'base64',
+    }),
+  ).not.toBe('file');
 });

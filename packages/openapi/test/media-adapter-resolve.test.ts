@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { defaultAdapters } from '@/requests/media/adapter';
+import { defaultAdapters, supportsFiles } from '@/requests/media/adapter';
 import { resolveMediaAdapter } from '@/requests/media/resolve-adapter';
 
 describe('Media Adapter Resolution', () => {
@@ -45,6 +45,12 @@ describe('Media Adapter Resolution', () => {
     }
   });
 
+  test('preserves XML strings and serializes XML objects', () => {
+    const adapter = resolveMediaAdapter('application/xml', defaultAdapters);
+    expect(adapter?.encode({ body: { item: { id: 7 } } })).toBe('<item>\n  <id>7</id>\n</item>');
+    expect(adapter?.encode({ body: '<id>7</id>' })).toBe('<id>7</id>');
+  });
+
   test('resolves text/plain with parameters', () => {
     const adapter = resolveMediaAdapter('text/plain; charset=utf-8', defaultAdapters);
     expect(adapter).toBe(defaultAdapters['text/plain']);
@@ -61,4 +67,29 @@ describe('Media Adapter Resolution', () => {
     const adapter = resolveMediaAdapter('application/custom+yaml', defaultAdapters);
     expect(adapter).toBeUndefined();
   });
+});
+
+test('only the formats that can carry files support them', () => {
+  const supported = (mediaType: string, adapters = {}) =>
+    supportsFiles(mediaType, { ...defaultAdapters, ...adapters });
+
+  for (const mediaType of [
+    'application/json',
+    'Application/Problem+JSON; charset=utf-8',
+    'application/xml',
+    'application/x-ndjson',
+    'application/x-www-form-urlencoded',
+  ])
+    expect(supported(mediaType), mediaType).toBe(false);
+
+  for (const mediaType of [
+    'multipart/form-data',
+    'application/octet-stream; name=report+json',
+    'image/png',
+  ])
+    expect(supported(mediaType), mediaType).toBe(true);
+
+  // a custom adapter may encode files
+  const custom = { encode: () => '', generateExample: () => undefined };
+  expect(supported('application/json', { 'application/json': custom })).toBe(true);
 });

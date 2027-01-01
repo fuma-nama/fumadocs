@@ -161,8 +161,8 @@ export function createRenderer(invoke: Invoker = defaultInvoke): {
     { target = 'markdown' }: { target?: MarkdownTarget } = {},
   ): Promise<string> {
     // a search record is inline content, so its elements stay on one line like search dialogs show them
-    return collapse(
-      await walk(node, { ...ROOT_STATE, target, invoke, inline: target === 'search' }),
+    return (
+      await walk(node, { ...ROOT_STATE, target, invoke, inline: target === 'search' })
     ).trim();
   }
 
@@ -176,26 +176,20 @@ export function createRenderer(invoke: Invoker = defaultInvoke): {
   /** for the target of the component that renders it */
   async function render(node: ReactNode): Promise<string> {
     const frame = store.getStore();
-    return collapse(
-      await walk(node, {
-        ...ROOT_STATE,
-        target: frame?.target ?? 'markdown',
-        invoke: frame?.invoke ?? invoke,
-      }),
-    );
+    return walk(node, {
+      ...ROOT_STATE,
+      target: frame?.target ?? 'markdown',
+      invoke: frame?.invoke ?? invoke,
+    });
   }
 
   const md: MarkdownHelper = Object.assign(
     async function md(strings: TemplateStringsArray, ...values: ReactNode[]): Promise<string> {
       const parts = dedent(strings);
       const resolved = await Promise.all(values.map(render));
-      let out = parts[0]!;
-
-      for (let i = 0; i < resolved.length; i++) {
-        out += resolved[i]! + parts[i + 1]!;
-      }
-
-      return out;
+      const out = [parts[0]!];
+      for (let i = 0; i < resolved.length; i++) out.push(resolved[i]!, parts[i + 1]!);
+      return joinBlocks(out);
     },
     {
       linePrefix(prefix: string): MarkdownTag {
@@ -247,8 +241,24 @@ function prefixLines(text: string, prefix: string): string {
   return text.replace(/^.*$/gm, (line) => (line.length === 0 ? empty : prefix + line));
 }
 
-function collapse(text: string): string {
-  return text.replace(/\n{3,}/g, '\n\n');
+/** Join Markdown with at most one blank line where the parts meet, the blank lines in a part are content (e.g. code). */
+function joinBlocks(parts: string[]): string {
+  let out = '';
+  /** line breaks at the end of `out` */
+  let breaks = 0;
+  for (const part of parts) {
+    let lead = 0;
+    while (part[lead] === '\n') lead++;
+    const text = part.slice(Math.min(lead, Math.max(0, lead + breaks - 2)));
+    out += text;
+    if (lead === part.length) {
+      breaks += text.length;
+      continue;
+    }
+    breaks = 0;
+    while (part[part.length - 1 - breaks] === '\n') breaks++;
+  }
+  return out;
 }
 
 /**
@@ -282,7 +292,7 @@ async function walk(node: ReactNode, state: State): Promise<string> {
   if (isValidElement(node)) return element(node.type, node.props as Props, state);
   if (typeof node === 'object' && Symbol.iterator in node) {
     const parts = await Promise.all(Array.from(node, (child) => walk(child, state)));
-    return parts.join('');
+    return state.pre ? parts.join('') : joinBlocks(parts);
   }
 
   return '';
@@ -496,8 +506,8 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
       const c = await children({ inline: true });
       // anchor links in headings (e.g. fumadocs headings), search has the text of links
       if (!href || state.target === 'search' || (state.heading && href.startsWith('#'))) return c;
-      const text = c.trim();
-      return text.length === 0 ? `<${href}>` : `[${text}](${href})`;
+      const url = markdownUrl(href);
+      return `[${c.trim() || url}](${url})`;
     }
     case 'strong':
     case 'b':
@@ -510,7 +520,7 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
       return wrap(await children({ inline: true }), '~~');
     case 'code':
     case 'kbd': {
-      const c = await children({ inline: true });
+      const c = await children({ inline: true, pre: true });
       // multi-line code without a `<pre>` ancestor (e.g. `pre` mapped to a client component)
       if (c.includes('\n') && !state.inline) return codeFence(detectLang(props), c);
       return inlineCode(c);
@@ -518,7 +528,7 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
     case 'pre':
       return codeFence(detectLang(props), await children({ pre: true }));
     case 'blockquote':
-      return `\n${prefixLines(collapse(await children({ inline: false })).trim(), '> ')}\n\n`;
+      return `\n${prefixLines((await children({ inline: false })).trim(), '> ')}\n\n`;
     case 'ul':
     case 'ol': {
       const ordered = tag === 'ol';
@@ -531,20 +541,29 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
         }),
       );
 
-      return `\n${items.join('')}\n`;
+      return joinBlocks(['\n', ...items, '\n']);
     }
     case 'li': {
       const marker = state.list?.ordered ? `${state.list.index}. ` : '- ';
-      // keep nested lists tight
-      const body = (await children({ inline: false }))
-        .trim()
-        .replace(/\n{2,}(?=(?:[-*+] |\d+\. ))/g, '\n');
-      return `${marker}${prefixLines(body, ' '.repeat(marker.length)).slice(marker.length)}\n`;
+      const items = flatten(props.children);
+      const parts = await Promise.all(
+        items.map((child) => walk(child, { ...state, inline: false })),
+      );
+      let body = '';
+      for (const [i, part] of parts.entries()) {
+        const child = items[i];
+        // keep nested lists tight
+        if (isValidElement(child) && (child.type === 'ul' || child.type === 'ol'))
+          body = body.trimEnd() + part;
+        else body = joinBlocks([body, part]);
+      }
+      return `${marker}${prefixLines(body.trim(), ' '.repeat(marker.length)).slice(marker.length)}\n`;
     }
     case 'img': {
       if (typeof props.src !== 'string') return '';
       const alt = typeof props.alt === 'string' ? props.alt : '';
-      return state.inline ? `![${alt}](${props.src})` : `\n![${alt}](${props.src})\n\n`;
+      const image = `![${alt}](${markdownUrl(props.src)})`;
+      return state.inline ? image : `\n${image}\n\n`;
     }
     case 'hr':
       return '\n---\n\n';
@@ -567,6 +586,11 @@ async function host(tag: string, props: Props, state: State): Promise<string> {
   if (INLINE_TAGS.has(tag)) return children({ inline: true });
   const c = (await children({ inline: false })).trim();
   return c.length === 0 ? '' : `\n${c}\n\n`;
+}
+
+/** encoded like browsers do, the characters end the URL in Markdown */
+function markdownUrl(url: string): string {
+  return url.trim().replace(/[\s<>]/g, encodeURIComponent);
 }
 
 function wrap(text: string, marker: string): string {

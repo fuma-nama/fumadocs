@@ -26,6 +26,13 @@ export function getSafeHref(value: string | null | undefined): string | undefine
   }
 }
 
+/** a link in text, Notion gives those to its pages as `/<page id>`, with the block as hash */
+export function getTextHref(value: string | null): string | undefined {
+  return getSafeHref(
+    value && /^\/[\da-f]{32}(?![^?#])/.test(value) ? `https://www.notion.so${value}` : value,
+  );
+}
+
 export function getUrlHost(value: string): string {
   if (isSitePath(value)) return 'This site';
 

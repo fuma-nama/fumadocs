@@ -1,4 +1,4 @@
-import { jsx as astroJsx } from 'astro/jsx-runtime';
+import { AstroJSX, jsx as astroJsx } from 'astro/jsx-runtime';
 import { DevalueError, stringify } from 'devalue';
 import type { MDXComponents } from 'mdx/types';
 import type { ElementType, ReactNode } from 'react';
@@ -93,7 +93,7 @@ const AstroFragment: unique symbol = Symbol.for('astro:fragment');
 
 /** a node of the JSX runtime of Astro */
 interface AstroNode {
-  'astro:jsx': true;
+  [AstroJSX]: true;
   type: ElementType | typeof AstroFragment;
   props: { children?: Output };
 }
@@ -145,7 +145,7 @@ function Markdown({ render, props }: { render: Render; props: MarkdownProps }) {
 }
 
 function isAstroNode(node: Output): node is AstroNode {
-  return typeof node === 'object' && node !== null && 'astro:jsx' in node;
+  return typeof node === 'object' && node !== null && AstroJSX in node;
 }
 
 /** the nodes of Astro become React elements */

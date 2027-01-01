@@ -6,11 +6,15 @@ import { remark } from 'remark';
 import remarkMdx from 'remark-mdx';
 import remarkDirective from 'remark-directive';
 import { VFile } from 'vfile';
+import type { Parents } from 'mdast';
 import {
   extractCodeRegion,
   remarkInclude,
   type RemarkIncludeOptions,
 } from '@/mdx-plugins/remark-include';
+import { remarkLLMs } from '@/mdx-plugins/remark-llms';
+import { remarkMdxMermaid } from '@/mdx-plugins/remark-mdx-mermaid';
+import { remarkNpm } from '@/mdx-plugins/remark-npm';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/remark-include');
 
@@ -26,6 +30,51 @@ test('includes content, sections & code regions', async () => {
 
   await expect(await include(value)).toMatchFileSnapshot('fixtures/remark-include/index.out.mdx');
 });
+
+test.each([
+  '<include>./steps.mdx#install</include>',
+  '<include heading="Install">./steps.mdx</include>',
+])('ends a section with the component around its heading: %s', async (value) => {
+  const out = await include(value);
+
+  expect(out).toContain('install-marker');
+  expect(out).toContain('install-options-marker');
+  expect(out).not.toContain('configure-marker');
+  expect(await include('<include>./steps.mdx#configure-1</include>')).toContain('after-marker');
+});
+
+test('keeps a section on one line in a paragraph', async () => {
+  const processor = remark().use(remarkMdx).use(remarkDirective).use(remarkInclude);
+  const load = async (id: string) => {
+    const value = `<include>./inline-section.mdx#${id}</include>`;
+    const file = new VFile({ path: path.join(dir, 'page.mdx'), value });
+    const tree = await processor.run(processor.parse(file), file);
+    return (tree.children[0] as Parents).children;
+  };
+
+  expect(await load('note')).toMatchObject([
+    { type: 'paragraph', children: [{ type: 'text' }, { type: 'emphasis' }, { type: 'text' }] },
+  ]);
+  // blocks are kept
+  expect(await load('labeled')).toMatchObject([
+    { type: 'paragraph', children: [{ type: 'text', value: 'Label' }] },
+    { type: 'paragraph', children: [{ type: 'text', value: 'Content' }] },
+  ]);
+});
+
+test.each(['npm', 'mermaid'])(
+  'keeps the Markdown of code includes replaced by other plugins: %s',
+  async (lang) => {
+    const value = `<include lang="${lang}">./command.txt</include>`;
+    const file = new VFile({ path: path.join(dir, 'page.mdx'), value });
+    const processor = remark()
+      .use(remarkMdx)
+      .use([remarkInclude, remarkNpm, remarkMdxMermaid, [remarkLLMs, { _data: true }]]);
+    await processor.run(processor.parse(file), file);
+
+    expect(file.data.markdown).toBe(`\`\`\`${lang}\nnpm i fumadocs-core\n\`\`\`\n`);
+  },
+);
 
 test('extracts a section by its heading ID', async () => {
   // a custom ID counts as a duplicate

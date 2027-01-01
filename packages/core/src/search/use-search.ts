@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Root } from 'hast';
 import type { SortedResult } from '@/search';
 import type { Awaitable } from '@/types';
-import { buildRegexFromQuery } from './highlight';
+import { buildRegexFromQuery, foldAccents } from './highlight';
 
 export interface UseSearchOptions {
   /**
@@ -136,7 +136,7 @@ export function useHighlightQuery(query: string) {
       const ranges: StaticRange[] = [];
       while (walker.nextNode()) {
         const node = walker.currentNode as Text;
-        for (const match of node.data.matchAll(regex)) {
+        for (const match of foldAccents(node.data).matchAll(regex)) {
           const range = new StaticRange({
             startContainer: node,
             startOffset: match.index,

@@ -176,7 +176,15 @@ import { latest } from '../../../versions.ts';
 export const prefix = 'Install';
 export const frontmatter = { title: \`\${prefix} \${props.version === latest ? 'Latest' : props.version}\` };
 
-[Run the installer](/docs/installer), the page is parsed with the features of the project.
+[Full][A   REF], [Run the installer](/docs/installer), [Collapsed][] and [Shortcut].
+
+> [a ref]: /first
+
+- [collapsed]: /collapsed
+
+[A REF]: /duplicate
+[shortcut]: /shortcut
+[unused]: /unused
 
 $$
 {\\beta}
@@ -234,7 +242,12 @@ $$`,
   expect(source.getPage(['v1', 'install'])!.data).toMatchObject({
     title: 'Install v1',
     description: 'Install it',
-    extractedReferences: [{ href: '/docs/installer' }],
+    extractedReferences: [
+      { href: '/first' },
+      { href: '/docs/installer' },
+      { href: '/collapsed' },
+      { href: '/shortcut' },
+    ],
     valid: true,
   });
   expect(source.getPage(['v2', 'install'])!.data).toMatchObject({

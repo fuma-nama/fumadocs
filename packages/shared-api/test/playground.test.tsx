@@ -179,3 +179,34 @@ test('applies `transform` to the popover of fields', () => {
   expect(data.infoTags).toMatchObject([{ id: 'range', value: '0 <= value <= 18' }]);
   expect(ctx.schema).toMatchObject({ minimum: 0, maximum: 18 });
 });
+
+test('renders a file input for raw binary of OpenAPI 3.1', () => {
+  const schema = {
+    type: 'object',
+    required: ['file'],
+    properties: { file: { contentMediaType: 'application/octet-stream' } },
+  };
+
+  function Harness({ allowFiles }: { allowFiles?: boolean }) {
+    const stf = useStf({ defaultValues: { body: { file: 'string' } } });
+
+    return h(
+      StfProvider,
+      { value: stf, children: null },
+      h(
+        SchemaProvider,
+        { docRoot: {} as never, writeOnly: true, readOnly: false, allowFiles, children: null },
+        h(FieldRows, {
+          entry: { fieldName: ['body'], name: 'body', schema: schema as never },
+          onNavigate() {},
+        }),
+      ),
+    );
+  }
+
+  expect(renderToString(h(Harness))).toContain('type="file"');
+  // like in a JSON body
+  const text = renderToString(h(Harness, { allowFiles: false }));
+  expect(text).not.toContain('type="file"');
+  expect(text).toContain('type="text"');
+});

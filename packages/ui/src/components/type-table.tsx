@@ -102,9 +102,14 @@ function Item({
   const id = parentId ? `${parentId}-${name}` : undefined;
 
   useEffect(() => {
-    const hash = getHash();
-    if (!id || !hash) return;
-    if (id === hash) setOpen(true);
+    if (!id) return;
+    const openFromHash = () => {
+      if (getHash() === id) setOpen(true);
+    };
+
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
   }, [id]);
 
   return (

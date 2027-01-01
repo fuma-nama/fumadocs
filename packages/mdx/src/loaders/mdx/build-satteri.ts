@@ -8,6 +8,7 @@ import type { MdxCompileOptions, Data, MdastPluginInput, MdastPluginDefinition }
 import type { SatteriPresetOptions } from '@fumadocs/satteri/preset';
 import { frontmatterValue } from '@/loaders/mdx/code';
 import { listCode } from '../../../../shared/code-output';
+import { linkReferences } from '../../../../shared/link-references';
 import { showConditions } from '../../../../shared/show';
 import type { ExtraPluginHooks } from '@fumadocs/satteri/compile';
 import type { Root } from 'mdast';
@@ -93,15 +94,26 @@ declare module 'satteri' {
 function postprocessPlugin({
   extractLinkReferences = false,
 }: PostprocessOptions): MdastPluginDefinition & ExtraPluginHooks {
+  const references = extractLinkReferences ? linkReferences<string[]>() : undefined;
   return {
     name: 'remark-postprocess',
-    before(_root, ctx) {
-      if (extractLinkReferences) ctx.data.extractedReferences ??= [];
-    },
-    link(node, ctx) {
-      if (!extractLinkReferences) return;
-      const when = showConditions(node, ctx);
-      ctx.data.extractedReferences!.push({ code: JSON.stringify({ href: node.url }), when });
+    ...(references && {
+      definition(node) {
+        references.definition(node);
+      },
+      link(node, ctx) {
+        references.link(node, showConditions(node, ctx));
+      },
+      linkReference(node, ctx) {
+        references.link(node, showConditions(node, ctx));
+      },
+    }),
+    after(_root, ctx) {
+      if (references)
+        ctx.data.extractedReferences = references.resolve((href, when) => ({
+          code: JSON.stringify({ href }),
+          when,
+        }));
     },
     collectExports({ data, addExport }) {
       if (data._frontmatterCode)

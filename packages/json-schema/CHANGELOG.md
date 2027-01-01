@@ -1,3 +1,14 @@
+## @fumadocs/json-schema@0.3.16
+
+### Show files of OpenAPI 3.0 as files again
+
+- `format: binary` fields have a file input in the playground, are typed `file`, and are part of code examples.
+
+### Print the type of schemas with untyped subschemas
+
+- An object with `anyOf: [{ required: [...] }]` or `not: { required: [...] }` prints `object` instead of an empty or unknown type name.
+- `Any | None` of Pydantic prints `unknown` instead of `null`.
+
 ## @fumadocs/json-schema@0.3.15
 
 ### Keep required properties of composed schemas in request examples

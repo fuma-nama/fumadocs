@@ -59,7 +59,7 @@ export function remarkNote() {
 
 - A string replaces the node, along with the edits inside it.
 - A function runs after every plugin. `s.stringify(node)` and `s.inner(node)` (its children) give their Markdown, with the edits inside.
-- When a node is edited more than once, the last edit wins.
+- When a node is edited more than once, the last edit wins. In a function, `s.stringify(node)` gives its Markdown from the edits before.
 
 On Sätteri, the helpers on this page are in `@fumadocs/satteri/stringifier` and take the visitor context `ctx` in place of `file`.
 

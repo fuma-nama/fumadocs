@@ -1,3 +1,13 @@
+## fumadocs-openapi@13.0.5
+
+### Show files of OpenAPI 3.0 as files again
+
+- `format: binary` fields have a file input in the playground, are typed `file`, and are part of code examples.
+
+### Fix XML string bodies in the playground
+
+- An XML request body given as a string is no longer split into one element per character.
+
 ## fumadocs-openapi@13.0.4
 
 ### Fix the API proxy behind reverse proxies

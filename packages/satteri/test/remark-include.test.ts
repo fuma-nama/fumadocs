@@ -97,6 +97,22 @@ describe('remark-include', () => {
     );
   });
 
+  it.each([
+    '<include>./steps.mdx#install</include>',
+    '<include heading="Install">./steps.mdx</include>',
+  ])('extracts a section by the heading in a component: %s', async (value) => {
+    const { code } = await compile(value);
+
+    expect(code).toContain('install-marker');
+    expect(code).toContain('install-options-marker');
+    expect(code).not.toContain('configure-marker');
+    expect(code).not.toContain('after-marker');
+    // headings in components count towards duplicates, like in `remarkHeading`
+    expect((await compile('<include>./steps.mdx#configure-1</include>')).code).toContain(
+      'after-marker',
+    );
+  });
+
   it('extracts a section wrapped in a <section> tag', async () => {
     const { code } = await compile('<include>./sections.mdx#custom</include>');
 
@@ -115,6 +131,12 @@ describe('remark-include', () => {
 
     expect(code).toContain('language-ts');
     expect(code).toContain('main-marker');
+  });
+
+  it('adds no blank line after the code of a file', async () => {
+    const { code } = await compile('<include>./code.ts</include>');
+
+    expect(code).toContain('export const other = 1;\\n"');
   });
 
   it('overrides the code block language with the lang attribute', async () => {
@@ -153,6 +175,41 @@ describe('remark-include', () => {
     expect(code).toContain('before-code-marker');
     expect(code).toContain('region-marker');
     expect(code).toContain('language-ts');
+  });
+
+  it('keeps nested includes inside their list item', async () => {
+    const { code } = await compile('<include>./nested-list.mdx</include>');
+
+    expect(code).toContain('export const one = 1;\\nexport const two = 2;');
+    expect(code.match(/_jsxs?\(_components\.ol,/g)).toHaveLength(1);
+    expect(code).not.toContain('start:');
+  });
+
+  it('keeps the nesting of lists in an indented section', async () => {
+    const { code } = await compile('<include>./indented-section.mdx#indented</include>');
+    const { code: expected } = await compile('- parent\n  - child\n- sibling');
+
+    expect(code).toBe(expected);
+  });
+
+  it('keeps the content of a section in a blockquote', async () => {
+    const { code } = await compile('<include>./quoted.mdx#install</include>');
+
+    expect(code).toContain('quoted-marker');
+    expect(code).not.toContain('blockquote');
+  });
+
+  it('keeps a section on one line in a paragraph', async () => {
+    const { code } = await compile('<include>./mixed-section.mdx#inline</include>');
+    const { code: expected } = await compile('An *inline* section.');
+
+    expect(code).toBe(expected);
+  });
+
+  it('keeps the indentation of code indented less than its section', async () => {
+    const { code } = await compile('<include>./mixed-section.mdx#mixed</include>');
+
+    expect(code).toContain('\\n  print(');
   });
 
   it('rejects circular includes instead of hanging', async () => {

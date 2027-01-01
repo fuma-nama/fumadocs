@@ -63,6 +63,15 @@ describe('remark-auto-type-table', () => {
     `);
   });
 
+  it('separates parameter names from descriptions without a hyphen', async () => {
+    const { code } = await compile('<auto-type-table path="./type-table.ts" name="SliderProps" />');
+
+    expect(code).toContain('name: "value"');
+    expect(code).toContain('children: "The new value, e.g. -1"');
+    expect(code).toContain('name: "event"');
+    expect(code).toContain('children: "The change event"');
+  });
+
   it('records a table row for each prop', async () => {
     const options = await applySatteriPreset({
       rehypeCodeOptions: false,
@@ -95,6 +104,22 @@ describe('remark-auto-type-table', () => {
         },
       ]
     `);
+  });
+
+  it('links search records to the custom type table ID', async () => {
+    const options = await applySatteriPreset({
+      rehypeCodeOptions: false,
+      mdastPlugins: [remarkAutoTypeTable()],
+    })('bundler');
+    const result = await compileMdx({
+      source: '<auto-type-table id="example" type="{ name: string }" />',
+      filePath: path.join(fixtures, 'page.mdx'),
+      options,
+    });
+
+    expect(result.data?.structuredData).toMatchObject({
+      contents: [{ table: 'example', heading: 'example-name' }],
+    });
   });
 
   it('propagates generator errors for unknown type names', async () => {
