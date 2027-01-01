@@ -86,6 +86,19 @@ test('Search records of props', async () => {
   `);
 });
 
+test('search records link to the custom type table ID', async () => {
+  const processor = createProcessor({
+    remarkPlugins: [[remarkAutoTypeTable, { generator }], remarkHeading, remarkStructure],
+  });
+  const output = await processor.process(
+    '<auto-type-table id="example" type="{ name: string }" />',
+  );
+
+  expect(output.data.structuredData).toMatchObject({
+    contents: [{ table: 'example', heading: 'example-name' }],
+  });
+});
+
 test('Inline type tables', async () => {
   const [a] = await generator.generateTypeTable({ type: '{ a: string }' });
   const [b] = await generator.generateTypeTable({ type: '{ b: number }' });

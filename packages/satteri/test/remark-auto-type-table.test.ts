@@ -97,6 +97,22 @@ describe('remark-auto-type-table', () => {
     `);
   });
 
+  it('links search records to the custom type table ID', async () => {
+    const options = await applySatteriPreset({
+      rehypeCodeOptions: false,
+      mdastPlugins: [remarkAutoTypeTable()],
+    })('bundler');
+    const result = await compileMdx({
+      source: '<auto-type-table id="example" type="{ name: string }" />',
+      filePath: path.join(fixtures, 'page.mdx'),
+      options,
+    });
+
+    expect(result.data?.structuredData).toMatchObject({
+      contents: [{ table: 'example', heading: 'example-name' }],
+    });
+  });
+
   it('propagates generator errors for unknown type names', async () => {
     await expect(
       compile('<auto-type-table path="./type-table.ts" name="DoesNotExist" />'),
