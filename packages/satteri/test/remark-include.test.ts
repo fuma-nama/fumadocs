@@ -133,6 +133,12 @@ describe('remark-include', () => {
     expect(code).toContain('main-marker');
   });
 
+  it('adds no blank line after the code of a file', async () => {
+    const { code } = await compile('<include>./code.ts</include>');
+
+    expect(code).toContain('export const other = 1;\\n"');
+  });
+
   it('overrides the code block language with the lang attribute', async () => {
     const { code } = await compile('<include lang="js">./content.mdx</include>');
 
@@ -169,6 +175,28 @@ describe('remark-include', () => {
     expect(code).toContain('before-code-marker');
     expect(code).toContain('region-marker');
     expect(code).toContain('language-ts');
+  });
+
+  it('keeps nested includes inside their list item', async () => {
+    const { code } = await compile('<include>./nested-list.mdx</include>');
+
+    expect(code).toContain('export const one = 1;\\nexport const two = 2;');
+    expect(code.match(/_jsxs?\(_components\.ol,/g)).toHaveLength(1);
+    expect(code).not.toContain('start:');
+  });
+
+  it('keeps the nesting of lists in an indented section', async () => {
+    const { code } = await compile('<include>./indented-section.mdx#indented</include>');
+    const { code: expected } = await compile('- parent\n  - child\n- sibling');
+
+    expect(code).toBe(expected);
+  });
+
+  it('keeps the content of a section in a blockquote', async () => {
+    const { code } = await compile('<include>./quoted.mdx#install</include>');
+
+    expect(code).toContain('quoted-marker');
+    expect(code).not.toContain('blockquote');
   });
 
   it('rejects circular includes instead of hanging', async () => {

@@ -6,7 +6,7 @@ import { defineMdastPlugin, markdownToMdast, mdxToMdast } from 'satteri';
 import type { MdastNode, MdastPluginDefinition, MdastVisitorContext, Features } from 'satteri';
 import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { extractCodeRegion } from 'fumadocs-core/mdx-plugins/remark-include';
-import { embedSource, replaceNode } from '@/stringifier';
+import { dedent, embedSource, indent, replaceNode } from '@/stringifier';
 import { defaultFeatures, flattenNode } from '@/utils';
 import { headingIdRegex, headingSource } from '../../shared/heading-id';
 import type { Code, Heading, RootContent } from 'mdast';
@@ -133,7 +133,9 @@ async function readCodeInclude(
   state: IncludeState,
 ): Promise<Code> {
   const content = await readInclude(targetPath, state);
-  const value = section ? extractCodeRegion(content, section.trim()) : content;
+  const value = section
+    ? extractCodeRegion(content, section.trim())
+    : content.replace(/\r?\n$/, '');
   if (value === undefined) throw new Error(`Region "${section}" not found in ${targetPath}`);
 
   return {
@@ -218,7 +220,8 @@ async function expandNestedIncludes(
     const target = targets[i]!;
     const replacement = await resolveNestedInclude(target.node, file, state);
     if (replacement === undefined) continue;
-    out = out.slice(0, target.start) + replacement + out.slice(target.end);
+    out =
+      out.slice(0, target.start) + indent(text, target.start, replacement) + out.slice(target.end);
   }
   return { source: out, content: parseTree(out, ext, state.features).children };
 }
@@ -267,7 +270,7 @@ function toCodeFence(code: Code): string {
   }, 2);
   const fence = '`'.repeat(longestRun + 1);
   const info = [code.lang ?? '', code.meta ?? ''].filter(Boolean).join(' ');
-  return `${fence}${info}\n${code.value.replace(/\r?\n$/, '')}\n${fence}`;
+  return `${fence}${info}\n${code.value}\n${fence}`;
 }
 
 function parseTree(source: string, ext: string, features: Features) {
@@ -301,7 +304,7 @@ function parseSpecifier(specifier: string): { file: string; section?: string } {
 
 function sliceByPosition(source: string, start?: number, end?: number) {
   if (start === undefined || end === undefined) return undefined;
-  return source.slice(start, end);
+  return dedent(source, start, source.slice(start, end));
 }
 
 /** the ID of the authored text of a heading, or its custom ID */

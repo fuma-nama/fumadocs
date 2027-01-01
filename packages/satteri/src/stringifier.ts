@@ -353,16 +353,16 @@ function containerPrefix(source: string, start: number): string {
   return containerPrefixRegex.exec(line)![0].replace(/[^\t>]/g, ' ');
 }
 
-/** Markdown placed at `start`, continuing its containers, blank lines only carry their markers (e.g. `>`) */
-function indent(source: string, start: number, text: string): string {
+/** @internal Markdown placed at `start`, continuing its containers, blank lines only carry their markers (e.g. `>`) */
+export function indent(source: string, start: number, text: string): string {
   if (!text.includes('\n')) return text;
   const prefix = containerPrefix(source, start);
   if (!prefix) return text;
   return text.replace(/\n(?=(.?))/g, (_, next: string) => `\n${next ? prefix : prefix.trimEnd()}`);
 }
 
-/** Markdown sliced from `start`, without the prefixes of its containers */
-function dedent(source: string, start: number, text: string): string {
+/** @internal Markdown sliced from `start`, without the prefixes of its containers */
+export function dedent(source: string, start: number, text: string): string {
   if (!text.includes('\n')) return text;
   const prefix = containerPrefix(source, start);
   if (!prefix) return text;
