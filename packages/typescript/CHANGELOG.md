@@ -1,3 +1,14 @@
+## fumadocs-typescript@6.0.3
+
+### Sätteri type tables
+
+- Keep parameter names and descriptions separate when `@param` has no hyphen.
+- Export `parseTags()` from `fumadocs-typescript`, `@fumadocs/satteri` needs its version 6.0.3 or later.
+
+### Type table search results
+
+- Link search results to the right prop when `<auto-type-table>` has a custom ID.
+
 ## fumadocs-typescript@6.0.2
 
 ### Report types that can't be resolved

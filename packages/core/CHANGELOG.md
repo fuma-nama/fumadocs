@@ -1,3 +1,48 @@
+## fumadocs-core@17.0.10
+
+### Remove duplicated descriptions in Algolia and Orama Cloud
+
+- The description of OpenAPI pages is no longer listed twice in search results. Sync your indexes again to remove the duplicates.
+
+### Include sections by headings in components
+
+- `<include>./page.mdx#heading</include>` of a heading in a component like `<Step>` no longer includes the steps after it.
+- Sätteri finds headings inside components.
+
+### Fix Markdown section URLs
+
+- Serve `llms.txt` and `llms-full.txt` files when routers decode section paths containing `#` or `?`.
+
+### Keep earlier Markdown edits of a node
+
+- `s.stringify(node)` in `replaceSource()` now applies the edits other plugins made to the node before it.
+- Including a file with `<include lang="npm">` or `lang="mermaid"` now gives its code block in processed Markdown.
+- Including a `<section id>` written on one line keeps its content in a paragraph.
+
+### Fix Dynamic Link with multiple params
+
+- `<DynamicLink href="/[lang]/[version]/docs">` now fills every param instead of dropping the segments between them.
+- Brackets in the query and hash that aren't params are kept, like `?filter[name]=x`.
+
+### Local images with queries and fragments
+
+- Fix image sizing for URLs like `/logo.png?v=2` when `useImport` is disabled.
+- Keep queries and fragments in image URLs served from a CDN.
+- Ignore SVG files that can't be measured when their URL has a query or fragment too.
+
+### Keep blank lines of code blocks in Markdown output
+
+- Code blocks with two or more blank lines in a row, common in Python, now keep them in `getText('processed')`, `llms-full.txt` and `.md` pages, also in lists.
+
+### Links and images in Markdown output
+
+- Encode spaces and angle brackets in the URLs of links and images when rendering React elements to Markdown.
+- Keep links without text, such as icon links, as Markdown links.
+
+### Highlight search matches with accents
+
+- Searching `cafe` now highlights "Café" in the results, which was already found but not highlighted.
+
 ## fumadocs-core@17.0.8
 
 ### Search headings without text in Algolia and Orama Cloud
