@@ -492,6 +492,25 @@ test('`const` schemas print their value', () => {
   );
 });
 
+test('schemas with untyped subschemas print a type', () => {
+  // `PATCH /repos/{owner}/{repo}/code-scanning/alerts/{alert_number}` of GitHub
+  const body = {
+    type: 'object',
+    properties: { state: { type: 'string' }, assignees: { type: 'array' } },
+    anyOf: [{ required: ['state'] }, { required: ['assignees'] }],
+  } as const;
+  expect(stringify(body)).toBe('object');
+  expect(stringify({ type: 'array', items: body })).toBe('array<object>');
+  expect(stringify({ ...body, type: ['object', 'null'] })).toBe('object | null');
+
+  expect(stringify({ type: 'object', not: { required: ['state'] } })).toBe('object');
+  expect(stringify({ not: { type: 'string' } })).toBe('not (string)');
+
+  // `Any | None` of Pydantic
+  expect(stringify({ anyOf: [{}, { type: 'null' }] })).toBe('unknown');
+  expect(stringify({ anyOf: [{}, { type: 'string' }, { type: 'null' }] })).toBe('string | null');
+});
+
 test('enum values keep their descriptions by value or index', () => {
   const generate = (schema: object) =>
     generateSchemaUI({
