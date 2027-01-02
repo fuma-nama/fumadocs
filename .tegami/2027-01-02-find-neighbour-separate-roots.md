@@ -5,4 +5,4 @@ packages:
 
 ### Fix `findNeighbour` leaking across separate root folders
 
-- When `separateRoot` is enabled (the default), `findNeighbour` now skips nested `root` folders while flattening an outer root (including `fallback`), keeping previous/next navigation symmetric within each root section.
+- Previous/next links no longer cross into separate root folders (including those in `fallback`) when `separateRoot` is enabled (default).

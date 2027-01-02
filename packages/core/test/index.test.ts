@@ -73,7 +73,9 @@ test('Find Neighbours isolates nested root folders', () => {
   const sdkRef: Item = { type: 'page', name: 'SDK Ref', url: '/v1/sdk/ref' };
   const faq: Item = { type: 'page', name: 'FAQ', url: '/v1/faq' };
   const fallbackPage: Item = { type: 'page', name: 'Legacy', url: '/legacy' };
+  const fallbackNext: Item = { type: 'page', name: 'Legacy Next', url: '/legacy/next' };
   const fallbackRootPage: Item = { type: 'page', name: 'Archive', url: '/archive' };
+  const archiveNext: Item = { type: 'page', name: 'Archive Next', url: '/archive/next' };
 
   const tree: Root = {
     name: 'Docs',
@@ -102,8 +104,9 @@ test('Find Neighbours isolates nested root folders', () => {
           type: 'folder',
           name: 'Archive',
           root: true,
-          children: [fallbackRootPage],
+          children: [fallbackRootPage, archiveNext],
         },
+        fallbackNext,
       ],
     },
   };
@@ -112,9 +115,20 @@ test('Find Neighbours isolates nested root folders', () => {
   expect(findNeighbour(tree, faq.url)).toEqual({ previous: overview, next: undefined });
   expect(findNeighbour(tree, sdkIntro.url)).toEqual({ previous: undefined, next: sdkRef });
   expect(findNeighbour(tree, sdkRef.url)).toEqual({ previous: sdkIntro, next: undefined });
-  expect(findNeighbour(tree, fallbackPage.url)).toEqual({ previous: undefined, next: undefined });
+  expect(findNeighbour(tree, fallbackPage.url)).toEqual({
+    previous: undefined,
+    next: fallbackNext,
+  });
+  expect(findNeighbour(tree, fallbackNext.url)).toEqual({
+    previous: fallbackPage,
+    next: undefined,
+  });
   expect(findNeighbour(tree, fallbackRootPage.url)).toEqual({
     previous: undefined,
+    next: archiveNext,
+  });
+  expect(findNeighbour(tree, archiveNext.url)).toEqual({
+    previous: fallbackRootPage,
     next: undefined,
   });
 });
