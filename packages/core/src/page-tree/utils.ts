@@ -18,6 +18,29 @@ export function flattenTree(nodes: PageTree.Node[]): PageTree.Item[] {
   return out;
 }
 
+function flattenRoot(
+  root: PageTree.Root | PageTree.Folder,
+  separateRoot: boolean,
+): PageTree.Item[] {
+  const out: PageTree.Item[] = [];
+  if (root.type === 'folder' && root.index) out.push(root.index);
+
+  function walk(nodes: PageTree.Node[]) {
+    for (const node of nodes) {
+      if (node.type === 'folder') {
+        if (separateRoot && node.root) continue;
+        if (node.index) out.push(node.index);
+        walk(node.children);
+      } else if (node.type === 'page') {
+        out.push(node);
+      }
+    }
+  }
+
+  walk(root.children);
+  return out;
+}
+
 /**
  * Get neighbours of a page, useful for implementing "previous & next" buttons
  */
@@ -33,11 +56,12 @@ export function findNeighbour(
 } {
   const { separateRoot = true } = options ?? {};
   const roots = separateRoot ? getPageTreeRoots(tree) : [tree];
-  if (tree.fallback) roots.push(tree.fallback);
+  if (tree.fallback) {
+    roots.push(...(separateRoot ? getPageTreeRoots(tree.fallback) : [tree.fallback]));
+  }
 
   for (const root of roots) {
-    const list = flattenTree(root.children);
-    if (root.type === 'folder' && root.index) list.unshift(root.index);
+    const list = flattenRoot(root, separateRoot);
     const idx = list.findIndex((item) => item.url === url);
     if (idx === -1) continue;
 

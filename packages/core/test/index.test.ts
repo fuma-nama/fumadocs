@@ -42,16 +42,94 @@ test('keeps a root section index in its navigation sequence', () => {
   const welcome: Item = { type: 'page', name: 'Welcome', url: '/welcome' };
   const index: Item = { type: 'page', name: 'Guide', url: '/guide' };
   const setup: Item = { type: 'page', name: 'Setup', url: '/guide/setup' };
+  const changelog: Item = { type: 'page', name: 'Changelog', url: '/changelog' };
   const tree: Root = {
     name: 'Docs',
-    children: [welcome, { type: 'folder', name: 'Guide', root: true, index, children: [setup] }],
+    children: [
+      welcome,
+      { type: 'folder', name: 'Guide', root: true, index, children: [setup] },
+      changelog,
+    ],
   };
 
   expect(findNeighbour(tree, index.url)).toEqual({ previous: undefined, next: setup });
   expect(findNeighbour(tree, setup.url)).toEqual({ previous: index, next: undefined });
+  expect(findNeighbour(tree, welcome.url)).toEqual({ previous: undefined, next: changelog });
+  expect(findNeighbour(tree, changelog.url)).toEqual({ previous: welcome, next: undefined });
+
   expect(findNeighbour(tree, index.url, { separateRoot: false })).toEqual({
     previous: welcome,
     next: setup,
+  });
+  expect(findNeighbour(tree, welcome.url, { separateRoot: false })).toEqual({
+    previous: undefined,
+    next: index,
+  });
+});
+
+test('Find Neighbours isolates nested root folders', () => {
+  const overview: Item = { type: 'page', name: 'Overview', url: '/v1/overview' };
+  const sdkIntro: Item = { type: 'page', name: 'SDK Intro', url: '/v1/sdk/intro' };
+  const sdkRef: Item = { type: 'page', name: 'SDK Ref', url: '/v1/sdk/ref' };
+  const faq: Item = { type: 'page', name: 'FAQ', url: '/v1/faq' };
+  const fallbackPage: Item = { type: 'page', name: 'Legacy', url: '/legacy' };
+  const fallbackNext: Item = { type: 'page', name: 'Legacy Next', url: '/legacy/next' };
+  const fallbackRootPage: Item = { type: 'page', name: 'Archive', url: '/archive' };
+  const archiveNext: Item = { type: 'page', name: 'Archive Next', url: '/archive/next' };
+
+  const tree: Root = {
+    name: 'Docs',
+    children: [
+      {
+        type: 'folder',
+        name: 'v1',
+        root: 'version',
+        children: [
+          overview,
+          {
+            type: 'folder',
+            name: 'SDK',
+            root: 'sdk',
+            children: [sdkIntro, sdkRef],
+          },
+          faq,
+        ],
+      },
+    ],
+    fallback: {
+      name: 'Fallback',
+      children: [
+        fallbackPage,
+        {
+          type: 'folder',
+          name: 'Archive',
+          root: true,
+          children: [fallbackRootPage, archiveNext],
+        },
+        fallbackNext,
+      ],
+    },
+  };
+
+  expect(findNeighbour(tree, overview.url)).toEqual({ previous: undefined, next: faq });
+  expect(findNeighbour(tree, faq.url)).toEqual({ previous: overview, next: undefined });
+  expect(findNeighbour(tree, sdkIntro.url)).toEqual({ previous: undefined, next: sdkRef });
+  expect(findNeighbour(tree, sdkRef.url)).toEqual({ previous: sdkIntro, next: undefined });
+  expect(findNeighbour(tree, fallbackPage.url)).toEqual({
+    previous: undefined,
+    next: fallbackNext,
+  });
+  expect(findNeighbour(tree, fallbackNext.url)).toEqual({
+    previous: fallbackPage,
+    next: undefined,
+  });
+  expect(findNeighbour(tree, fallbackRootPage.url)).toEqual({
+    previous: undefined,
+    next: archiveNext,
+  });
+  expect(findNeighbour(tree, archiveNext.url)).toEqual({
+    previous: fallbackRootPage,
+    next: undefined,
   });
 });
 
