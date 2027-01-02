@@ -30,3 +30,14 @@ export function normalizeUrl(url: string) {
   if (url.length > 1 && url.endsWith('/')) url = url.slice(0, -1);
   return url;
 }
+
+/** the key of slugs or a URL: decoded, as generated slugs are URI encoded while sources and some routers give them decoded */
+export function pathKey(path: string): string {
+  if (!path.includes('%')) return path;
+
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
