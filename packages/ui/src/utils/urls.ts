@@ -3,22 +3,25 @@ export function normalize(urlOrPath: string) {
   return urlOrPath;
 }
 
+function decode(v: string) {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+}
+
 /**
- * @returns if `href` is matching the given pathname
+ * @returns if `href` is matching the given pathname, either can be URI encoded
  */
 export function isActive(href: string, pathname: string, nested = false): boolean {
-  href = normalize(href);
-  pathname = normalize(pathname);
+  href = decode(normalize(href));
+  pathname = decode(normalize(pathname));
 
   return href === pathname || (nested && pathname.startsWith(`${href}/`));
 }
 
 /** the URL hash without `#`, decoded like the browser does to find its target */
 export function getHash(): string {
-  const hash = window.location.hash.slice(1);
-  try {
-    return decodeURIComponent(hash);
-  } catch {
-    return hash;
-  }
+  return decode(window.location.hash.slice(1));
 }
