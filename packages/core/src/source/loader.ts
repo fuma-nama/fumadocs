@@ -11,7 +11,7 @@ import {
   type PageTreeOptions,
 } from '@/source/page-tree/builder';
 import { basename, dirname, extname, joinPath } from './path';
-import { normalizeUrl } from '@/utils/url';
+import { normalizeUrl, pathKey } from '@/utils/url';
 import { slugsPlugin, SlugsPluginOptions } from '@/source/plugins/slugs';
 import { iconPlugin, type IconResolver } from '@/source/plugins/icon';
 import {
@@ -210,17 +210,6 @@ export interface LoaderOutput<Config extends LoaderConfig = LoaderConfig> {
    * serialize page tree for non-RSC environments, as text. Each page tree is serialized once
    */
   serializePageTree: (tree: PageTree.Root) => Promise<SerializedPageTree>;
-}
-
-/** the key of slugs or a URL: decoded, as generated slugs are URI encoded while sources and some routers give them decoded */
-function pathKey(path: string): string {
-  if (!path.includes('%')) return path;
-
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
 }
 
 interface LocaleIndex {
