@@ -264,11 +264,10 @@ function sampleArray(
   const prefix = schema.prefixItems;
   // the schema of items after the prefix
   const rest = schema.items ?? schema.contains;
-  let length = Math.min(
+  const length = Math.min(
     schema.maxItems ?? Number.POSITIVE_INFINITY,
-    schema.minItems ?? (prefix?.length || rest ? 1 : 0),
+    Math.max(prefix?.length ?? 0, schema.minItems ?? (rest ? 1 : 0)),
   );
-  if (prefix) length = Math.max(length, prefix.length);
 
   const res: unknown[] = [];
   for (let i = 0; i < length; i++) {
