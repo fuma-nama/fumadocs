@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from 'react';
 import type * as PageTree from '@/page-tree/definitions';
-import { normalizeUrl } from '@/utils/url';
+import { normalizeUrl, pathKey } from '@/utils/url';
 import { findPath } from '@/page-tree/utils';
 
 export interface BreadcrumbItem {
@@ -113,7 +113,7 @@ export function getBreadcrumbItemsFromPath(
  * @internal Don't use this on your own
  */
 export function searchPath(nodes: PageTree.Node[], url: string): PageTree.Node[] | null {
-  const normalizedUrl = normalizeUrl(url);
+  const key = pathKey(normalizeUrl(url));
 
-  return findPath(nodes, (node) => node.type === 'page' && node.url === normalizedUrl);
+  return findPath(nodes, (node) => node.type === 'page' && pathKey(node.url) === key);
 }
