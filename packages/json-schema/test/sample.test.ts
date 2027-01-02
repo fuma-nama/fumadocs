@@ -103,6 +103,16 @@ test('sample the items after the prefix of a tuple', () => {
   expect(sample({ type: 'array' })).toEqual([]);
 });
 
+test.each([0, 1])('respect maxItems=%s on a tuple prefix', (maxItems) => {
+  expect(
+    sample({
+      type: 'array',
+      prefixItems: [{ const: 'first' }, { const: 'second' }],
+      maxItems,
+    }),
+  ).toEqual(['first', 'second'].slice(0, maxItems));
+});
+
 test('sample a $ref with a bare `%`', () => {
   const doc = createMagicProxy({
     $defs: { '100%': { type: 'string' } },
