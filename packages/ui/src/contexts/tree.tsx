@@ -5,7 +5,10 @@ import { type ReactNode, useMemo, useRef, createContext, use } from 'react';
 import { searchPath } from 'fumadocs-core/breadcrumb';
 import type { LayoutTab } from '@/layouts/shared';
 
-type MakeRequired<O, K extends keyof O> = Omit<O, K> & Pick<Required<O>, K>;
+// distributes over unions, so `type` still narrows a union
+type MakeRequired<O, K extends keyof O> = O extends unknown
+  ? Omit<O, K> & Pick<Required<O>, K>
+  : never;
 
 interface TreeContextType {
   root: MakeRequired<PageTree.Root | PageTree.Folder, '$id'>;

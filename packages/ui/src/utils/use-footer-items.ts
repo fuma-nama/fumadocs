@@ -22,7 +22,8 @@ export function useFooterItems(): PageTree.Item[] {
     }
   }
 
-  for (const child of root.children) onNode(child);
+  if (root.type === 'folder') onNode(root);
+  else for (const child of root.children) onNode(child);
   footerCache.set(root, list);
   return list;
 }
