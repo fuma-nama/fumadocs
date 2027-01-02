@@ -3,8 +3,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile } from '@mdx-js/mdx';
+import remarkDirective from 'remark-directive';
 import { remarkLLMs } from '@/mdx-plugins/remark-llms';
+import { remarkDirectiveAdmonition } from '@/mdx-plugins/remark-directive-admonition';
 import { remarkImage } from '@/mdx-plugins/remark-image';
+import { remarkTypeScriptToJavaScript } from '@/mdx-plugins/remark-ts2js';
 import { asMarkdown, md, renderToMarkdown } from '@/server';
 import type { FC, ReactNode } from 'react';
 
@@ -113,3 +116,19 @@ test('Remark LLMs: blank lines in code blocks', async () => {
 
   await expect(renderToMarkdown(<Md />)).resolves.toBe(value);
 });
+
+test.each(['```ts ts2js\nconst port: number = 3000\n```', ':::tip[Setup]\nRun the app.\n:::'])(
+  'Remark LLMs: keeps %s in an element',
+  async (block) => {
+    const compiled = await compile(`<Step>\n\n${block}\n\n</Step>`, {
+      remarkPlugins: [
+        remarkDirective,
+        remarkTypeScriptToJavaScript,
+        remarkDirectiveAdmonition,
+        [remarkLLMs, { output: 'function' }],
+      ],
+    });
+
+    expect(String(compiled)).toContain(`children: ${JSON.stringify(`\n${block}\n`)}`);
+  },
+);

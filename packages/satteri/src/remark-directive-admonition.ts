@@ -1,5 +1,6 @@
 import { defineMdastPlugin, type MdastPluginDefinition } from 'satteri';
 import type { BlockContent, DefinitionContent, PhrasingContent } from 'mdast';
+import { replaceNode } from './stringifier';
 
 export interface RemarkDirectiveAdmonitionOptions {
   tags?: {
@@ -80,7 +81,7 @@ export function remarkDirectiveAdmonition(
         });
       }
 
-      ctx.replaceNode(node, {
+      replaceNode(ctx, node, {
         type: 'mdxJsxFlowElement',
         attributes,
         name: CalloutContainer,

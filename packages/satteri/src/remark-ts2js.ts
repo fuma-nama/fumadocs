@@ -4,6 +4,7 @@ import {
   generateCodeBlockTabs,
   parseCodeBlockAttributes,
 } from 'fumadocs-core/mdx-plugins/codeblock-utils';
+import { replaceNode } from './stringifier';
 
 export interface RemarkTs2jsOptions {
   /**
@@ -53,7 +54,8 @@ export function remarkTs2js({
         });
       }
 
-      ctx.replaceNode(
+      replaceNode(
+        ctx,
         node,
         generateCodeBlockTabs({
           persist,
