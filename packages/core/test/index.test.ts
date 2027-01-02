@@ -351,3 +351,19 @@ test('Dynamic Link: query & hash', () => {
     '/en/docs?filter[name]=x&ids[]=1#a[0]',
   );
 });
+
+test('Breadcrumb of pages with encoded slugs', () => {
+  const tree: Root = {
+    name: 'Docs',
+    children: [
+      { type: 'page', name: 'Encoded', url: '/docs/%E4%BD%A0%E5%A5%BD' },
+      { type: 'page', name: 'Decoded', url: '/docs/日本' },
+    ],
+  };
+  const getName = (url: string) => getBreadcrumbItems(url, tree, { includePage: true })[0]?.name;
+
+  expect(getName('/docs/%E4%BD%A0%E5%A5%BD')).toBe('Encoded');
+  expect(getName('/docs/你好')).toBe('Encoded');
+  expect(getName('/docs/%E6%97%A5%E6%9C%AC')).toBe('Decoded');
+  expect(getName('/docs/日本')).toBe('Decoded');
+});
